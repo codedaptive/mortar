@@ -1,5 +1,6 @@
-//! The report of land's commit_files refusing or failing, in the cli's own words: land's, snapshot's, gitio's and
-//! oplog's Display texts are never printed, only the oids an error carries. commit_files_error_report_tests covers it.
+//! The report of land's commit_files or commit_files_with_hooks refusing or failing (a CommitFilesError), in the
+//! cli's own words: land's, snapshot's, gitio's and oplog's Display texts are never printed, only the oids an error
+//! carries. commit_files_error_report_tests covers it.
 
 use land::CommitFilesError;
 
