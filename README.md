@@ -200,6 +200,8 @@ Plain output says what happened, then where things stand; the last line of every
 
 Add `--json` to any verb for one JSON object on one line: `verb`, `ok`, `outcome`, `exit`, `next`, `lines`, `owner`, then the verb's own fields. `--version --json` prints `verb`, `ok`, `version` and `commit`; `mortar --json guard-hook` prints nothing when it allows a move.
 
+An answer that replaces reading git output opens with a `[mr] tokens saved` line, and its `--json` carries `savings`. When `CODETEAM_SESSION` is set and not empty, it also appends one JSON line to `savings.jsonl` (in `$XDG_STATE_HOME/mortar`, else `~/.local/state/mortar`): `time`, `folder`, `verb`, `output_tokens`, `baseline_tokens` and `session`, the value of `CODETEAM_SESSION`. Without it, no line is written. The baseline is the git output the answer replaces.
+
 | Exit code | Meaning |
 |---|---|
 | 0 | Done, or already done (a repeat of a finished command) |

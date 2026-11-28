@@ -112,6 +112,7 @@ Program verbs:
 - A folder's record and a paused join: `mortar-folder.json` and `mortar-join.json` in the worktree's own git dir
 - Branches: `zone/<zone>`, `req/<zone>/<request>`, `try/<zone>/<request>/<k>`
 - Hidden refs: `refs/mortar/snap/<zone>/<request>`, `refs/mortar/trysnap/<zone>/<request>/<k>`, `refs/mortar/squash/<zone>`
+- Tokens saved: `savings.jsonl` in `$XDG_STATE_HOME/mortar` (else `~/.local/state/mortar`), one JSON line per answer that carries savings (time, folder, verb, output_tokens, baseline_tokens, session), written only when CODETEAM_SESSION is set and not empty
 
 ## Code map
 
