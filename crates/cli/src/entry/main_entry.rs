@@ -5,8 +5,9 @@
 //! Help is answered next (help::help_asked): after --version and before the current directory, config,
 //! folder context, lock, recover or snapshot are read, from the help's data alone, so it changes nothing and works
 //! in any directory.
-//! After the verb runs, an answer carrying savings is logged to the user's savings.jsonl (savings_record) and,
-//! plain with the user's switch off, printed without its "[mr] tokens saved" line.
+//! After the verb runs, an answer carrying savings is logged, with CODETEAM_SESSION set, to the user's savings.jsonl
+//! with that session (savings_record) and, plain with the user's switch off, printed without its "[mr] tokens saved"
+//! line.
 //! No sibling unit test: it reads the process's arguments and directory and prints; cli's unit tests
 //! cover the reports. Integration tests to write (not written here), with the binary as a child process in a throwaway
 //! repository: `mr init --actor h --origin main --integration integration --remote origin` writes the

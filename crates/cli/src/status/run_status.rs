@@ -11,15 +11,15 @@
 //! - any argument is exit 2;
 //! - --json gives one object;
 //! - status moves no ref and leaves the repository's files alone (refs, index and op log unchanged); its answer
-//!   carries savings, so the binary's edge (entry/main_entry, through record_savings) appends one line to the
-//!   user's savings.jsonl, outside the repository.
+//!   carries savings, so the binary's edge (entry/main_entry, through record_savings), with CODETEAM_SESSION set,
+//!   appends one line carrying it to the user's savings.jsonl, outside the repository.
 //!
 //! crates/cli/tests/status_need_runs/status_partners_tests.rs covers a request folder's base, partners and
 //! partner_moved members, after gaps and before savings, for a request cut with and without `--with`.
 //!
 //! crates/cli/tests/status_need_runs/savings.rs covers the "[mr] tokens saved" line first in the plain answer, its
 //! baseline equal to git status plus git diff HEAD over the folder, the --json "savings" object, the switch that drops
-//! the line, and the savings.jsonl line.
+//! the line, and the savings.jsonl line written with CODETEAM_SESSION set.
 
 use folders::FolderKind;
 use gitio::Git;
