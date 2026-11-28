@@ -27,7 +27,7 @@ fn second_squash_conflicts_with_first_result_without_moving_refs() {
     let s = Landing::without_remote(false);
     let zone = s.f.commit(&s.f.base, &[("src/file", b"peer work\n")], "peer work\n");
     raw(&s.f.git, &["update-ref", "refs/heads/zone/peer", zone.as_str()]);
-    let SquashAnswer::Made(peer) = s.locked(|| land::squash(&s.f.git, &s.refs, "peer", "land-flow-peer").unwrap()) else { panic!("expected peer squash") };
+    let SquashAnswer::Made(peer) = s.locked(|| land::squash_with_hooks(&s.f.git, &s.refs, "peer", "land-flow-peer", None).unwrap()) else { panic!("expected peer squash") };
     s.run("would-merge", Some(peer.commit.as_str()), 0, "merges");
     let before = s.observe();
     let r = check(s.command("would-merge", Some(s.squash.commit.as_str()))
