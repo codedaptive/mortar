@@ -1,4 +1,4 @@
-//! CommitPathsError: why commit_paths wrote no commit, or wrote one and could not set the folder's index. A
+//! CommitPathsError: why commit_paths_with_hooks (as Paths) wrote no commit, or wrote one and could not set the folder's index. A
 //! declaration only: its Display is commit_paths_error_display, tested per variant in
 //! commit_paths_error_display_tests.rs; outside_path_tests gives Absolute and ParentPart. The integration tests in
 //! tests/snapshot/commit_paths_cases.rs get Absolute (commit_paths_refuses_absolute), ParentPart

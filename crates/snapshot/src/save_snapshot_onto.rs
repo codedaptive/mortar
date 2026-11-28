@@ -1,12 +1,12 @@
 //! save_snapshot_onto: everything a save does after its snapshot is in hand: build the message, run the caller's hook
 //! step on it, commit the snapshot's tree onto the commit it was built on, move the branch through the op log and set
-//! the folder's index. save_through and save_from_snapshot_through both end here; the hookless saves pass a step that
-//! keeps the message, and the hooked twins pass run_save_hooks.
+//! the folder's index. save_through and save_from_snapshot_through both end here, and save_with_hooks and
+//! save_from_snapshot_with_hooks pass run_save_hooks as the step.
 //! No unit test: it runs git and appends to the op log, and holds no decision of its own; save_unchanged,
 //! save_change_id, save_trailers, save_op, save_from_apply, saved_with_snapshot_from and real_index_git are its
-//! decisions and have their tests. The integration cases are listed in save_with_snapshot.rs (through save),
-//! save_from_snapshot.rs (tests/snapshot/save_from_snapshot_cases.rs), and, for the hooked twins, save_with_hooks.rs
-//! and save_from_snapshot_with_hooks.rs.
+//! decisions and have their tests. The integration cases are listed in save_with_hooks.rs
+//! (tests/snapshot/save_cases.rs and others) and save_from_snapshot_with_hooks.rs
+//! (tests/snapshot/save_from_snapshot_cases.rs).
 
 use crate::real_index_git::real_index_git;
 use crate::save_change_id::save_change_id;
@@ -29,8 +29,8 @@ use oplog::{apply, new_change_id, new_op_id, read_mortar_trailers, unix_now};
 /// `hooks` runs on the written shape only, after the message (`subject` with the Mortar trailers) is built and
 /// before the commit is written: it gets the snapshot's tree, that message and the trailer pairs, and answers the
 /// message to commit. Its error is returned as it is, with no commit written, no branch moved, no save op logged
-/// and the index as it was. The unchanged shape calls it not at all. Errors are save_with_snapshot's from after its
-/// snapshot step, then `hooks`' own.
+/// and the index as it was. The unchanged shape calls it not at all. Errors are the Snapshot errors save_with_hooks
+/// names from after its snapshot step, then `hooks`' own.
 pub(crate) fn save_snapshot_onto<E: From<SnapshotError>>(
     git: &Git,
     target: &SnapshotTarget,
