@@ -1,4 +1,4 @@
-//! Public Land batch/commit_files -> real Gitio/Snapshot/Oplog: moves, actor, phase, keys and change identities.
+//! Public Land batch/commit_files_with_hooks -> real Gitio/Snapshot/Oplog: moves, actor, phase, keys and change identities.
 use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}};
 use gitio::{Oid, RunOpts};
 use land::{BatchBackOutAnswer, CommitFilesAnswer, PublishAnswer};
@@ -86,7 +86,7 @@ fn rit_commit_files_logs_the_named_git_commit_and_newest_batch_identity() {
     }).unwrap();
     let tree = Oid::parse(std::str::from_utf8(&tree.stdout).unwrap().trim()).unwrap();
     let expected = b.f.git.commit_tree(&tree, std::slice::from_ref(&b.landed[1]), "batch named files\n", None, None).unwrap();
-    assert_eq!(locked(&b.f, || land::commit_files(&b.f.git, &refs(), &[PathBuf::from("file")], "batch named files\n", ACTOR)),
+    assert_eq!(locked(&b.f, || land::commit_files_with_hooks(&b.f.git, &refs(), &[PathBuf::from("file")], "batch named files\n", ACTOR)),
         CommitFilesAnswer::Committed { commit: expected.clone() });
     assert_pair(&records(&b, "land-commit-files"), "land-commit-files", INTEGRATION, &b.landed[1], &expected, IDS[1]);
     assert_eq!(b.f.git.read_ref(INTEGRATION).unwrap(), Some(expected.clone()));

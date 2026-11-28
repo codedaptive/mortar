@@ -1,4 +1,4 @@
-//! The private trailer-pairs helper is reached only through public squash; no production source inclusion/exposure.
+//! The private trailer-pairs helper is reached only through public squash_with_hooks; no production source inclusion/exposure.
 use crate::support::{Fixture, CHANGE_ID};
 use land::{LandRefs, SquashAnswer, SquashError};
 use oplog::{KillPidProbe, LockName};
@@ -9,7 +9,7 @@ fn rit_squash_writes_change_id_zone_and_squash_of_in_that_exact_order_without_a_
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let answer = oplog::with_lock(&f.git, &f.common, &LockName::Land, "land-rit-trailer-order", &KillPidProbe, || {
         oplog::recover(&f.git, &f.common).map_err(SquashError::Oplog)?;
-        land::squash(&f.git, &refs, "core", "land-rit")
+        land::squash_with_hooks(&f.git, &refs, "core", "land-rit", None)
     }).unwrap();
     let SquashAnswer::Made(made) = answer else { panic!("fixture must write a new squash commit: {answer:?}") };
     assert_eq!(made.change_id.as_str(), CHANGE_ID); assert_eq!(made.source, f.source);

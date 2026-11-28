@@ -18,7 +18,7 @@ impl Prepared {
         raw(&f, &["init", "--bare", "--quiet", remote_path.to_str().unwrap()]);
         raw(&f, &["remote", "add", "origin", remote_path.to_str().unwrap()]);
         raw(&f, &["push", "--quiet", "origin", &format!("{base}:{MAIN}")]);
-        let SquashAnswer::Made(squash) = locked(&f, || land::squash(&f.git, &refs(), "core", ACTOR)) else {
+        let SquashAnswer::Made(squash) = locked(&f, || land::squash_with_hooks(&f.git, &refs(), "core", ACTOR, None)) else {
             panic!("fresh fixture must squash");
         };
         let new = squash.commit.clone();
