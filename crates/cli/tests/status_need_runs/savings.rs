@@ -59,7 +59,7 @@ fn assert_log(path: &Path, folder: &Path, output_tokens: usize, baseline_tokens:
     assert_eq!(log.lines().count(), 1);
     let (start, rest) = log.strip_prefix("{\"time\":\"").unwrap().split_once('"').unwrap();
     assert!(timestamp(start), "bad UTC timestamp: {start}");
-    assert_eq!(rest, format!(",\"folder\":\"{}\",\"verb\":\"status\",\"output_tokens\":{output_tokens},\"baseline_tokens\":{baseline_tokens}}}\n", folder.display()));
+    assert_eq!(rest, format!(",\"folder\":\"{}\",\"verb\":\"status\",\"output_tokens\":{output_tokens},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}\n", folder.display()));
 }
 
 #[test]
@@ -133,7 +133,7 @@ fn savings_home_log_appends_plain_and_json_answers() {
     for line in lines {
         let (time, rest) = line.strip_prefix("{\"time\":\"").unwrap().split_once('"').unwrap();
         assert!(timestamp(time));
-        assert_eq!(rest, format!(",\"folder\":\"{}\",\"verb\":\"status\",\"output_tokens\":{x},\"baseline_tokens\":{baseline_tokens}}}", f.request.display()));
+        assert_eq!(rest, format!(",\"folder\":\"{}\",\"verb\":\"status\",\"output_tokens\":{x},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}", f.request.display()));
     }
 }
 

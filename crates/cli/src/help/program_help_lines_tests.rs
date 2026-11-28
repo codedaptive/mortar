@@ -81,8 +81,8 @@ fn the_tokens_saved_lines_follow_the_exit_codes() {
             "git output the answer replaces would have been read.",
             "{\"savings_line\": false} in $XDG_CONFIG_HOME/mortar/config.json (else ~/.config/mortar/config.json)",
             "turns the line off; --json keeps \"savings\".",
-            "Each such answer also appends a line to $XDG_STATE_HOME/mortar/savings.jsonl",
-            "(else ~/.local/state/mortar/savings.jsonl).",
+            "Only when $CODETEAM_SESSION is set and not empty does each such answer append a line, carrying that session,",
+            "to $XDG_STATE_HOME/mortar/savings.jsonl (else ~/.local/state/mortar/savings.jsonl).",
         ]
     );
 }
