@@ -57,7 +57,7 @@ pub fn run_resolve(context: &ShellContext) -> Report {
 /// move may have rewritten, snapshot the folder (no formatter: the files may hold markers), resolve with the
 /// snapshot's tree, and after a rebase rewrite the record to the base the paused join kept (when it kept one) and move
 /// the folder: saved from that snapshot, from the answer's folder_tree. A rebase onto the zone tip with no partners,
-/// for a request whose record named partners, is left_set_report: the request stands without them now (S-233). A
+/// for a request whose record named partners, is left_set_report: the request stands without them now. A
 /// failed read of the record is failure_report naming what the finished move's snapshot moved (moved_before's line);
 /// the rewrite is rewrite_record_to, no write when the record already holds that base, and its failure is
 /// failure_report naming the rebase and moved_before's line, the folder not moved. A kill or a
