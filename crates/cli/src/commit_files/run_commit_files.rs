@@ -4,8 +4,11 @@
 //! No sibling test: it runs git and reads the folder record; parse_commit_files_args_tests,
 //! default_commit_message_tests and commit_files_folder_refusal_tests cover its decisions. The integration tests
 //! crates/cli/tests/folder_runs/run_commit_files_tests.rs (a zone folder committed, repeated as same and refused off
-//! its tip; a request folder refused) and crates/cli/tests/land_runs/run_commit_files_tests.rs (the integration folder
-//! after a landing, published with it; without a landing, refused) cover it through the binary.
+//! its tip; a request folder refused), crates/cli/tests/land_runs/run_commit_files_tests.rs (the integration folder
+//! after a landing, published with it; without a landing, refused) and
+//! crates/cli/tests/land_runs/run_commit_files_hooks_tests.rs (the integration folder's hooks: a refusing pre-commit
+//! or commit-msg is exit 3 with integration unmoved, a commit-msg rewrite is the committed message, and Same runs no
+//! hook) cover it through the binary.
 
 use std::path::Path;
 

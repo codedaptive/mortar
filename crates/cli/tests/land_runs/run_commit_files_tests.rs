@@ -1,14 +1,14 @@
-//! commit-files in the integration folder, before and after a real landing and publish.
+//! commit-files in the integration folder after a landing and without one; publish pushes the added commit.
 use std::path::PathBuf;
 use crate::{json::check, support::{raw, write, Fixture, ZONE}};
 use gitio::Git;
 
 const INTEGRATION: &str = "refs/heads/integration";
 
-struct Setup { f: Fixture, folder: PathBuf, bare: PathBuf }
+pub(super) struct Setup { pub(super) f: Fixture, pub(super) folder: PathBuf, pub(super) bare: PathBuf }
 
 impl Setup {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let f = Fixture::new();
         raw(&f.git, &["checkout", "-q", "--detach"]);
         raw(&f.git, &["branch", "integration", f.base.as_str()]);
