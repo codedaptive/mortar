@@ -1,6 +1,6 @@
-//! squash: a zone's changes squashed onto origin as one commit at `refs/mortar/squash/<zone>`, with or without the
-//! commit hooks, with its message, trailers, change-ID choice and repeat decision, whether that squash merges into
-//! integration, and a squash commit read back as a Squash.
+//! squash: a zone's changes squashed onto origin as one commit at `refs/mortar/squash/<zone>` with the commit hooks
+//! run (squash_with_hooks), with its message, trailers, change-ID choice and repeat decision, whether that squash
+//! merges into integration, and a squash commit read back as a Squash.
 
 mod check_attr_source;
 mod choose_change_id;
@@ -16,9 +16,6 @@ mod read_squash;
 mod read_tip;
 mod request_commits;
 mod same_squash;
-// The module is named after the function it holds, which shares the folder's name.
-#[allow(clippy::module_inception)]
-mod squash;
 mod squash_answer;
 mod squash_applied;
 mod squash_error;
@@ -35,7 +32,6 @@ mod squash_requests;
 mod squash_steps;
 mod squash_trailer_pairs;
 mod squash_type;
-mod squash_with_message;
 mod squash_with_hooks;
 mod would_merge;
 mod would_merge_answer;
@@ -75,12 +71,10 @@ mod would_merge_from_tests;
 pub use hooked_squash_error::HookedSquashError;
 pub use land_refs::LandRefs;
 pub use read_squash::read_squash;
-pub use squash::squash;
 pub use squash_answer::SquashAnswer;
 pub use squash_error::SquashError;
 pub use squash_type::Squash;
 pub use squash_with_hooks::squash_with_hooks;
-pub use squash_with_message::squash_with_message;
 pub use would_merge::would_merge;
 pub use would_merge_answer::WouldMerge;
 

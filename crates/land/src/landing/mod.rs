@@ -1,11 +1,11 @@
-//! landing: land a squash on integration (land, or land_batch for the batch answer: further squashes append as the
-//! batch's next members), commit named paths of the integration folder onto it (commit_files, or
-//! commit_files_with_hooks with the pre-commit and commit-msg hooks run), back it out (back_out, or back_out_batch
-//! for the batch answer: the whole batch goes) and publish it (one push for the batch), with the landing state
-//! `<common>/mortar/landing.json` that land, commit_files and commit_files_with_hooks write before their ops and
-//! back_out and publish read, and would_merge_with (a squash and further squashes merged in order onto integration,
-//! as successive lands would), read_landing_status (the landing in flight and whether its publish push intent is
-//! open, for status) and read_landing_batch (the batch's members in landing order).
+//! landing: land a squash on integration (land_batch: further squashes append as the batch's next members), commit
+//! named paths of the integration folder onto it (commit_files_with_hooks, with the pre-commit and commit-msg hooks
+//! run), back it out (back_out, or back_out_batch for the batch answer: the whole batch goes) and publish it (one
+//! push for the batch), with the landing state `<common>/mortar/landing.json` that land_batch and
+//! commit_files_with_hooks write before their ops and back_out and publish read, and would_merge_with (a squash and
+//! further squashes merged in order onto integration, as successive landings would), read_landing_status (the
+//! landing in flight and whether its publish push intent is open, for status) and read_landing_batch (the batch's
+//! members in landing order).
 //! Past 150 lines: this is the folder's bridge, one line per file it declares or exports.
 
 mod advance_origin;
@@ -18,7 +18,6 @@ mod batch_back_out_answer;
 mod batch_land_answer;
 mod batch_member;
 mod batch_members;
-mod commit_files;
 mod commit_files_answer;
 mod commit_files_error;
 mod commit_files_error_display;
@@ -39,8 +38,6 @@ mod hooked_commit_files_error_from;
 mod hooked_commit_files_error_from_hooks;
 mod integration_op;
 mod is_fast_forward;
-mod land;
-mod land_answer;
 mod land_batch;
 mod land_error;
 mod land_error_display;
@@ -158,13 +155,10 @@ pub use back_out_batch::back_out_batch;
 pub use batch_back_out_answer::BatchBackOutAnswer;
 pub use batch_land_answer::BatchLandAnswer;
 pub use batch_member::BatchMember;
-pub use commit_files::commit_files;
 pub use commit_files_answer::CommitFilesAnswer;
 pub use commit_files_error::CommitFilesError;
 pub use commit_files_with_hooks::commit_files_with_hooks;
 pub use hooked_commit_files_error::HookedCommitFilesError;
-pub use land::land;
-pub use land_answer::LandAnswer;
 pub use land_batch::land_batch;
 pub use land_error::LandError;
 pub use landing_state_error::LandingStateError;

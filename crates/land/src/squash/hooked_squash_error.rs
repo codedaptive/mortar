@@ -6,7 +6,7 @@ use crate::squash::SquashError;
 /// A squash_with_hooks refusal. Debug only: SquashError is neither Clone nor Eq.
 #[derive(Debug)]
 pub enum HookedSquashError {
-    /// Every refusal squash_with_message makes, as it makes it.
+    /// Every other refusal, the SquashError as the squash made it.
     Squash(SquashError),
     /// pre-commit or commit-msg refused the squash commit: nothing written, no op.
     Refused(gitio::HookRefusal),

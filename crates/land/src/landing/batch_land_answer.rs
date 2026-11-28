@@ -1,6 +1,6 @@
 //! BatchLandAnswer: what land_batch did. A bare type with no sibling test (S-7); the landing_zit tests exercise
-//! Landed, Conflicted and Busy through land, which maps it onto LandAnswer, and
-//! batch::duplicate_zone_reports_its_member_and_changes_nothing exercises ZoneInBatch through land_batch.
+//! each variant through land_batch: Landed, Conflicted and Busy, and
+//! batch::duplicate_zone_reports_its_member_and_changes_nothing ZoneInBatch.
 
 use gitio::Oid;
 use oplog::ChangeId;

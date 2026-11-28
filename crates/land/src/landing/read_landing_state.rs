@@ -1,13 +1,13 @@
 //! read_landing_state: reads `<common>/mortar/landing.json` back into a LandingState, or None when there is none.
 //! No unit test: it reads a real file; decode_landing_state_tests covers its text cases and
 //! tests/land_rit/state_codec.rs the codec through real files. Covered by the landing_zit tests
-//! a_second_squash_of_the_same_zone_is_busy_and_the_first_ones_repeat_is_landed_with_the_log_unchanged,
+//! a_repeat_of_the_first_squash_is_landed_with_the_log_unchanged,
 //! back_out_restores_integration_then_has_nothing_to_back_out and
 //! killed_between_state_and_op_recovers_and_the_repeat_lands_the_states_commit, and the publish_zit tests
 //! publish_moves_the_remote_then_the_local_origin_and_cleans_up,
 //! killed_between_the_steps_recovers_and_the_repeat_publishes_once and
-//! with_no_landing_state_there_is_nothing_to_publish_and_the_remote_is_untouched, which read the state land wrote or
-//! find none.
+//! with_no_landing_state_there_is_nothing_to_publish_and_the_remote_is_untouched, which read the state land_batch wrote
+//! or find none.
 
 use crate::landing::{decode_landing_state, landing_state_path, LandingState, LandingStateError};
 use std::io::ErrorKind;

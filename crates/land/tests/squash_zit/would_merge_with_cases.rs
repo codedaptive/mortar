@@ -1,18 +1,18 @@
 //! Ordered squash previews use successive results without changing refs or reachable objects.
 
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, ZONE};
-use land::{squash, would_merge_with, Squash, WouldMergeWith};
+use land::{squash_with_hooks, would_merge_with, Squash, WouldMergeWith};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 fn squashes(fx: &Fixture, second_file: &str) -> (Squash, Squash) {
     let first = fx.commit_on(&fx.base, &[("f", "first\n")], "first", Some("r1"));
     fx.set_branch("zone/land", &first);
-    let first = made(squash(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap());
+    let first = made(squash_with_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
 
     let second = fx.commit_on(&fx.base, &[(second_file, "second\n")], "second", Some("r2"));
     fx.set_branch("zone/join", &second);
-    let second = made(squash(&fx.land_git(), &refs(), "join", ACTOR).unwrap());
+    let second = made(squash_with_hooks(&fx.land_git(), &refs(), "join", ACTOR, None).unwrap());
     (first, second)
 }
 

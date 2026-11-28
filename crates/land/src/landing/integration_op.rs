@@ -1,4 +1,5 @@
-//! integration_op: the op that moves one ref for a landing, its back-out, a commit_files commit or a publish.
+//! integration_op: the op that moves one ref for a landing, its back-out, a commit_files_with_hooks commit or a
+//! publish.
 //! No sibling unit test: every test of it runs gitio's Oid Display and oplog's ChangeId Display in the key and
 //! reason. Covered by tests/landing_zit (landing.rs,
 //! a_squash_on_origin_fast_forwards_integration_to_the_squash: the land op's kind and move); its unit

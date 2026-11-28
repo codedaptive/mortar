@@ -1,5 +1,5 @@
 //! would_merge_with: whether a squash and further squashes merge into integration in order, each onto the result
-//! of the one before, by land's own merge step.
+//! of the one before, by land_batch's own merge step (landing_target_for).
 //! No unit test: it runs git; would_merge_step_tests covers its step answers.
 //! tests/squash_zit/would_merge_with_cases.rs covers it, in a throwaway repository: ordered_squashes_merge_cleanly,
 //! second_squash_conflicts_with_first_result and preview_leaves_refs_and_reachable_objects_unchanged.
@@ -10,12 +10,12 @@ use gitio::Git;
 use std::ops::ControlFlow;
 
 /// Merges `squash`, then each of `with` in order, onto the tip of `refs/heads/<integration_branch>` as it is now
-/// (not origin: unlike land, it answers even when integration is off origin), as successive lands would: each step
-/// fast-forwards when the squash's only parent is the tip, else merges it into the tip with the tip as attribute
-/// source and writes the merge commit, which becomes the next step's tip. With `with` empty it merges the one
-/// squash as land would. Clean when every step merges; Conflicted naming the first step that does not (numbered
-/// from 1). It moves no ref; the merge commits it writes are reached by nothing. NoZone when a squash carries no
-/// Mortar-Zone trailer.
+/// (not origin: it reads no landing state, so it answers whatever integration holds), as successive landings would:
+/// each step fast-forwards when the squash's only parent is the tip, else merges it into the tip with the tip as
+/// attribute source and writes the merge commit, which becomes the next step's tip. With `with` empty it merges the
+/// one squash as land_batch would. Clean when every step merges; Conflicted naming the first step that does not
+/// (numbered from 1). It moves no ref; the merge commits it writes are reached by nothing. NoZone when a squash carries
+/// no Mortar-Zone trailer.
 pub fn would_merge_with(
     git: &Git,
     refs: &LandRefs,

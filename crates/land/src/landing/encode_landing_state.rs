@@ -1,6 +1,6 @@
 //! encode_landing_state: a LandingState as the text of landing.json, in the one-landing form for a batch of one and
 //! the batch form from the second member on. encode_landing_state_tests covers it. tests/landing_zit (landing.rs)
-//! checks the text land writes, and tests/commit_files_zit (kills.rs) the text with the pending key.
+//! checks the text land_batch writes, and tests/commit_files_zit (kills.rs) the text with the pending key.
 
 use crate::landing::{LandingMember, LandingState};
 use oplog::write_json_string;

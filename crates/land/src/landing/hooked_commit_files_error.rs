@@ -6,7 +6,7 @@ use crate::landing::CommitFilesError;
 /// A commit_files_with_hooks refusal. Debug only: CommitFilesError is neither Clone nor Eq.
 #[derive(Debug)]
 pub enum HookedCommitFilesError {
-    /// Every refusal commit_files makes, as it makes it.
+    /// A CommitFilesError: commit_files_steps' refusals, and snapshot's as Paths.
     CommitFiles(CommitFilesError),
     /// pre-commit or commit-msg refused the commit: no commit, no landing-state write, no op, integration unmoved,
     /// the folder's index untouched.

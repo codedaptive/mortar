@@ -1,6 +1,6 @@
 use crate::fixture::{refs, tree, Fixture, ACTOR, ID_A, ID_B};
 use gitio::Oid;
-use land::{back_out_batch, land, land_batch, read_landing_batch, BatchBackOutAnswer, BatchLandAnswer, BatchMember, LandAnswer, Squash};
+use land::{back_out_batch, land_batch, read_landing_batch, BatchBackOutAnswer, BatchLandAnswer, BatchMember, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
 use std::path::PathBuf;
 
@@ -94,22 +94,6 @@ fn conflict_keeps_batch_and_next_zone_can_append() {
 }
 
 #[test]
-fn old_land_of_another_zone_at_the_tip_is_busy_and_writes_nothing() {
-    let fx = Fixture::new();
-    let a = squash(&fx, "alpha", ID_A, "a1", "a\n");
-    let b = squash(&fx, "beta", ID_B, "b1", "b\n");
-    assert_eq!(land_batch(&fx.git, &refs(), &a, ACTOR).unwrap(), BatchLandAnswer::Landed { integration: a.commit.clone() });
-    let state = fx.landing_json();
-    let log = std::fs::read(oplog_path(&fx.common)).unwrap();
-    let all_refs = fx.git.run(&["for-each-ref", "--format=%(refname) %(objectname)"], &gitio::RunOpts::default()).unwrap().stdout;
-    assert_eq!(land(&fx.git, &refs(), &b, ACTOR).unwrap(), LandAnswer::Busy { change_id: ChangeId::parse(ID_A).unwrap() });
-    assert_eq!(fx.branch("integration"), a.commit);
-    assert_eq!(fx.landing_json(), state);
-    assert_eq!(std::fs::read(oplog_path(&fx.common)).unwrap(), log);
-    assert_eq!(fx.git.run(&["for-each-ref", "--format=%(refname) %(objectname)"], &gitio::RunOpts::default()).unwrap().stdout, all_refs);
-}
-
-#[test]
 fn duplicate_zone_reports_its_member_and_changes_nothing() {
     let fx = Fixture::new();
     let a = squash(&fx, "alpha", ID_A, "a1", "a\n");
@@ -118,7 +102,6 @@ fn duplicate_zone_reports_its_member_and_changes_nothing() {
     let before = fx.landing_json();
     let log = std::fs::read(oplog_path(&fx.common)).unwrap();
     assert_eq!(land_batch(&fx.git, &refs(), &b, ACTOR).unwrap(), BatchLandAnswer::ZoneInBatch { zone: "alpha".into(), change_id: ChangeId::parse(ID_A).unwrap() });
-    assert_eq!(land(&fx.git, &refs(), &b, ACTOR).unwrap(), LandAnswer::Busy { change_id: ChangeId::parse(ID_A).unwrap() });
     assert_eq!(fx.branch("integration"), ia);
     assert_eq!(fx.branch("main"), fx.base);
     assert_eq!(fx.landing_json(), before);

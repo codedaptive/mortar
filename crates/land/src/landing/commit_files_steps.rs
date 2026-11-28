@@ -1,8 +1,8 @@
-//! commit_files_steps: the steps commit_files and commit_files_with_hooks share, with the commit of the named paths
-//! made by the caller's `commit`. It takes no lock: the caller holds `land` and has run recover.
+//! commit_files_steps: commit_files_with_hooks' steps, with the commit of the named paths made by the caller's
+//! `commit`. It takes no lock: the caller holds `land` and has run recover.
 //! No unit test: it runs git, reads and writes the landing state and writes the op log; decide_commit_files_tests
 //! and resolve_landing_state_tests cover its decisions. In a throwaway repository, the commit_files_zit tests listed
-//! in commit_files.rs cover it without hooks, and tests/commit_files_zit/hooks.rs with them.
+//! in commit_files_with_hooks.rs cover it.
 
 use crate::landing::{
     decide_commit_files, integration_op, landing_applied, read_landing_state, write_landing_state, CommitFilesAnswer,

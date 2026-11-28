@@ -3,15 +3,15 @@
 //! the same squash lands again; with no landing state there is nothing to publish and the remote is untouched; a push
 //! the remote's hook refuses with its main still at expected is PushRefused with the landing still in flight; a push
 //! refused after the remote's main moved answers OriginMoved, its push intent closed failed naming what the remote
-//! holds. On the repeat, a push intent left open (opened by the fixture after a real land) is closed done when the
-//! remote is already at the squash, and closed failed and pushed again under a second intent when it is still at the
-//! base. With the remote past the squash (someone else pushed on top of it), the open intent is closed done and nothing
-//! is pushed again. A remote already past the squash with no push intent in the log is published with no push and no
-//! publish-push record, and nothing is backed out.
+//! holds. On the repeat, a push intent left open (opened by the fixture after a real land_batch) is closed done when
+//! the remote is already at the squash, and closed failed and pushed again under a second intent when it is still at
+//! the base. With the remote past the squash (someone else pushed on top of it), the open intent is closed done and
+//! nothing is pushed again. A remote already past the squash with no push intent in the log is published with no push
+//! and no publish-push record, and nothing is backed out.
 
 use crate::fixture::{refs, state_text, Fixture, ACTOR, ID_A, OPEN_PUSH_OP_ID, PAST_SQUASH_FILES, SQUASH_REF};
 use gitio::PushRefusal;
-use land::{land, publish, LandAnswer, PublishAnswer, PublishError};
+use land::{land_batch, publish, BatchLandAnswer, PublishAnswer, PublishError};
 use oplog::{open_intents, read_op_log, recover, OpPhase, OpResult, RefMove};
 
 #[test]
@@ -63,7 +63,7 @@ fn a_remote_moved_by_someone_else_is_fetched_backed_out_onto_and_lands_again() {
     assert_eq!(fx.git.commit_info(&squash.commit).unwrap().parents, vec![fx.base.clone()]);
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), Some(squash.commit.clone()));
     assert_eq!(fx.remote_main(), Some(moved.clone()));
-    let LandAnswer::Landed { integration: merge } = land(&fx.git, &refs(), &squash, ACTOR).unwrap() else {
+    let BatchLandAnswer::Landed { integration: merge } = land_batch(&fx.git, &refs(), &squash, ACTOR).unwrap() else {
         panic!("the same squash must land again on the fetched origin");
     };
     assert_eq!(fx.git.commit_info(&merge).unwrap().parents, vec![moved.clone(), squash.commit.clone()]);

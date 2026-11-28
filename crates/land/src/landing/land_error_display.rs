@@ -1,5 +1,5 @@
 //! Display for LandError (publish's Land variant shows it too): each variant says why and names what it carries;
-//! the refusals land and back_out make themselves also say that nothing was moved.
+//! the refusals land_batch and back_out make themselves also say that nothing was moved.
 
 use crate::landing::LandError;
 use std::fmt;
