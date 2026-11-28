@@ -24,7 +24,7 @@ fn refused_pre_act_finish_then_clear_and_repeat_finishes(verb: &str) {
     let r = s.run(verb, word(&s, verb), 3, "folder-not-moved");
     assert_eq!(s.observe(), before, "{verb} must not move integration, publish, consume state, log or touch the folder");
     assert_eq!(r.strings("lines")[0], format!("{verb} stopped before its land call and moved nothing: integration is at {tip}, where an earlier run moved it, and its folder is still at {old}"));
-    refusal(&s, &r, verb, &old, &tip);
+    refusal(&s, &r, &old, &tip, &repeat_next(&s, verb));
     let index = s.index(); s.clear_to_index(); assert_eq!(s.index(), index);
     let r = s.run(verb, word(&s, verb), 0, if verb == "land" { "landed" } else if verb == "back-out" { "backed-out" } else { "published" });
     s.assert_finished(&r, &old, &tip);
@@ -55,12 +55,30 @@ fn refused_own_folder_move_is_finished_on_the_plain_repeat(verb: &str) {
     s.obstruct(); let index = s.index(); let bytes = s.bytes();
     let r = s.run(verb, word(&s, verb), 3, "folder-not-moved");
     assert_eq!(s.tip(), tip); assert_eq!(s.index(), index); assert_eq!(s.bytes(), bytes);
-    assert!(!r.lines().contains("stopped before its land call")); refusal(&s, &r, verb, &old, &tip);
+    assert!(!r.lines().contains("stopped before its land call"));
+    refusal(&s, &r, &old, &tip, &if verb == "land" { back_out_next(&s) } else { repeat_next(&s, verb) });
     s.clear_to_index(); assert_eq!(s.index(), index);
     let r = s.run(verb, word(&s, verb), 0, repeat_outcome(verb));
     s.assert_finished(&r, &old, &tip);
     s.assert_clean_at(&tip, if verb == "land" { b"zone work\n" } else if verb == "back-out" { b"base\n" } else { b"remote work\n" });
     let before = s.observe(); s.run(verb, word(&s, verb), 0, repeat_outcome(verb)); assert_eq!(s.observe(), before);
+}
+
+#[test]
+fn refused_land_then_peer_append_back_out_and_reland_batch() {
+    let s = Landing::new(true); s.obstruct();
+    let r = s.run("land", word(&s, "land"), 3, "folder-not-moved");
+    refusal(&s, &r, &s.f.base, &s.squash.commit, &back_out_next(&s));
+    let peer = s.peer_squash(); s.kit_append(&peer);
+    s.clear_to_index();
+    let r = s.run("back-out", None, 0, "backed-out");
+    assert_eq!(r.strings("backed_out"), &[s.squash.change_id.as_str(), peer.change_id.as_str()]);
+    s.land();
+    let r = s.run("land", Some(peer.commit.as_str()), 0, "landed");
+    assert_eq!(r.strings("batch"), &[s.squash.change_id.as_str(), peer.change_id.as_str()]);
+    let tip = s.tip(); assert_eq!(r.text("integration"), tip.as_str());
+    s.assert_clean_at(&tip, b"zone work\n");
+    assert_eq!(raw(&s.folder_git(), &["show", "HEAD:src/peer"]), b"peer work\n");
 }
 
 #[test]
@@ -74,7 +92,7 @@ fn land_repeat_refuses_staged_edit_until_folder_is_cleared() {
     assert_eq!(s.tip(), s.squash.commit);
     assert_eq!(s.index(), index);
     assert_eq!(s.bytes(), bytes);
-    refusal(&s, &r, "land", &s.f.base, &s.squash.commit);
+    refusal(&s, &r, &s.f.base, &s.squash.commit, &back_out_next(&s));
 
     let r = s.run("land", word(&s, "land"), 3, "folder-not-moved");
     assert_eq!(r.strings("paths"), &["src/file"]);
@@ -175,10 +193,16 @@ fn setting_the_index_to_head_removes_the_stall_and_does_not_invent_a_worktree_co
 
 fn word<'a>(s: &'a Landing, verb: &str) -> Option<&'a str> { (verb == "land").then_some(s.squash.commit.as_str()) }
 fn repeat_outcome(verb: &str) -> &str { match verb { "land" => "landed", "back-out" => "nothing-to-back-out", "publish" => "nothing-to-publish", _ => unreachable!() } }
-fn refusal(s: &Landing, r: &Report, verb: &str, old: &Oid, tip: &Oid) {
+fn repeat_next(s: &Landing, verb: &str) -> String {
+    format!("move each path listed out of the integration folder {}, or put it back to the folder's index copy, and leave the index as it is; then repeat the same command: mr {verb}{} --actor <name>", s.folder.display(), if verb == "land" { format!(" {}", s.squash.commit) } else { String::new() })
+}
+fn back_out_next(s: &Landing) -> String {
+    format!("move each path listed out of the integration folder {}, or put it back to the folder's index copy, and leave the index as it is; then back out the batch: mr back-out --actor <name>; then land again each squash that stands, in landing order, this one with: mr land {} --actor <name>", s.folder.display(), s.squash.commit)
+}
+fn refusal(s: &Landing, r: &Report, old: &Oid, tip: &Oid, next: &str) {
     assert_eq!(r.text("folder"), s.folder.to_str().unwrap()); assert_eq!(r.text("old"), old.as_str()); assert_eq!(r.text("new"), tip.as_str());
     assert_eq!(r.strings("paths"), &["src/file"]); assert!(r.text("owner").contains(s.folder.to_str().unwrap()));
     assert!(r.strings("lines").iter().any(|line| line == "src/file"));
-    assert_eq!(r.text("next"), format!("move each path listed out of the integration folder {}, or put it back to the folder's index copy, and leave the index as it is; then repeat the same command: mr {verb}{} --actor <name>", s.folder.display(), if verb == "land" { format!(" {}", s.squash.commit) } else { String::new() }));
+    assert_eq!(r.text("next"), next);
     assert!(!r.text("next").contains("git "));
 }

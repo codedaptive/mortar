@@ -20,14 +20,18 @@
 //!   listing the paths, integration not moved by that run, the folder unchanged; move them out (or put them back to
 //!   the index copy), repeat: the move finishes and the verb goes on;
 //! - the same after a verb's own move (land, back-out, publish OriginMoved) was refused: move them out, repeat: the
-//!   finish moves the folder and the verb goes on.
+//!   finish moves the folder and the verb goes on (land's refusal names back-out and land again; a plain repeat
+//!   still finishes it when the batch did not grow).
 
 use std::path::Path;
 
 use gitio::{Git, IndexTreeError};
 use oplog::read_op_log;
 
-use super::{integration_folder, integration_move_stopped, last_integration_old, move_integration_folder, FinishedMove};
+use super::{
+    integration_folder, integration_move_stopped, last_integration_old, move_integration_folder, FinishedMove,
+    RefusedMoveNext,
+};
 use crate::report::{failure_report, Report};
 
 /// The caller holds the land lock after recover. The last Done op that moved refs/heads/<integration_branch>
@@ -79,6 +83,16 @@ pub fn finish_stopped_move(
         "{verb} stopped before its land call and moved nothing: integration is at {tip}, where an earlier run moved \
          it, and its folder is still at {old}"
     );
-    let moved = move_integration_folder(git, verb, integration_branch, &old, &tip, actor, &done, repeat)?;
+    let moved = move_integration_folder(
+        git,
+        verb,
+        integration_branch,
+        &old,
+        &tip,
+        actor,
+        &done,
+        repeat,
+        RefusedMoveNext::Repeat,
+    )?;
     Ok(moved.map(|folder| FinishedMove { folder, old, tip }))
 }
