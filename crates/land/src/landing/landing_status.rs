@@ -7,9 +7,9 @@ use gitio::Oid;
 use oplog::ChangeId;
 
 /// The newest squash of the landing batch (its change ID, zone and commit), the origin tip when the batch started,
-/// and the commit integration moves to for that squash, resolved: a pending commit_files commit folded in when
-/// integration reached it, else dropped. `open_push` is Some while this landing's publish push intent is open (a publish killed inside its push;
-/// next: mr publish), else None.
+/// and the commit integration moves to for that squash, resolved: a pending commit_files_with_hooks commit folded in
+/// when integration reached it, else dropped. `open_push` is Some while this landing's publish push intent is open (a
+/// publish killed inside its push; next: mr publish), else None.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LandingStatus {
     pub change_id: ChangeId,

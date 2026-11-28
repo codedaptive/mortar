@@ -2,7 +2,7 @@
 //! moves the integration branch.
 
 use crate::fixture::{made, refs, Fixture, ACTOR, ZONE};
-use land::{squash, would_merge, WouldMerge};
+use land::{squash_with_hooks, would_merge, WouldMerge};
 use std::path::PathBuf;
 
 #[test]
@@ -10,7 +10,7 @@ fn would_merge_says_yes_when_integration_is_origin() {
     let fx = Fixture::new();
     let z = fx.commit_on(&fx.base, &[("f", "zone\n")], "zone f", Some("r1"));
     fx.set_branch("zone/land", &z);
-    let squash = made(squash(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap());
+    let squash = made(squash_with_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
 
     let answer = would_merge(&fx.land_git(), &refs(), &squash).unwrap();
 
@@ -25,7 +25,7 @@ fn would_merge_says_no_with_the_conflicted_files() {
     fx.set_branch("integration", &i);
     let z = fx.commit_on(&fx.base, &[("f", "zone\n")], "zone f", Some("r1"));
     fx.set_branch("zone/land", &z);
-    let squash = made(squash(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap());
+    let squash = made(squash_with_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
 
     let answer = would_merge(&fx.land_git(), &refs(), &squash).unwrap();
 

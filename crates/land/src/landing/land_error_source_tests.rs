@@ -1,5 +1,5 @@
-//! source(): the wrapped error for Squash, Git, Oplog, Trailers and State; none for the refusals land and back_out
-//! make themselves.
+//! source(): the wrapped error for Squash, Git, Oplog, Trailers and State; none for the refusals land_batch and
+//! back_out make themselves.
 
 use super::{LandError, LandingStateError};
 use crate::squash::SquashError;

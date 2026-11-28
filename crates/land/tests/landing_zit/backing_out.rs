@@ -1,7 +1,7 @@
 //! Backing out: back_out after a merge landing restores integration, and a second back_out has nothing to back out.
 
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, ORIGIN_FILES, SQUASH_FILES};
-use land::{back_out, land, BackOutAnswer, LandAnswer};
+use land::{back_out, land_batch, BackOutAnswer, BatchLandAnswer};
 use oplog::{read_op_log, ChangeId, OpPhase, RefMove};
 
 #[test]
@@ -9,7 +9,7 @@ fn back_out_restores_integration_then_has_nothing_to_back_out() {
     let fx = Fixture::new();
     let squash = fx.squash(&fx.base, &SQUASH_FILES, ID_A);
     let origin = fx.move_origin(&ORIGIN_FILES);
-    let LandAnswer::Landed { integration: merge } = land(&fx.git, &refs(), &squash, ACTOR).unwrap() else {
+    let BatchLandAnswer::Landed { integration: merge } = land_batch(&fx.git, &refs(), &squash, ACTOR).unwrap() else {
         panic!("a clean merge landing must answer Landed");
     };
     assert_eq!(

@@ -5,7 +5,7 @@ use crate::landing::{CommitFilesError, HookedCommitFilesError};
 use snapshot::CommitPathsHooksError;
 
 impl From<CommitPathsHooksError> for HookedCommitFilesError {
-    /// Paths(e) as commit_files' refusal CommitFiles(CommitFilesError::Paths(e)); HookRefused(r) as Refused(r).
+    /// Paths(e) as CommitFiles(CommitFilesError::Paths(e)); HookRefused(r) as Refused(r).
     fn from(error: CommitPathsHooksError) -> Self {
         match error {
             CommitPathsHooksError::Paths(error) => HookedCommitFilesError::CommitFiles(CommitFilesError::Paths(error)),

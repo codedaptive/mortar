@@ -5,10 +5,9 @@
 //! zone_in_batch_tests, is_fast_forward_tests and landing_applied_tests cover its decisions.
 //! Covered by the landing_zit tests a_squash_on_origin_fast_forwards_integration_to_the_squash,
 //! a_squash_behind_a_moved_origin_lands_as_a_merge_commit, a_conflicting_squash_moves_nothing_and_writes_no_state,
-//! a_second_squash_of_the_same_zone_is_busy_and_the_first_ones_repeat_is_landed_with_the_log_unchanged (through land),
-//! three_zones_append_in_order, conflict_keeps_batch_and_next_zone_can_append,
-//! duplicate_zone_reports_its_member_and_changes_nothing, off_tip_is_busy_with_newest_member,
-//! repeat_earlier_member_returns_its_own_commit,
+//! a_repeat_of_the_first_squash_is_landed_with_the_log_unchanged, three_zones_append_in_order,
+//! conflict_keeps_batch_and_next_zone_can_append, duplicate_zone_reports_its_member_and_changes_nothing,
+//! off_tip_is_busy_with_newest_member, repeat_earlier_member_returns_its_own_commit,
 //! killed_between_state_and_op_recovers_and_the_repeat_lands_the_states_commit,
 //! killed_after_the_op_recovers_done_and_the_repeat_is_landed_with_no_new_record,
 //! killed_second_member_recovers_and_repeat_lands_once and killed_second_member_recovers_then_back_out_discards_both,

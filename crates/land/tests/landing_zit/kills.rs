@@ -1,12 +1,12 @@
 //! A merge landing killed by SIGKILL before or after its update-ref, or a batch's second member killed before its
 //! update-ref (the testkit crash shim, held by the kill gate rather than timing), then oplog::recover, then the same
-//! land again, or back_out of the batch.
+//! land_batch again, or back_out of the batch.
 //! The worker commits with its own committer date, so a repeat that built the merge again would answer a different
 //! commit from the one the landing state names.
 
 use crate::fixture::{git_env, refs, state_text, tree, Fixture, ACTOR, ID_A, ID_B, MERGED_FILES, ORIGIN_FILES, SQUASH_FILES};
 use gitio::{Git, Oid};
-use land::{back_out_batch, land, land_batch, BatchBackOutAnswer, BatchLandAnswer, LandAnswer, Squash};
+use land::{back_out_batch, land_batch, BatchBackOutAnswer, BatchLandAnswer, Squash};
 use oplog::{oplog_path, read_op_log, recover, ChangeId, OpPhase};
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
@@ -64,7 +64,7 @@ fn killed_between_state_and_op_recovers_and_the_repeat_lands_the_states_commit()
     assert_eq!(phases(&fx), vec![("land".to_string(), OpPhase::Intent)]);
     let closed = recover(&fx.git, &fx.common).unwrap();
     assert_eq!(closed.iter().map(|record| record.phase).collect::<Vec<_>>(), vec![OpPhase::Failed]);
-    assert_eq!(land(&fx.git, &refs(), &squash, ACTOR).unwrap(), LandAnswer::Landed { integration: merge.clone() });
+    assert_eq!(land_batch(&fx.git, &refs(), &squash, ACTOR).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
     assert_eq!(fx.branch("integration"), merge);
     assert_eq!(
         phases(&fx),
@@ -82,7 +82,7 @@ fn killed_after_the_op_recovers_done_and_the_repeat_is_landed_with_no_new_record
     let closed = recover(&fx.git, &fx.common).unwrap();
     assert_eq!(closed.iter().map(|record| record.phase).collect::<Vec<_>>(), vec![OpPhase::Done]);
     let log = std::fs::read(oplog_path(&fx.common)).unwrap();
-    assert_eq!(land(&fx.git, &refs(), &squash, ACTOR).unwrap(), LandAnswer::Landed { integration: merge.clone() });
+    assert_eq!(land_batch(&fx.git, &refs(), &squash, ACTOR).unwrap(), BatchLandAnswer::Landed { integration: merge.clone() });
     assert_eq!(fx.branch("integration"), merge);
     assert_eq!(std::fs::read(oplog_path(&fx.common)).unwrap(), log);
 }

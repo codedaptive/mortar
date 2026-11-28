@@ -1,16 +1,17 @@
 //! The after_publish ZITs' throwaway repositories: a local repository with a base commit on `main` and
 //! `integration`, and a bare remote `origin` (inside a second TestRepo's directory, removed with it) whose `main` is
-//! the base. Zone commits are made with plain git; the publish itself is land's own squash, land_batch and publish, so
-//! after_publish reads the trailers squash wrote. made, land_and_publish and origin_untouched are the cases' shared
-//! steps for a kept squash published later; replayed, replayed_chain and superseded are the shared arrangements
-//! (zone `land` replayed onto b's origin at A1, or at A2 on A1, and an older squash landed after a newer one
-//! published); record_ref, deleted, zone_move and done_moves read and spell the op log's replay record moves.
+//! the base. Zone commits are made with plain git; the publish itself is land's own squash_with_hooks (no hooks
+//! installed), land_batch and publish, so after_publish reads the trailers the squash wrote. made, land_and_publish
+//! and origin_untouched are the cases' shared steps for a kept squash published later; replayed, replayed_chain and
+//! superseded are the shared arrangements (zone `land` replayed onto b's origin at A1, or at A2 on A1, and an older
+//! squash landed after a newer one published); record_ref, deleted, zone_move and done_moves read and spell the op
+//! log's replay record moves.
 
 use gitio::{Git, Oid, RunOpts};
 use join::OpenRequest;
 use land::{
-    after_publish, land_batch, publish, squash, BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer,
-    ZoneMove, ZoneRequests,
+    after_publish, land_batch, publish, squash_with_hooks, BatchLandAnswer, LandRefs, PublishAnswer, Squash,
+    SquashAnswer, ZoneMove, ZoneRequests,
 };
 use oplog::{read_op_log, OpPhase, OpRecord, RefMove};
 use std::ffi::OsString;
@@ -19,7 +20,7 @@ use testkit::TestRepo;
 
 /// The zone whose squash every case publishes.
 pub const PUBLISHED: &str = "land";
-/// The actor every case's own squash, land, publish and after_publish record.
+/// The actor every case's own squash_with_hooks, land_batch, publish and after_publish record.
 pub const ACTOR: &str = "zit@host";
 /// The base commit's files: a.txt holds three lines the zones edit.
 pub const BASE_FILES: [(&str, &str); 1] = [("a.txt", "one\ntwo\nthree\n")];
@@ -85,9 +86,9 @@ pub fn request(name: &str, base: &Oid, tip: &Oid) -> OpenRequest {
     OpenRequest { name: name.to_string(), base: base.clone(), tip: tip.clone() }
 }
 
-/// The zone's squash, made with land's own squash.
+/// The zone's squash, made with land's own squash_with_hooks.
 pub fn made(fx: &Fixture, zone: &str) -> Squash {
-    let SquashAnswer::Made(made) = squash(&fx.git, &refs(), zone, ACTOR).unwrap() else {
+    let SquashAnswer::Made(made) = squash_with_hooks(&fx.git, &refs(), zone, ACTOR, None).unwrap() else {
         panic!("zone {zone} must squash");
     };
     made
@@ -277,7 +278,7 @@ impl Fixture {
 
     /// The published zone squashed, landed and published with land's own code; the published origin commit.
     pub fn publish(&self) -> Oid {
-        let SquashAnswer::Made(made) = squash(&self.git, &refs(), PUBLISHED, ACTOR).unwrap() else {
+        let SquashAnswer::Made(made) = squash_with_hooks(&self.git, &refs(), PUBLISHED, ACTOR, None).unwrap() else {
             panic!("the published zone must squash");
         };
         let landed = land_batch(&self.git, &refs(), &made, ACTOR).unwrap();

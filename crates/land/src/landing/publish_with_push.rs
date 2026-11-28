@@ -14,8 +14,8 @@
 //! no_push::push_off_repeat_after_origin_advanced_only_cleans_up,
 //! no_push::push_off_moved_local_origin_backs_out_without_fetching, no_push::push_on_published_reports_pushed and
 //! no_push::push_on_moved_remote_reports_not_pushed, repeats::open_push_intent_refuses_push_off_then_push_on_finishes
-//! and repeats::push_off_killed_after_origin_move_finishes_push_on_without_push; a commit_files commit by the
-//! commit_files_zit tests committing::named_commit_is_published_without_the_unnamed_edit and
+//! and repeats::push_off_killed_after_origin_move_finishes_push_on_without_push; a commit_files_with_hooks commit by
+//! the commit_files_zit tests committing::named_commit_is_published_without_the_unnamed_edit and
 //! kills::killed_after_update_ref_recovers_done_repeats_same_and_publishes (a pending commit integration reached);
 //! a batch of two by the publish_zit tests batch::publish_batch_pushes_once_and_deletes_both_squashes_in_order,
 //! batch::resquashed_member_is_kept_and_other_member_is_deleted and
