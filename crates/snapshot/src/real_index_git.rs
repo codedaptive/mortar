@@ -1,5 +1,5 @@
-//! real_index_git: the Git value save and commit_paths (through set_index_paths) set the folder's index with, so it
-//! reaches the folder's own index. Its tests are in real_index_git_tests.rs.
+//! real_index_git: the Git value save_snapshot_onto and commit_paths_with_hooks (through set_index_paths) set the
+//! folder's index with, so it reaches the folder's own index. Its tests are in real_index_git_tests.rs.
 
 use gitio::Git;
 

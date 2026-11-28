@@ -1,6 +1,6 @@
-//! commit_paths_through: the body of commit_paths and commit_paths_with_hooks, with the hook step as a parameter.
+//! commit_paths_through: the body of commit_paths_with_hooks, with the hook step as a parameter.
 //! No unit test: it runs git and reads the file system; outside_path is its pure decision and has its tests.
-//! commit_paths.rs has the behaviour and the integration cases.
+//! commit_paths_with_hooks.rs has the behaviour and the integration cases.
 
 use crate::outside_path::outside_path;
 use crate::set_index_paths::set_index_paths;
@@ -9,9 +9,10 @@ use crate::{CommitPathsError, CommitPathsOutcome};
 use gitio::{Git, Oid, TreeEntryError, TreeWithPathsError};
 use std::path::{Path, PathBuf};
 
-/// Commits `paths` onto `parent` as commit_paths says, with `hooks` run after the Same check and before the commit
-/// is written: it gets the tree and `message` and answers the commit's message. Its error is returned as it is, with
-/// no commit written and the index untouched. Errors are commit_paths', then `hooks`' own.
+/// Commits `paths` onto `parent` as commit_paths_with_hooks says, with `hooks` run after the Same check and before
+/// the commit is written: it gets the tree and `message` and answers the commit's message. Its error is returned as
+/// it is, with no commit written and the index untouched. Errors are the CommitPathsError ones
+/// commit_paths_with_hooks names, then `hooks`' own.
 pub(crate) fn commit_paths_through<E: From<CommitPathsError>>(
     git: &Git,
     folder: &Path,

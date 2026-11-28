@@ -1,6 +1,7 @@
 //! symlinked_ancestor: the disk check that no folder on the way to a named path is a symlink.
 //! No unit test: it only reads the file system. The integration test
-//! tests/snapshot/commit_paths_cases.rs::commit_paths_refuses_symlink_ancestor covers it through commit_paths.
+//! tests/snapshot/commit_paths_cases.rs::commit_paths_refuses_symlink_ancestor covers it through
+//! commit_paths_with_hooks.
 
 use crate::CommitPathsError;
 use std::fs;

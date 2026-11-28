@@ -12,7 +12,7 @@
 //! sizing_edges.rs::caller_noglob_environment_produces_exact_cap_mismatch_without_losing_previous_snapshot;
 //! UnbornHead, also through saved_state, in
 //! sizing_edges.rs::unborn_head_is_named_before_any_snapshot_commit_ref_or_op.
-//! Through save, in tests/snapshot/save_cases.rs: BadSentence (blank_and_multiline_sentences_refuse_before_snapshot_or_any_history_write),
+//! Through save_with_hooks, in tests/snapshot/save_cases.rs: BadSentence (blank_and_multiline_sentences_refuse_before_snapshot_or_any_history_write),
 //! DetachedHead and UnbornHead (detached_and_unborn_heads_are_named_before_any_snapshot_commit_ref_or_op_is_written),
 //! ChangeIdMissing (this_requests_head_without_change_id_refuses_after_snapshot_without_saving_a_branch_commit),
 //! Trailers from a malformed Mortar-Change-Id (malformed_change_id_in_real_head_trailers_is_typed_and_preserves_branch_index_and_work),
@@ -20,10 +20,10 @@
 //! tests/snapshot/save_repair.rs::save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_log_movement);
 //! BranchMoved in
 //! tests/snapshot/save_race.rs::branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work_or_caller_lock.
-//! Through save_from_snapshot, BranchMoved is in tests/snapshot/save_from_snapshot_cases.rs:
+//! Through save_from_snapshot_with_hooks, BranchMoved is in tests/snapshot/save_from_snapshot_cases.rs:
 //! moved_branch_refuses_changed_snapshot_and_preserves_foreign_commit_and_files and
 //! moved_branch_refuses_unchanged_snapshot_without_resetting_index.
-//! ChangeId comes only from new_change_id's I/O in save and no integration test reaches it there (its Display is in
+//! ChangeId comes only from new_change_id's I/O in save_snapshot_onto and no integration test reaches it there (its Display is in
 //! snapshot_error_display_inner_tests.rs::change_id_variant_keeps_oplogs_quoted_bad_text_and_reason_after_snapshot_prefix);
 //! PathNotUtf8 and OpRepeated have no integration test.
 //! BadTarget (attempt 0, through snapshot and saved_state) is in
@@ -41,13 +41,13 @@ pub enum SnapshotError {
     Oplog(oplog::OplogError),
     /// The folder's HEAD has no commit yet, so there is nothing to start the tree from or to save onto.
     UnbornHead { folder: PathBuf },
-    /// The folder's HEAD names no branch, so save has no branch to move.
+    /// The folder's HEAD names no branch, so a save has no branch to move.
     DetachedHead { folder: PathBuf },
     /// A zone, request or attempt that cannot form the ref name; the reason names it.
     BadTarget { reason: String },
     /// The sentence cannot be a commit subject; the reason says why.
     BadSentence { reason: String },
-    /// HEAD's Mortar-Request and Mortar-Zone are the target's but it carries no Mortar-Change-Id; save writes
+    /// HEAD's Mortar-Request and Mortar-Zone are the target's but it carries no Mortar-Change-Id; the save writes
     /// no commit and moves no branch rather than make a second ID for the request. Its snapshot step has already
     /// run, so the target's snapshot ref may have moved.
     ChangeIdMissing { head: Oid },
@@ -58,7 +58,7 @@ pub enum SnapshotError {
     /// The snapshot ref was not at the value read before the move, so nothing moved; the failed record names the
     /// ref and its actual value.
     RefMoved(oplog::OpRecord),
-    /// Save's branch was not at the HEAD commit read, so nothing moved; the failed record names the ref and its
+    /// The save's branch was not at the HEAD commit read, so nothing moved; the failed record names the ref and its
     /// actual value.
     BranchMoved(oplog::OpRecord),
     /// The op log already held a done record for this op's key, so nothing moved and the ref was not checked; the

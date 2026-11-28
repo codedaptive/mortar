@@ -1,14 +1,14 @@
-//! Save's branch CAS joins a real competing oplog writer under the caller's existing lock.
+//! save_with_hooks's branch CAS joins a real competing oplog writer under the caller's existing lock.
 use crate::support::{blob, run, write, Fixture};
 use gitio::{Git, Oid};
 use oplog::{apply, decode_lock_record, read_op_log, ApplyOutcome, Op, OpPhase, OpResult, RefMove};
-use snapshot::{save, SnapshotError, DEFAULT_SIZE_CAP};
+use snapshot::{save_with_hooks, SaveHooksError, SnapshotError, DEFAULT_SIZE_CAP};
 use std::{env, fs, path::PathBuf};
 use testkit::write_git_shim;
 
 #[test]
 fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work_or_caller_lock() {
-    // Joins save's captured HEAD -> actual foreign apply -> branch expected-old refusal and durable failed record.
+    // Joins save_with_hooks's captured HEAD -> actual foreign apply -> branch expected-old refusal and durable failed record.
     let f = Fixture::new(&[]);
     let tree = Oid::parse(std::str::from_utf8(&run(&f.git, &["rev-parse", "HEAD^{tree}"])).unwrap().trim_end()).unwrap();
     let foreign = f.git.commit_tree(&tree, std::slice::from_ref(&f.head), "foreign branch commit\n", None, None).unwrap();
@@ -17,7 +17,8 @@ fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work
     let lock = fs::read(&f.lock.path).unwrap();
     let shim = f.common.join("save-race.sh");
     let worker_log = f.common.join("save-race-worker.log");
-    // The first commit-tree writes the snapshot; the second is save's branch candidate, after its HEAD read.
+    // The first commit-tree writes the snapshot; the second is save_with_hooks's branch candidate, after its HEAD read
+    // and the commit hooks, which run no commit-tree.
     write_git_shim(&shim, b"#!/bin/sh\nset -eu\nif [ \"$3\" = commit-tree ]; then\n  if mkdir \"$MORTAR_SAVE_FIRST\" 2>/dev/null; then\n    :\n  elif mkdir \"$MORTAR_SAVE_ONCE\" 2>/dev/null; then\n    \"$MORTAR_SAVE_EXE\" --exact save_race::foreign_save_worker --ignored --nocapture >\"$MORTAR_SAVE_LOG\" 2>&1\n  fi\nfi\nexec git \"$@\"\n").unwrap();
     let mut racing = f.git.clone();
     racing.program = shim;
@@ -33,8 +34,8 @@ fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work
         ("MORTAR_SAVE_OLD".into(), f.head.to_string().into()),
         ("MORTAR_SAVE_NEW".into(), foreign.to_string().into()),
     ]);
-    let failed = match save(&racing, &f.repo.path, &f.target, "Save with a racing branch", &[], DEFAULT_SIZE_CAP).unwrap_err() {
-        SnapshotError::BranchMoved(record) => record,
+    let failed = match save_with_hooks(&racing, &f.repo.path, &f.target, "Save with a racing branch", &[], DEFAULT_SIZE_CAP).unwrap_err() {
+        SaveHooksError::Snapshot(SnapshotError::BranchMoved(record)) => record,
         other => panic!("expected BranchMoved, got {other:?}"),
     };
     let output = fs::read_to_string(worker_log).unwrap();
