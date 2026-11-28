@@ -72,15 +72,15 @@ pub(super) fn run_commit_files_zone(
 /// commit_files_report to the commit the record moved zone/<zone> to; Failed is moved_since_read_refusal; the op log
 /// failing is failure_report.
 /// The marker is removed after Same or a hook refusal with the index at the tip's tree (`index_at_tip`; a refusal
-/// comes before the commit and the index write, so the index is as it was), after a commit_paths error other than
-/// IndexNotSet (no commit written) and after Done or Repeated. It is kept after Same with the index elsewhere (a
-/// stopped run's paths still staged, the files reverted), where the Same names the staged paths with next git restore
-/// --staged (same_staged_report) so the run after the restore finds the index at the tip and removes it; after a hook
-/// refusal with the index elsewhere, where the index still holds the stopped run's paths and the repeat after the hook
-/// is fixed must tell them from a lagging folder's; and after IndexNotSet, a Failed op or an op log error, where the
-/// index may hold the named paths and a repeat must tell. A failed removal is ignored: a marker left behind counts only
-/// while the index differs from its tip at most at its paths, and after Done or Repeated the next run is AtTip, which
-/// reads no marker, and overwrites it.
+/// comes before the commit and the index write, so the index is as it was), after a commit_paths_with_hooks error
+/// other than IndexNotSet (no commit written) and after Done or Repeated. It is kept after Same with the index
+/// elsewhere (a stopped run's paths still staged, the files reverted), where the Same names the staged paths with next
+/// git restore --staged (same_staged_report) so the run after the restore finds the index at the tip and removes it;
+/// after a hook refusal with the index elsewhere, where the index still holds the stopped run's paths and the repeat
+/// after the hook is fixed must tell them from a lagging folder's; and after IndexNotSet, a Failed op or an op log
+/// error, where the index may hold the named paths and a repeat must tell. A failed removal is ignored: a marker left
+/// behind counts only while the index differs from its tip at most at its paths, and after Done or Repeated the next
+/// run is AtTip, which reads no marker, and overwrites it.
 fn commit_and_move(
     context: &ShellContext,
     git: &Git,

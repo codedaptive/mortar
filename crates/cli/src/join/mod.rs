@@ -29,7 +29,6 @@ mod run_join;
 mod save_from_formatted;
 mod save_part;
 mod snapshot_failure;
-mod snapshot_moved;
 
 #[cfg(test)]
 mod answer_part_tests;
@@ -63,8 +62,6 @@ mod request_run_for_tests;
 mod save_part_tests;
 #[cfg(test)]
 mod snapshot_failure_tests;
-#[cfg(test)]
-mod snapshot_moved_tests;
 
 pub(crate) use answer_part::answer_part;
 pub(crate) use answer_part_value::AnswerPart;
@@ -92,4 +89,3 @@ pub(crate) use run_join::run_join;
 pub(crate) use save_from_formatted::save_from_formatted;
 pub(crate) use save_part::save_part;
 pub(crate) use snapshot_failure::snapshot_failure;
-pub(crate) use snapshot_moved::snapshot_moved;
