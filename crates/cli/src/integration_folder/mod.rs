@@ -14,6 +14,7 @@ mod last_integration_old;
 mod move_block;
 mod move_integration_folder;
 mod note_finished_move;
+mod refused_move_next;
 mod stopped_before_move;
 
 #[cfg(test)]
@@ -40,4 +41,5 @@ pub(crate) use last_integration_old::last_integration_old;
 pub(crate) use move_block::MoveBlock;
 pub(crate) use move_integration_folder::move_integration_folder;
 pub(crate) use note_finished_move::note_finished_move;
+pub(crate) use refused_move_next::RefusedMoveNext;
 pub(crate) use stopped_before_move::stopped_before_move;

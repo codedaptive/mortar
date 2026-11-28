@@ -31,7 +31,9 @@ use oplog::{KillPidProbe, LockName};
 use super::{parse_publish_args, publish_report};
 use crate::args::{usage_report, UsageError};
 use crate::guard::guard_refs_for;
-use crate::integration_folder::{finish_stopped_move, integration_tip, move_integration_folder, note_finished_move};
+use crate::integration_folder::{
+    finish_stopped_move, integration_tip, move_integration_folder, note_finished_move, RefusedMoveNext,
+};
 use crate::landing::{publish_error_report, read_batch};
 use crate::lock::locked_act;
 use crate::opkey::op_key;
@@ -98,6 +100,7 @@ fn publish(git: &Git, refs: &LandRefs, actor: &str, push: bool, repeat: &str) ->
     } else {
         format!("the local {origin_branch} was moved to {found}; integration is back on it")
     };
-    let folder = move_integration_folder(git, VERB, integration, &before, found, actor, &done, repeat)?;
+    let folder =
+        move_integration_folder(git, VERB, integration, &before, found, actor, &done, repeat, RefusedMoveNext::Repeat)?;
     Ok(publish_report(&outcome.answer, outcome.pushed, push, refs, &zones, folder.as_deref()))
 }

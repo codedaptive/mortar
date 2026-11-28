@@ -29,7 +29,9 @@ use oplog::{KillPidProbe, LockName};
 use super::back_out_report;
 use crate::args::no_arguments_report;
 use crate::guard::guard_refs_for;
-use crate::integration_folder::{finish_stopped_move, move_integration_folder, note_finished_move, stopped_before_move};
+use crate::integration_folder::{
+    finish_stopped_move, move_integration_folder, note_finished_move, stopped_before_move, RefusedMoveNext,
+};
 use crate::landing::land_error_report;
 use crate::lock::locked_act;
 use crate::opkey::op_key;
@@ -93,7 +95,17 @@ fn back_out(git: &Git, refs: &LandRefs, integration: &str, actor: &str) -> Resul
         stopped_before_move(&line, error, REPEAT)
     })?;
     let done = back_out_report(&answer, &after, None).lines.remove(0);
-    let folder = move_integration_folder(git, VERB, integration, &before, &after, actor, &done, REPEAT)?;
+    let folder = move_integration_folder(
+        git,
+        VERB,
+        integration,
+        &before,
+        &after,
+        actor,
+        &done,
+        REPEAT,
+        RefusedMoveNext::Repeat,
+    )?;
     Ok(back_out_report(&answer, &after, folder.as_deref()))
 }
 

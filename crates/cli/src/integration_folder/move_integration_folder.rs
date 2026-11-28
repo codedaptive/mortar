@@ -5,8 +5,11 @@
 //! covers the refusal's text. The integration tests crates/cli/tests/land_runs/land_flow/stopped.rs cover:
 //! - files with local changes in the way in the integration folder when land, back-out or publish (OriginMoved)
 //!   moves the integration branch: exit 3 "folder-not-moved" listing the paths, the folder unchanged; move them
-//!   out (or put them back to the index copy), then repeat the same command: the repeat's finish moves the folder
-//!   and the verb goes on;
+//!   out (or put them back to the index copy), then for back-out and publish repeat the same command, and for land
+//!   back out the batch and land again each squash that stands (a plain repeat of land still finishes the move
+//!   while the batch has not grown);
+//! - land's refused move, then another zone's squash appended to the batch: clear, mr back-out and mr land for
+//!   both squashes end with the folder clean at the batch's tip;
 //! - the same files in the way at a finish of a stopped move: exit 3 "folder-not-moved" listing the paths,
 //!   integration not moved by that run, the folder unchanged; move them out (or put them back to the index copy),
 //!   repeat: the move finishes and the verb goes on.
@@ -19,20 +22,23 @@ use std::path::PathBuf;
 use folders::{move_folder, FolderError};
 use gitio::{Git, Oid};
 
-use super::{folder_move_refusal_report, integration_folder, MoveBlock};
+use super::{folder_move_refusal_report, integration_folder, MoveBlock, RefusedMoveNext};
 use crate::folder::folder_error_why;
 use crate::report::{ExitCode, Report};
 
 /// `done` is the caller's line saying what already happened (such as "integration is back at <oid>"); `repeat` is
-/// the same command run again (the verb, its words and --actor), which every refusal's next ends with. `old` equal
-/// to `new` is None with no git run. Else the folder on `integration_branch` (integration_folder): none is None; a
-/// worktree list git cannot give is exit 3 "folder-not-moved", owned by the repository's worktrees: `done`, the
-/// reason the folder was not found and not moved, and that `verb` stopped; next: check that git can list the
-/// worktrees, then repeat. A found folder is moved from `old` to `new` by folders::move_folder with `saved` true,
-/// since the integration folder is not an agent's folder; move_folder's plain move still refuses over local
-/// changes in the way. A move it refuses is folder_move_refusal_report with the paths in the way, or the cli's
-/// words for any other error, and `repeat`. Moved is the folder's path.
-#[allow(clippy::too_many_arguments)] // eight inputs, each a distinct fact of the move and its refusal
+/// the same command run again (the verb, its words and --actor); `then` is how a refused move's next ends:
+/// RefusedMoveNext::BackOutThenLandAgain for land's own move after its landing (back out the batch, then land again
+/// each squash that stands, this one with `repeat`), RefusedMoveNext::Repeat for back-out's and publish's own moves
+/// and every finish (repeat with `repeat`). `old` equal to `new` is None with no git run. Else the folder on
+/// `integration_branch` (integration_folder): none is None; a worktree list git cannot give is exit 3
+/// "folder-not-moved", owned by the repository's worktrees: `done`, the reason the folder was not found and not
+/// moved, and that `verb` stopped; next: check that git can list the worktrees, then repeat. A found folder is moved
+/// from `old` to `new` by folders::move_folder with `saved` true, since the integration folder is not an agent's
+/// folder; move_folder's plain move still refuses over local changes in the way. A move it refuses is
+/// folder_move_refusal_report with the paths in the way, or the cli's words for any other error, `repeat` and
+/// `then`. Moved is the folder's path.
+#[allow(clippy::too_many_arguments)] // nine inputs, each a distinct fact of the move and its refusal
 pub fn move_integration_folder(
     git: &Git,
     verb: &str,
@@ -42,6 +48,7 @@ pub fn move_integration_folder(
     actor: &str,
     done: &str,
     repeat: &str,
+    then: RefusedMoveNext,
 ) -> Result<Option<PathBuf>, Report> {
     if old == new {
         return Ok(None);
@@ -64,7 +71,7 @@ pub fn move_integration_folder(
     };
     match move_folder(git, &path, old, new, true, actor, None) {
         Ok(()) => Ok(Some(path)),
-        Err(error) => Err(folder_move_refusal_report(verb, done, &path, old, new, &block(error), repeat)),
+        Err(error) => Err(folder_move_refusal_report(verb, done, &path, old, new, &block(error), repeat, then)),
     }
 }
 
