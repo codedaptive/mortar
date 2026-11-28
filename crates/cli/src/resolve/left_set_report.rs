@@ -4,7 +4,7 @@ use crate::report::{OutValue, Report};
 
 /// `report` with a line saying the request left its set's merge and stands on the zone tip without `partners`
 /// (named in order, ", " between them), so its unit tests run without them and the set's tests run it with them
-/// after mr join (S-233); a `left_partners` field; and next "mr join". Everything else as given.
+/// after mr join; a `left_partners` field; and next "mr join". Everything else as given.
 pub(crate) fn left_set_report(report: Report, partners: &[String]) -> Report {
     let mut lines = report.lines;
     lines.push(format!(

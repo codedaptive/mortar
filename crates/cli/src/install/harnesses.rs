@@ -1,5 +1,4 @@
-//! HARNESSES: the harnesses install can wire Mortar's skill into, in the order install lists them (spec 07 items 4
-//! and 5).
+//! HARNESSES: the harnesses install can wire Mortar's skill into, in the order install lists them.
 
 use super::HarnessSpec;
 

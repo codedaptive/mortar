@@ -23,7 +23,7 @@ use ::join::{BaseJoinAnswer, JoinAnswer};
 const VERB: &str = "join";
 
 /// Every answer that replays the request onto a zone tip rewrites the folder record to the request's new base before
-/// the folder moves (S-239): a plain rebase to the base join's op recorded (read_pending_move's base for the move that
+/// the folder moves: a plain rebase to the base join's op recorded (read_pending_move's base for the move that
 /// op left, the request ref standing at `to`), the zone tip replayed onto with no partners; a joined partner request
 /// to the zone's tip before the join, with no partners; a rebase onto a new merge to that merge and its partners. The
 /// record must not lag the branch: a record naming the old base would make the next join replay from a base the branch
