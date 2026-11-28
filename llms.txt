@@ -89,7 +89,9 @@ Program verbs:
 - 2: usage or configuration; the command line could not be read, the command ran outside a git repository, or the config or guard.json it needs is missing or cannot be read
 - 3: refused; the text says why, who owns the thing in the way, and what to do.
   From a commit hook (mr save, mr join's first save, mr commit-files in a
-  zone folder, mr squash run pre-commit and commit-msg): --json adds hook
+  zone or the integration folder, mr squash run pre-commit and commit-msg;
+  nothing is committed and the verb's branch does not move; the snapshot a
+  save takes first still stands): --json adds hook
   ("pre-commit" or "commit-msg"), code (number or null), stdout and stderr;
   next 'fix what the <hook> hook reports, then mr <verb> again'. mr squash can
   also refuse when the hooked message does not read back, naming the part.
