@@ -13,6 +13,10 @@ All notable changes to Mortar are recorded here, in terms of what the program do
 
 - **Git's pre-commit and commit-msg hooks run** on `mr save`, `mr join`'s first save, `mr commit-files` (in a zone folder and in the integration folder) and `mr squash`, as `git commit` would run them. A refusing hook is exit 3 (refused): nothing is committed and the verb's branch or squash ref does not move; the snapshot a save takes first still stands, and the report names the hook, its exit code, and its stdout and stderr in full (`--json`: hook, code, stdout, stderr). A commit-msg rewrite becomes the committed message. `mr squash` also refuses when the hooked message no longer reads back, naming the part. `mr snapshot` runs no hooks. A plain `mr save` that succeeds no longer reports whether its own snapshot step moved the snapshot ref.
 
+### Tokens saved
+
+- **`savings.jsonl` lines carry `session`**, the value of `CODETEAM_SESSION`, and are written only when it is set and not empty. The `[mr] tokens saved` line and `--json` `savings` are unchanged.
+
 ### Landing
 
 - **`mr would-merge <squash> --with <squash>...`** tries the squashes in order, each merged onto the one before, without merging anything. Exit 0 when every step merges; exit 1 names the step that conflicts and its files, and `--json` adds that step. Plain `mr would-merge` answers as before.
