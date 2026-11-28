@@ -5,7 +5,7 @@
 //! run_publish_no_push_tests'.
 //! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
 //! A bare repository in a second throwaway directory is the remote; the squash and the landing are made in
-//! setup through land::squash and land::land_batch under the land lock.
+//! setup through land::squash_with_hooks and land::land_batch under the land lock.
 //! Tests to write (not written here; the land lock held by a live pid is land_flow/landing.rs', an open push intent
 //! run_publish_no_push_tests', and acceptance step 1's checks 7, 9, 11 and 12 are tests/accept's):
 //! - without a config: exit 2, next mortar init (the shell's load_config);
@@ -107,7 +107,7 @@ fn exists(repo: &Path, refname: &str) -> bool {
         .envs(GIT_ENV).env("PATH", std::env::var_os("PATH").unwrap()).output().unwrap().status.success()
 }
 
-/// Zone a squashed through land::squash, then landed through land::land_batch, both under the land lock after recover,
+/// Zone a squashed through land::squash_with_hooks, then landed through land::land_batch, both under the land lock after recover,
 /// as the cli does; the landing is asserted to have fast-forwarded integration to the squash.
 fn squash_and_land(root: &Path) -> Squash {
     let mut git = Git::new(root);
@@ -116,7 +116,7 @@ fn squash_and_land(root: &Path) -> Squash {
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     oplog::with_lock(&git, &common, &LockName::Land, "publish-setup", &KillPidProbe, || {
         oplog::recover(&git, &common).unwrap();
-        let SquashAnswer::Made(squash) = land::squash(&git, &refs, "a", "publish-setup").unwrap() else {
+        let SquashAnswer::Made(squash) = land::squash_with_hooks(&git, &refs, "a", "publish-setup", None).unwrap() else {
             panic!("setup squash was not made");
         };
         let landed = land::land_batch(&git, &refs, &squash, "publish-setup").unwrap();
