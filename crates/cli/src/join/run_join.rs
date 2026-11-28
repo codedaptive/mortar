@@ -26,7 +26,7 @@ use snapshot::{SaveHooksError, SaveOutcome};
 use super::follow_answer::follow_answer;
 use super::{
     finish_pending_move, join_refusal_report, join_report, join_save_subject, moved_before, request_run_for,
-    save_from_formatted, snapshot_moved, JoinOutcome, RequestRun,
+    save_from_formatted, JoinOutcome, RequestRun,
 };
 use crate::lock::locked_act;
 use crate::report::{failure_report, hook_refusal_report, snapshot_step_failure, with_moved_first, Report};
@@ -95,6 +95,6 @@ fn save_work(run: &RequestRun, finish_written: bool) -> Result<(SaveOutcome, boo
                     }
                 }
             })?;
-    let moved = snapshot_moved(finish_written || written, &saved);
+    let moved = finish_written || written;
     Ok((saved.outcome, moved))
 }

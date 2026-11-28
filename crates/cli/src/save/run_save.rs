@@ -37,7 +37,7 @@ use oplog::KillPidProbe;
 use snapshot::{save_with_hooks, SaveHooksError};
 
 use super::{save_report, save_run_for, save_sentence, save_step_failure};
-use crate::join::{finish_pending_move, moved_before, save_from_formatted, snapshot_moved};
+use crate::join::{finish_pending_move, moved_before, save_from_formatted};
 use crate::lock::locked_act;
 use crate::report::{hook_refusal_report, with_moved_first, Report};
 use crate::shell::ShellContext;
@@ -53,7 +53,7 @@ use crate::shell::ShellContext;
 /// save_step_failure, and a hook's refusal through hook_refusal_report (exit 3 refused), each with moved_before's line
 /// for the snapshot ref first when a step before the failed one moved it (none for the pending move's snapshot, the
 /// first step). It reports the finished move with the save, and moved_before's line when the pending move's snapshot
-/// or the formatter's moved the snapshot ref (snapshot_moved). Without a formatter the line names the pending move's
+/// or the formatter's moved the snapshot ref. Without a formatter the line names the pending move's
 /// snapshot only: save_with_hooks does not say whether its own snapshot step wrote. The key (--key, else the verb and
 /// the folder with no moves) names the lock's holder only and is not passed to oplog's apply; a plain repeat
 /// is safe because save writes no commit and moves no branch when the folder equals HEAD, and a
@@ -84,7 +84,7 @@ pub fn run_save(context: &ShellContext) -> Report {
                     Some(formatter),
                 )
                 .map_err(|(error, written)| save_hooks_failure(error, moved_line(finish_wrote || written).as_deref()))?;
-                let moved = snapshot_moved(finish_wrote || written, &saved);
+                let moved = finish_wrote || written;
                 (saved.outcome, formatted, moved)
             }
             None => {
