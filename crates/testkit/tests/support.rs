@@ -3,21 +3,25 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
-use testkit::{test_child, write_git_shim, TestRepo};
+use testkit::{raw_git, test_child, write_git_shim, RawGitOpts, TestRepo};
 
 #[test]
 fn repositories_are_initialized_independently_and_removed_on_drop_or_close() {
-    // Joins TestRepo::new -> real git init -> TempDir drop / TestRepo::close.
+    // Joins TestRepo::new -> real git init and config identity -> TempDir drop / TestRepo::close.
     let first = TestRepo::new().unwrap();
     let second = TestRepo::new().unwrap();
     assert_ne!(first.path, second.path);
     assert_eq!(fs::read(first.path.join(".git/HEAD")).unwrap(), b"ref: refs/heads/main\n");
-    let output = Command::new("git").arg("-C").arg(&first.path)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .args(["rev-parse", "--show-toplevel"]).output().unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let isolated = RawGitOpts {
+        env: vec![("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into())],
+        ..Default::default()
+    };
+    let output = raw_git(&first.path, &["rev-parse", "--show-toplevel"], &isolated);
     assert_eq!(std::path::Path::new(String::from_utf8(output.stdout).unwrap().trim_end()), first.path.canonicalize().unwrap());
+    for (key, value) in [("user.name", "Mortar Test\n"), ("user.email", "test@example.invalid\n")] {
+        let config = raw_git(&first.path, &["config", "--get", key], &isolated);
+        assert_eq!(String::from_utf8(config.stdout).unwrap(), value, "{key}");
+    }
     let first_path = first.path.clone();
     let second_path = second.path.clone();
     drop(first);

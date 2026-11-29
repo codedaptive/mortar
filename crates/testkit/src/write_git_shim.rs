@@ -1,4 +1,5 @@
-//! Executable test-shim file I/O; tests/support.rs runs a shim that delegates to real git.
+//! Executable test-shim file I/O; tests/support.rs runs a shim that delegates to real git,
+//! and tests/kill_gate.rs runs a shim that exits without arming the gate.
 
 use std::fs;
 use std::io;

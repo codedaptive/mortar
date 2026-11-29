@@ -4,16 +4,10 @@ use gitio::{Git, Oid, RunOpts};
 
 /// A fresh repository whose tree holds `file` (a blob), `link` (a symlink, mode 120000), `dir/x`, `sub` (a gitlink
 /// to a real commit of the same repository), `:colon` and `new\nline` (blobs); the tree's id and a commit of it.
+/// The commits take the identity testkit writes into the repository's config,
+/// unless GIT_AUTHOR_*/GIT_COMMITTER_* in the environment override it.
 pub fn holding_each_kind() -> (GitRepo, Oid, Oid) {
-    let mut r = GitRepo::new();
-    r.git.env.extend([
-        ("GIT_AUTHOR_NAME".into(), "Fixture Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_AUTHOR_DATE".into(), "2000-01-01T00:00:00 +0000".into()),
-        ("GIT_COMMITTER_NAME".into(), "Fixture Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-        ("GIT_COMMITTER_DATE".into(), "2000-01-02T00:00:00 +0000".into()),
-    ]);
+    let r = GitRepo::new();
     let git = &r.git;
     let file = blob(git, b"file\n");
     let target = blob(git, b"file");

@@ -17,3 +17,5 @@ mod output_chars;
 mod patch_id;
 mod trailers;
 mod worktrees;
+mod put_on_branch;
+mod op_label;

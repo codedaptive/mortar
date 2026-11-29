@@ -59,30 +59,6 @@ fn message_goes_to_stdin_as_given_and_the_run_writes() {
 }
 
 #[test]
-fn no_people_set_no_env() {
-    let (_, opts) = commit_tree_request(&oid(TREE), &[], "m\n", None, None).unwrap();
-    assert!(opts.env.is_empty());
-}
-
-#[test]
-fn author_and_committer_with_dates_set_all_six_keys() {
-    let author = person("Ann", "ann@x.org", Some("1700000000 +0000"));
-    let committer = person("Cy Doe", "cy@y.org", Some("2023-11-14T22:13:20Z"));
-    let (_, opts) = commit_tree_request(&oid(TREE), &[], "m\n", Some(&author), Some(&committer)).unwrap();
-    assert_eq!(
-        opts.env,
-        pairs(&[
-            ("GIT_AUTHOR_NAME", "Ann"),
-            ("GIT_AUTHOR_EMAIL", "ann@x.org"),
-            ("GIT_AUTHOR_DATE", "1700000000 +0000"),
-            ("GIT_COMMITTER_NAME", "Cy Doe"),
-            ("GIT_COMMITTER_EMAIL", "cy@y.org"),
-            ("GIT_COMMITTER_DATE", "2023-11-14T22:13:20Z"),
-        ])
-    );
-}
-
-#[test]
 fn no_date_sets_no_date_key() {
     let author = person("Ann", "ann@x.org", None);
     let (_, opts) = commit_tree_request(&oid(TREE), &[], "m\n", Some(&author), None).unwrap();

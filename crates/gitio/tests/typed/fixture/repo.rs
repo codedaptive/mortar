@@ -1,15 +1,8 @@
 use crate::support::GitRepo;
 
+/// A fresh repository; its commits take the identity testkit writes into its config, at the time they are made,
+/// unless GIT_AUTHOR_*/GIT_COMMITTER_* in the environment override it.
+/// A test that needs a fixed identity or date passes a Person to Git::commit_tree.
 pub fn repo() -> GitRepo {
-    let mut repo = GitRepo::new();
-    // Deterministic fixture commits; explicit Person arguments still override these defaults.
-    repo.git.env.extend([
-        ("GIT_AUTHOR_NAME".into(), "Fixture Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_AUTHOR_DATE".into(), "2000-01-01T00:00:00 +0000".into()),
-        ("GIT_COMMITTER_NAME".into(), "Fixture Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-        ("GIT_COMMITTER_DATE".into(), "2000-01-02T00:00:00 +0000".into()),
-    ]);
-    repo
+    GitRepo::new()
 }

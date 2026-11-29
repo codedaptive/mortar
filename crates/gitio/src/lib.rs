@@ -43,6 +43,7 @@ mod git_git_dir;
 mod git_head;
 mod git_hook_folder;
 mod git_hooks_path;
+mod git_hooks_path_configured;
 mod git_index_tree;
 mod git_is_ancestor;
 mod git_list_refs;
@@ -55,6 +56,8 @@ mod git_output_chars;
 mod git_patch_id;
 mod git_path_kind;
 mod git_push;
+mod git_push_labelled;
+mod git_put_on_branch;
 mod git_range_diff;
 mod git_range_diff_ranges;
 mod git_read_ref;
@@ -77,6 +80,7 @@ mod git_tree_entry_typed;
 mod git_tree_with_paths;
 mod git_tree_with_paths_typed;
 mod git_update_refs;
+mod git_update_refs_labelled;
 mod git_version;
 mod git_with_trailers;
 mod git_worktree_add;
@@ -88,12 +92,14 @@ mod head_requests;
 mod hook_command;
 mod hook_folder_request;
 mod hook_refusal;
+mod hooks_path_configured_request;
 mod hooks_path_request;
 mod index_info_stdin;
 mod index_tree_error;
 mod index_tree_error_display;
 mod index_tree_request;
 mod is_ancestor_request;
+mod label_env;
 mod list_refs_request;
 mod lossy_args;
 mod ls_remote_request;
@@ -110,6 +116,7 @@ mod oid_as_str;
 mod oid_display;
 mod oid_line;
 mod oid_parse;
+mod operation_label;
 mod output;
 mod output_chars_request;
 mod patch_id;
@@ -126,11 +133,13 @@ mod push_outcome;
 mod push_ref;
 mod push_refusal;
 mod push_request;
+mod put_on_branch_request;
 mod range_diff_ranges_request;
 mod range_diff_request;
 mod read_bare_flag;
 mod read_check_ref_format;
 mod read_commit_info;
+mod read_configured_value;
 mod read_disk_usage;
 mod read_folder_move;
 mod read_is_ancestor;
@@ -224,6 +233,7 @@ pub use hook_refusal::HookRefusal;
 pub use index_tree_error::IndexTreeError;
 pub use merge_tree_outcome::MergeTreeOutcome;
 pub use oid::Oid;
+pub use operation_label::OperationLabel;
 pub use output::Output;
 pub use patch_id::PatchId;
 pub use path_kind::PathKind;
@@ -304,6 +314,8 @@ mod hook_command_tests;
 #[cfg(test)]
 mod hook_folder_request_tests;
 #[cfg(test)]
+mod hooks_path_configured_request_tests;
+#[cfg(test)]
 mod hooks_path_request_tests;
 #[cfg(test)]
 mod index_info_stdin_tests;
@@ -315,6 +327,8 @@ mod index_tree_error_tests;
 mod index_tree_request_tests;
 #[cfg(test)]
 mod is_ancestor_request_tests;
+#[cfg(test)]
+mod label_env_tests;
 #[cfg(test)]
 mod list_refs_request_tests;
 #[cfg(test)]
@@ -368,6 +382,8 @@ mod path_line_tests;
 #[cfg(test)]
 mod push_request_tests;
 #[cfg(test)]
+mod put_on_branch_request_tests;
+#[cfg(test)]
 mod range_diff_ranges_request_tests;
 #[cfg(test)]
 mod range_diff_request_tests;
@@ -377,6 +393,8 @@ mod read_bare_flag_tests;
 mod read_check_ref_format_tests;
 #[cfg(test)]
 mod read_commit_info_tests;
+#[cfg(test)]
+mod read_configured_value_tests;
 #[cfg(test)]
 mod read_disk_usage_tests;
 #[cfg(test)]

@@ -1,0 +1,47 @@
+//! raw_git_output runs a real git; tests/raw_git.rs covers its exit status, stdout and stderr.
+
+use crate::RawGitOpts;
+use std::ffi::OsStr;
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Output, Stdio};
+use std::thread;
+
+/// Variables that would point git at another repository when a test runs inside a git hook.
+const HOOK_VARIABLES: [&str; 6] = [
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX",
+    "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+];
+
+/// Runs `git -C <opts.cwd or repo> <args>` (git found on PATH, so a PATH shim applies) with the hook variables
+/// removed, `LC_ALL=C` and `GIT_TERMINAL_PROMPT=0`, then `opts.env`. Returns the output whatever the exit code;
+/// panics only when git cannot be started or waited on.
+pub fn raw_git_output<S: AsRef<OsStr>>(repo: &Path, args: &[S], opts: &RawGitOpts) -> Output {
+    let mut command = Command::new("git");
+    command.arg("-C").arg(opts.cwd.as_deref().unwrap_or(repo)).args(args);
+    for name in HOOK_VARIABLES {
+        command.env_remove(name);
+    }
+    command.env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0");
+    command.envs(opts.env.iter().map(|(name, value)| (name, value)));
+    command
+        .stdin(if opts.stdin.is_some() { Stdio::piped() } else { Stdio::null() })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let shown = || args.iter().map(|arg| arg.as_ref().to_string_lossy().into_owned()).collect::<Vec<_>>();
+    let mut child = command
+        .spawn()
+        .unwrap_or_else(|error| panic!("git {:?} could not start: {error}", shown()));
+    // Stdin is fed on its own thread while the output is drained, so a large stdin cannot fill both pipes.
+    let feeder = child.stdin.take().zip(opts.stdin.clone()).map(|(mut pipe, bytes)| {
+        // A git that exits without reading all of stdin breaks the pipe; its exit status reports that run.
+        thread::spawn(move || drop(pipe.write_all(&bytes)))
+    });
+    let output = child
+        .wait_with_output()
+        .unwrap_or_else(|error| panic!("git {:?} could not be waited on: {error}", shown()));
+    if let Some(feeder) = feeder {
+        drop(feeder.join());
+    }
+    output
+}

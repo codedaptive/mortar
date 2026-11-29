@@ -2,18 +2,10 @@
 use crate::support::GitRepo;
 use gitio::{Git, Oid, RunOpts};
 
-/// A fresh repository with fixed author and committer, so fixture commits need no user config.
+/// A fresh repository; fixture commits take the identity testkit writes into its config,
+/// unless GIT_AUTHOR_*/GIT_COMMITTER_* in the environment override it.
 pub fn repo() -> GitRepo {
-    let mut repo = GitRepo::new();
-    repo.git.env.extend([
-        ("GIT_AUTHOR_NAME".into(), "Fixture Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_AUTHOR_DATE".into(), "2000-01-01T00:00:00 +0000".into()),
-        ("GIT_COMMITTER_NAME".into(), "Fixture Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-        ("GIT_COMMITTER_DATE".into(), "2000-01-02T00:00:00 +0000".into()),
-    ]);
-    repo
+    GitRepo::new()
 }
 
 /// The id of `bytes` written as a blob.
