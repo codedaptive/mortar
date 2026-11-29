@@ -28,7 +28,8 @@ pub enum CommitFilesError {
         /// Integration's tip.
         integration: Oid,
     },
-    /// snapshot's commit_paths refused the paths or failed, in its own words.
+    /// snapshot's commit_paths_with_hooks answered its Paths refusal (CommitPathsHooksError::Paths, as
+    /// hooked_commit_files_error_from_hooks maps it), in its own words.
     Paths(snapshot::CommitPathsError),
     /// A git run (reading integration's tip, the common folder or the folder's HEAD) failed, the landing state could
     /// not be read or written, or the op that moves integration failed or was refused.

@@ -1,4 +1,4 @@
-//! Display for LandingStateError: Corrupt, Read, Write and Remove asserted as full literal text; the io error is a
+//! Display for LandingStateError: Git, Corrupt, Read, Write and Remove asserted as full literal text; the io error is a
 //! fixed io::Error::other value.
 
 use super::LandingStateError;
@@ -7,6 +7,15 @@ use std::path::PathBuf;
 
 fn io_error() -> io::Error {
     io::Error::other("boom")
+}
+
+#[test]
+fn git_names_the_repository_and_the_git_error() {
+    let error = LandingStateError::Git {
+        path: PathBuf::from("/repo"),
+        source: gitio::GitError { args: vec!["rev-parse".into()], code: Some(128), stderr: "not a repository".into() },
+    };
+    assert_eq!(error.to_string(), "landing state of /repo could not be found: git rev-parse: exit code 128: not a repository");
 }
 
 #[test]

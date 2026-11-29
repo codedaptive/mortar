@@ -1,6 +1,6 @@
 use crate::fixture::{refs, tree, Fixture, ACTOR, ID_A, ID_B};
 use gitio::Oid;
-use land::{back_out_batch, land_batch, read_landing_batch, BatchBackOutAnswer, BatchLandAnswer, BatchMember, Squash};
+use land::{back_out_batch, land_batch, read_landing_batch, BatchBackOutAnswer, BatchLandAnswer, BatchMember, LandingStateError, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
 use std::path::PathBuf;
 
@@ -51,6 +51,16 @@ fn read_landing_batch_names_the_members_in_landing_order() {
         change_ids: vec![ChangeId::parse(ID_A).unwrap(), ChangeId::parse(ID_B).unwrap()],
     });
     assert_eq!(read_landing_batch(&fx.git).unwrap(), None);
+}
+
+#[test]
+fn read_landing_batch_answers_git_when_the_common_dir_cannot_be_found() {
+    let fx = Fixture::new();
+    std::fs::remove_dir_all(&fx.common).unwrap();
+    match read_landing_batch(&fx.git) {
+        Err(LandingStateError::Git { path, .. }) => assert_eq!(path, fx.repo.path),
+        other => panic!("expected Git error, got {other:?}"),
+    }
 }
 
 #[test]
