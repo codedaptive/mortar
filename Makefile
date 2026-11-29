@@ -6,6 +6,8 @@ CARGO ?= cargo
 # the git ccvcslib starts, which keeps these two (Wuji step 2: gitio has no per-call environment to set them).
 export GIT_CONFIG_GLOBAL := /dev/null
 export GIT_CONFIG_NOSYSTEM := 1
+# Nor does the identity of whoever runs make: git prefers these variables to the throwaway repository's own config.
+unexport GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
 .PHONY: test-one test-group check test accept script-test
 
 # Three test groups: GROUP=unit (default), integration or validation; scripts/test_one.sh says what each runs.

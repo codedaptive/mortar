@@ -15,8 +15,9 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
   move that is not a fast-forward (Protected, nothing written), with values recorded as apply_with_values records
   them. join's join-zone-request op uses it (SPEC-join WO-join-7).
 - `apply(op)`: (1) if a `done` record with this key exists, return its result and move nothing (repeat-safe);
-  (2) append `intent` with every planned move; (3) one gitio `update_refs` transaction, each with its expected old;
-  (4) append `done` or `failed` (failed names the ref not at its expected value and its actual value).
+  (2) append `intent` with every planned move; (3) one gitio `update_refs_labelled` transaction carrying the op
+  label (`MORTAR_OP=<op id>`), each move with its expected old; (4) append `done` or `failed` (failed names the
+  ref not at its expected value and its actual value).
 - `recover()`, run at the start of every command: for each `intent` with no closing record, read the refs: all at
   `new` -> append `done`; no ref whose move changes something at `new` -> append `failed` as
   `{outcome: not-moved, refs: [{ref, actual}]}` (the transaction is all-or-nothing, so nothing moved; the caller's

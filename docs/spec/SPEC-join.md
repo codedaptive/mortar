@@ -22,8 +22,8 @@ stops after a rebase: S-20. Conflict state: S-21.
   entries. Conflicted: only the commits before the conflicted one are mapped. Checks onto first; a missing tip is
   TipMissing. Writes objects, moves no ref. replay and replay_mapped give the same trees, messages, authors and
   chain; identical commit ids are not promised.
-- Before any replay, merge_tree or attr_check, join checks the `--attr-source` commit exists (gitio rev_parse): git exits 0
-  with every attribute unspecified when it names no object, and a `merge=union` file would then conflict.
+- Before any replay or merge_tree, join checks the `--attr-source` commit exists (gitio rev_parse): git exits 0 with
+  every attribute unspecified when it names no object, and a `merge=union` file would then conflict.
 
 ## WO-join-2: join
 - The caller holds lock `join-<zone>` and has run oplog recover (S-16). Request base == zone tip: one op moves `zone/<zone>` to the

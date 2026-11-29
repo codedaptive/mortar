@@ -8,13 +8,19 @@ binary; the decision is a pure function in land.
   hooks dir (gitio hooks_path, honouring core.hooksPath): `reference-transaction` and `pre-push`, each one line
   running `mortar guard-hook <name>`. A hook already there that is not Mortar's: refused, naming the file; Mortar
   never overwrites it. Repeat-safe. Worktrees share the store's hooks, so every folder is covered.
-- A relative core.hooksPath is refused before anything is written, guard.json included. "Relative" means its
-  value as git reads it (`--type=path`) is not an absolute path. Git resolves such a path against each worktree's
-  own top, so hooks written for one folder would leave the others unguarded. The default hooks dir and an absolute
-  core.hooksPath are shared by every worktree (S-176).
-- How (S-176 as amended): land exports a check with its own error type (for example `RelativeHooksPath { value }`),
-  not a GuardError variant, built on a pure decision: unset and absolute pass, anything else is refused, and empty
-  fails closed. guard_install's doc says its caller runs the check first. `mr guard install` runs it before
+- A core.hooksPath that git resolves per worktree is refused before anything is written, guard.json included. The
+  value is judged as written in the config, without expanding it. Unset, an absolute path, a value starting with
+  `~` (git expands `~`, `~/` and `~user/` to a home folder) and a value starting with `%(prefix)/` (git expands it
+  under its install prefix) each name one folder that every worktree shares, so they pass. Any other value, the
+  empty one included, is refused naming the value: git resolves it against the top of each worktree, so hooks
+  written for one folder would leave the others unguarded. A value git cannot read (a broken config, a non-UTF-8
+  value) is a Git failure. A `~user/` value naming no user passes the check; git cannot expand it, so
+  guard_install's first git read fails as a Git failure, before anything is written (git 2.56: every git command
+  in that repository fails the same way).
+- How (S-176 as amended): land exports a check with its own error type (`HooksPathError`, refusing as
+  `Relative { value }`), not a GuardError variant, built on a pure decision over the value as written: the forms
+  above pass, anything else is refused, and empty fails closed. guard_install's doc says its caller runs the check
+  first. `mr guard install` runs it before
   guard_install and refuses with exit 1, giving why, and next: unset core.hooksPath or set it to an absolute path,
   then repeat `mr guard install --actor <name>`.
 
