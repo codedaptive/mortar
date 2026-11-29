@@ -1,8 +1,87 @@
 # SPEC gitio (Designer-Mortar, 2026-11-13)
 
 Governed by: MISSION-mortar-2026-11-11.md (Layout; Fixed inputs; "runs git as a program, links no git library"),
-6-TO-FORGE-branch-flow-v5.5.md §2 (the git way for each operation). gitio is the only crate that starts `git`.
-Depends on nothing outside std (a crate for temp dirs is allowed in dev-dependencies only).
+6-TO-FORGE-branch-flow-v5.5.md §2 (the git way for each operation), PLAN-finish-wuji step 2. gitio is the only
+crate through which Wuji reaches git, and it reaches git only through ccvcslib (below). Depends on ccvcslib and std
+(a crate for temp dirs is allowed in dev-dependencies only).
+
+## Step 2: gitio asks ccvcslib (ADR 0003)
+- **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
+  "v0.3.0" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  each question below; this spec does not repeat it.
+- **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
+  with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
+  named in the table and converts the answer. gitio builds no git argument list and parses no git output. The
+  runner (WO-gitio-1), the request builders (`*_request.rs`, `*_requests.rs`) and the parsers (`read_*.rs`) go, except
+  what the commit hooks still use (below). The rules ccvcslib's spec gives every question are ccvcslib's, and gitio
+  drops its own copy of each: full ids and full ref names, nothing caller-given read as an option, reads that
+  write no index, stored objects only, the time limits, the clearing of inherited git variables, and the cap of
+  min(CPUs, 8) git processes per user (its section 6).
+- **`Git` is the repository folder only.** `program` and `env` go. ccvcslib runs the first `git` on the absolute
+  entries of `PATH`, once per process (its `git_program.rs`), and takes no per-call environment. A test that needs a
+  git shim (a kill at the Nth ref update, an old git) runs Wuji as a child process with the shim first on `PATH`.
+  Removing the two fields makes every test that set them fail to compile, so none keeps passing without its shim.
+- **Where ccvcslib's answer differs** from a Returns cell below, ccvcslib's governs and the caller adapts. Known:
+  `write_blob_paths` (q63) refuses a path the tree lacks with nothing written; a deletion pushed (q69) names the
+  remote's expected id (`At(id)`).
+- **The op label.** An op's ref moves, its folder's branch attach and its pushes carry ccvcslib's operation label
+  (q72) `MORTAR_OP=<op id>` on q52, q53 and q69, in place of the env entry oplog's `op_git` adds today. The guard
+  hook reads it as before. The guard hook's own git calls take no slot, since ccvcslib marks the git it starts
+  (`CCVCSLIB_IN_GIT`), so a guarded write cannot deadlock on the cap.
+- **The version.** `version()` becomes q71 `system_version`, and its `meets_write_floor` is the floor check. cli
+  still checks once per run as SPEC-cli 01 says: before any verb that runs git, and exit 3 under 2.46.0.
+- **The two runs outside gitio move in.** folders' `make/attach_head.rs` asks q53 `put_on_branch`, and land's
+  `guard/check_hooks_path.rs` reads q47 `hooks_folder` (its `configured`), each through a gitio operation. After this,
+  no crate but gitio names ccvcslib, and no production code starts `git`.
+- **mr disk's object quarantine goes.** ccvcslib clears an inherited `GIT_OBJECT_DIRECTORY`, so `mr disk`'s joined
+  check (q57) writes the folder's blobs into the repository's store, as `mr status`'s check already does. They are
+  the blobs a save would write; those no ref reaches, git prunes.
+- **The commit hooks wait for Bob** (question W4, held 2026-11-29). Until he answers, `Git::commit_hooks` stays as
+  "Commit hooks" below says, with the private runner pieces its temporary index needs. Its hooks folder comes from
+  q47. ccvcslib's q74 (`commit_index` with `CommitHooks::On`, plain `git commit`) is not used: Wuji's hooked commits
+  are built from a tree with chosen parents, outside any working copy for a squash. Their refs move through the op
+  log with the intent written first, and a zone or integration folder's other staged entries are kept.
+- **Test fixtures** (testkit and each crate's test helpers) keep running git directly to build throwaway
+  repositories. They do it through their own helper, not gitio.
+
+| gitio operation | ccvcslib question |
+|---|---|
+| rev_parse | 1 `resolve_revision` |
+| common_dir, toplevel, git_dir | 7 `shared_store`, 8 `working_copy_root`, 34 `own_store` |
+| read_ref, list_refs, check_ref_format | 31 `ref_value`, 32 `refs_under`, 33 `is_valid_ref_name` |
+| head | 35 `checked_out` |
+| update_refs | 52 `move_refs` |
+| merge_tree | 55 `merge_trees` |
+| commit_tree | 54 `commit_tree` |
+| commit_info, rev_list, first_parent_list | 39 `commit_details`, 40 `commits_between`, 41 `first_parent_line` |
+| merge_base, is_ancestor | 42 `merge_base`, 43 `is_ancestor` |
+| patch_id | 44 `change_identity` |
+| range_diff, range_diff_ranges | 45 `series_comparison` |
+| changed_files | 2 `changed_between` |
+| tree_entry, path_kind; blob_bytes | 46 `tree_entry`; 14 `stored_contents` |
+| status_paths | 36 `working_copy_changes` |
+| sparse_list; sparse_set, sparse_add | 37 `partial_paths`; 66 `choose_paths`, `add_paths` |
+| worktree_list | 38 `sibling_working_copies` |
+| worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
+| snapshot_tree, index_tree, tree_with_paths | 57 `files_as_tree`, 58 `index_as_tree`, 59 `tree_with_paths` |
+| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from` |
+| replay, replay_available | 56 `replay_onto`, `can_replay` |
+| trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
+| hooks_path | 47 `hooks_folder` |
+| ls_remote, remote_push_urls | 49 `remote_refs`, `remote_push_urls` |
+| fetch_ref, push | 68 `fetch_ref`, 69 `push_refs` |
+| disk_usage_only, output_chars | 50 `bytes_only_reached_by`, 51 `listing_size` |
+| maintenance | 70 `pack_store` |
+| version | 71 `system_version` |
+| folders' attach_head | 53 `put_on_branch` |
+| commit_hooks | none yet (W4, above) |
+
+- **Tests for step 2.** ZUTs of gitio's conversions, on ccvcslib answers built in the test. gitio's ZITs that
+  prove git's behaviour go when the operation moves: ccvcslib's own tests (`tests/vcs`) now prove it. The callers'
+  tests in folders, snapshot, join, land and cli stay, and prove Wuji works on ccvcslib.
+
+The sections below describe each operation as built before step 2. Their Returns still govern gitio's answers.
+Their git commands and runner rules now say how ccvcslib answers, and gitio no longer carries them.
 
 ## WO-gitio-1: the runner
 - `Git` value: path to the git binary (default `git` on PATH), the repository dir (passed as `-C`), extra env.

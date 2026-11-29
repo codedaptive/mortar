@@ -9,6 +9,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
+name = "ccvcslib"
+version = "0.3.0"
+source = "git+https://github.com/codedaptive/ccvcslib?tag=v0.3.0#70d4005da1b5c751152963dd7bc9cd7819a4ba8c"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -67,6 +75,7 @@ dependencies = [
 name = "gitio"
 version = "0.4.0"
 dependencies = [
+ "ccvcslib",
  "testkit",
 ]
 
