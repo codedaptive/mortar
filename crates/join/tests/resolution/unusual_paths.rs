@@ -1,5 +1,5 @@
 use super::*;
-use crate::common::{path_with, write_path_shim};
+use testkit::{path_with_first, raw_git, write_git_path_shim, RawGitOpts};
 
 #[test]
 fn real_state_encoding_and_decoding_round_trip_escaped_unicode_and_control_paths_through_resolve() {
@@ -81,19 +81,22 @@ fn conflicted_gitlink_is_listed_not_written_and_directory_markers_are_skipped_fo
 #[test]
 fn a_non_gitlink_git_error_is_not_swallowed_by_first_write_classification() {
     let r = Paused::new("none");
-    let shim = write_path_shim(&r.f.repo.path.join(".git/refuse-tree"),
-        r#"if [ "$sub" = ls-tree ]; then printf 'fixture tree read failed\n' >&2; exit 67; fi
-exec "$REAL_GIT" "$@"
-"#);
+    let shim = r.f.repo.path.join(".git/refuse-tree");
+    fs::create_dir_all(&shim).unwrap();
+    write_git_path_shim(&shim, br#"if has_arg ls-tree "$@"; then printf 'fixture tree read failed\n' >&2; exit 67; fi
+exec "$real_git" "$@"
+"#).unwrap();
     let tree = r.caller_tree(); let before = r.f.state(); let text = r.state_text();
     let answer = r.f.repo.path.join(".git/refused-tree-answer");
     let mut command = testkit::test_child("resolution::unusual_paths::refused_tree_read_worker").unwrap();
-    command.env("PATH", path_with(&shim)).env("MORTAR_TEST_REPO", &r.f.repo.path).env("MORTAR_TEST_TREE", tree.as_str())
+    command.env("PATH", path_with_first(&shim)).env("MORTAR_TEST_REPO", &r.f.repo.path).env("MORTAR_TEST_TREE", tree.as_str())
         .env("MORTAR_TEST_ANSWER", &answer);
     assert_child_ok(&mut command);
     // A missing answer file means the child ran no worker, so this read fails rather than passing vacuously.
+    // The shim's refusal comes back as JoinRunError::Git carrying the shim's own exit 67 and stderr.
     let answer = fs::read_to_string(&answer).unwrap();
-    assert!(answer.starts_with("Err(Git(") && answer.contains("code: Some(67)") && answer.contains("fixture tree read failed"), "{answer}");
+    assert!(answer.starts_with("Err(Git("), "{answer}");
+    assert!(answer.contains("code: Some(67)") && answer.contains("fixture tree read failed"), "{answer}");
     r.f.assert_state(&before); assert_eq!(r.state_text(), text); assert!(r.log().is_empty());
 }
 
@@ -105,12 +108,14 @@ fn refused_tree_read_worker() {
     let git = Git::new(&repo);
     let result = caller(&git, || join::resolve(&git, &repo, &tree, ACTOR));
     fs::write(std::env::var_os("MORTAR_TEST_ANSWER").unwrap(), format!("{result:?}")).unwrap();
-    assert!(matches!(result, Err(JoinRunError::Git(error)) if error.code == Some(67) && error.stderr.contains("fixture tree read failed")));
+    // The shim's own exit 67 and stderr, passed on unchanged.
+    assert!(matches!(&result, Err(JoinRunError::Git(error))
+        if error.code == Some(67) && error.stderr.contains("fixture tree read failed")), "{result:?}");
 }
 
 fn gitlink_tree(f: &Fixture, sub: &Oid, outside: &[u8]) -> Oid {
     f.tree(&[("outside", outside), (".gitmodules", b"[submodule \"module\"]\n\tpath = module\n\turl = ./unused\n")]);
-    let opts = RunOpts { env: vec![("GIT_INDEX_FILE".into(), f.repo.path.join(".git/oracle-index").into_os_string())], ..RunOpts::default() };
-    f.git.run(&["update-index", "--add", "--cacheinfo", "160000", sub.as_str(), "module"], &opts).unwrap();
-    oid(&f.git.run(&["write-tree"], &opts).unwrap().stdout)
+    let opts = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), f.repo.path.join(".git/oracle-index").into_os_string())], ..RawGitOpts::default() };
+    raw_git(&f.repo.path, &["update-index", "--add", "--cacheinfo", "160000", sub.as_str(), "module"], &opts);
+    oid(&raw_git(&f.repo.path, &["write-tree"], &opts).stdout)
 }

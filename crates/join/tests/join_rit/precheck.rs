@@ -1,6 +1,6 @@
 //! Public Join pre-check -> real Gitio state/ref I/O -> Oplog undo -> Join restore.
 //! Each case owns Scenario's disposable repository and uses actual resolve records, never a private state codec.
-use super::restore_support::{tree, Scenario, ACTOR, REQUEST, ZONE};
+use super::restore_support::{commit, git_out, tree, Scenario, ACTOR, REQUEST, ZONE};
 use join::{JoinAnswer, JoinRunError, PausedJoin};
 use std::{fs, path::PathBuf};
 
@@ -31,8 +31,8 @@ fn precheck_preserves_another_real_paused_join_and_refuses_before_undo() {
     let r = Scenario::paused(); r.assert_rebased(r.resolve().unwrap()); let op = r.done();
     let other_ref = "refs/heads/requests/other";
     let other_tree = tree(&r.f, &[("ok.txt", b"another request\n")]);
-    let other_tip = r.f.git.commit_tree(&other_tree, std::slice::from_ref(&r.base), "other request\n", None, None).unwrap();
-    r.f.git.run(&["update-ref", other_ref, other_tip.as_str()], &gitio::RunOpts::default()).unwrap();
+    let other_tip = commit(&r.f, &other_tree, &r.base, "other request\n");
+    git_out(&r.f, &["update-ref", other_ref, other_tip.as_str()]);
     assert!(matches!(r.call(|| join::join(&r.f.git, &r.f.repo.path, ZONE, other_ref, ACTOR)).unwrap(),
         JoinAnswer::Conflicted { commit, files, .. } if commit == other_tip && files == vec![PathBuf::from("ok.txt")]));
     let paused = r.state_bytes(); let before = r.observe();

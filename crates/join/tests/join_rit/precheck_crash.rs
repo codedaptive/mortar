@@ -3,18 +3,19 @@
 use super::restore_support::{Scenario, REQUEST};
 use oplog::{KillPidProbe, OpPhase, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt};
-use testkit::{run_with_kill_gate, test_child, write_git_kill_shim};
+use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 
 #[test]
 fn precheck_of_a_killed_resolves_own_finished_state_is_ok_then_undo_and_restore_succeed() {
     let r = Scenario::paused(); let paused = r.state_bytes();
-    let shim = r.common().join("precheck-kill-git.sh"); write_git_kill_shim(&shim).unwrap();
+    // The worker's first ref update is the resolve's own transaction; the shim kills it just after git runs it.
+    let shim = r.common().join("precheck-kill-git");
+    fs::create_dir_all(&shim).unwrap();
+    write_git_path_kill_shim(&shim, 1, KillPoint::After).unwrap();
     let pid_file = r.common().join("precheck-worker.pid");
     let mut command = test_child("restore_crash::resolve_worker").unwrap();
-    command.envs(r.f.git.env.iter().cloned())
-        .env("RESTORE_RIT_REPO", &r.f.repo.path).env("RESTORE_RIT_PROGRAM", &shim)
-        .env("RESTORE_RIT_TREE", r.caller_tree.as_str()).env("RESTORE_RIT_PID", &pid_file)
-        .env("MORTAR_TEST_CRASH", "after");
+    command.env("PATH", path_with_first(&shim)).env("RESTORE_RIT_REPO", &r.f.repo.path)
+        .env("RESTORE_RIT_TREE", r.caller_tree.as_str()).env("RESTORE_RIT_PID", &pid_file);
     let output = run_with_kill_gate(&mut command, &r.common()).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let pid: u32 = fs::read_to_string(pid_file).unwrap().parse().unwrap();

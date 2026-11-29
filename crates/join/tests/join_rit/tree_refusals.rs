@@ -10,7 +10,7 @@ fn rit_a_an_overlap_outside_current_files_names_the_all_files_path() {
     let f = Fixture::new();
     f.state(r#"["src/a.rs"]"#, r#"["lib","lib/x","src/a.rs"]"#, true);
     let before = f.snapshot();
-    f.resolve_in_shim(None, JoinRunError::ConflictedPathRefused {
+    f.resolve_in_shim(JoinRunError::ConflictedPathRefused {
         path: Some(PathBuf::from("lib")),
         reason: "not usable paths (one is a folder holding the other): \"lib\" and \"lib/x\"".into(),
     });
@@ -25,7 +25,7 @@ fn rit_a_an_empty_unusable_path_is_refused_naming_it_through_resolve() {
     let f = Fixture::new();
     f.state(r#"[""]"#, r#"[""]"#, true);
     let before = f.snapshot();
-    f.resolve_in_shim(None, JoinRunError::ConflictedPathRefused {
+    f.resolve_in_shim(JoinRunError::ConflictedPathRefused {
         path: Some(PathBuf::from("")), reason: "not a usable path (empty): \"\"".into(),
     });
     assert_eq!(f.trace(), "", "refuse before listing or building any tree");
@@ -72,7 +72,7 @@ fn refused_before_tree_work(files: &str, path: &str, reason: &str) {
     let f = Fixture::new();
     f.state(files, files, true);
     let before = f.snapshot();
-    f.resolve_in_shim(None, JoinRunError::ConflictedPathRefused { path: Some(PathBuf::from(path)), reason: reason.into() });
+    f.resolve_in_shim(JoinRunError::ConflictedPathRefused { path: Some(PathBuf::from(path)), reason: reason.into() });
     assert_eq!(f.trace(), "", "refuse before listing/building a tree or attempting a ref move");
     f.unchanged(&before);
 }

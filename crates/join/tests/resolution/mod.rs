@@ -1,6 +1,6 @@
 //! Public join/resolve/replay with real Git and caller-held locks.
 use super::{assert_child_ok, author, join_refs, oid, Fixture, JOIN_ZONE, REQUEST_REF, ZONE_REF};
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use join::{JoinAnswer, JoinError, JoinRunError};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
 use std::{fs, path::PathBuf};

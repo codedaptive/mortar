@@ -1,13 +1,10 @@
 //! Tests the public join::join, join::resolve and join::paused_join with real git in one throwaway repository; the
 //! op log read with oplog::read_valued_log.
-use gitio::{Git, Oid, Person, RunOpts};
+use gitio::{Git, Oid};
 use join::{JoinAnswer, JoinRunError, PausedJoin};
 use oplog::{with_lock, KillPidProbe, LockName, OpPhase};
 use std::{fs, path::PathBuf};
-use testkit::TestRepo;
-
-mod common;
-use common::set_repo_identity;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ZONE: &str = "zit-zone";
 const ZONE_REF: &str = "refs/heads/zone/zit-zone";
@@ -20,15 +17,14 @@ struct Fixture { repo: TestRepo, git: Git }
 impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        // The identity of the commits join and resolve write; the fixture's own commits name theirs.
-        set_repo_identity(&repo.path, "Committer", "committer@example.invalid");
         let git = Git::new(&repo.path);
         Self { repo, git }
     }
+    /// Runs fixture git with `stdin`; `index` points it at a scratch index so the folder's own index stays as it is.
     fn run(&self, args: &[&str], stdin: Option<&[u8]>, index: bool) -> String {
-        let mut opts = RunOpts { stdin: stdin.map(<[u8]>::to_vec), ..RunOpts::default() };
+        let mut opts = RawGitOpts { stdin: stdin.map(<[u8]>::to_vec), ..RawGitOpts::default() };
         if index { opts.env = vec![("GIT_INDEX_FILE".into(), self.repo.path.join(".git/oracle-index").into_os_string())]; }
-        String::from_utf8(self.git.run(args, &opts).unwrap().stdout).unwrap()
+        String::from_utf8(raw_git(&self.repo.path, args, &opts).stdout).unwrap()
     }
     fn oid(&self, args: &[&str], stdin: Option<&[u8]>, index: bool) -> Oid { Oid::parse(self.run(args, stdin, index).trim_end()).unwrap() }
     /// The tree holding exactly `files`, built with git plumbing: the oracle every expected tree comes from.
@@ -42,10 +38,15 @@ impl Fixture {
     }
     /// A commit with a fixed author, committer and dates, so the same inputs give the same id.
     fn commit(&self, files: &[(&str, &[u8])], parent: Option<&Oid>, message: &str) -> Oid {
-        let parents: Vec<Oid> = parent.into_iter().cloned().collect();
-        let author = Person { name: "Author".into(), email: "author@example.invalid".into(), date: Some("1700000000 +0000".into()) };
-        let committer = Person { name: "Committer".into(), email: "committer@example.invalid".into(), date: Some("1700000999 +0000".into()) };
-        self.git.commit_tree(&self.tree(files), &parents, message, Some(&author), Some(&committer)).unwrap()
+        let tree = self.tree(files);
+        let mut args = vec!["commit-tree", tree.as_str()];
+        if let Some(parent) = parent { args.extend(["-p", parent.as_str()]); }
+        let env = [("GIT_AUTHOR_NAME", "Author"), ("GIT_AUTHOR_EMAIL", "author@example.invalid"),
+            ("GIT_AUTHOR_DATE", "1700000000 +0000"), ("GIT_COMMITTER_NAME", "Committer"),
+            ("GIT_COMMITTER_EMAIL", "committer@example.invalid"), ("GIT_COMMITTER_DATE", "1700000999 +0000")]
+            .map(|(name, value)| (name.into(), value.into())).to_vec();
+        let opts = RawGitOpts { stdin: Some(message.as_bytes().to_vec()), env, cwd: None };
+        Oid::parse(std::str::from_utf8(&raw_git(&self.repo.path, &args, &opts).stdout).unwrap().trim_end()).unwrap()
     }
     /// Points the zone and request refs at `zone` and `request` and checks the folder out on the request branch.
     fn refs(&self, zone: &Oid, request: &Oid) {

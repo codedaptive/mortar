@@ -1,17 +1,17 @@
 use super::support::*;
-use crate::common::{path_with, write_path_shim};
 use gitio::{Git, Oid};
 use join::{JoinRunError, RequestBase};
 use oplog::{HeldLockError, KillPidProbe, LockName, OplogError};
 use std::{fs, path::PathBuf};
-use testkit::test_child;
+use testkit::{path_with_first, test_child, write_git_path_shim};
 
-// At the first `merge-base --is-ancestor`, after join has read the zone tip, moves the zone ref sideways once.
-const RACING_SHIM: &str = r#"if [ "$sub" = merge-base ] && [ "$after" = --is-ancestor ] && [ ! -e "$RACE_MARKER" ]; then
+// A write_git_path_shim body: at the first `merge-base --is-ancestor`, after join has read the zone tip, moves the
+// zone ref sideways once.
+const RACING_SHIM: &[u8] = br#"if has_arg merge-base "$@" && has_arg --is-ancestor "$@" && [ ! -e "$RACE_MARKER" ]; then
   : > "$RACE_MARKER"
-  "$REAL_GIT" -C "$RACE_REPO" update-ref refs/heads/zone/zit-zone "$RACE_TIP"
+  "$real_git" -C "$RACE_REPO" update-ref refs/heads/zone/zit-zone "$RACE_TIP"
 fi
-exec "$REAL_GIT" "$@"
+exec "$real_git" "$@"
 "#;
 
 #[test]
@@ -22,10 +22,12 @@ fn racing_zone_move_is_protected_before_logging() {
     let sideways = s.f.commit(&[("sideways", b"race\n")], Some(&root), "sideways\n");
     let before = oplog::read_valued_log(&common).unwrap().records;
 
-    let shim = write_path_shim(&common.join("racing-shim"), RACING_SHIM);
+    let shim = common.join("racing-shim");
+    fs::create_dir_all(&shim).unwrap();
+    write_git_path_shim(&shim, RACING_SHIM).unwrap();
     let answer = common.join("racing-answer");
     let output = test_child("racing_zone_move::racing_join_worker").unwrap()
-        .env("PATH", path_with(&shim))
+        .env("PATH", path_with_first(&shim))
         .env("RACE_REPO", &s.f.repo.path).env("RACE_MARKER", common.join("racing-git-fired"))
         .env("RACE_TIP", sideways.as_str()).env("RACE_BASE", s.base.base.as_str()).env("RACE_P1", s.p1.as_str())
         .env("RACE_ANSWER", &answer)
