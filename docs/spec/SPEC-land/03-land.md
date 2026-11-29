@@ -44,7 +44,8 @@
 - `read_landing_batch(git) -> Result<Option<Vec<BatchMember {change_id, zone}>>, LandingStateError>` (S-243): the
   batch's members in landing order, from the resolved state, or None with no state. It reads and writes nothing
   else. cli reads it after land_batch answers Landed (which member this is), and before publish (the zones that
-  after-publish is named for, since publish removes the state).
+  after-publish is named for, since publish removes the state). It answers LandingStateError::Git (the repository's
+  path and the git error) when the common dir cannot be found; reading the state answers Read or Corrupt.
 
 ## commit_files_with_hooks(git, refs, paths, message, actor) -> Result<CommitFilesAnswer, HookedCommitFilesError::{CommitFiles | Refused}> (M9 G8; S-227, S-229, S-234; hooks Wuji step 1, Orc #5538, land tyvxoqur; the hookless commit_files removed, uynvrklr)
 - `git` is rooted at the integration folder; the caller holds lock `land` and has run recover. Refused, nothing
