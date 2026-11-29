@@ -19,7 +19,11 @@ fn precheck_then_real_undo_and_restore_recreates_the_exact_pause_and_resolves_th
     let before = r.observe();
     assert_eq!(r.restore(&op).unwrap(), r.restored(false));
     assert_eq!(r.state_bytes(), paused); assert_eq!(r.observe(), before);
-    assert_eq!(r.assert_rebased(r.resolve().unwrap()), to);
+    // Git dates the committer by the clock, so the new resolve's id may differ from `to`'s: it is compared by tree,
+    // parents, author and message, and both commits by git's committer identity.
+    let again = r.assert_rebased(r.resolve().unwrap());
+    assert_eq!(r.f.git.commit_info(&again).unwrap(), r.f.git.commit_info(&to).unwrap());
+    r.assert_git_committer(&again); r.assert_git_committer(&to);
 }
 
 #[test]

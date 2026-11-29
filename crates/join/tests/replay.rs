@@ -1,9 +1,10 @@
 //! Public join::replay with real git on both execution paths.
 use gitio::{Git, Oid, Person, RunOpts};
 use join::{replay, JoinError, ReplayResult};
-use std::{fs, path::PathBuf};
-use testkit::{write_git_shim, TestRepo};
+use std::{fs, path::PathBuf, process::Command};
+use testkit::{test_child, TestRepo};
 
+mod common;
 mod overlap;
 mod resolution;
 
@@ -26,8 +27,8 @@ fn clean_replay_keeps_each_author_message_and_trailer_and_moves_no_ref_on_either
         let onto = f.commit(&onto_tree, std::slice::from_ref(&base), "onto\n", &author("Upstream", "1700000300 +0000"));
         f.anchor(&onto, &tip);
         let before = f.state();
-        let Some((git, trace)) = f.runner(fallback) else { continue };
-        let new_tip = match replay(&git, &base, "refs/heads/topic", &onto).unwrap() {
+        let Some((runner, trace)) = f.runner(fallback) else { continue };
+        let new_tip = match runner.replay(&base, "refs/heads/topic", &onto).unwrap() {
             ReplayResult::Clean(id) => id,
             other => panic!("expected clean replay, fallback={fallback}: {other:?}"),
         };
@@ -64,8 +65,8 @@ fn conflict_names_the_original_commit_replayed_tip_remaining_commits_tree_and_fi
         let onto = f.commit(&onto_tree, std::slice::from_ref(&base), "onto\n", &author("Upstream", "1700000400 +0000"));
         f.anchor(&onto, &last);
         let before = f.state();
-        let Some((git, trace)) = f.runner(fallback) else { continue };
-        match replay(&git, &base, "refs/heads/topic", &onto).unwrap() {
+        let Some((runner, trace)) = f.runner(fallback) else { continue };
+        match runner.replay(&base, "refs/heads/topic", &onto).unwrap() {
             ReplayResult::Conflicted { commit, replayed_tip, remaining, tree, files } => {
                 assert_eq!(commit, bad);
                 assert_eq!(remaining, vec![last]);
@@ -102,8 +103,8 @@ fn union_driver_is_read_from_onto_not_the_conflicting_worktree_attributes_on_bot
         fs::write(f.repo.path.join(".gitattributes"), b"log.txt -merge\n").unwrap();
         assert_eq!(f.run(&["check-attr", "merge", "--", "log.txt"]), b"log.txt: merge: unset\n");
         let before = f.state();
-        let Some((git, trace)) = f.runner(fallback) else { continue };
-        let new = match replay(&git, &base, "refs/heads/topic", &onto).unwrap() {
+        let Some((runner, trace)) = f.runner(fallback) else { continue };
+        let new = match runner.replay(&base, "refs/heads/topic", &onto).unwrap() {
             ReplayResult::Clean(id) => id,
             other => panic!("onto union must win over working-tree -merge: {other:?}"),
         };
@@ -130,8 +131,8 @@ fn missing_onto_is_typed_refusal_before_any_merge_replay_or_commit_on_both_paths
         f.anchor(&base, &tip);
         let missing = Oid::parse(&"0".repeat(40)).unwrap();
         let before = f.state();
-        let Some((git, trace)) = f.runner(fallback) else { continue };
-        assert_eq!(replay(&git, &base, "refs/heads/topic", &missing).unwrap_err(), JoinError::OntoMissing(missing));
+        let Some((runner, trace)) = f.runner(fallback) else { continue };
+        assert_eq!(runner.replay(&base, "refs/heads/topic", &missing).unwrap_err(), format!("{:?}", JoinError::OntoMissing(missing)));
         assert!(fs::read_to_string(trace).unwrap_or_default().is_empty());
         f.assert_state(&before);
     }
@@ -155,8 +156,8 @@ fn emptied_commit_drops_and_already_empty_source_commit_is_kept_on_both_paths() 
         let third = f.commit(&third_tree, &[empty_source], "real third\n", &author("Third", "1700000300 +0000"));
         f.anchor(&onto, &third);
         let before = f.state();
-        let Some((git, trace)) = f.runner(fallback) else { continue };
-        let tip = match replay(&git, &base, "refs/heads/topic", &onto).unwrap() {
+        let Some((runner, trace)) = f.runner(fallback) else { continue };
+        let tip = match runner.replay(&base, "refs/heads/topic", &onto).unwrap() {
             ReplayResult::Clean(id) => id,
             other => panic!("expected clean replay, fallback={fallback}: {other:?}"),
         };
@@ -187,8 +188,8 @@ fn range_of_only_an_emptied_commit_replays_to_onto_on_both_paths() {
         let emptied = f.commit(&onto_tree, std::slice::from_ref(&base), "emptied by onto\n", &author("First", "1700000100 +0000"));
         f.anchor(&onto, &emptied);
         let before = f.state();
-        let Some((git, trace)) = f.runner(fallback) else { continue };
-        assert_eq!(replay(&git, &base, "refs/heads/topic", &onto).unwrap(), ReplayResult::Clean(onto.clone()), "fallback={fallback}");
+        let Some((runner, trace)) = f.runner(fallback) else { continue };
+        assert_eq!(runner.replay(&base, "refs/heads/topic", &onto).unwrap(), ReplayResult::Clean(onto.clone()), "fallback={fallback}");
         f.assert_state(&before);
         assert_route(&trace, fallback);
     }
@@ -209,8 +210,8 @@ fn emptied_last_commit_leaves_the_replayed_previous_commit_as_tip_on_both_paths(
         let last = f.commit(&last_tree, &[first], "emptied last\n", &author("Second", "1700000200 +0000"));
         f.anchor(&onto, &last);
         let before = f.state();
-        let Some((git, trace)) = f.runner(fallback) else { continue };
-        let tip = match replay(&git, &base, "refs/heads/topic", &onto).unwrap() {
+        let Some((runner, trace)) = f.runner(fallback) else { continue };
+        let tip = match runner.replay(&base, "refs/heads/topic", &onto).unwrap() {
             ReplayResult::Clean(id) => id,
             other => panic!("expected clean replay, fallback={fallback}: {other:?}"),
         };
@@ -236,13 +237,8 @@ struct Fixture { repo: TestRepo, git: Git }
 impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let mut git = Git::new(&repo.path);
-        git.env.extend([
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-            ("GIT_COMMITTER_NAME".into(), "Replay Committer".into()),
-            ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-            ("GIT_COMMITTER_DATE".into(), "1700000999 +0000".into()),
-        ]);
+        common::set_repo_identity(&repo.path, &committer().name, &committer().email);
+        let git = Git::new(&repo.path);
         Self { repo, git }
     }
     fn run(&self, args: &[&str]) -> Vec<u8> { self.git.run(args, &RunOpts::default()).unwrap().stdout }
@@ -257,13 +253,7 @@ impl Fixture {
         oid(&self.git.run(&["write-tree"], &opts).unwrap().stdout)
     }
     fn commit(&self, tree: &Oid, parents: &[Oid], message: &str, person: &Person) -> Oid {
-        let mut args = vec!["commit-tree".to_string(), tree.as_str().to_string()];
-        for parent in parents { args.extend(["-p".into(), parent.as_str().into()]); }
-        oid(&self.git.run(&args, &RunOpts {
-            stdin: Some(message.as_bytes().to_vec()),
-            env: vec![("GIT_AUTHOR_NAME".into(), person.name.clone().into()), ("GIT_AUTHOR_EMAIL".into(), person.email.clone().into()),
-                ("GIT_AUTHOR_DATE".into(), person.date.clone().unwrap().into())], ..RunOpts::default()
-        }).unwrap().stdout)
+        self.git.commit_tree(tree, parents, message, Some(person), Some(&committer())).unwrap()
     }
     fn anchor(&self, onto: &Oid, topic: &Oid) {
         self.run(&["update-ref", "refs/heads/main", onto.as_str()]);
@@ -281,22 +271,85 @@ impl Fixture {
     }
     fn blob(&self, commit_or_tree: &Oid, path: &str) -> Vec<u8> { self.run(&["show", &format!("{commit_or_tree}:{path}")]) }
     fn names(&self, tree: &Oid) -> Vec<u8> { self.run(&["ls-tree", "-r", "--name-only", "-z", tree.as_str()]) }
-    fn runner(&self, fallback: bool) -> Option<(Git, PathBuf)> {
+    fn runner(&self, fallback: bool) -> Option<(Runner, PathBuf)> {
         if !fallback && !self.git.replay_available().unwrap() {
             eprintln!("join native path unavailable; forced-fallback outcome remains exercised");
             return None;
         }
         eprintln!("join replay integration path: {}", if fallback { "forced fallback" } else { "native available" });
-        let shim = self.repo.path.join(".git/replay-path.sh");
         let trace = self.repo.path.join(".git/replay-calls");
         // Only the capability probe is overridden; every merge, commit and native replay executes real git.
-        write_git_shim(&shim, b"#!/bin/sh\nset -eu\nif [ \"${3-}\" = replay ] && [ \"${4-}\" = -h ]; then\n  if [ \"$MORTAR_FORCE_FALLBACK\" = 1 ]; then\n    printf 'forced unavailable replay\\n' >&2\n    exit 129\n  fi\nelse\n  for arg in \"$@\"; do\n    case \"$arg\" in replay|merge-tree|commit-tree) printf '%s\\n' \"$arg\" >>\"$MORTAR_REPLAY_TRACE\";; esac\n  done\nfi\nexec git \"$@\"\n").unwrap();
-        let mut git = self.git.clone();
-        git.program = shim;
-        git.env.extend([("MORTAR_FORCE_FALLBACK".into(), if fallback { "1" } else { "0" }.into()),
-            ("MORTAR_REPLAY_TRACE".into(), trace.clone().into_os_string())]);
-        Some((git, trace))
+        let shim = common::write_path_shim(&self.repo.path.join(".git/replay-shim"), common::REPLAY_FALLBACK_SHIM);
+        Some((Runner { repo: self.repo.path.clone(), shim, trace: trace.clone(), fallback }, trace))
     }
+}
+
+/// join::replay run in a child whose PATH starts with the shim that traces, and can force, the replay path.
+struct Runner { repo: PathBuf, shim: PathBuf, trace: PathBuf, fallback: bool }
+
+impl Runner {
+    /// The child's replay result, or the Debug text of its error.
+    fn replay(&self, base: &Oid, refname: &str, onto: &Oid) -> Result<ReplayResult, String> {
+        let result = self.repo.join(".git/replay-result");
+        let mut command = test_child("replay_worker").unwrap();
+        command.env("PATH", common::path_with(&self.shim))
+            .env("MORTAR_FORCE_FALLBACK", if self.fallback { "1" } else { "0" }).env("MORTAR_REPLAY_TRACE", &self.trace)
+            .env("MORTAR_TEST_REPO", &self.repo).env("MORTAR_TEST_BASE", base.as_str()).env("MORTAR_TEST_REF", refname)
+            .env("MORTAR_TEST_ONTO", onto.as_str()).env("MORTAR_TEST_RESULT", &result);
+        assert_child_ok(&mut command);
+        let text = fs::read_to_string(&result).unwrap();
+        fs::remove_file(&result).unwrap();
+        decode_replay(&text)
+    }
+}
+
+#[test]
+#[ignore = "join::replay in a child whose PATH starts with a git shim; started by Runner::replay"]
+fn replay_worker() {
+    let var = |name| std::env::var(name).unwrap();
+    let id = |name| Oid::parse(&var(name)).unwrap();
+    let result = replay(&Git::new(var("MORTAR_TEST_REPO")), &id("MORTAR_TEST_BASE"), &var("MORTAR_TEST_REF"), &id("MORTAR_TEST_ONTO"));
+    fs::write(var("MORTAR_TEST_RESULT"), encode_replay(&result)).unwrap();
+}
+
+/// One line `clean <tip>`, `error <Debug>` or `conflicted <commit> <replayed_tip> <tree>`; a conflict adds a line
+/// `remaining <id>...` and then one line per conflicted file.
+fn encode_replay(result: &Result<ReplayResult, JoinError>) -> String {
+    match result {
+        Ok(ReplayResult::Clean(id)) => format!("clean {id}\n"),
+        Err(error) => format!("error {error:?}"),
+        Ok(ReplayResult::Conflicted { commit, replayed_tip, remaining, tree, files }) => {
+            let mut text = format!("conflicted {commit} {replayed_tip} {tree}\nremaining");
+            for id in remaining { text.push_str(&format!(" {id}")); }
+            for file in files { text.push_str(&format!("\n{}", file.display())); }
+            text + "\n"
+        }
+    }
+}
+
+fn decode_replay(text: &str) -> Result<ReplayResult, String> {
+    if let Some(error) = text.strip_prefix("error ") { return Err(error.into()); }
+    let mut lines = text.lines();
+    let mut head = lines.next().unwrap().split(' ');
+    let kind = head.next().unwrap();
+    let mut ids = head.map(|id| Oid::parse(id).unwrap());
+    if kind == "clean" { return Ok(ReplayResult::Clean(ids.next().unwrap())); }
+    assert_eq!(kind, "conflicted", "{text}");
+    let (commit, replayed_tip, tree) = (ids.next().unwrap(), ids.next().unwrap(), ids.next().unwrap());
+    let remaining = lines.next().unwrap().split(' ').skip(1).map(|id| Oid::parse(id).unwrap()).collect();
+    Ok(ReplayResult::Conflicted { commit, replayed_tip, remaining, tree, files: lines.map(PathBuf::from).collect() })
+}
+
+/// Runs a test child and fails with its output unless it exits successfully.
+fn assert_child_ok(command: &mut Command) {
+    let output = command.output().unwrap();
+    assert!(output.status.success(), "child {:?} failed: {}\nstdout:\n{}\nstderr:\n{}", command, output.status,
+        String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+}
+
+/// The committer of every fixture commit; join's own commits take the same identity from the repository's config.
+fn committer() -> Person {
+    Person { name: "Replay Committer".into(), email: "committer@example.invalid".into(), date: Some("1700000999 +0000".into()) }
 }
 
 fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().trim_end()).unwrap() }
@@ -457,8 +510,8 @@ fn fallback_refuses_empty_author_date_naming_the_original_commit_before_merge_or
     f.anchor(&base, &malformed);
     let before = f.state();
     let commits = f.run(&["cat-file", "--batch-all-objects", "--batch-check=%(objecttype) %(objectname)"]);
-    let (git, trace) = f.runner(true).unwrap();
-    assert_eq!(replay(&git, &base, "refs/heads/topic", &base).unwrap_err(), JoinError::EmptyAuthorDate(malformed));
+    let (runner, trace) = f.runner(true).unwrap();
+    assert_eq!(runner.replay(&base, "refs/heads/topic", &base).unwrap_err(), format!("{:?}", JoinError::EmptyAuthorDate(malformed)));
     assert!(fs::read_to_string(trace).unwrap_or_default().is_empty(), "refusal must precede merge-tree and commit-tree");
     assert_eq!(f.run(&["cat-file", "--batch-all-objects", "--batch-check=%(objecttype) %(objectname)"]), commits);
     f.assert_state(&before);

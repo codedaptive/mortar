@@ -1,4 +1,6 @@
 //! Partner-base joins through the public interface, with real Git and caller-held locks.
+#[path = "../common/mod.rs"]
+mod common;
 mod support;
 mod recorded_base;
 mod racing_zone_move;
@@ -109,15 +111,8 @@ fn moved_partner_replay_conflict_resolves_with_new_base() {
     s.f.update(P1_REF, &current);
     let merge_tree = s.f.tree(&[("shared", b"partner change\n"), ("zone", b"zone\n"), ("partner", b"p1\n")]);
     let message = format!("mortar partner merge onto {}\n\npartner p1 {}\n", s.zone, current);
-    let opts = gitio::RunOpts {
-        stdin: Some(message.into_bytes()),
-        env: vec![("GIT_COMMITTER_NAME".into(), "Author".into()),
-                  ("GIT_COMMITTER_EMAIL".into(), "author@example.invalid".into()),
-                  ("GIT_COMMITTER_DATE".into(), "1700000000 +0530".into())],
-        ..gitio::RunOpts::default()
-    };
-    let output = s.f.git.run(&["commit-tree", merge_tree.as_str(), "-p", s.zone.as_str(), "-p", current.as_str()], &opts).unwrap();
-    let expected = RequestBase { base: gitio::Oid::parse(String::from_utf8(output.stdout).unwrap().trim()).unwrap(),
+    let parents = [s.zone.clone(), current.clone()];
+    let expected = RequestBase { base: s.f.git.commit_tree(&merge_tree, &parents, &message, Some(&author()), Some(&author())).unwrap(),
         partners: vec![partner("p1", &current)] };
     let before = s.f.refs();
     assert!(matches!(s.f.join(&s.base), BaseJoinAnswer::Plain(JoinAnswer::Conflicted { commit, files, .. })

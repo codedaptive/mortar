@@ -1,5 +1,5 @@
 //! Public join/resolve/replay with real Git and caller-held locks.
-use super::{author, join_refs, oid, Fixture, JOIN_ZONE, REQUEST_REF, ZONE_REF};
+use super::{assert_child_ok, author, join_refs, oid, Fixture, JOIN_ZONE, REQUEST_REF, ZONE_REF};
 use gitio::{Git, Oid, RunOpts};
 use join::{JoinAnswer, JoinError, JoinRunError};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
@@ -34,16 +34,15 @@ impl Paused {
         let zone = f.commit(&zone_tree, std::slice::from_ref(&base), "zone message\n", &author("Zone", "1700000400 +0000"));
         join_refs(&f, &zone, &tip);
         let r = Self { f, path: path.into(), base, bad, tip, zone, extras };
-        let answer = caller(&r.f.git, &r.f, || join::join(&r.f.git, &r.f.repo.path, JOIN_ZONE, REQUEST_REF, ACTOR)).unwrap();
+        let answer = caller(&r.f.git, || join::join(&r.f.git, &r.f.repo.path, JOIN_ZONE, REQUEST_REF, ACTOR)).unwrap();
         assert!(matches!(answer, JoinAnswer::Conflicted { commit, ref files, .. } if commit == r.bad && files == &vec![PathBuf::from(path)]));
         r
     }
     fn state_path(&self) -> PathBuf { self.f.repo.path.join(".git/mortar-join.json") }
     fn state_text(&self) -> String { fs::read_to_string(self.state_path()).unwrap() }
     fn log(&self) -> Vec<u8> { fs::read(oplog::oplog_path(&self.f.repo.path.join(".git"))).unwrap_or_default() }
-    fn resolve(&self, tree: &Oid) -> Result<JoinAnswer, JoinRunError> { self.resolve_with(&self.f.git, tree) }
-    fn resolve_with(&self, git: &Git, tree: &Oid) -> Result<JoinAnswer, JoinRunError> {
-        caller(git, &self.f, || join::resolve(git, &self.f.repo.path, tree, ACTOR))
+    fn resolve(&self, tree: &Oid) -> Result<JoinAnswer, JoinRunError> {
+        caller(&self.f.git, || join::resolve(&self.f.git, &self.f.repo.path, tree, ACTOR))
     }
     fn caller_tree(&self) -> Oid {
         self.f.tree(&[(&self.path, b"resolved\n"), ("outside", b"unrelated caller edit\n"), ("second", b"caller second\n")])
@@ -69,8 +68,9 @@ impl Paused {
         fs::write(self.state_path(), text.replacen(old, new, 1)).unwrap(); // Exact field text, not a regex edit.
     }
 }
-fn caller<T>(git: &Git, f: &Fixture, work: impl FnOnce() -> Result<T, JoinRunError>) -> Result<T, JoinRunError> {
-    let common = f.repo.path.join(".git");
+/// Runs `work` as join's caller does: under the zone's join lock, after recovering any unfinished op.
+fn caller<T>(git: &Git, work: impl FnOnce() -> Result<T, JoinRunError>) -> Result<T, JoinRunError> {
+    let common = git.repo.join(".git");
     match with_lock(git, &common, &LockName::Join(JOIN_ZONE.into()), ACTOR, &KillPidProbe, || {
         oplog::recover(git, &common).map_err(JoinRunError::Oplog)?; work()
     }) {

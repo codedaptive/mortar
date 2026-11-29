@@ -1,7 +1,18 @@
 use super::support::*;
-use join::JoinRunError;
+use crate::common::{path_with, write_path_shim};
+use gitio::{Git, Oid};
+use join::{JoinRunError, RequestBase};
 use oplog::{HeldLockError, KillPidProbe, LockName, OplogError};
-use std::{fs, os::unix::fs::PermissionsExt, process::Command};
+use std::{fs, path::PathBuf};
+use testkit::test_child;
+
+// At the first `merge-base --is-ancestor`, after join has read the zone tip, moves the zone ref sideways once.
+const RACING_SHIM: &str = r#"if [ "$sub" = merge-base ] && [ "$after" = --is-ancestor ] && [ ! -e "$RACE_MARKER" ]; then
+  : > "$RACE_MARKER"
+  "$REAL_GIT" -C "$RACE_REPO" update-ref refs/heads/zone/zit-zone "$RACE_TIP"
+fi
+exec "$REAL_GIT" "$@"
+"#;
 
 #[test]
 fn racing_zone_move_is_protected_before_logging() {
@@ -11,35 +22,39 @@ fn racing_zone_move_is_protected_before_logging() {
     let sideways = s.f.commit(&[("sideways", b"race\n")], Some(&root), "sideways\n");
     let before = oplog::read_valued_log(&common).unwrap().records;
 
-    let real_git = Command::new("sh").args(["-c", "command -v git"]).output().unwrap();
-    assert!(real_git.status.success());
-    let real_git = String::from_utf8(real_git.stdout).unwrap();
-    let wrapper = common.join("racing-git");
-    let marker = common.join("racing-git-fired");
-    fs::write(&wrapper, "#!/bin/sh\n\
-        if [ \"$3\" = merge-base ] && [ \"$4\" = --is-ancestor ] && [ ! -e \"$RACE_MARKER\" ]; then\n\
-            : > \"$RACE_MARKER\"\n\
-            \"$REAL_GIT\" -C \"$2\" update-ref refs/heads/zone/zit-zone \"$RACE_TIP\" || exit $?\n\
-        fi\n\
-        exec \"$REAL_GIT\" \"$@\"\n").unwrap();
-    fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o755)).unwrap();
-    let mut git = s.f.git.clone();
-    git.program = wrapper;
-    git.env.extend([
-        ("REAL_GIT".into(), real_git.trim().into()),
-        ("RACE_MARKER".into(), marker.into_os_string()),
-        ("RACE_TIP".into(), sideways.as_str().into()),
-    ]);
-
-    let answer = oplog::with_lock(&git, &common, &LockName::Join(ZONE.into()), ACTOR, &KillPidProbe, || {
-        oplog::recover(&git, &common).map_err(JoinRunError::Oplog)?;
-        join::join_on_base(&git, &s.f.repo.path, ZONE, REQUEST_REF, &s.base, ACTOR)
-    });
+    let shim = write_path_shim(&common.join("racing-shim"), RACING_SHIM);
+    let answer = common.join("racing-answer");
+    let output = test_child("racing_zone_move::racing_join_worker").unwrap()
+        .env("PATH", path_with(&shim))
+        .env("RACE_REPO", &s.f.repo.path).env("RACE_MARKER", common.join("racing-git-fired"))
+        .env("RACE_TIP", sideways.as_str()).env("RACE_BASE", s.base.base.as_str()).env("RACE_P1", s.p1.as_str())
+        .env("RACE_ANSWER", &answer)
+        .output().unwrap();
     let after = oplog::read_valued_log(&common).unwrap().records;
-    assert!(matches!(&answer, Err(HeldLockError::Work(JoinRunError::Oplog(OplogError::Protected { .. })))),
-        "expected Protected, got {answer:?}; log records: {after:?}");
+    assert!(output.status.success(), "racing join worker failed; log records: {after:?}\n{}\n{}",
+        String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    // The worker writes its answer only after asserting it is Protected; a missing file means no worker ran.
+    assert!(fs::read_to_string(&answer).unwrap().contains("Protected"));
     assert_eq!(after.len(), before.len());
     assert!(after.iter().all(|entry| entry.record.kind != "join-zone-request"));
     assert_eq!(s.f.git.read_ref(ZONE_REF).unwrap(), Some(sideways));
     assert_eq!(s.f.git.read_ref(REQUEST_REF).unwrap(), Some(s.request));
+}
+
+#[test]
+#[ignore = "join_on_base run by racing_zone_move_is_protected_before_logging in a child whose PATH starts with its racing git shim"]
+fn racing_join_worker() {
+    let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
+    let repo = PathBuf::from(var("RACE_REPO"));
+    let common = repo.join(".git");
+    let git = Git::new(&repo);
+    let base = RequestBase { base: Oid::parse(&var("RACE_BASE")).unwrap(),
+        partners: vec![partner("p1", &Oid::parse(&var("RACE_P1")).unwrap())] };
+    let answer = oplog::with_lock(&git, &common, &LockName::Join(ZONE.into()), ACTOR, &KillPidProbe, || {
+        oplog::recover(&git, &common).map_err(JoinRunError::Oplog)?;
+        join::join_on_base(&git, &repo, ZONE, REQUEST_REF, &base, ACTOR)
+    });
+    assert!(matches!(&answer, Err(HeldLockError::Work(JoinRunError::Oplog(OplogError::Protected { .. })))),
+        "expected Protected, got {answer:?}");
+    fs::write(var("RACE_ANSWER"), format!("{answer:?}")).unwrap();
 }
