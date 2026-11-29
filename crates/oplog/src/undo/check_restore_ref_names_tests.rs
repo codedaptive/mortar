@@ -1,7 +1,5 @@
-//! check_restore_ref_names: names refused before git runs. The Git points at no binary and no repository, so a
-//! git call would return OplogError::Git and fail the test.
-
-use std::path::PathBuf;
+//! check_restore_ref_names: names refused before git runs. The Git points at no repository, so a git call would
+//! return OplogError::Git and fail the test.
 
 use gitio::Git;
 
@@ -9,10 +7,7 @@ use super::check_restore_ref_names;
 use crate::store::OplogError;
 
 fn no_git() -> Git {
-    Git {
-        program: PathBuf::from("/nonexistent/mortar-no-git"),
-        ..Git::new("/nonexistent/mortar-no-repo")
-    }
+    Git::new("/nonexistent/mortar-no-repo")
 }
 
 fn refused_name(refs: &[&str]) -> String {
