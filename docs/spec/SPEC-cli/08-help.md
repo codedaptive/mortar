@@ -1,0 +1,87 @@
+# WO-cli-help: mr help (Bob, 2026-11-18, general.log:1824)
+
+Bob: "Mortar has no help. On main 3cb276d5, 'mr help' and 'mr --help' answer 'unknown verb', and 'mr status --help'
+runs status. … 'mr help', 'mr --help' and 'mr <verb> --help' print the verbs with one line each, and a verb's usage,
+and change nothing. Temperare's 'tm help' and Tessera's 'help [command]' are the models. It goes in the README once it
+lands."
+Models: `tm help` (each command's usage line); tessera's program help (one line per command; `help <cmd>` runs
+`<cmd> --help`; tessera crates/cli-support/src/program_help.rs). S-175 settles what Bob's text leaves open.
+
+## The calls
+- **The verb list:** `mr help`, `mr --help` and `mr -h` print the program help.
+- **One verb:** `mr help <verb>`, `mr <verb> --help` and `mr <verb> -h` print that verb's help. `--help` or `-h`
+  anywhere among a verb's arguments counts.
+- **Changes nothing:** the shell answers help before anything else (config, folder context, lock, recover, snapshot).
+  It reads no repository and writes nothing, so it works in any directory, inside a repository or not.
+  `mr save --help` in a folder with unsaved work saves nothing.
+- Exit 0. `mr help <unknown>` is exit 4 with the verbs listed (01:15). `mr help` with more than one argument is exit 4.
+- `--json`: one object {verb: "help", ok, outcome: "help", next, verbs: [{name, group, line, usage}]}, holding one
+  verb's entry for a verb's help.
+
+## The program help
+The usage line `mr <verb> [args] [--json] [--key <operation key>] [--actor <name>]`, then the verbs in four groups.
+Each verb gets its usage and one line, in the words below (S-175). The last line is `next: mr status` (01 "Output").
+
+**Agent verbs (run in your request folder)**
+| Verb | Line |
+|---|---|
+| `status` | where you are, what you changed, whether your zone moved, anything conflicted, and the next step |
+| `save "<sentence>"` | keep your work as a commit |
+| `join` | join your request to its zone; rebased if the zone moved |
+| `resolve` | write the conflicted files into your folder with markers; run again when fixed |
+| `need <path>` | add a path to your folder |
+| `undo` | take back your own last step |
+
+**Folder and upkeep verbs (for the harness)**
+| Verb | Line |
+|---|---|
+| `init` | write this repository's Mortar config |
+| `folder zone\|request\|remove\|attempts\|keep\|drop\|refresh` | make, refresh and remove zone, request and attempt folders |
+| `snapshot` | save the folder's state to its hidden ref |
+| `overlap <zone>` | which open requests in a zone change the same files |
+| `disk` | disk use per folder, the store, and what a sweep frees |
+| `sweep` | clear refs a sweep may drop, and idle build output with `--idle-days` |
+| `log` | the operation log |
+| `restore <op id> <ref>...` | restore refs from the operation log |
+
+**Landing verbs (for the landing script)**
+| Verb | Line |
+|---|---|
+| `squash <zone>` | make a zone's squash |
+| `would-merge <commit or change ID> [--with ...]...` | say whether it would merge into integration |
+| `rereview <reviewed commit> <new commit>` | the diff since a reviewed squash |
+| `land <commit>` | land a squash on integration |
+| `back-out` | put integration back on origin |
+| `publish` | push integration to origin |
+| `after-publish <zone> [--move <zone>]...` | bring zones onto the new origin |
+| `guard install\|status` | the git hooks that keep integration and origin to Mortar |
+| `guard-hook <name>` | run by git's hooks, not by hand |
+| `bisect <last pass> <failed> --timeout <s> -- <command>...` | find the landing that broke a test |
+| `backup`, `restore-backup <host>` | make a backup; restore from one |
+| `commit-files <path>... [--message <text>]` | commit named files onto the zone, or onto integration inside a landing (M9 G8; after bisect in the usage verb list; its notes in verb_notes.rs say, among other things, that it is refused while a zone folder's index holds staged changes other than its own stopped run's, which answer same with next `git restore --staged -- <paths>`, S-237 (3), S-238) |
+
+**Setup**
+| Verb | Line |
+|---|---|
+| `install`, `uninstall` | place mortar and mr and offer skill wiring; remove what install placed (07) |
+| `help [<verb>]` | this list, or one verb's usage |
+| `--version` | the version and the commit (07) |
+
+The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build.
+
+## A verb's help
+The verb's usage lines: the forms the shell already holds for it, as today's usage refusal prints after `next:`, one
+line per form (folder, guard). Then the verb's line from the tables. Then the verb's notes, when it has any
+(src/help/verb_notes.rs: squash's `--message` and its two misread shapes (S-219), publish's `--no-push` (S-217), folder's refresh, would-merge's
+`--with` (G7; its full usage form stays in the usage line, the table term is kept short so bisect stays the longest)): lines a reader of the
+usage would otherwise get wrong, kept out of the tables and the usage forms so `mr help` and the usage refusals stay
+as they are. `--json` help carries no notes. The last line is `next: mr status`. (Notes added 2026-11-23, Orc #4853:
+the code had them before the spec.)
+
+## Tests (global rule 11, S-158)
+- **ZUT:** argv to the help decision (which forms are help, which are exit 4); the program help's text and each verb's
+  help text as data; the `--json` object.
+- **RIT (Nagatha, cli_rit; S-136):** with the built binary:
+  - `mr help`, `mr --help` and `mr resolve --help` outside any repository: exit 0;
+  - `mr save --help` in a request folder with unsaved work: exit 0, nothing saved, no op written;
+  - `mr help nosuch`: exit 4.
