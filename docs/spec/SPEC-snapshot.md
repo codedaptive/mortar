@@ -1,0 +1,103 @@
+# SPEC snapshot (Designer-Mortar, 2026-11-13)
+
+Governed by: feature list §1 ("snapshots at the end of every agent turn and before every gate"; `save`), §2
+(formatting before a snapshot), §3 (build output never saved; size cap); 6-TO-FORGE §2 (temp index). Depends on
+gitio, oplog. Ref form: S-19.
+
+## WO-snapshot-1: take a snapshot
+- `snapshot(git, folder, &SnapshotTarget{zone, request, actor}, extra_excludes)`: the caller (cli, land) reads the
+  folder record and passes the target; snapshot reads no folder record (S-23). The caller runs oplog recover and
+  holds the lock around the call; snapshot takes none (S-25, S-16). gitio snapshot_tree from the folder's HEAD tree with excludes (`.gitignore` honoured, plus
+  `target/`, `node_modules/`, `.build/` and the caller's list). The folder's own index is untouched, and
+  snapshot itself changes no file; only snapshot_formatted's formatter (WO-snapshot-4) rewrites files, before the snapshot.
+- If the tree equals the last snapshot's tree: nothing written, the existing one returned (repeat-safe).
+- Otherwise commit_tree with parents [HEAD, previous snapshot if any], message `snapshot`, trailers
+  Mortar-Request/Mortar-Zone; ref `refs/mortar/snap/<zone>/<request>` moved through oplog apply (S-19).
+- `is_saved(git, folder, &SnapshotTarget, extra_excludes)`: the folder's current tree equals its last snapshot's;
+  false when there is no snapshot ref yet (S-23).
+
+## WO-snapshot-2: size cap
+- A file new against HEAD and over the cap (default 5 MB; caller sets) is left out of the snapshot and listed in
+  the result as refused, with the cap. Files already in HEAD are never refused.
+- "New" means not in HEAD: a file not in HEAD that is renamed, or grows past the cap, is refused and drops out of the
+  next snapshot, listed (S-31).
+- is_saved applies the same cap: it compares the capped tree, so a folder whose only change is a refused file reads
+  saved, and the refusals are always reported in the outcome, never silently (S-31).
+
+## WO-snapshot-3: save
+- `save_with_hooks(git, folder, target, sentence, extra_excludes, size_cap)` (and save_from_snapshot_with_hooks for a
+  caller that already took the snapshot): snapshot, then a commit on the folder's branch with that tree, parent HEAD, the sentence
+  as subject, trailers Mortar-Change-Id (the request's; S-2), Mortar-Request, Mortar-Zone;
+  branch moved by oplog apply; then the folder's index set to the new HEAD (gitio set_index, files untouched; S-33).
+- The change ID lives on the request's own commits (S-34): save reads HEAD's trailers; when HEAD's Mortar-Request
+  and Mortar-Zone are the target's, it reuses HEAD's Mortar-Change-Id; otherwise (HEAD is the zone's tip or another
+  request's commit) it makes a new one. A HEAD of this request with no Mortar-Change-Id is an error, not a new ID.
+- Nothing changed since HEAD: no commit and no branch move, says so (the snapshot ref still moves when the tree
+  differs from the last snapshot, as snapshot does; S-41); the index is still set to HEAD's tree (set_index),
+  which repairs an earlier save whose branch moved but whose index step failed (IndexNotSet) (S-41; WO-snapshot-3b).
+- The sentence is the commit subject: one non-blank line; a blank or multi-line sentence is refused, not rewritten (S-41).
+- No staging, no branch names asked for.
+
+## WO-snapshot-4: formatter
+- `snapshot_formatted`: the entry point that runs a formatter command given by the caller on the changed files only
+  (paths from status_paths), then takes the snapshot. A formatter failure does not stop the snapshot; it is listed.
+- The caller must set a timeout: it is required, with no default and no "no limit". The formatter starts as the
+  leader of its own process group; past the timeout the whole group is killed, so nothing it started outlives the
+  limit or writes into the snapshot. It is listed as failed (timed out) and the snapshot goes ahead (S-35, S-37;
+  WO-snapshot-4b, 4c). Unix process groups only.
+- All paths go in one argv, unbatched: too many paths fails the spawn, listed as a formatter failure naming the
+  cause, and the snapshot goes ahead (S-35).
+- Conflicted paths are never formatted: a formatter must not rewrite conflict markers; resolve (WO-join-3) owns
+  them (S-35).
+
+## WO-snapshot-5: commit named paths (G8's shared step; S-227, S-229; added 2026-11-23, Orc #4833)
+- `commit_paths_with_hooks(git, folder, parent, paths, message) -> Committed{commit, tree} | Same`, `git` rooted at the
+  folder's top as for save_with_hooks. The shared step under `mr commit-files`: land's commit_files_with_hooks wraps it for the integration folder, cli
+  for a zone folder (S-229). Objects only: snapshot moves no ref and writes no op; the caller holds the lock and its
+  op moves the branch (S-25, S-16).
+- The tree is `parent`'s tree with the named paths taken as the folder has them on disk: added, changed, or removed
+  when gone. Every other path keeps the parent's content, whatever else is changed in the folder. The commit has
+  the one parent and the caller's message, and is not snapshot's ref form (no snapshot ref moves).
+- The named paths already as `parent` has them: Same, no commit. Same may still write loose blobs for the folder's
+  other files (it builds the folder tree first); they are unreferenced and git's gc reaps them (Coord-snapshot's
+  call, accepted).
+- The folder's index takes the named paths' new entries (gitio set_index); other entries are unchanged in content.
+  The caller's op moves the branch after the call returns: until it does, or if it fails, the named paths read
+  staged against HEAD, and a repeat of the verb redoes both. A commit written with the index step failed is
+  IndexNotSet, naming the commit; the caller moves no ref on any error.
+- Refused before any git run, nothing written: an absolute path, a `..` part, a path through a symlink. Refused by
+  git: a path ignored by git (NotAdded), a path list gitio's tree_with_paths refuses. Neither the size cap nor the
+  build-output excludes apply: the caller names its paths (WO-snapshot-1 and 2 are folder snapshots, not this).
+
+## Commit hooks (Wuji step 1; Orc #5457, snapshot #5454, squash xyxvvokw; follows #5426)
+- save_with_hooks and save_from_snapshot_with_hooks are the save entry points. Before the commit is
+  written they run the folder pre-commit and commit-msg hooks on the saved tree and the built message, as git commit
+  would; a save that writes no commit runs none. The commit message is the one commit-msg leaves, with
+  Mortar-Change-Id, Mortar-Request and Mortar-Zone added again when the hook dropped or changed them. A refusing hook
+  is SaveHooksError::HookRefused: no save commit, no branch move, no save op, the index as it was; a snapshot step
+  that wrote keeps its snapshot ref and op (the hookless safety copy mr snapshot makes). Every other error is
+  SaveHooksError::Snapshot, carrying the SnapshotError. SavedWithSnapshot carries no
+  snapshot_written: mr join reports no snapshot move (Orc #5663).
+- commit_paths_with_hooks is the named-paths step with the hooks. Same runs none; otherwise the commit carries the message
+  commit-msg leaves, and a refusing hook is CommitPathsHooksError::HookRefused with no commit written and the index
+  untouched. Other errors are CommitPathsHooksError::Paths.
+- snapshot and snapshot_formatted run no hooks; every save and named-paths commit goes through a hooked entry point
+  (the hookless ones removed, snapshot wzvouupl).
+
+## Reading the folder is git's (S-245, Orc #5155; decided, not a gap)
+Every save, snapshot and commit_paths_with_hooks reads file contents through gitio snapshot_tree, which runs `git add -A`, and
+git reads the worktree as it does for every git user. git lstats a file, then opens it by path. A process of the
+same user writing inside the folder can swap an ancestor folder for a symlink between those two calls. git then hashes
+a file from outside the folder under the inside path.
+- **Not closed.** That writer can already copy the file into the folder itself, as the same user. SECURITY.md "Your
+  machine is the boundary": Mortar adds no access control between processes of one user. S-224 made the same call
+  for folders' clone race.
+- **What snapshot does do.** It refuses a path through a symlink that is in place (commit_paths_with_hooks' ancestor check).
+  git's own walk never follows a symlinked folder.
+- **Not chosen:** a descriptor walk with a gitio hash-given-bytes step. Mortar would then read the worktree itself
+  and re-implement `git add`. Its promise is plain git.
+
+## Tests
+ZUT: exclude list building, cap decision, parent choice and the no-change decision as data.
+RIT (Nagatha; S-135): a sparse folder snapshots without touching its index; an unchanged folder writes nothing;
+a new 6 MB file is refused and listed; save leaves `git status` clean.

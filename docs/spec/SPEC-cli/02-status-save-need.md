@@ -1,0 +1,52 @@
+# WO-cli-2: status, save, need
+
+## mr status   (read only: moves no ref, writes no file)
+Prints: zone and request; changed and untracked paths (gitio status_paths; none: "no changed or untracked
+paths"; git's unmerged paths, which Mortar's flow never leaves, as "unmerged: <paths>" only when present; the word
+"conflicted" is kept for the paused join below, S-178); whether everything is
+saved, meaning kept as a commit: the folder's tree as snapshot builds it (snapshot saved_state's `tree`) equals the
+branch tip's tree, not the snapshot ref's (S-144), with saved_state's `refused`, the files the size cap refused
+(WO-snapshot-7, S-84); whether the
+zone has commits the request has not taken in (the zone tip is not an ancestor of the request tip, so a join would
+rebase; the folder record's base is not used, S-107); a paused join and its conflicted files (join
+paused_join(git_dir) -> Option<{commit, files}>, WO-join-6, S-21, S-84); a stalled folder move (the request branch
+ahead of the folder, S-85; status takes no lock, so a live join between its ref move and its Done record reads
+as stalled for that moment, and the next `mr join` waits on the lock and answers already done, S-154); overlaps with other open requests (join overlap, S-45), each request's base being its
+fork point from the zone, merge_base(request tip, zone tip), with its last snapshot as the tip when it has one
+(S-108); for a set member (a record with partners, M9 G6) the fork is the record's base instead, so the
+partners' files are not counted as its own (S-228 (6), narrowed by S-242 to set members: a plain request keeps
+merge_base, and every one of its answers is as before); gaps (needed paths outside the work order).
+`--json` in a request folder adds `base` (the record's base: the commit the request's own commits stand on),
+`partners` ({zone, tip} each, empty for a plain request) and `partner_moved` (a partner zone's tip is not the one
+recorded), after `gaps` and before `savings` (S-232). The plain lines are unchanged, and so are attempt folders.
+`next:` is chosen in this order: join (stalled folder move; undo when the stalled move is an undo's, S-143), resolve (paused join), save (unsaved work), "make your change, then
+mr save" (no work yet: the branch tip is the record's base and the folder's tree is the tip's, S-145), join
+(saved, not joined), "wait for the zone's tests" (joined).
+In an attempt folder (S-127): status runs once its progress read knows attempts: it reports attempt k's own try
+branch and saved state, and its `next:` never names join or resolve (refused there, S-91): save when unsaved,
+"make your change, then mr save" when it has no work yet (S-145), otherwise "wait for the harness to keep or drop
+the attempts". need stays refused in an attempt folder (exit 1,
+S-81(c)): keep carries only the attempt's commits, not needed paths.
+
+## mr save "<sentence>"
+- First, a pending folder move (a join-rebase's or an undo's) is finished, as join does (S-86, S-143); a refused
+  move refuses the save: exit 1, the paths in the way and the next step, nothing committed (the work is in the
+  snapshot ref).
+- snapshot_formatted (the config's formatter and timeout; none configured: snapshot), then snapshot save.
+- The sentence is one non-blank line (S-41); otherwise exit 1 with the rule.
+- Nothing changed: exit 0, says so. Files the cap refused are listed with the cap, exit 0.
+- `next: mr join`.
+- The derived op key is the verb and the folder, with no moves (S-84).
+
+Hooks (Wuji step 1): pre-commit and commit-msg run first through gitio commit_hooks (SPEC-gitio "Commit hooks"); a refusal is exit 3, no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands, the hook's stdout and stderr shown. Test: one refusing pre-commit, one refusing commit-msg.
+
+## mr need <path>
+- oplog recover under `join-<zone>`, then folders need, which takes the folders lock itself; the cli does not
+  hold it too (S-84). Prints the path added; when it is outside the work order, a line saying it is recorded as a gap.
+- A path that is not in the repository at the folder's commit: exit 1. Told by gitio path_kind(tree, path)
+  (WO-gitio-16); need is built with status, as WO-cli-2s (S-90).
+- `next:` as status would give.
+
+## Tests
+ZUT: the `next:` choice over the state table; rendering both forms.
+RIT (Nagatha, cli_rit; S-136): each verb in a request folder made by the landing verbs; status in a folder with a paused join.

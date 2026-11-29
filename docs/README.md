@@ -53,6 +53,8 @@ Ask the program: `mr help <verb>` or `mr <verb> --help`. The usage lines live in
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Issues, the layout of the code, build and test, the rules for tests and documents |
 | [`../CHANGELOG.md`](../CHANGELOG.md) | What each version does |
 | [`../LICENSE`](../LICENSE) | The license: MIT |
+| [`spec/`](spec/) | The specification each crate is built to: the `SPEC-<crate>` files or folder for each crate, and `ACCEPT/`, the acceptance list |
+| [`adr/`](adr/) | One record per change to the specification: when, what changed, why, and who decided |
 
 ## The code
 
