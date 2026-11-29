@@ -26,9 +26,11 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **Where ccvcslib's answer differs** from a Returns cell below, ccvcslib's governs and the caller adapts. Known:
   `write_blob_paths` (q63) refuses a path the tree lacks with nothing written; a deletion pushed (q69) names the
   remote's expected id (`At(id)`).
-- **The op label.** An op's ref moves, its folder's branch attach and its pushes carry ccvcslib's operation label
-  (q72) `MORTAR_OP=<op id>` on q52, q53 and q69, in place of the env entry oplog's `op_git` adds today. The guard
-  hook reads it as before. The guard hook's own git calls take no slot, since ccvcslib marks the git it starts
+- **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `MORTAR_OP=<op id>` on
+  q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
+  with no label), in place of the env entry oplog's `op_git` adds today. A folder's branch attach (q53) carries no
+  label: the guard checks only the origin and integration branches, never HEAD. The guard hook reads the label as
+  before. The guard hook's own git calls take no slot, since ccvcslib marks the git it starts
   (`CCVCSLIB_IN_GIT`), so a guarded write cannot deadlock on the cap.
 - **The version.** `version()` becomes q71 `system_version`, and its `meets_write_floor` is the floor check. cli
   still checks once per run as SPEC-cli 01 says: before any verb that runs git, and exit 3 under 2.46.0.
@@ -38,18 +40,22 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **mr disk's object quarantine goes.** ccvcslib clears an inherited `GIT_OBJECT_DIRECTORY`, so `mr disk`'s joined
   check (q57) writes the folder's blobs into the repository's store, as `mr status`'s check already does. They are
   the blobs a save would write; those no ref reaches, git prunes.
-- **The commit hooks wait for Bob** (question W4, held 2026-11-29). Until he answers, `Git::commit_hooks` stays as
-  "Commit hooks" below says, with the private runner pieces its temporary index needs. Its hooks folder comes from
-  q47. ccvcslib's q74 (`commit_index` with `CommitHooks::On`, plain `git commit`) is not used: Wuji's hooked commits
-  are built from a tree with chosen parents, outside any working copy for a squash. Their refs move through the op
-  log with the intent written first, and a zone or integration folder's other staged entries are kept.
-- **`snapshot_tree` stays on gitio's own runs too** (ADR 0004; question CCV-Q57 for Bob). ccvcslib's q57 adds every
-  file, then removes the excludes from its temporary index. So an excluded path that the base tracks drops out of
+- **The commit hooks move at ccvcslib's next tag** (Bob's answer to W4, 2026-11-29). ccvcslib rebuilds its commit
+  with hooks Wuji's way, in place of q74's `On`: a commit made from a tree with chosen parents, touching no working
+  folder, with pre-commit and commit-msg run by `git hook run` on a private index holding that tree. Until the pin
+  moves to that tag, `Git::commit_hooks` stays as "Commit hooks" below says, with the private runner pieces its
+  temporary index needs. Its hooks folder comes from q47. q74 as built at v0.3.0 (`commit_index` with
+  `CommitHooks::On`, plain `git commit`) is not used: Wuji's hooked commits are built from a tree with chosen
+  parents, outside any working copy for a squash. Their refs move through the op log with the intent written
+  first, and a zone or integration folder's other staged entries are kept.
+- **`snapshot_tree` stays on gitio's own runs too** (ADR 0004). ccvcslib's q57 at v0.3.0 adds every file, then
+  removes the excludes from its temporary index. So an excluded path that the base tracks drops out of
   the tree, and a save would record its deletion (a tracked `node_modules/`, for one; checked on git 2.56). An
   excluded folder git does not ignore is also hashed and written on every snapshot. gitio's way excludes at the
-  add (`:!<exclude>`), so excluded paths are never hashed and keep the base's entries. Until q57 does the same,
-  `snapshot_tree` keeps its WO-gitio-2 runs and snapshot's excludes as they are. When it does, snapshot finds its
-  nested build folders itself and passes literal paths, since q57 reads every exclude as a literal path.
+  add (`:!<exclude>`), so excluded paths are never hashed and keep the base's entries. q57 excluding at the add,
+  and taking both of snapshot's kinds of exclude (a build-output folder at any depth, and one exact path for a
+  file refused for its size), is asked of team-ccvcslib for its next tag. Until the pin moves to that tag,
+  `snapshot_tree` keeps its WO-gitio-2 runs and snapshot's excludes as they are.
 - **`worktree_list` derives what q38 does not answer** (ADR 0004). q38 gives each working copy's root, revision
   and branch. gitio's `Worktree` keeps its fields:
   - `prunable` is true when the root no longer exists on disk;
@@ -107,7 +113,9 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 - Every run: clears inherited `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_PREFIX`, `GIT_OBJECT_DIRECTORY`,
   `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_NOGLOB_PATHSPECS`, `GIT_LITERAL_PATHSPECS`, `GIT_GLOB_PATHSPECS`,
   `GIT_ICASE_PATHSPECS` (WO-gitio-4) unless the caller sets them (Mortar runs inside git hooks, which set them);
-  sets `LC_ALL=C`, `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0` for read commands.
+  sets `LC_ALL=C`, `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0` for read commands. This list is gitio's runner
+  before step 2. Since step 2, ccvcslib removes inherited git variables by its own list (its section 6) on every
+  run, whether or not Mortar's caller set them.
 - `GitError{args, code, stderr}`: one error type; a non-zero exit is an error unless the caller says which codes
   are answers (merge-tree's 1 is an answer, not an error).
 - `Oid`: validated hex id, 40 (sha1) or 64 (sha256) chars.
