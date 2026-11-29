@@ -1,12 +1,13 @@
 //! The guard hooks allow a move of origin or integration only under MORTAR_OP naming an open intent
-//! with that move. apply/apply_protected/op_git -> real transaction/pre-push hooks; open_intent -> durable real log.
+//! with that move. apply/apply_protected -> real transaction hook; push_labelled with op_label -> real pre-push
+//! hook; open_intent -> durable real log.
 //! The apply and push runs happen in a test child that carries the caller's MORTAR_OP in its environment.
 use crate::support::{operation, set_ref, Fixture};
-use gitio::{Git, Oid, RunOpts};
-use oplog::{append_op_record, apply, apply_protected, close_record, intent_record, open_intent, op_git,
+use gitio::{Git, Oid, PushLease, PushOutcome, PushRef};
+use oplog::{append_op_record, apply, apply_protected, close_record, intent_record, open_intent, op_label,
     oplog_path, read_op_log, ApplyOutcome, OpPhase, OpResult, OplogError, RefMove};
 use std::{fs::{self, OpenOptions}, io::Write, path::PathBuf, process::Command};
-use testkit::{test_child, write_git_shim};
+use testkit::{raw_git, test_child, write_git_shim, RawGitOpts};
 
 #[test]
 fn apply_and_protected_apply_show_their_op_id_to_the_transaction_hook_and_a_later_plain_move_shows_the_callers_mortar_op() {
@@ -91,10 +92,10 @@ fn unreadable_log_path_is_a_typed_io_error_naming_the_actual_path() {
 }
 
 #[test]
-fn a_real_push_inside_an_open_intent_carries_op_gits_id_to_pre_push_over_the_callers_mortar_op_and_the_closed_intent_is_not_open() {
+fn push_labelled_inside_an_open_intent_carries_op_labels_id_to_pre_push_over_the_callers_mortar_op_and_the_closed_intent_is_not_open() {
     let f = Fixture::new();
     let remote = f.repo.path.join("remote.git");
-    f.git.run(&["init", "--bare", remote.to_str().unwrap()], &RunOpts::default()).unwrap();
+    raw_git(&f.repo.path, &["init", "--bare", remote.to_str().unwrap()], &RawGitOpts::default());
     let trace = f.common.join("pre-push.trace");
     write_git_shim(&f.common.join("hooks/pre-push"), b"#!/bin/sh\nset -eu\nprintf 'op:%s\\n' \"${MORTAR_OP-UNSET}\" >\"$MORTAR_TEST_PUSH_TRACE\"\ncat >>\"$MORTAR_TEST_PUSH_TRACE\"\n").unwrap();
     let mut op = operation(&f.objects); op.op_id = "local-push-op".into(); op.key = "local-push-key".into();
@@ -107,7 +108,9 @@ fn a_real_push_inside_an_open_intent_carries_op_gits_id_to_pre_push_over_the_cal
         .env("MORTAR_OP", "caller-original")
         .env("MORTAR_TEST_PUSH_TRACE", &trace);
     run_to_success(&mut child);
-    assert_eq!(fs::read_to_string(&trace).unwrap(), format!("op:local-push-op\nrefs/mortar/a {} refs/mortar/pushed {}\n", f.objects[0], "0".repeat(40)));
+    // pre-push stdin is `<local ref> <local oid> <remote ref> <remote oid>`; push_labelled's refspec is
+    // `<oid>:refs/mortar/pushed`, so git names the local ref by that oid, and the remote ref is absent (zeros).
+    assert_eq!(fs::read_to_string(&trace).unwrap(), format!("op:local-push-op\n{0} {0} refs/mortar/pushed {1}\n", f.objects[0], "0".repeat(40)));
     assert_eq!(Git::new(&remote).read_ref("refs/mortar/pushed").unwrap(), Some(f.objects[0].clone()));
     append_op_record(&f.common, &close_record(&intent, OpPhase::Done, OpResult::Moved, 102)).unwrap();
     assert_eq!(open_intent(&f.common, &op.op_id).unwrap(), None);
@@ -147,6 +150,8 @@ fn apply_attribution_worker() {
 #[ignore = "subprocess entry point run by the parent test, with the caller's MORTAR_OP in its environment"]
 fn push_attribution_worker() {
     let remote = worker_path("MORTAR_TEST_REMOTE");
-    op_git(&Git::new(worker_path("MORTAR_TEST_REPO")), "local-push-op")
-        .run(&["push", remote.to_str().unwrap(), "refs/mortar/a:refs/mortar/pushed"], &RunOpts::default()).unwrap();
+    let git = Git::new(worker_path("MORTAR_TEST_REPO"));
+    let pushed = PushRef { refname: "refs/mortar/pushed".into(), new: git.read_ref("refs/mortar/a").unwrap(), lease: PushLease::Unleased };
+    assert_eq!(git.push_labelled(remote.to_str().unwrap(), &[pushed], Some(&op_label("local-push-op"))).unwrap(),
+        vec![PushOutcome::Pushed]);
 }

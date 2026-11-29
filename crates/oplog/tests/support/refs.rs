@@ -1,10 +1,11 @@
 use super::Fixture;
-use gitio::RunOpts;
+use testkit::{raw_git, RawGitOpts};
 
 pub fn refs(fixture: &Fixture) -> String {
-    let output = fixture.git.run(
+    let output = raw_git(
+        &fixture.repo.path,
         &["for-each-ref", "--sort=refname", "--format=%(refname) %(objectname)", "refs/mortar/"],
-        &RunOpts { read_only: true, ..RunOpts::default() },
-    ).unwrap();
+        &RawGitOpts::default(),
+    );
     String::from_utf8(output.stdout).unwrap()
 }

@@ -4,7 +4,7 @@ use std::fs;
 
 #[test]
 fn apply_persists_intent_then_done_and_same_key_moves_only_once() {
-    // Joins apply -> Git::update_refs -> append_op_record/read_op_log, with real refs.
+    // Joins apply -> Git::update_refs_labelled -> append_op_record/read_op_log, with real refs.
     let f = Fixture::new();
     let op = operation(&f.objects);
     assert!(!oplog_path(&f.common).exists());
@@ -45,7 +45,7 @@ fn apply_persists_intent_then_done_and_same_key_moves_only_once() {
 
 #[test]
 fn stale_apply_moves_nothing_and_records_ref_and_actual_value() {
-    // Joins apply -> Git::update_refs -> read_ref_value -> failed log append/readback.
+    // Joins apply -> Git::update_refs_labelled -> read_ref_value -> failed log append/readback.
     let f = Fixture::new();
     let op = operation(&f.objects);
     set_ref(&f.git, "refs/mortar/b", &f.objects[2]);
