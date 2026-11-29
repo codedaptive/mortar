@@ -17,9 +17,11 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   drops its own copy of each: full ids and full ref names, nothing caller-given read as an option, reads that
   write no index, stored objects only, the time limits, the clearing of inherited git variables, and the cap of
   min(CPUs, 8) git processes per user (its section 6).
-- **`Git` is the repository folder only.** `program` and `env` go. ccvcslib runs the first `git` on the absolute
-  entries of `PATH`, once per process (its `git_program.rs`), and takes no per-call environment. A test that needs a
-  git shim (a kill at the Nth ref update, an old git) runs Wuji as a child process with the shim first on `PATH`.
+- **`Git` is the repository folder only.** `program` and `env` go. ccvcslib runs the first `git` file on the
+  absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
+  `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
+  shim cannot be given to one call or one test thread. A test that needs one (a kill at the Nth ref update, an old
+  git) runs Wuji as a child process with the shim first on `PATH`.
   Removing the two fields makes every test that set them fail to compile, so none keeps passing without its shim.
 - **Where ccvcslib's answer differs** from a Returns cell below, ccvcslib's governs and the caller adapts. Known:
   `write_blob_paths` (q63) refuses a path the tree lacks with nothing written; a deletion pushed (q69) names the
@@ -41,6 +43,20 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   q47. ccvcslib's q74 (`commit_index` with `CommitHooks::On`, plain `git commit`) is not used: Wuji's hooked commits
   are built from a tree with chosen parents, outside any working copy for a squash. Their refs move through the op
   log with the intent written first, and a zone or integration folder's other staged entries are kept.
+- **`snapshot_tree` stays on gitio's own runs too** (ADR 0004; question CCV-Q57 for Bob). ccvcslib's q57 adds every
+  file, then removes the excludes from its temporary index. So an excluded path that the base tracks drops out of
+  the tree, and a save would record its deletion (a tracked `node_modules/`, for one; checked on git 2.56). An
+  excluded folder git does not ignore is also hashed and written on every snapshot. gitio's way excludes at the
+  add (`:!<exclude>`), so excluded paths are never hashed and keep the base's entries. Until q57 does the same,
+  `snapshot_tree` keeps its WO-gitio-2 runs and snapshot's excludes as they are. When it does, snapshot finds its
+  nested build folders itself and passes literal paths, since q57 reads every exclude as a literal path.
+- **`worktree_list` derives what q38 does not answer** (ADR 0004). q38 gives each working copy's root, revision
+  and branch. gitio's `Worktree` keeps its fields:
+  - `prunable` is true when the root no longer exists on disk;
+  - `bare` is true for the entry that is the shared store itself, with no working copy (q7, q8, q34);
+  - `detached` is true when there is no branch.
+  The callers skip bare and prunable entries because those folders cannot be used, and these answers serve that.
+  `locked` is dropped, since no caller reads it.
 - **Test fixtures** (testkit and each crate's test helpers) keep running git directly to build throwaway
   repositories. They do it through their own helper, not gitio.
 
@@ -58,12 +74,13 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | patch_id | 44 `change_identity` |
 | range_diff, range_diff_ranges | 45 `series_comparison` |
 | changed_files | 2 `changed_between` |
-| tree_entry, path_kind; blob_bytes | 46 `tree_entry`; 14 `stored_contents` |
+| tree_entry, path_kind | 46 `tree_entry` |
 | status_paths | 36 `working_copy_changes` |
 | sparse_list; sparse_set, sparse_add | 37 `partial_paths`; 66 `choose_paths`, `add_paths` |
-| worktree_list | 38 `sibling_working_copies` |
+| worktree_list | 38 `sibling_working_copies`, with bare, prunable and detached derived (above) |
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
-| snapshot_tree, index_tree, tree_with_paths | 57 `files_as_tree`, 58 `index_as_tree`, 59 `tree_with_paths` |
+| index_tree, tree_with_paths | 58 `index_as_tree`, 59 `tree_with_paths` |
+| snapshot_tree | none yet (CCV-Q57, above); 57 `files_as_tree` once it excludes at the add |
 | set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from` |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |

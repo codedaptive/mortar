@@ -1,6 +1,11 @@
 # Mortar workspace targets: test-one, test-group, check, test, accept and script-test. A make file named in MAKEFILES may add
 # its own targets beside them.
 CARGO ?= cargo
+# Every test runs git against throwaway repositories only, so no developer's or machine's git config reaches it
+# (a global core.hooksPath or commit.gpgsign would change what the tests see). Set for every target and inherited by
+# the git ccvcslib starts, which keeps these two (Wuji step 2: gitio has no per-call environment to set them).
+export GIT_CONFIG_GLOBAL := /dev/null
+export GIT_CONFIG_NOSYSTEM := 1
 .PHONY: test-one test-group check test accept script-test
 
 # Three test groups: GROUP=unit (default), integration or validation; scripts/test_one.sh says what each runs.
