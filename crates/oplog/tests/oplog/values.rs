@@ -19,7 +19,7 @@ pub fn pairs() -> Vec<(String, String)> {
 
 #[test]
 fn apply_with_values_writes_intent_and_done_carrying_the_values() {
-    // Joins apply_with_values -> Git::update_refs -> append_valued_record -> read_valued_log/read_op_log.
+    // Joins apply_with_values -> Git::update_refs_labelled -> append_valued_record -> read_valued_log/read_op_log.
     let f = Fixture::new();
     let got = apply_with_values(&f.git, &f.common, &operation(&f.objects), &pairs()).unwrap();
     let done = match got.outcome {
@@ -90,7 +90,7 @@ fn closing_at(text: &str) -> &str {
 
 #[test]
 fn stale_apply_with_values_closes_failed_keeping_the_values() {
-    // Joins apply_with_values -> Git::update_refs stale -> read_ref_value -> the failed valued record.
+    // Joins apply_with_values -> Git::update_refs_labelled stale -> read_ref_value -> the failed valued record.
     let f = Fixture::new();
     set_ref(&f.git, "refs/mortar/b", &f.objects[2]);
     let got = apply_with_values(&f.git, &f.common, &operation(&f.objects), &pairs()).unwrap();
@@ -118,9 +118,7 @@ fn apply_values_worker() {
     let path = std::path::PathBuf::from(std::env::var_os("MORTAR_TEST_REPO").unwrap());
     let objects = ["MORTAR_TEST_OLD", "MORTAR_TEST_NEW", "MORTAR_TEST_FOREIGN"]
         .map(|key| Oid::parse(&std::env::var(key).unwrap()).unwrap());
-    let mut git = Git::new(&path);
-    git.program = path.join("git-crash-boundary.sh");
-    git.env.push(("MORTAR_TEST_WORKER_PID".into(), std::process::id().to_string().into()));
+    let git = Git::new(&path);
     apply_with_values(&git, &path.join(".git"), &operation(&objects), &pairs()).unwrap();
     panic!("crash shim returned without killing apply_with_values");
 }

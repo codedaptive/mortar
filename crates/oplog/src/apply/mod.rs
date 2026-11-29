@@ -1,5 +1,5 @@
-//! Applying an op: the repeat-safe lookup, the ref name check, the intent, the one ref transaction run through
-//! the op's git (MORTAR_OP naming the op for the guard hook), and its closing record; apply_with_values is the
+//! Applying an op: the repeat-safe lookup, the ref name check, the intent, the one ref transaction carrying the
+//! op label (MORTAR_OP naming the op for the guard hook), and its closing record; apply_with_values is the
 //! entry point that writes the caller's values in the intent and closing record, apply the one with none; and
 //! running work under a held lock, logging the lock's guard removals and takeover first; and opening a remote
 //! intent, marked with the remote, with no ref transaction.
@@ -19,6 +19,7 @@ mod mortar_op_env;
 mod new_op_id;
 mod op_git;
 mod op_id_from_parts;
+mod op_label;
 mod open_remote_intent;
 mod ref_format_verdict;
 mod ref_updates;
@@ -45,6 +46,8 @@ mod op_git_tests;
 #[cfg(test)]
 mod op_id_from_parts_tests;
 #[cfg(test)]
+mod op_label_tests;
+#[cfg(test)]
 mod ref_format_verdict_tests;
 #[cfg(test)]
 mod ref_updates_tests;
@@ -59,6 +62,7 @@ pub use held_lock_error::HeldLockError;
 pub use mortar_op_env::MORTAR_OP_ENV;
 pub use new_op_id::new_op_id;
 pub use op_git::op_git;
+pub use op_label::op_label;
 pub use open_remote_intent::open_remote_intent;
 pub use remote_intent_outcome::RemoteIntentOutcome;
 pub use takeover_op::takeover_op;

@@ -22,8 +22,8 @@ use crate::store::{read_valued_log, Op, OplogError};
 /// The caller runs recover first, as for apply_with_values. A repeat of a done key returns Repeated, with the done
 /// record's own values, before any protected ref is read. Then check_ref_moves refuses an empty, NUL-holding or
 /// non-refs/ name as BadMove before any ref is read, and a refused protected move returns Protected; both come
-/// before the intent, so nothing is written. The rest runs through apply_with_values, which carries MORTAR_OP on
-/// the ref transaction (op_git).
+/// before the intent, so nothing is written. The rest runs through apply_with_values, which carries the op label
+/// (op_label) on the ref transaction.
 pub fn apply_protected_with_values(
     git: &Git,
     common: &Path,

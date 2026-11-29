@@ -5,12 +5,13 @@ use oplog::{
     recover, ApplyOutcome, HistoryFilter, OpPhase, OpResult, RefMove, ValuedOutcome,
 };
 use std::fs;
+use testkit::KillPoint;
 
 #[test]
 fn kill_after_transaction_then_recover_closes_done_keeping_the_values() {
     // Joins a SIGKILLed apply_with_values -> recover -> recovery_close_valued -> read_valued_log -> repeat.
     let f = Fixture::new();
-    kill_worker(&f, "after", "values::apply_values_worker");
+    kill_worker(&f, KillPoint::After, "values::apply_values_worker");
     let open = read_valued_log(&f.common).unwrap().records;
     assert_eq!(open.len(), 1);
     assert_eq!(open[0].values, pairs());

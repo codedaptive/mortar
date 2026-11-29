@@ -2,13 +2,14 @@ use crate::support::{kill_apply, operation, refs, Fixture};
 use gitio::{Git, Oid};
 use oplog::{apply, oplog_path, read_op_log, recover, ApplyOutcome, OpPhase, OpResult};
 use std::fs;
+use testkit::KillPoint;
 
 #[test]
 fn killed_between_intent_and_transaction_recovers_failed_then_retry_moves_once() {
-    // Joins apply -> durable intent -> SIGKILL -> recover -> retry through real Git::update_refs.
+    // Joins apply -> durable intent -> SIGKILL -> recover -> retry through real Git::update_refs_labelled.
     let f = Fixture::new();
     let op = operation(&f.objects);
-    kill_apply(&f, "before");
+    kill_apply(&f, KillPoint::Before);
     assert_open_intent(&f);
     assert_eq!(refs(&f), format!("refs/mortar/a {0}\nrefs/mortar/b {0}\n", f.objects[0]));
     let closed = recover(&f.git, &f.common).unwrap();
@@ -38,7 +39,7 @@ fn killed_after_transaction_before_done_recovers_done_and_repeat_appends_nothing
     // Joins real update-ref commit -> SIGKILL -> recover/read_op_log -> apply's repeat check.
     let f = Fixture::new();
     let op = operation(&f.objects);
-    kill_apply(&f, "after");
+    kill_apply(&f, KillPoint::After);
     assert_open_intent(&f);
     assert_eq!(refs(&f), format!("refs/mortar/a {0}\nrefs/mortar/b {0}\n", f.objects[1]));
     let closed = recover(&f.git, &f.common).unwrap();
@@ -69,9 +70,7 @@ fn apply_worker() {
     let path = std::path::PathBuf::from(std::env::var_os("MORTAR_TEST_REPO").unwrap());
     let objects = ["MORTAR_TEST_OLD", "MORTAR_TEST_NEW", "MORTAR_TEST_FOREIGN"]
         .map(|key| Oid::parse(&std::env::var(key).unwrap()).unwrap());
-    let mut git = Git::new(&path);
-    git.program = path.join("git-crash-boundary.sh");
-    git.env.push(("MORTAR_TEST_WORKER_PID".into(), std::process::id().to_string().into()));
+    let git = Git::new(&path);
     apply(&git, &path.join(".git"), &operation(&objects)).unwrap();
     panic!("crash shim returned without killing apply");
 }

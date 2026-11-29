@@ -11,19 +11,19 @@
 //! (tests/oplog/ref_names.rs); a stale expected value moves nothing and leaves an
 //! intent then a failed record naming the ref and its actual value, both carrying the values
 //! (tests/oplog/values.rs); an op with no moves closes done (tests/oplog/takeover_guards.rs); an all-zero new
-//! deletes the ref (tests/oplog/undo_restore.rs); a reference-transaction hook sees MORTAR_OP=<op_id> on the
-//! transaction (tests/oplog/attribution.rs). Integration tests should cover: a move with an empty ref name or one
+//! deletes the ref (tests/oplog/undo_restore.rs); a reference-transaction hook sees the op label,
+//! MORTAR_OP=<op_id>, on the transaction (tests/oplog/attribution.rs). Integration tests should cover: a move with an empty ref name or one
 //! holding a NUL is refused with OplogError::BadMove before anything is written; a stale refusal of an absent ref
 //! records its actual value as null; a git failure in the transaction returns OplogError::Git with the intent left
 //! open; an error reading the refused ref after a stale refusal returns that error with the intent open; a kill
 //! after Stale, then recover, closes an op that changes a ref as failed recording each ref's actual value, and an
-//! op that changes no ref as done; the name checks and the stale read do not need MORTAR_OP.
+//! op that changes no ref as done; the name checks and the stale read do not carry the op label.
 
 use std::path::Path;
 
 use gitio::{Git, UpdateRefsOutcome};
 
-use super::{check_ref_names, close_after_update, find_done_in, op_git, ref_updates, ApplyOutcome, ValuedOutcome};
+use super::{check_ref_names, close_after_update, find_done_in, op_label, ref_updates, ApplyOutcome, ValuedOutcome};
 use crate::store::{
     append_valued_record, intent_record, read_ref_value, read_valued_log, unix_now, Op, OplogError,
 };
@@ -40,8 +40,8 @@ use crate::store::{
 /// refuses returns BadMove before the intent is written, so nothing is left open; a git failure while checking
 /// returns OplogError::Git, also with nothing written.
 ///
-/// The transaction runs with MORTAR_OP=<op.op_id> (op_git) so the guard hook can match it to the open intent;
-/// the name check and the read after a stale refusal run with the plain `git`.
+/// The transaction runs through update_refs_labelled with the op label, MORTAR_OP=<op.op_id> (op_label), so the
+/// guard hook can match it to the open intent; the name check and the read after a stale refusal run unlabelled.
 ///
 /// The transaction runs even with no moves: git accepts an empty one. A git error in the transaction returns
 /// with the intent open, and recover settles it from the refs: done if every ref the op changes is at new
@@ -65,8 +65,8 @@ pub fn apply_with_values(
     check_ref_names(git, &op.moves)?;
     let intent = intent_record(op);
     append_valued_record(common, &intent, values)?;
-    let outcome = op_git(git, &op.op_id)
-        .update_refs(&ref_updates(&op.moves))
+    let outcome = git
+        .update_refs_labelled(&ref_updates(&op.moves), Some(&op_label(&op.op_id)))
         .map_err(OplogError::Git)?;
     let actual = match &outcome {
         UpdateRefsOutcome::Updated => None,

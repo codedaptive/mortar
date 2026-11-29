@@ -10,13 +10,14 @@ use oplog::{
     Op, OpPhase, OpResult, OplogError, RefMove,
 };
 use std::fs;
+use testkit::KillPoint;
 
 #[test]
 fn recovery_with_no_ref_at_new_closes_failed_even_when_a_ref_is_not_at_old() {
     // Restores the deferred real-SIGKILL case on the shared, reaped-worker testkit gate.
     let f = Fixture::new();
     set_ref(&f.git, "refs/mortar/b", &f.objects[2]);
-    kill_apply(&f, "before");
+    kill_apply(&f, KillPoint::Before);
     let op = operation(&f.objects);
     let before = format!("refs/mortar/a {}\nrefs/mortar/b {}\n", f.objects[0], f.objects[2]);
     assert_eq!(refs(&f), before);
