@@ -1,7 +1,7 @@
 //! save_with_hooks joined to real snapshot/gitio/oplog: the change ID read back from HEAD, index repair where none is
 //! needed, and the commit hooks.
-use crate::support::{blob, hook_script, run, tree_names, write, Fixture};
-use gitio::{HookRefusal, Oid, RunOpts};
+use crate::support::{blob, hook_script, run, run_with_input, tree_names, write, Fixture};
+use gitio::{HookRefusal, Oid};
 use oplog::{oplog_path, read_mortar_trailers, read_op_log, ChangeIdError, MortarTrailerError, OpPhase, OpResult, RefMove};
 use snapshot::{save_with_hooks, SaveHooksError, SaveOutcome, SnapshotError, DEFAULT_SIZE_CAP};
 use std::fs;
@@ -15,12 +15,7 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     let zone_head = seed_head(&f, &format!("zone tip\n\nMortar-Change-Id: {zone_id}\nMortar-Request: zone-root\nMortar-Zone: snapshot-zone\n"));
     write(&f.repo.path, "root.txt", b"first saved change\n");
     write(&f.repo.path, "added.txt", b"new saved file\n");
-    let caller_index = f.common.join("caller-index");
-    let caller_bytes = fs::read(f.common.join("index")).unwrap();
-    fs::write(&caller_index, &caller_bytes).unwrap();
-    let mut caller = f.git.clone();
-    caller.env.push(("GIT_INDEX_FILE".into(), caller_index.clone().into_os_string()));
-    let first = save_with_hooks(&caller, &f.repo.path, &f.target, "Save the first change", &[], DEFAULT_SIZE_CAP).unwrap();
+    let first = save_with_hooks(&f.git, &f.repo.path, &f.target, "Save the first change", &[], DEFAULT_SIZE_CAP).unwrap();
     assert!(first.written);
     assert!(first.refused.is_empty());
     let id = first.change_id.clone().unwrap();
@@ -40,7 +35,6 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     assert_eq!(blob(&f.git, &first.tree, "added.txt"), b"new saved file\n");
     assert_eq!(run(&f.git, &["write-tree"]), format!("{}\n", first.tree).as_bytes());
     assert!(run(&f.git, &["status", "--porcelain=v1", "-z"]).is_empty());
-    assert_eq!(fs::read(&caller_index).unwrap(), caller_bytes, "save_with_hooks must set the folder's own index, not caller GIT_INDEX_FILE");
     let first_log = read_op_log(&f.common).unwrap();
     assert_eq!(first_log.records.len(), 4);
     assert_eq!(first_log.records[2].kind, "save");
@@ -318,9 +312,8 @@ fn trailer_lines<'a>(message: &'a str, key: &str) -> Vec<&'a str> {
 
 fn seed_head(f: &Fixture, message: &str) -> Oid {
     let tree = String::from_utf8(run(&f.git, &["rev-parse", "HEAD^{tree}"])).unwrap();
-    let out = f.git.run(&["commit-tree", tree.trim_end(), "-p", f.head.as_str()], &RunOpts {
-        stdin: Some(message.as_bytes().to_vec()), ..RunOpts::default()
-    }).unwrap();
+    let out = run_with_input(&f.git, &["commit-tree", tree.trim_end(), "-p", f.head.as_str()], message.as_bytes());
+    assert!(out.status.success());
     let head = Oid::parse(std::str::from_utf8(&out.stdout).unwrap().trim_end()).unwrap();
     run(&f.git, &["update-ref", "refs/heads/main", head.as_str(), f.head.as_str()]);
     head

@@ -1,11 +1,10 @@
 //! save_with_hooks: commit a folder's files on its branch, with the request's change ID and the folder's commit hooks
-//! run as `git commit` would, and set its index to them. The index step runs with no GIT_INDEX_FILE from the caller's
-//! env (real_index_git), so it sets the folder's own index. Its body is save_through with run_save_hooks as the hook
+//! run as `git commit` would, and set its index to them. Its body is save_through with run_save_hooks as the hook
 //! step: it reads the sentence and HEAD (save_message, save_head), takes the snapshot, and hands the rest to
 //! save_snapshot_onto with HEAD as the commit the snapshot was built on. The commit's parents are always [HEAD].
 //! No unit test: it runs git and the hooks and holds no decision of its own; save_message and save_head are its
 //! decisions, and save_snapshot_onto's (save_unchanged, save_change_id, save_trailers, save_op, save_from_apply,
-//! saved_with_snapshot_from and real_index_git) are its decisions through it; all have their tests.
+//! saved_with_snapshot_from) are its decisions through it; all have their tests.
 //! The integration tests in tests/snapshot, in a throwaway repository, cover:
 //! - a save leaves `git status` clean, in
 //!   tests/snapshot/save_cases.rs::save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_requests_id
@@ -23,9 +22,6 @@
 //!   tests/snapshot/save_race.rs::branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work_or_caller_lock;
 //! - IndexNotSet from a locked index after the branch moved leaves the files and the old index alone:
 //!   save_cases.rs::real_index_lock_produces_index_not_set_after_logged_branch_move_without_touching_files_or_old_index;
-//! - the index step leaves a caller's GIT_INDEX_FILE untouched, after a written save in
-//!   save_cases.rs::save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_requests_id and after
-//!   an unchanged one in save_repair.rs::save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_log_movement;
 //! - a refusing pre-commit stops the save with its output and leaves the branch, index and commits as they were, but
 //!   keeps the snapshot its snapshot step wrote:
 //!   hooks_refusing_pre_commit_stops_save_with_its_output_and_leaves_branch_index_and_commits_but_keeps_its_snapshot;
@@ -57,8 +53,7 @@ use std::path::Path;
 /// commit-msg hooks run as `git commit` would, before the commit is written, on the saved tree and the built message;
 /// the committed message is the one commit-msg leaves, with Mortar-Change-Id, Mortar-Request and Mortar-Zone added
 /// again when the hook dropped or changed them. The branch then moves through one op log entry and the folder's index
-/// is set to the saved tree. Either index step runs with every GIT_INDEX_FILE entry removed from `git`'s env, so it
-/// sets the folder's own index. The folder's files are never touched.
+/// is set to the saved tree. The folder's files are never touched.
 ///
 /// Errors: HookRefused when a hook refuses: no save commit was written, no branch moved, no save op was logged and
 /// the folder's index is as it was; a snapshot step that wrote keeps its snapshot ref and its op. Every other error

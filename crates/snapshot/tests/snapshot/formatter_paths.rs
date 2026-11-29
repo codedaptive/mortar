@@ -1,5 +1,5 @@
-use crate::support::{assert_snapshot_written, blob, formatter_script, run, tree_names, write, Fixture};
-use gitio::{Git, RunOpts};
+use crate::support::{assert_snapshot_written, blob, formatter_script, run, run_with_input, tree_names, write, Fixture};
+use gitio::Git;
 use snapshot::{snapshot_formatted, FormatterResult, RefusedFile, DEFAULT_SIZE_CAP};
 use std::{fs, os::unix::fs::symlink, path::PathBuf};
 use testkit::TestRepo;
@@ -72,10 +72,11 @@ fn make_unmerged(git: &Git) {
     // Real stage 1/2/3 entries, not a fake StatusPaths; no merge/replay implementation is under test here.
     let mut entries = String::new();
     for (stage, content) in [(1, b"base conflict\n".as_slice()), (2, b"ours\n".as_slice()), (3, b"theirs\n".as_slice())] {
-        let output = git.run(&["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(content.to_vec()), ..RunOpts::default() }).unwrap();
+        let output = run_with_input(git, &["hash-object", "-w", "--stdin"], content);
+        assert!(output.status.success());
         let oid = std::str::from_utf8(&output.stdout).unwrap().trim_end();
         entries.push_str(&format!("100644 {oid} {stage}\tconflicted.txt\n"));
     }
     run(git, &["update-index", "--force-remove", "conflicted.txt"]);
-    git.run(&["update-index", "--index-info"], &RunOpts { stdin: Some(entries.into_bytes()), ..RunOpts::default() }).unwrap();
+    assert!(run_with_input(git, &["update-index", "--index-info"], entries.as_bytes()).status.success());
 }

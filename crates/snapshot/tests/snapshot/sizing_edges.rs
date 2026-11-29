@@ -1,12 +1,12 @@
-//! I/O edge cases of a snapshot's file sizing and tree: a symlink loop's size error, a caller's noglob pathspec
-//! environment giving CapMismatch, a symlink sized by its own length, a deleted path and a new gitlink that are not
-//! size refusals, an unborn HEAD refused before anything is written, and an over-cap file replacing a HEAD directory.
+//! I/O edge cases of a snapshot's file sizing and tree: a symlink loop's size error, a symlink sized by its own
+//! length, a deleted path and a new gitlink that are not size refusals, an unborn HEAD refused before anything is
+//! written, and an over-cap file replacing a HEAD directory.
 //! Private sizing/tree decisions are exercised through snapshot/saved_state, real gitio and oplog, not source includes.
-use crate::support::{assert_snapshot_written, blob, run, tree_names, write, Fixture};
+use crate::support::{assert_snapshot_written, blob, child_repo, fixture_target, run, shim_child, tree_names, write, write_child_outcome, Fixture};
+use gitio::Git;
 use oplog::{oplog_path, read_op_log, OpPhase, OpResult};
 use snapshot::{saved_state, snapshot, RefusedFile, SnapshotError, DEFAULT_SIZE_CAP};
 use std::{fs, io::ErrorKind, os::unix::fs::symlink, path::PathBuf};
-use testkit::write_git_shim;
 
 #[test]
 fn real_metadata_symlink_loop_is_file_size_error_before_commit_ref_or_log_and_retry_preserves_work() {
@@ -14,29 +14,22 @@ fn real_metadata_symlink_loop_is_file_size_error_before_commit_ref_or_log_and_re
     let f = Fixture::new(&[("changing/file", b"old content\n")]);
     write(&f.repo.path, "changing/file", b"new preserved content\n");
     let index_before = fs::read(f.common.join("index")).unwrap();
-    let shim = f.common.join("metadata-event.sh");
     let backup = f.common.join("preserved-directory");
     let marker = f.common.join("metadata-event-done");
-    write_git_shim(&shim, b"#!/bin/sh\nset -eu\nif [ \"$3\" = diff ] && mkdir \"$MORTAR_SIZE_ONCE\" 2>/dev/null; then\n  git \"$@\"\n  mv \"$MORTAR_SIZE_DIRECTORY\" \"$MORTAR_SIZE_BACKUP\"\n  ln -s changing \"$MORTAR_SIZE_DIRECTORY\"\n  printf 'done\\n' >\"$MORTAR_SIZE_MARKER\"\n  exit 0\nfi\nexec git \"$@\"\n").unwrap();
-    let mut git = f.git.clone();
-    git.program = shim;
-    git.env.extend([
-        ("MORTAR_SIZE_ONCE".into(), f.common.join("metadata-once").into_os_string()),
-        ("MORTAR_SIZE_DIRECTORY".into(), f.repo.path.join("changing").into_os_string()),
-        ("MORTAR_SIZE_BACKUP".into(), backup.clone().into_os_string()),
-        ("MORTAR_SIZE_MARKER".into(), marker.clone().into_os_string()),
+    let outcome = shim_child(&f, b"if has_arg diff \"$@\" && mkdir \"$MORTAR_SIZE_ONCE\" 2>/dev/null; then\n  \"$real_git\" \"$@\"\n  mv \"$MORTAR_SIZE_DIRECTORY\" \"$MORTAR_SIZE_BACKUP\"\n  ln -s changing \"$MORTAR_SIZE_DIRECTORY\"\n  printf 'done\\n' >\"$MORTAR_SIZE_MARKER\"\n  exit 0\nfi\nexec \"$real_git\" \"$@\"\n",
+        "sizing_edges::file_size_error_child", &[
+        ("MORTAR_SIZE_ONCE", f.common.join("metadata-once").into_os_string()),
+        ("MORTAR_SIZE_DIRECTORY", f.repo.path.join("changing").into_os_string()),
+        ("MORTAR_SIZE_BACKUP", backup.clone().into_os_string()),
+        ("MORTAR_SIZE_MARKER", marker.clone().into_os_string()),
     ]);
-    match snapshot(&git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap_err() {
-        SnapshotError::FileSize { path, error } => {
-            assert_eq!(path, PathBuf::from("changing/file"));
-            assert_ne!(error.kind(), ErrorKind::NotFound);
-            #[cfg(target_os = "macos")]
-            assert_eq!(error.raw_os_error(), Some(62));
-            #[cfg(target_os = "linux")]
-            assert_eq!(error.raw_os_error(), Some(40));
-        }
-        other => panic!("expected genuine FileSize/ELOOP, got {other:?}"),
-    }
+    let [path, kind, raw_os_error] = outcome.lines().collect::<Vec<_>>()[..] else { panic!("outcome {outcome:?}") };
+    assert_eq!(path, "changing/file");
+    assert_ne!(kind, format!("{:?}", ErrorKind::NotFound));
+    #[cfg(target_os = "macos")]
+    assert_eq!(raw_os_error, "Some(62)");
+    #[cfg(target_os = "linux")]
+    assert_eq!(raw_os_error, "Some(40)");
     assert_eq!(fs::read(marker).unwrap(), b"done\n");
     assert_eq!(fs::read(backup.join("file")).unwrap(), b"new preserved content\n");
     assert_eq!(fs::read_link(f.repo.path.join("changing")).unwrap(), PathBuf::from("changing"));
@@ -51,36 +44,17 @@ fn real_metadata_symlink_loop_is_file_size_error_before_commit_ref_or_log_and_re
     assert_eq!(blob(&f.git, &saved.tree, "changing/file"), b"new preserved content\n");
 }
 
+/// Child half of the test above: a snapshot through the shim that must fail with FileSize, answered as its path,
+/// error kind and raw OS error, one per line.
 #[test]
-fn caller_noglob_environment_produces_exact_cap_mismatch_without_losing_previous_snapshot() {
-    // Joins caller Git.env -> real git pathspec interpretation -> capped/full tree comparison -> CapMismatch.
-    let f = Fixture::new(&[]);
-    write(&f.repo.path, "glob[1].bin", b"12345678");
-    let first = snapshot(&f.git, &f.repo.path, &f.target, &[], 3).unwrap();
-    assert_snapshot_written(&f, &first, &f.head);
-    assert_eq!(first.refused, vec![RefusedFile { path: PathBuf::from("glob[1].bin"), size: 8, cap: 3 }]);
-    assert_eq!(tree_names(&f.git, &first.tree), ["root.txt"]);
-    let before_log = fs::read(oplog_path(&f.common)).unwrap();
-    let before_index = fs::read(f.common.join("index")).unwrap();
-    let before_commits = commit_ids(&f);
-    let mut git = f.git.clone();
-    // Deliberately caller-scoped, not process-global: gitio scrubs inherited pathspec variables.
-    git.env.push(("GIT_NOGLOB_PATHSPECS".into(), "1".into()));
-    for error in [
-        snapshot(&git, &f.repo.path, &f.target, &[], 3).unwrap_err(),
-        saved_state(&git, &f.repo.path, &f.target, &[], 3).unwrap_err(),
-    ] {
-        match error {
-            SnapshotError::CapMismatch { paths } => assert_eq!(paths, vec![PathBuf::from("glob[1].bin")]),
-            other => panic!("expected caller-env CapMismatch, got {other:?}"),
+#[ignore = "run only as a shim_child child"]
+fn file_size_error_child() {
+    match snapshot(&Git::new(child_repo()), &child_repo(), &fixture_target(), &[], DEFAULT_SIZE_CAP).unwrap_err() {
+        SnapshotError::FileSize { path, error } => {
+            write_child_outcome(&format!("{}\n{:?}\n{:?}\n", path.display(), error.kind(), error.raw_os_error()));
         }
+        other => panic!("expected genuine FileSize/ELOOP, got {other:?}"),
     }
-    assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before_log);
-    assert_eq!(commit_ids(&f), before_commits);
-    assert_eq!(fs::read(f.common.join("index")).unwrap(), before_index);
-    assert_eq!(f.git.read_ref(&f.refname).unwrap(), Some(first.commit));
-    assert_eq!(fs::read(f.repo.path.join("glob[1].bin")).unwrap(), b"12345678");
-    assert!(saved_state(&f.git, &f.repo.path, &f.target, &[], 3).unwrap().saved);
 }
 
 #[test]

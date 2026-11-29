@@ -13,6 +13,7 @@ mod formatter_timeout;
 mod formatter_group;
 mod group_runner;
 mod sizing_edges;
+mod cap_mismatch_race;
 mod save_cases;
 mod save_from_snapshot_cases;
 mod save_repair;

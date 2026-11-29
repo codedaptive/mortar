@@ -9,7 +9,7 @@ use std::time::Duration;
 /// directory). `program` is a bare name, looked up on PATH, or an absolute path; a relative path holding a separator
 /// is resolved by the OS against the folder. The paths are appended as they are, so a formatter that takes `--`
 /// gets it last in `args`: without it a path starting with `-` is read as an option. The child inherits the process
-/// environment; `git.env` is not applied, because the formatter is not git.
+/// environment; Git's own environment settings are not applied, because the formatter is not git.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Formatter {
     pub program: PathBuf,

@@ -1,5 +1,4 @@
-use crate::support::{blob, run, tree_names, write, Fixture};
-use gitio::RunOpts;
+use crate::support::{blob, run, run_with_input, tree_names, write, Fixture};
 use snapshot::{saved_state, snapshot, DEFAULT_SIZE_CAP};
 use std::{fs, path::{Path, PathBuf}};
 
@@ -65,7 +64,7 @@ fn ignored_build_outputs_and_caller_excludes_stay_out_but_similar_names_are_save
         assert_eq!(blob(&f.git, &saved.tree, name), b"must be saved\n");
     }
     for name in excluded {
-        assert!(f.git.run(&["show", &format!("{}:{name}", saved.tree)], &RunOpts::default()).is_err());
+        assert!(!run_with_input(&f.git, &["show", &format!("{}:{name}", saved.tree)], b"").status.success());
     }
     assert_eq!(fs::read(f.common.join("index")).unwrap(), index_before);
     assert_eq!(files_except_git(&f.repo.path), files_before);

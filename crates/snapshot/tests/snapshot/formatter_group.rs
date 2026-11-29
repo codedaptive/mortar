@@ -1,8 +1,9 @@
 //! Real shell descendants, held stderr and post-exit write fencing.
 //! FIFO control/EOF and kernel process state prove outcomes; no elapsed-time assertion, sleep or polling.
-use crate::support::{assert_snapshot_written, blob, fifo_hang_guard, write, Fixture};
+use crate::support::{assert_snapshot_written, blob, child_repo, fifo_hang_guard, fixture_target, shim_child, write, write_child_outcome, Fixture};
+use gitio::{Git, Oid};
 use oplog::{KillPidProbe, PidProbe};
-use snapshot::{snapshot_formatted, Formatter, FormatterResult, DEFAULT_SIZE_CAP};
+use snapshot::{snapshot_formatted, Formatter, FormatterResult, SnapshotOutcome, DEFAULT_SIZE_CAP};
 use std::{fs::{self, File, OpenOptions}, io::{BufRead, BufReader, Read, Write}, path::{Path, PathBuf}, process::Command, thread, time::Duration};
 use testkit::write_git_shim;
 
@@ -28,20 +29,23 @@ fn background_write_released_after_leader_exit_cannot_enter_snapshot_tree() {
     let limit = Duration::from_secs(60);
     let group = group_fixture(&f, "write", limit);
     let _guard = fifo_hang_guard(group.fifos(), group.fired.clone(), limit + Duration::from_secs(30));
-    let shim = f.common.join("post-formatter-tree.sh");
     let once = f.common.join("post-formatter-tree-once");
-    write_git_shim(&shim, b"#!/bin/sh\nset -eu\nif [ \"$3\" = read-tree ] && [ -f \"$MORTAR_GROUP_EXITING\" ] && mkdir \"$MORTAR_GROUP_ONCE\" 2>/dev/null; then\n  exec 5<>\"$MORTAR_GROUP_RESUME\"\n  printf 'TREE\\n' >\"$MORTAR_GROUP_BOUNDARY\"\n  IFS= read -r resume <&5\n  exec 5>&-\nfi\nexec git \"$@\"\n").unwrap();
-    let mut git = f.git.clone();
-    git.program = shim;
-    git.env.extend([
-        ("MORTAR_GROUP_EXITING".into(), group.exiting.clone().into_os_string()),
-        ("MORTAR_GROUP_ONCE".into(), once.clone().into_os_string()),
-        ("MORTAR_GROUP_BOUNDARY".into(), group.boundary.clone().into_os_string()),
-        ("MORTAR_GROUP_RESUME".into(), group.resume.clone().into_os_string()),
-    ]);
+    let args: Vec<&str> = group.formatter.args.iter().map(|arg| arg.to_str().unwrap()).collect();
+    let env = [
+        ("MORTAR_GROUP_EXITING", group.exiting.clone().into_os_string()),
+        ("MORTAR_GROUP_ONCE", once.clone().into_os_string()),
+        ("MORTAR_GROUP_BOUNDARY", group.boundary.clone().into_os_string()),
+        ("MORTAR_GROUP_RESUME", group.resume.clone().into_os_string()),
+        ("MORTAR_GROUP_LEADER", group.leader.clone().into_os_string()),
+        ("MORTAR_FORMATTER_PROGRAM", group.formatter.program.clone().into_os_string()),
+        ("MORTAR_FORMATTER_ARGS", args.join("\n").into()),
+        ("MORTAR_FORMATTER_TIMEOUT", group.formatter.timeout.as_nanos().to_string().into()),
+    ];
     let index_before = fs::read(f.common.join("index")).unwrap();
-    let (saved, pid, pgid, tail, boundary) = thread::scope(|scope| {
-        let job = scope.spawn(|| snapshot_formatted(&git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP, Some(&group.formatter)));
+    let (outcome, pid, pgid, tail, boundary) = thread::scope(|scope| {
+        // The child process runs snapshot_formatted; this thread waits for it to exit and returns its outcome.
+        let job = scope.spawn(|| shim_child(&f, b"if has_arg read-tree \"$@\" && [ -f \"$MORTAR_GROUP_EXITING\" ] && mkdir \"$MORTAR_GROUP_ONCE\" 2>/dev/null; then\n  exec 5<>\"$MORTAR_GROUP_RESUME\"\n  printf 'TREE\\n' >\"$MORTAR_GROUP_BOUNDARY\"\n  IFS= read -r resume <&5\n  exec 5>&-\nfi\nexec \"$real_git\" \"$@\"\n",
+            "formatter_group::post_exit_write_snapshot_child", &env));
         let (mut channel, pid, pgid) = child_channel(&group.death);
         let boundary = fs::read_to_string(&group.boundary).unwrap();
         // The first pre-formatter tree was already built. This gate is before the subsequent read-tree,
@@ -50,18 +54,41 @@ fn background_write_released_after_leader_exit_cannot_enter_snapshot_tree() {
         let mut tail = String::new();
         channel.read_to_string(&mut tail).unwrap();
         release(&group.resume, b"CONTINUE\n");
-        (job.join().unwrap().unwrap(), pid, pgid, tail, boundary)
+        (job.join().unwrap(), pid, pgid, tail, boundary)
     });
+    let [written, commit, tree, leader_alive, result] = outcome.splitn(5, ' ').collect::<Vec<_>>()[..] else { panic!("outcome {outcome:?}") };
     assert_eq!(boundary, "TREE\n");
     assert!(once.exists());
     assert!(!group.fired.exists(), "watchdog had to release a stalled fixture");
     assert_eq!(tail, "", "surviving background child ran after the leader exited");
+    // The leader is the child process's child; only that process can see it unreaped, so it checked on return.
+    assert_eq!(leader_alive, "false", "leader still running or unreaped when snapshot_formatted returned");
     assert_group_terminated(&group, pid, pgid);
-    assert_eq!(saved.formatted.as_ref().unwrap().result, FormatterResult::Formatted);
+    assert_eq!(result, format!("{:?}", FormatterResult::Formatted));
+    let saved = SnapshotOutcome {
+        commit: Oid::parse(commit).unwrap(), tree: Oid::parse(tree).unwrap(), written: written == "true", refused: vec![], formatted: None,
+    };
     assert_snapshot_written(&f, &saved, &f.head);
     assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"safe before background writer\n");
     assert_eq!(fs::read(f.repo.path.join("root.txt")).unwrap(), b"safe before background writer\n");
     assert_eq!(fs::read(f.common.join("index")).unwrap(), index_before);
+}
+
+/// Child half of the test above: snapshot_formatted through the shim with the formatter rebuilt from the parent's
+/// environment, answered as "<written> <commit> <tree> <leader alive> <formatter result>".
+#[test]
+#[ignore = "run only as a shim_child child"]
+fn post_exit_write_snapshot_child() {
+    let var = |name: &str| std::env::var(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let formatter = Formatter {
+        program: var("MORTAR_FORMATTER_PROGRAM").into(),
+        args: var("MORTAR_FORMATTER_ARGS").split('\n').map(Into::into).collect(),
+        timeout: Duration::from_nanos(var("MORTAR_FORMATTER_TIMEOUT").parse::<u64>().unwrap()),
+    };
+    let saved = snapshot_formatted(&Git::new(child_repo()), &child_repo(), &fixture_target(), &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
+    let leader: u32 = fs::read_to_string(var("MORTAR_GROUP_LEADER")).unwrap().trim().parse().unwrap();
+    write_child_outcome(&format!("{} {} {} {} {:?}", saved.written, saved.commit, saved.tree,
+        KillPidProbe.pid_alive(leader), saved.formatted.as_ref().unwrap().result));
 }
 
 #[test]

@@ -9,7 +9,7 @@
 //! FileSize (an ELOOP) in
 //! tests/snapshot/sizing_edges.rs::real_metadata_symlink_loop_is_file_size_error_before_commit_ref_or_log_and_retry_preserves_work;
 //! CapMismatch, also through saved_state, in
-//! sizing_edges.rs::caller_noglob_environment_produces_exact_cap_mismatch_without_losing_previous_snapshot;
+//! tests/snapshot/cap_mismatch_race.rs::added_file_between_tree_builds_is_named_without_changing_snapshot;
 //! UnbornHead, also through saved_state, in
 //! sizing_edges.rs::unborn_head_is_named_before_any_snapshot_commit_ref_or_op.
 //! Through save_with_hooks, in tests/snapshot/save_cases.rs: BadSentence (blank_and_multiline_sentences_refuse_before_snapshot_or_any_history_write),
@@ -74,7 +74,7 @@ pub enum SnapshotError {
     /// A refused path is not UTF-8, so it cannot be passed to git as an exclude; no commit was written.
     PathNotUtf8 { path: PathBuf },
     /// The capped tree did not differ from the full tree by exactly the refused files: git matched an exclude
-    /// differently (e.g. GIT_NOGLOB_PATHSPECS or GIT_LITERAL_PATHSPECS set), or the folder changed between the two
+    /// differently, or the folder changed between the two
     /// tree builds; no commit was written. The paths are
     /// the refused files still in the tree, then the other files left out of it.
     CapMismatch { paths: Vec<PathBuf> },
