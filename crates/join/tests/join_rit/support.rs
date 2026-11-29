@@ -1,9 +1,8 @@
-use crate::common::{path_with, set_repo_identity, write_path_shim};
-use gitio::{Git, Oid, Person, RunOpts};
+use gitio::{Git, Oid};
 use join::{JoinAnswer, JoinRunError};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
-use std::{fs, path::{Path, PathBuf}};
-use testkit::{test_child, TestRepo};
+use std::{ffi::OsString, fs, path::{Path, PathBuf}};
+use testkit::{path_with_first, raw_git, test_child, write_git_path_shim, RawGitOpts, TestRepo};
 
 const REQUEST: &str = "refs/heads/requests/rit";
 const FILES: [&str; 5] = ["vendor/lib/file", "lib/x", "src/a.rs", "my \"odd\" file.txt", "ok.txt"];
@@ -19,21 +18,20 @@ pub(super) struct Fixture {
 impl Fixture {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        set_repo_identity(&repo.path, "RIT Committer", "committer@example.invalid");
         let git = Git::new(&repo.path);
         for name in FILES {
             let path = repo.path.join(name);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, format!("keep {name}\n")).unwrap();
         }
-        git.run(&["add", "--", "."], &RunOpts::default()).unwrap();
-        let tree = oid(&git.run(&["write-tree"], &RunOpts::default()).unwrap().stdout);
-        let (author, committer) = (person(AUTHOR), person(COMMITTER));
-        let base = git.commit_tree(&tree, &[], "base\n", Some(&author), Some(&committer)).unwrap();
-        let tip = git.commit_tree(&tree, std::slice::from_ref(&base), "request\n", Some(&author), Some(&committer)).unwrap();
-        git.run(&["update-ref", "refs/heads/main", base.as_str()], &RunOpts::default()).unwrap();
-        git.run(&["update-ref", REQUEST, tip.as_str()], &RunOpts::default()).unwrap();
-        git.run(&["reset", "--mixed", "main"], &RunOpts::default()).unwrap();
+        let run = |args: &[&str]| raw_git(&repo.path, args, &RawGitOpts::default()).stdout;
+        run(&["add", "--", "."]);
+        let tree = oid(&run(&["write-tree"]));
+        let base = dated_commit(&repo.path, &tree, None, "base\n");
+        let tip = dated_commit(&repo.path, &tree, Some(&base), "request\n");
+        run(&["update-ref", "refs/heads/main", base.as_str()]);
+        run(&["update-ref", REQUEST, tip.as_str()]);
+        run(&["reset", "--mixed", "main"]);
         Self { repo, git, tree, tip, base }
     }
 
@@ -47,32 +45,33 @@ impl Fixture {
     }
 
     /// Runs resolve of the fixture's tree in a child whose `git` is a shim, and asserts it answered `expected`.
-    /// The shim traces the tree and ref subcommands to `trace()`; with a `reply`, it answers every ls-tree
-    /// with that stdout, stderr and exit code instead of real git, so gitio's parsers judge a chosen answer.
-    pub fn resolve_in_shim(&self, reply: Option<(&[u8], &[u8], i32)>, expected: JoinRunError) {
+    pub fn resolve_in_shim(&self, expected: JoinRunError) {
+        assert_eq!(self.answer_in_shim(), format!("{:?}", Err::<JoinAnswer, _>(expected)));
+    }
+
+    /// Runs resolve of the fixture's tree in a child whose PATH starts with a shim that traces the tree and ref
+    /// subcommands to `trace()` and runs real git for every call; returns the child's answer as `{:?}` text.
+    pub fn answer_in_shim(&self) -> String {
         let dir = self.repo.path.join(".git");
-        let (stdout, stderr, code) = reply.unwrap_or((b"", b"", 0));
-        fs::write(dir.join("reply-out"), stdout).unwrap();
-        fs::write(dir.join("reply-err"), stderr).unwrap();
-        let shim = write_path_shim(&dir.join("rit-shim"), SHIM);
+        let shim = dir.join("rit-shim");
+        fs::create_dir_all(&shim).unwrap();
+        write_git_path_shim(&shim, SHIM).unwrap();
         let answer = dir.join("rit-answer");
         let output = test_child("support::resolve_worker").unwrap()
-            .env("PATH", path_with(&shim))
-            .env("JOIN_RIT_TRACE", dir.join("rit-trace")).env("JOIN_RIT_OUT", dir.join("reply-out"))
-            .env("JOIN_RIT_ERR", dir.join("reply-err"))
-            .env("JOIN_RIT_INJECT", if reply.is_some() { "1" } else { "0" }).env("JOIN_RIT_CODE", code.to_string())
+            .env("PATH", path_with_first(&shim)).env("JOIN_RIT_TRACE", dir.join("rit-trace"))
             .env("JOIN_RIT_REPO", &self.repo.path).env("JOIN_RIT_TREE", self.tree.as_str()).env("JOIN_RIT_ANSWER", &answer)
             .output().unwrap();
         assert!(output.status.success(), "resolve worker failed:\n{}\n{}",
             String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
         // A missing answer file means the child ran no worker, so this read fails rather than passing vacuously.
-        assert_eq!(fs::read_to_string(&answer).unwrap(), format!("{:?}", Err::<JoinAnswer, _>(expected)));
+        fs::read_to_string(&answer).unwrap()
     }
 
     pub fn snapshot(&self) -> Vec<Vec<u8>> {
+        let run = |args: &[&str]| raw_git(&self.repo.path, args, &RawGitOpts::default()).stdout;
         let mut result = vec![
-            self.git.run(&["for-each-ref", "--format=%(refname) %(objectname)"], &RunOpts::default()).unwrap().stdout,
-            self.git.run(&["rev-parse", "HEAD"], &RunOpts::default()).unwrap().stdout,
+            run(&["for-each-ref", "--format=%(refname) %(objectname)"]),
+            run(&["rev-parse", "HEAD"]),
             fs::read(self.repo.path.join(".git/index")).unwrap(),
             fs::read(self.repo.path.join(".git/mortar-join.json")).unwrap(),
             fs::read(oplog::oplog_path(&self.repo.path.join(".git"))).unwrap_or_default(),
@@ -96,21 +95,24 @@ fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().tri
 const AUTHOR: (&str, &str, &str) = ("RIT Author", "author@example.invalid", "1700000000 +0000");
 const COMMITTER: (&str, &str, &str) = ("RIT Committer", "committer@example.invalid", "1700000100 +0000");
 
-fn person((name, email, date): (&str, &str, &str)) -> Person {
-    Person { name: name.into(), email: email.into(), date: Some(date.into()) }
+/// A commit of `tree` with fixed author and committer names, emails and dates, so the fixture's ids repeat.
+fn dated_commit(repo: &Path, tree: &Oid, parent: Option<&Oid>, message: &str) -> Oid {
+    let mut args = vec!["commit-tree", tree.as_str()];
+    if let Some(parent) = parent { args.extend(["-p", parent.as_str()]); }
+    let env: Vec<(OsString, OsString)> = [("AUTHOR", AUTHOR), ("COMMITTER", COMMITTER)].into_iter()
+        .flat_map(|(role, (name, email, date))| [("NAME", name), ("EMAIL", email), ("DATE", date)]
+            .map(|(field, value)| (format!("GIT_{role}_{field}").into(), value.into())))
+        .collect();
+    let opts = RawGitOpts { stdin: Some(message.as_bytes().to_vec()), env, ..RawGitOpts::default() };
+    oid(&raw_git(repo, &args, &opts).stdout)
 }
 
-// Real git handles everything except the selected ls-tree answer. The trace proves where resolve stopped,
-// including no tree or ref writes on an early refusal.
-const SHIM: &str = r#"case "$sub" in
-  ls-tree|read-tree|update-index|write-tree|commit-tree|update-ref) printf '%s\n' "$sub" >>"$JOIN_RIT_TRACE" ;;
-esac
-if [ "$sub" = ls-tree ] && [ "$JOIN_RIT_INJECT" = 1 ]; then
-  cat "$JOIN_RIT_OUT"
-  cat "$JOIN_RIT_ERR" >&2
-  exit "$JOIN_RIT_CODE"
-fi
-exec "$REAL_GIT" "$@"
+// Real git answers every call. The trace names each tree or ref subcommand once per call, proving where resolve
+// stopped, including no tree or ref writes on an early refusal.
+const SHIM: &[u8] = br#"for verb in ls-tree read-tree update-index write-tree commit-tree update-ref; do
+  if has_arg "$verb" "$@"; then printf '%s\n' "$verb" >>"$JOIN_RIT_TRACE"; break; fi
+done
+exec "$real_git" "$@"
 "#;
 
 fn resolve(git: &Git, repo: &Path, tree: &Oid) -> Result<JoinAnswer, JoinRunError> {
@@ -126,7 +128,7 @@ fn resolve(git: &Git, repo: &Path, tree: &Oid) -> Result<JoinAnswer, JoinRunErro
 }
 
 #[test]
-#[ignore = "resolve run by Fixture::resolve_in_shim in a child whose PATH starts with its git shim"]
+#[ignore = "resolve run by Fixture::answer_in_shim in a child whose PATH starts with its git shim"]
 fn resolve_worker() {
     let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
     let repo = PathBuf::from(var("JOIN_RIT_REPO"));

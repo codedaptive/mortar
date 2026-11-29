@@ -1,6 +1,7 @@
 //! classify_conflicted: a blob is written, no entry is absent, and a commit refusal naming the file is a gitlink,
-//! including for a quoted or spaced path. Every other refusal goes through gitio's From, so its cases are in
-//! tests/join_rit/classify.rs, except a commit naming another path, which resolve cannot reach.
+//! including for a quoted or spaced path. Every other refusal goes through gitio's From: a real tree at the path is
+//! in tests/join_rit/classify.rs, a failed read in tests/resolution/unusual_paths.rs; another type, and a commit
+//! naming another path, are not reached by a real git and have no test.
 
 use crate::classify_conflicted::classify_conflicted;
 use crate::conflicted_entry::ConflictedEntry;

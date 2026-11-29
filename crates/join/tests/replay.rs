@@ -1,8 +1,8 @@
 //! Public join::replay with real git on both execution paths.
-use gitio::{Git, Oid, Person, RunOpts};
+use gitio::{Git, Oid, Person};
 use join::{replay, JoinError, ReplayResult};
-use std::{fs, path::PathBuf, process::Command};
-use testkit::{test_child, TestRepo};
+use std::{ffi::OsString, fs, path::PathBuf, process::Command};
+use testkit::{path_with_first, raw_git, test_child, write_git_path_shim, RawGitOpts, TestRepo};
 
 mod common;
 mod overlap;
@@ -237,23 +237,37 @@ struct Fixture { repo: TestRepo, git: Git }
 impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        common::set_repo_identity(&repo.path, &committer().name, &committer().email);
         let git = Git::new(&repo.path);
         Self { repo, git }
     }
-    fn run(&self, args: &[&str]) -> Vec<u8> { self.git.run(args, &RunOpts::default()).unwrap().stdout }
+    fn run(&self, args: &[&str]) -> Vec<u8> { raw_git(&self.repo.path, args, &RawGitOpts::default()).stdout }
+    /// The tree of exactly `files`, built in a scratch index so the repository's own index is untouched.
     fn tree(&self, files: &[(&str, &[u8])]) -> Oid {
-        let opts = RunOpts { env: vec![("GIT_INDEX_FILE".into(), self.repo.path.join(".git/oracle-index").into_os_string())], ..RunOpts::default() };
-        self.git.run(&["read-tree", "--empty"], &opts).unwrap();
+        let opts = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), self.repo.path.join(".git/oracle-index").into_os_string())], ..RawGitOpts::default() };
+        raw_git(&self.repo.path, &["read-tree", "--empty"], &opts);
         for (path, bytes) in files {
-            let out = self.git.run(&["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(bytes.to_vec()), ..RunOpts::default() }).unwrap();
+            let out = raw_git(&self.repo.path, &["hash-object", "-w", "--stdin"], &RawGitOpts { stdin: Some(bytes.to_vec()), ..RawGitOpts::default() });
             let id = std::str::from_utf8(&out.stdout).unwrap().trim_end();
-            self.git.run(&["update-index", "--add", "--cacheinfo", "100644", id, path], &opts).unwrap();
+            raw_git(&self.repo.path, &["update-index", "--add", "--cacheinfo", "100644", id, path], &opts);
         }
-        oid(&self.git.run(&["write-tree"], &opts).unwrap().stdout)
+        oid(&raw_git(&self.repo.path, &["write-tree"], &opts).stdout)
     }
-    fn commit(&self, tree: &Oid, parents: &[Oid], message: &str, person: &Person) -> Oid {
-        self.git.commit_tree(tree, parents, message, Some(person), Some(&committer())).unwrap()
+    /// A commit of `tree` on `parents` by `author`, committed as `Mortar Test <test@example.invalid>` (TestRepo's identity) at a fixed date.
+    fn commit(&self, tree: &Oid, parents: &[Oid], message: &str, author: &Person) -> Oid {
+        let mut args = vec!["commit-tree", tree.as_str()];
+        for parent in parents { args.extend(["-p", parent.as_str()]); }
+        let env = [
+            ("GIT_AUTHOR_NAME", author.name.as_str()), ("GIT_AUTHOR_EMAIL", author.email.as_str()),
+            ("GIT_AUTHOR_DATE", author.date.as_deref().unwrap()),
+            ("GIT_COMMITTER_NAME", "Mortar Test"), ("GIT_COMMITTER_EMAIL", "test@example.invalid"),
+            ("GIT_COMMITTER_DATE", "1700000999 +0000"),
+        ];
+        let opts = RawGitOpts {
+            stdin: Some(message.as_bytes().to_vec()),
+            env: env.iter().map(|(name, value)| (OsString::from(name), OsString::from(value))).collect(),
+            ..RawGitOpts::default()
+        };
+        oid(&raw_git(&self.repo.path, &args, &opts).stdout)
     }
     fn anchor(&self, onto: &Oid, topic: &Oid) {
         self.run(&["update-ref", "refs/heads/main", onto.as_str()]);
@@ -279,12 +293,15 @@ impl Fixture {
         eprintln!("join replay integration path: {}", if fallback { "forced fallback" } else { "native available" });
         let trace = self.repo.path.join(".git/replay-calls");
         // Only the capability probe is overridden; every merge, commit and native replay executes real git.
-        let shim = common::write_path_shim(&self.repo.path.join(".git/replay-shim"), common::REPLAY_FALLBACK_SHIM);
+        let shim = self.repo.path.join(".git/replay-shim");
+        fs::create_dir_all(&shim).unwrap();
+        write_git_path_shim(&shim, common::REPLAY_FALLBACK_SHIM.as_bytes()).unwrap();
         Some((Runner { repo: self.repo.path.clone(), shim, trace: trace.clone(), fallback }, trace))
     }
 }
 
-/// join::replay run in a child whose PATH starts with the shim that traces, and can force, the replay path.
+/// join::replay run in a child whose PATH starts with the folder (`shim`) of the git that traces, and can force,
+/// the replay path.
 struct Runner { repo: PathBuf, shim: PathBuf, trace: PathBuf, fallback: bool }
 
 impl Runner {
@@ -292,7 +309,7 @@ impl Runner {
     fn replay(&self, base: &Oid, refname: &str, onto: &Oid) -> Result<ReplayResult, String> {
         let result = self.repo.join(".git/replay-result");
         let mut command = test_child("replay_worker").unwrap();
-        command.env("PATH", common::path_with(&self.shim))
+        command.env("PATH", path_with_first(&self.shim))
             .env("MORTAR_FORCE_FALLBACK", if self.fallback { "1" } else { "0" }).env("MORTAR_REPLAY_TRACE", &self.trace)
             .env("MORTAR_TEST_REPO", &self.repo).env("MORTAR_TEST_BASE", base.as_str()).env("MORTAR_TEST_REF", refname)
             .env("MORTAR_TEST_ONTO", onto.as_str()).env("MORTAR_TEST_RESULT", &result);
@@ -345,11 +362,6 @@ fn assert_child_ok(command: &mut Command) {
     let output = command.output().unwrap();
     assert!(output.status.success(), "child {:?} failed: {}\nstdout:\n{}\nstderr:\n{}", command, output.status,
         String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-}
-
-/// The committer of every fixture commit; join's own commits take the same identity from the repository's config.
-fn committer() -> Person {
-    Person { name: "Replay Committer".into(), email: "committer@example.invalid".into(), date: Some("1700000999 +0000".into()) }
 }
 
 fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().trim_end()).unwrap() }
@@ -502,9 +514,9 @@ fn fallback_refuses_empty_author_date_naming_the_original_commit_before_merge_or
     let contents = f.tree(&[("file", b"base\n")]);
     let base = f.commit(&contents, &[], "base\n", &author("Base", "1700000000 +0000"));
     let raw = format!("tree {contents}\nparent {base}\nauthor No Date <no-date@example.invalid> \ncommitter Committer <committer@example.invalid> 1700000200 +0000\n\nrequest with empty date\n");
-    let out = f.git.run(&["hash-object", "--literally", "-t", "commit", "-w", "--stdin"], &RunOpts {
-        stdin: Some(raw.as_bytes().to_vec()), ..RunOpts::default()
-    }).unwrap();
+    let out = raw_git(&f.repo.path, &["hash-object", "--literally", "-t", "commit", "-w", "--stdin"], &RawGitOpts {
+        stdin: Some(raw.as_bytes().to_vec()), ..RawGitOpts::default()
+    });
     let malformed = oid(&out.stdout);
     assert_eq!(f.git.commit_info(&malformed).unwrap().author.date.as_deref(), Some(""));
     f.anchor(&base, &malformed);

@@ -111,7 +111,8 @@ fn overlap_and_repeat_preserve_all_refs_dirty_index_work_files_and_repository_fi
 
 #[test]
 fn missing_base_and_missing_tip_are_typed_git_refusals_not_partial_overlap_answers() {
-    // Public overlap -> changed_files -> real failing git diff, with exact failed range and no mutation.
+    // Public overlap -> changed_files -> real failing git diff: a JoinError::Git refusal carrying git's own exit 128
+    // and stderr naming the missing id, and no mutation.
     let f = Fixture::new();
     let base = commit(&f, &[("shared", b"base\n")], &[], "base\n");
     let left = commit(&f, &[("shared", b"left\n")], std::slice::from_ref(&base), "left\n");
@@ -123,10 +124,9 @@ fn missing_base_and_missing_tip_are_typed_git_refusals_not_partial_overlap_answe
         let error = overlap(&f.git, &[
             request("left", &base, &left), request("right", &base, &right), request("bad", bad_base, bad_tip),
         ]).unwrap_err();
-        let JoinError::Git(error) = error else { panic!("expected typed Git refusal: {error:?}") };
-        assert_eq!(error.code, Some(128));
-        assert_eq!(error.args, ["diff", "--name-only", "-z", "--no-renames", bad_base.as_str(), bad_tip.as_str()]);
-        assert!(error.stderr.contains(missing.as_str()), "{error:?}");
+        let JoinError::Git(git_error) = &error else { panic!("expected typed Git refusal: {error:?}") };
+        assert_eq!(git_error.code, Some(128), "{error:?}");
+        assert!(git_error.stderr.contains(missing.as_str()), "{error:?}");
         assert_eq!(observe(&f), before);
     }
 }

@@ -6,7 +6,7 @@ use gitio::Person;
 fn two_round_resolution_returns_every_rounds_paths_over_old_tip_then_real_folder_move_keeps_unrelated_edits() {
     let Ready { r, caller_tree, folder_tree, chain } = ready();
     let to = assert_answer(r.resolve(&caller_tree).unwrap(), &r, &folder_tree);
-    assert_chain(&r, &to, &chain, true);
+    assert_chain(&r, &to, &chain);
     assert_one_rebase(&r, &to);
     // The saved folder tree is NOT the final replay tree or the entire caller tree: it keeps the old tip's outside/one.
     assert_ne!(folder_tree, caller_tree);
@@ -55,8 +55,7 @@ fn killed_after_the_final_two_round_op_repeats_the_same_folder_tree_from_durable
     let Ready { r, caller_tree, folder_tree, chain } = ready();
     super::crashes::kill_at_boundary(&r, &caller_tree, "after");
     let to = r.f.git.read_ref(REQUEST_REF).unwrap().unwrap();
-    // resolution/crashes.rs's resolve_crash_worker sets its own committer through Git.env, so the tip it writes does not carry git's identity.
-    assert_chain(&r, &to, &chain, false);
+    assert_chain(&r, &to, &chain);
     let state = r.state_text();
     assert!(state.contains(&format!("\"rebased_to\":\"{to}\",\"folder_tree\":\"{folder_tree}\"")));
     assert!(state.contains("\"all_files\":[\"conflict\",\"second\"]"));
@@ -102,16 +101,14 @@ fn ready() -> Ready {
 }
 /// Walks `tip` back through first parents: each commit matches `chain` (oldest first), has one parent and carries
 /// git's own committer identity (resolve leaves the committer to git; its date is git's clock, unchecked),
-/// ending at the zone tip. `check_tip_committer` false leaves the tip commit's committer unchecked.
-fn assert_chain(r: &Paused, tip: &Oid, chain: &[Expected], check_tip_committer: bool) {
+/// ending at the zone tip.
+fn assert_chain(r: &Paused, tip: &Oid, chain: &[Expected]) {
     let committer = format!("{}\n", crate::common::git_committer(&r.f.repo.path));
     let mut id = tip.clone();
     for expected in chain.iter().rev() {
         let info = r.f.git.commit_info(&id).unwrap();
         assert_eq!((&info.tree, info.message.as_str(), &info.author), (&expected.tree, expected.message, &expected.author), "{id}");
-        if check_tip_committer || &id != tip {
-            assert_eq!(r.f.run(&["log", "-1", "--format=%cn <%ce>", id.as_str()]), committer.as_bytes(), "{id}");
-        }
+        assert_eq!(r.f.run(&["log", "-1", "--format=%cn <%ce>", id.as_str()]), committer.as_bytes(), "{id}");
         let [parent] = info.parents.as_slice() else { panic!("{id} must have one parent: {:?}", info.parents) };
         id = parent.clone();
     }

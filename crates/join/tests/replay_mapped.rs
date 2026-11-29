@@ -2,13 +2,13 @@
 //! available, and forced unavailable). replay_mapped always replays commit by commit, so neither setup may reach
 //! git's replay; each source commit maps to the running tip after it. Its own Fixture, as join_rit keeps its own.
 //! Each call runs in a child of this test binary whose PATH puts a git shim first (see Runner).
-use gitio::{Git, Oid, Person, RunOpts};
+use gitio::{Git, Oid, Person};
 use join::{replay, replay_mapped, ReplayResult};
-use std::{fs, path::{Path, PathBuf}};
-use testkit::{test_child, TestRepo};
+use std::{ffi::OsString, fs, path::{Path, PathBuf}};
+use testkit::{path_with_first, raw_git, test_child, write_git_path_shim, RawGitOpts, TestRepo};
 
 mod common;
-use common::{path_with, set_repo_identity, write_path_shim, REPLAY_FALLBACK_SHIM};
+use common::REPLAY_FALLBACK_SHIM;
 
 const TOPIC: &str = "refs/heads/topic";
 
@@ -290,26 +290,30 @@ struct Fixture { repo: TestRepo, git: Git }
 impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        // The committer of the commits replay_mapped writes; the fixture's own commits name theirs.
-        set_repo_identity(&repo.path, "Replay Committer", "committer@example.invalid");
         let git = Git::new(&repo.path);
         Self { repo, git }
     }
-    fn run(&self, args: &[&str]) -> Vec<u8> { self.git.run(args, &RunOpts::default()).unwrap().stdout }
+    fn run(&self, args: &[&str]) -> Vec<u8> { raw_git(&self.repo.path, args, &RawGitOpts::default()).stdout }
+    /// The tree holding exactly `files`, built in a scratch index so the folder's own index stays as it is.
     fn tree(&self, files: &[(&str, &[u8])]) -> Oid {
-        let opts = RunOpts { env: vec![("GIT_INDEX_FILE".into(), self.repo.path.join(".git/oracle-index").into_os_string())], ..RunOpts::default() };
-        self.git.run(&["read-tree", "--empty"], &opts).unwrap();
+        let opts = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), self.repo.path.join(".git/oracle-index").into_os_string())], ..RawGitOpts::default() };
+        raw_git(&self.repo.path, &["read-tree", "--empty"], &opts);
         for (path, bytes) in files {
-            let out = self.git.run(&["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(bytes.to_vec()), ..RunOpts::default() }).unwrap();
+            let out = raw_git(&self.repo.path, &["hash-object", "-w", "--stdin"], &RawGitOpts { stdin: Some(bytes.to_vec()), ..RawGitOpts::default() });
             let id = std::str::from_utf8(&out.stdout).unwrap().trim_end();
-            self.git.run(&["update-index", "--add", "--cacheinfo", "100644", id, path], &opts).unwrap();
+            raw_git(&self.repo.path, &["update-index", "--add", "--cacheinfo", "100644", id, path], &opts);
         }
-        oid(&self.git.run(&["write-tree"], &opts).unwrap().stdout)
+        oid(&raw_git(&self.repo.path, &["write-tree"], &opts).stdout)
     }
     /// A commit by `person` with a fixed committer and date, so the same inputs give the same id.
     fn commit(&self, tree: &Oid, parents: &[Oid], message: &str, person: &Person) -> Oid {
-        let committer = Person { name: "Replay Committer".into(), email: "committer@example.invalid".into(), date: Some("1700000999 +0000".into()) };
-        self.git.commit_tree(tree, parents, message, Some(person), Some(&committer)).unwrap()
+        let mut args = vec!["commit-tree", tree.as_str()];
+        for parent in parents { args.extend(["-p", parent.as_str()]); }
+        let date = person.date.as_deref().unwrap_or_else(|| panic!("fixture author {} has no date", person.name));
+        let env = [("GIT_AUTHOR_NAME", person.name.as_str()), ("GIT_AUTHOR_EMAIL", person.email.as_str()), ("GIT_AUTHOR_DATE", date),
+            ("GIT_COMMITTER_NAME", "Replay Committer"), ("GIT_COMMITTER_EMAIL", "committer@example.invalid"),
+            ("GIT_COMMITTER_DATE", "1700000999 +0000")].map(|(name, value)| (OsString::from(name), OsString::from(value))).to_vec();
+        oid(&raw_git(&self.repo.path, &args, &RawGitOpts { stdin: Some(message.as_bytes().to_vec()), env, cwd: None }).stdout)
     }
     fn anchor(&self, onto: &Oid, topic: &Oid) {
         self.run(&["update-ref", "refs/heads/main", onto.as_str()]);
@@ -335,7 +339,9 @@ impl Fixture {
         eprintln!("join replay_mapped runner: {}", if fallback { "native replay forced unavailable" } else { "native available" });
         let git_dir = self.repo.path.join(".git");
         // Only the capability probe is overridden; every merge, commit and native replay executes real git.
-        let shim = write_path_shim(&git_dir.join("replay-shim"), REPLAY_FALLBACK_SHIM);
+        let shim = git_dir.join("replay-shim");
+        fs::create_dir_all(&shim).unwrap();
+        write_git_path_shim(&shim, REPLAY_FALLBACK_SHIM.as_bytes()).unwrap();
         Some(Runner { repo: self.repo.path.clone(), shim, trace: git_dir.join("replay-calls"), fallback })
     }
 }
@@ -353,7 +359,7 @@ impl Runner {
     fn call(&self, worker: &str, base: &Oid, onto: &Oid) -> Outcome {
         let out = self.repo.join(".git/replay-outcome");
         let output = test_child(worker).unwrap()
-            .env("PATH", path_with(&self.shim))
+            .env("PATH", path_with_first(&self.shim))
             .env("MORTAR_FORCE_FALLBACK", if self.fallback { "1" } else { "0" })
             .env("MORTAR_REPLAY_TRACE", &self.trace)
             .env("MORTAR_TEST_REPO", &self.repo).env("MORTAR_TEST_BASE", base.as_str())

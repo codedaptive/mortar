@@ -2,10 +2,11 @@
 //! Reuses join_rit's disposable/config-isolated repository; no private Join state or codec is imported.
 
 use super::support::Fixture;
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use join::{JoinAnswer, JoinRunError, PausedJoin, RestoredJoin};
 use oplog::{with_lock, ApplyOutcome, HeldLockError, KillPidProbe, LockName, OpCaller, OpPhase, ValuedRecord};
 use std::{fs, path::PathBuf};
+use testkit::{raw_git, RawGitOpts};
 
 pub(super) const REQUEST: &str = "refs/heads/requests/rit";
 pub(super) const ZONE: &str = "restore-rit";
@@ -26,13 +27,13 @@ impl Scenario {
         let f = Fixture::new();
         let base = f.git.read_ref("refs/heads/main").unwrap().unwrap();
         let tip_tree = tree(&f, &[("ok.txt", b"request\n")]);
-        let tip = f.git.commit_tree(&tip_tree, std::slice::from_ref(&base), "request\n", None, None).unwrap();
+        let tip = commit(&f, &tip_tree, &base, "request\n");
         let mut zone_changes: Vec<(&str, &[u8])> = vec![("src/a.rs", b"zone outside\n")];
         if conflict { zone_changes.push(("ok.txt", b"zone\n")); }
         let zone_tree = tree(&f, &zone_changes);
-        let zone = f.git.commit_tree(&zone_tree, std::slice::from_ref(&base), "zone\n", None, None).unwrap();
+        let zone = commit(&f, &zone_tree, &base, "zone\n");
         for (name, value) in [(REQUEST.to_string(), &tip), (format!("refs/heads/zone/{ZONE}"), &zone)] {
-            f.git.run(&["update-ref", &name, value.as_str()], &RunOpts::default()).unwrap();
+            git_out(&f, &["update-ref", &name, value.as_str()]);
         }
         let caller_tree = tree(&f, &[("ok.txt", b"resolved\n"), ("src/a.rs", b"caller outside\n")]);
         // Literal old request contents with just the resolved path replaced, not the advanced zone's tree.
@@ -125,15 +126,15 @@ impl Scenario {
 
     /// `commit` carries git's own committer identity, which join leaves to git (its date is git's clock, unchecked).
     pub fn assert_git_committer(&self, commit: &Oid) {
-        let out = self.f.git.run(&["log", "-1", "--format=%cn <%ce>", commit.as_str()], &RunOpts::default()).unwrap();
-        assert_eq!(String::from_utf8(out.stdout).unwrap(), format!("{}\n", crate::common::git_committer(&self.f.repo.path)), "committer of {commit}");
+        let out = git_out(&self.f,&["log", "-1", "--format=%cn <%ce>", commit.as_str()]);
+        assert_eq!(String::from_utf8(out).unwrap(), format!("{}\n", crate::common::git_committer(&self.f.repo.path)), "committer of {commit}");
     }
 
     /// State is checked separately; everything else must survive a restore/refusal byte for byte.
     pub fn observe(&self) -> Vec<Vec<u8>> {
         let mut bytes = vec![
-            self.f.git.run(&["for-each-ref", "--format=%(refname) %(objectname)"], &RunOpts::default()).unwrap().stdout,
-            self.f.git.run(&["rev-parse", "HEAD"], &RunOpts::default()).unwrap().stdout,
+            git_out(&self.f, &["for-each-ref", "--format=%(refname) %(objectname)"]),
+            git_out(&self.f, &["rev-parse", "HEAD"]),
             fs::read(self.common().join("index")).unwrap(),
             fs::read(oplog::oplog_path(&self.common())).unwrap_or_default(),
         ];
@@ -154,16 +155,28 @@ pub(super) fn caller<T>(git: &Git, folder: &std::path::Path, work: impl FnOnce()
     }
 }
 
-/// Raw Git builds an independent literal-contents oracle, not Join's folder-tree composition routine.
+/// Raw git builds an independent literal-contents oracle, not Join's folder-tree composition routine.
 pub(super) fn tree(f: &Fixture, changes: &[(&str, &[u8])]) -> Oid {
-    let opts = RunOpts { env: vec![("GIT_INDEX_FILE".into(), f.repo.path.join(".git/restore-index").into_os_string())],
-        ..RunOpts::default() };
-    f.git.run(&["read-tree", f.tree.as_str()], &opts).unwrap();
+    let opts = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), f.repo.path.join(".git/restore-index").into_os_string())],
+        ..RawGitOpts::default() };
+    raw_git(&f.repo.path, &["read-tree", f.tree.as_str()], &opts);
     for (path, bytes) in changes {
-        let blob = f.git.run(&["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(bytes.to_vec()), ..opts.clone() }).unwrap();
+        let blob = raw_git(&f.repo.path, &["hash-object", "-w", "--stdin"], &RawGitOpts { stdin: Some(bytes.to_vec()), ..opts.clone() });
         let blob = std::str::from_utf8(&blob.stdout).unwrap().trim_end();
-        f.git.run(&["update-index", "--add", "--cacheinfo", "100644", blob, path], &opts).unwrap();
+        raw_git(&f.repo.path, &["update-index", "--add", "--cacheinfo", "100644", blob, path], &opts);
     }
-    let out = f.git.run(&["write-tree"], &opts).unwrap();
-    Oid::parse(std::str::from_utf8(&out.stdout).unwrap().trim_end()).unwrap()
+    oid(&raw_git(&f.repo.path, &["write-tree"], &opts).stdout)
 }
+
+/// A commit of `tree` on `parent` by raw git, with the repository's identity and git's clock.
+pub(super) fn commit(f: &Fixture, tree: &Oid, parent: &Oid, message: &str) -> Oid {
+    let opts = RawGitOpts { stdin: Some(message.as_bytes().to_vec()), ..RawGitOpts::default() };
+    oid(&raw_git(&f.repo.path, &["commit-tree", tree.as_str(), "-p", parent.as_str()], &opts).stdout)
+}
+
+/// Raw git's stdout for `args` in the fixture's repository.
+pub(super) fn git_out(f: &Fixture, args: &[&str]) -> Vec<u8> {
+    raw_git(&f.repo.path, args, &RawGitOpts::default()).stdout
+}
+
+fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().trim_end()).unwrap() }
