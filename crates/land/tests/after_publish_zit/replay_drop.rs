@@ -3,15 +3,13 @@
 //! squash, source A2, is kept; zone `b` adds the same d.txt with b.txt, so on b's origin A1 replays to nothing and
 //! is dropped. after_publish(b, others=[land]) moves zone `land` to A2' on b's origin and records A1 = b's origin
 //! and A2 = A2'; when land's own squash publishes, after_publish(land) puts the zone on origin and deletes both
-//! records. Run once with git's replay probe as installed and once with it forced unavailable: the answer must not
-//! depend on the installation (an installation without native replay runs the forced arm only). Origin is never
-//! rewritten.
+//! records. Each after_publish runs in a child whose git (shims runner) answers git's replay probe as installed, or
+//! as unavailable in a second run: the answer must not depend on the installation (an installation without native
+//! replay runs the forced arm only). Origin is never rewritten.
 
-use crate::fixture::{
-    land_and_publish, made, origin_untouched, record_ref, refs, zone, Fixture, ACTOR, PUBLISHED,
-};
-use crate::shims::runner;
-use land::{after_publish, ZoneMove};
+use crate::fixture::{land_and_publish, made, origin_untouched, record_ref, Fixture, PUBLISHED};
+use crate::shims::{after_publish_in_child, runner};
+use land::ZoneMove;
 
 /// A1: the base files plus d.txt, the content zone b also adds.
 const A1_FILES: [(&str, &str); 2] = [("a.txt", "one\ntwo\nthree\n"), ("d.txt", "dup\n")];
@@ -24,38 +22,32 @@ const B_DUP_FILES: [(&str, &str); 3] = [("a.txt", "one\ntwo\nthree\n"), ("b.txt"
 fn a_zone_whose_replay_drops_a_commit_moves_records_it_as_its_onto_and_its_publish_deletes_both_records() {
     for fallback in [false, true] {
         let fx = Fixture::new();
-        let Some(git) = runner(&fx, fallback) else { continue };
+        let Some(shim) = runner(&fx, fallback) else { continue };
         let a1 = fx.join_onto(PUBLISHED, &fx.base, &A1_FILES, "duplicated work");
         let a2 = fx.join_onto(PUBLISHED, &a1, &A2_FILES, "published work");
         let land_squash = made(&fx, PUBLISHED);
         let b_tip = fx.join_onto("b", &fx.base, &B_DUP_FILES, "b work");
         let b_origin = land_and_publish(&fx, &made(&fx, "b"));
-        let moves = after_publish(&git, &refs(), &zone("b", vec![]), &[zone(PUBLISHED, vec![])], ACTOR);
-        assert!(moves.is_ok(), "fallback={fallback}: {moves:?}");
-        let moves = moves.unwrap();
-        let b_moved = ZoneMove::Moved { zone: "b".to_string(), old: b_tip, new: b_origin.clone(), rebase: vec![] };
-        assert_eq!(moves[0], b_moved, "fallback={fallback}");
-        let ZoneMove::Moved { zone: name, old, new: a2_replayed, rebase } = &moves[1] else {
-            panic!("fallback={fallback}: zone land must move onto b's origin: {moves:?}");
-        };
-        assert_eq!((name.as_str(), old, rebase), (PUBLISHED, &a2, &vec![]), "fallback={fallback}");
+        let moves = after_publish_in_child(&fx, &shim, "b", &[PUBLISHED]);
+        // Zone land's new tip is A2': the second move must name it.
+        let a2_replayed = fx.branch("zone/land");
+        let expected = vec![
+            ZoneMove::Moved { zone: "b".to_string(), old: b_tip, new: b_origin.clone(), rebase: vec![] },
+            ZoneMove::Moved { zone: PUBLISHED.to_string(), old: a2.clone(), new: a2_replayed.clone(), rebase: vec![] },
+        ];
+        assert_eq!(moves, format!("{expected:?}"), "fallback={fallback}");
         // A1 dropped: A2' sits directly on b's origin and holds b's files, d.txt once, and A2's changes.
-        assert_eq!(fx.git.commit_info(a2_replayed).unwrap().parents, vec![b_origin.clone()], "fallback={fallback}");
-        assert_eq!(fx.files(a2_replayed), ["a.txt", "b.txt", "d.txt", "p.txt"], "fallback={fallback}");
-        assert_eq!(fx.branch("zone/land"), *a2_replayed, "fallback={fallback}");
+        assert_eq!(fx.git.commit_info(&a2_replayed).unwrap().parents, vec![b_origin.clone()], "fallback={fallback}");
+        assert_eq!(fx.files(&a2_replayed), ["a.txt", "b.txt", "d.txt", "p.txt"], "fallback={fallback}");
         let (a1_record, a2_record) = (record_ref(PUBLISHED, &a1), record_ref(PUBLISHED, &a2));
         assert_eq!(fx.git.read_ref(&a1_record).unwrap(), Some(b_origin.clone()), "fallback={fallback}");
         assert_eq!(fx.git.read_ref(&a2_record).unwrap(), Some(a2_replayed.clone()), "fallback={fallback}");
         let origin = land_and_publish(&fx, &land_squash);
         assert_eq!(fx.git.commit_info(&origin).unwrap().parents, vec![b_origin, land_squash.commit.clone()]);
-        let moves = after_publish(&git, &refs(), &zone(PUBLISHED, vec![]), &[], ACTOR);
-        let expected = vec![ZoneMove::Moved {
-            zone: PUBLISHED.to_string(),
-            old: a2_replayed.clone(),
-            new: origin.clone(),
-            rebase: vec![],
-        }];
-        assert!(matches!(&moves, Ok(answer) if *answer == expected), "fallback={fallback}: {moves:?}");
+        let moves = after_publish_in_child(&fx, &shim, PUBLISHED, &[]);
+        let expected =
+            vec![ZoneMove::Moved { zone: PUBLISHED.to_string(), old: a2_replayed, new: origin.clone(), rebase: vec![] }];
+        assert_eq!(moves, format!("{expected:?}"), "fallback={fallback}");
         assert_eq!(fx.branch("zone/land"), origin, "fallback={fallback}");
         assert_eq!(fx.git.read_ref(&a1_record).unwrap(), None, "fallback={fallback}");
         assert_eq!(fx.git.read_ref(&a2_record).unwrap(), None, "fallback={fallback}");

@@ -1,8 +1,7 @@
 //! Plain git for the ZIT fixtures of after_publish_zit, landing_zit, publish_zit and commit_files_zit, each target
-//! including this folder as its `plain_git` module: git run as a program through std::process::Command, never through
-//! gitio, with config isolated and a fixed identity and date, so every object a fixture makes is the same on every
-//! run. set_identity writes the same identity into the repository's config for land's own commits; a
-//! GIT_AUTHOR_* or GIT_COMMITTER_* variable in the test's environment overrides it there.
+//! including this folder as its `plain_git` module: git run through testkit::raw_git, never through gitio, with a
+//! fixed identity and date, so every object a fixture makes is the same on every run. set_identity turns commit
+//! signing off in the repository's config for land's own commits, which take TestRepo's configured identity unless their environment names one.
 
 mod commit;
 mod git_env;

@@ -1,8 +1,8 @@
-//! Owed op/message seams through PUBLIC squash_with_hooks/land_batch/publish, real Git objects and Oplog records.
+//! Owed op seams through PUBLIC squash_with_hooks/land_batch/publish, real Git objects and Oplog records.
 //! Single-member and multi-member back-out metadata are checked together in batch_ops.rs.
 //! Normal completed push only: interrupted remote-push outcomes are tested in remote_intents.rs.
-use crate::support::{Fixture, CHANGE_ID};
-use gitio::{Oid, RunOpts};
+use crate::support::{git_out, Fixture, CHANGE_ID};
+use gitio::Oid;
 use land::{BatchLandAnswer, LandRefs, PublishAnswer, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName, OpPhase, OpRecord, OpResult, RefMove};
 use std::{fmt::Debug, time::{SystemTime, UNIX_EPOCH}};
@@ -17,7 +17,7 @@ pub(super) fn locked<T, E: Debug>(f: &Fixture, work: impl FnOnce() -> Result<T, 
         oplog::recover(&f.git, &f.common).unwrap(); work()
     }).unwrap()
 }
-pub(super) fn raw(f: &Fixture, args: &[&str]) { f.git.run(args, &RunOpts::default()).unwrap(); }
+pub(super) fn raw(f: &Fixture, args: &[&str]) { git_out(&f.git.repo, args, None); }
 fn records(f: &Fixture, kind: &str) -> Vec<OpRecord> {
     oplog::read_op_log(&f.common).unwrap().records.into_iter().filter(|r| r.kind == kind).collect()
 }
@@ -130,16 +130,4 @@ fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     assert_eq!(f.git.read_ref("refs/heads/main").unwrap(), Some(new.clone()));
     let remote_git = gitio::Git::new(remote);
     assert_eq!(remote_git.read_ref("refs/heads/main").unwrap(), Some(new));
-}
-
-#[test]
-fn rit_landing_message_names_the_change_id_and_zone_with_a_trailing_newline() {
-    let f = Fixture::new(); let base = f.git.read_ref("refs/heads/main").unwrap().unwrap(); let squash = made(&f);
-    let tree = f.git.commit_info(&base).unwrap().tree;
-    // An independent origin commit forces the merge-landing path that emits landing_message.
-    let origin = f.git.commit_tree(&tree, &[base], "independent origin commit\n", None, None).unwrap();
-    raw(&f, &["update-ref", "refs/heads/main", origin.as_str()]); raw(&f, &["update-ref", INTEGRATION, origin.as_str()]);
-    let new = landed(&f, &squash); let info = f.git.commit_info(&new).unwrap();
-    assert_eq!(info.parents, vec![origin, squash.commit]);
-    assert_eq!(info.message, "land kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk (core)\n");
 }

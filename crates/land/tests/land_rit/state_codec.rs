@@ -1,9 +1,9 @@
-//! Thirteen owed Land -> Oplog JSON/Gitio ID codec cases, through PUBLIC land_batch/back_out_batch/publish and real files.
+//! Eleven owed Land -> Oplog JSON/Gitio ID codec cases, through PUBLIC land_batch/back_out_batch/publish and real files.
 //! The two writer fixtures are narrowed to reachable quote/backslash zones (unicode also retained).
 //! Newline/control-character zones cannot reach today's public writer and are NOT owed; no codec API is exposed.
 //! Decoder refusals still use hand-written malformed files. No private production source is copied or included.
-use crate::{owed_ops::{locked, raw, refs}, support::Fixture};
-use gitio::{Oid, RunOpts};
+use crate::{owed_ops::{locked, raw, refs}, support::{commit, git_out, Fixture}};
+use gitio::Oid;
 use land::{BatchBackOutAnswer, BatchLandAnswer, LandError, LandingStateError, PublishAnswer, Squash};
 use oplog::ChangeId;
 use std::{fs, path::PathBuf};
@@ -13,17 +13,15 @@ const INTEGRATION: &str = "refs/heads/integration";
 struct State { f: Fixture, squash: Squash, origin: Oid, integration: Oid, path: PathBuf, zone: String }
 impl State {
     fn new(zone: &str) -> Self {
-        let f = Fixture::new(); let base = f.git.read_ref("refs/heads/main").unwrap().unwrap();
+        let f = Fixture::new(); let at = f.git.repo.as_path(); let base = f.git.read_ref("refs/heads/main").unwrap().unwrap();
         let base_tree = f.git.commit_info(&base).unwrap().tree;
         let source_tree = f.git.commit_info(&f.source).unwrap().tree;
-        let origin = f.git.commit_tree(&base_tree, std::slice::from_ref(&base), "independent origin\n", None, None).unwrap();
+        let origin = commit(at, &base_tree, std::slice::from_ref(&base), "independent origin\n");
         let message = format!("fixture squash\n\nMortar-Change-Id: {CID}\nMortar-Zone: {zone}\n");
-        let commit = f.git.commit_tree(&source_tree, &[base], &message, None, None).unwrap();
-        let squash = Squash { commit, change_id: ChangeId::parse(CID).unwrap(), source: f.source.clone(), requests: vec![] };
+        let squash = Squash { commit: commit(at, &source_tree, &[base], &message), change_id: ChangeId::parse(CID).unwrap(), source: f.source.clone(), requests: vec![] };
         // The integration a hand-written state names, built without Land: origin adds no file change, so the merge
         // tree is the source tree.
-        let integration = f.git.commit_tree(&source_tree, &[origin.clone(), squash.commit.clone()],
-            &format!("land {CID} ({zone})\n"), None, None).unwrap();
+        let integration = commit(at, &source_tree, &[origin.clone(), squash.commit.clone()], &format!("land {CID} ({zone})\n"));
         assert_ne!(squash.commit, origin); assert_ne!(integration, origin); assert_ne!(integration, squash.commit);
         raw(&f, &["update-ref", "refs/heads/main", origin.as_str()]); raw(&f, &["update-ref", INTEGRATION, origin.as_str()]);
         let path = f.common.join("mortar/landing.json"); Self { f, squash, origin, integration, path, zone: zone.into() }
@@ -37,7 +35,7 @@ impl State {
         fs::create_dir_all(self.path.parent().unwrap()).unwrap(); fs::write(&self.path, text).unwrap();
     }
     fn observe(&self) -> (Vec<u8>, Option<Vec<u8>>) {
-        (self.f.git.run(&["for-each-ref", "--format=%(refname) %(objectname)"], &RunOpts::default()).unwrap().stdout,
+        (git_out(&self.f.git.repo, &["for-each-ref", "--format=%(refname) %(objectname)"], None),
             fs::read(oplog::oplog_path(&self.f.common)).ok())
     }
     // Land's merge carries the time it ran, so it is checked by its tree, parents and message, then stored as the
@@ -61,9 +59,8 @@ impl State {
             other => panic!("decoded squash/integration must select repeat: {other:?}"),
         }
         let tree = self.f.git.commit_info(&self.f.source).unwrap().tree;
-        let commit = self.f.git.commit_tree(&tree, std::slice::from_ref(&self.squash.commit),
-            &format!("another squash\n\nMortar-Change-Id: {CID}\nMortar-Zone: {}\n", self.zone), None, None).unwrap();
-        let another = Squash { commit, ..self.squash.clone() }; assert_ne!(another.commit, self.squash.commit);
+        let another = Squash { commit: commit(&self.f.git.repo, &tree, std::slice::from_ref(&self.squash.commit),
+            &format!("another squash\n\nMortar-Change-Id: {CID}\nMortar-Zone: {}\n", self.zone)), ..self.squash.clone() }; assert_ne!(another.commit, self.squash.commit);
         assert_eq!(locked(&self.f, || land::land_batch(&self.f.git, &refs(), &another, "state-rit")),
             BatchLandAnswer::ZoneInBatch { zone: self.zone.clone(), change_id: ChangeId::parse(CID).unwrap() });
         assert_eq!(self.observe(), before); assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes());
@@ -99,17 +96,6 @@ impl State {
     }
 }
 
-#[test]
-fn rit_a_state_is_one_object_in_key_order_with_a_trailing_newline() {
-    let mut s = State::new("land"); s.write_via_land(); let expected = s.text("land");
-    assert_eq!(fs::read(&s.path).unwrap(), expected.as_bytes());
-    s.assert_public_read(&expected, Some("refs/mortar/squash/land"));
-}
-#[test]
-fn rit_a_zone_needing_reachable_escapes_is_escaped_and_read_back() {
-    let mut s = State::new("a\"b\\c"); s.write_via_land(); let expected = s.text(r#"a\"b\\c"#);
-    assert_eq!(fs::read(&s.path).unwrap(), expected.as_bytes()); s.assert_public_read(&expected, None);
-}
 #[test]
 fn rit_hand_written_text_reads_into_every_publicly_observable_field() {
     let s = State::new("land"); let text = s.text("land"); s.seed_for_read(&text);

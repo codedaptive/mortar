@@ -1,10 +1,9 @@
 //! The bisect ZITs' throwaway history: L0 passes, then five landings on main, the third of which can break check.sh.
 
 use std::path::Path;
-use std::process::Command;
 
 use gitio::Oid;
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 /// The change IDs of the landings' squashes: L1, L2, the third's squash, L4, L5.
 pub const IDS: [&str; 5] = [
@@ -91,20 +90,7 @@ fn oid(text: &str) -> Oid {
     Oid::parse(text).unwrap()
 }
 
-/// Runs git in `path` with no global or system config, returning its stdout trimmed; panics when git fails.
+/// Runs plain git in `path` through testkit::raw_git, returning its stdout trimmed; panics when git fails.
 pub fn run(path: &Path, args: &[&str]) -> String {
-    let output = Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args(["-c", "user.name=Bisect Test", "-c", "user.email=bisect@example.invalid"])
-        .args(args)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    String::from_utf8(output.stdout).unwrap().trim().to_string()
+    String::from_utf8(raw_git(path, args, &RawGitOpts::default()).stdout).unwrap().trim().to_string()
 }

@@ -1,6 +1,6 @@
 //! Public Land batch/commit_files_with_hooks -> real Gitio/Snapshot/Oplog: moves, actor, phase, keys and change identities.
-use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}};
-use gitio::{Oid, RunOpts};
+use crate::{batch_fixture::{Batch, ACTOR, IDS, INTEGRATION, MAIN}, owed_ops::{locked, raw, refs}, support::tree};
+use gitio::Oid;
 use land::{BatchBackOutAnswer, CommitFilesAnswer, PublishAnswer};
 use oplog::{ChangeId, OpPhase, OpRecord, OpResult, RefMove};
 use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
@@ -77,14 +77,7 @@ fn rit_commit_files_logs_the_named_git_commit_and_newest_batch_identity() {
     let mut b = Batch::new("second", "second"); b.land(0); b.land(1);
     raw(&b.f, &["checkout", "--quiet", "integration"]);
     fs::write(b.f.git.repo.join("file"), b"named content\n").unwrap();
-    let blob = b.f.git.run(&["hash-object", "-w", "--stdin"], &RunOpts {
-        stdin: Some(b"named content\n".to_vec()), ..RunOpts::default()
-    }).unwrap();
-    let blob = std::str::from_utf8(&blob.stdout).unwrap().trim();
-    let tree = b.f.git.run(&["mktree"], &RunOpts {
-        stdin: Some(format!("100644 blob {blob}\tfile\n").into_bytes()), ..RunOpts::default()
-    }).unwrap();
-    let tree = Oid::parse(std::str::from_utf8(&tree.stdout).unwrap().trim()).unwrap();
+    let tree = tree(&b.f.git.repo, b"named content\n");
     let answer = locked(&b.f, || land::commit_files_with_hooks(&b.f.git, &refs(), &[PathBuf::from("file")], "batch named files\n", ACTOR));
     // The commit carries the time it ran, so it is checked by its tree, parents and message.
     let CommitFilesAnswer::Committed { commit } = answer else { panic!("expected Committed: {answer:?}") };

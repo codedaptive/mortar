@@ -11,6 +11,6 @@ use gitio::GitError;
 pub enum HooksPathError {
     /// git could not read core.hooksPath.
     Git(GitError),
-    /// core.hooksPath as git reads it (`--type=path`) is not absolute; `value` is that value.
+    /// core.hooksPath as written is a value git resolves per worktree; `value` is that value.
     Relative { value: PathBuf },
 }

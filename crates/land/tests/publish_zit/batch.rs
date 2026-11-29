@@ -1,5 +1,5 @@
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, SQUASH_FILES, SQUASH_REF};
-use crate::plain_git::tree;
+use crate::plain_git::{commit, tree};
 use gitio::Oid;
 use land::{land_batch, publish, BatchLandAnswer, PublishAnswer, Squash};
 use oplog::{apply, read_op_log, ChangeId, Op, OpPhase, RefMove};
@@ -9,12 +9,12 @@ const REF_B: &str = "refs/mortar/squash/other";
 
 fn second_and_tip(fx: &Fixture, first: &Oid) -> (Squash, Oid) {
     let second = Squash {
-        commit: fx.git.commit_tree(&tree(&fx.git, &[("a.txt", "base\n"), ("b.txt", "second\n")]),
-            std::slice::from_ref(&fx.base), &format!("other squash\n\nMortar-Change-Id: {ID_B}\nMortar-Zone: other\n"), None, None).unwrap(),
+        commit: commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("b.txt", "second\n")]),
+            std::slice::from_ref(&fx.base), &format!("other squash\n\nMortar-Change-Id: {ID_B}\nMortar-Zone: other\n")),
         change_id: ChangeId::parse(ID_B).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],
     };
-    let tip = fx.git.commit_tree(&tree(&fx.git, &[("a.txt", "base\n"), ("b.txt", "second\n"), ("s.txt", "squash\n")]),
-        &[first.clone(), second.commit.clone()], &format!("land {ID_B} (other)\n"), None, None).unwrap();
+    let tip = commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("b.txt", "second\n"), ("s.txt", "squash\n")]),
+        &[first.clone(), second.commit.clone()], &format!("land {ID_B} (other)\n"));
     (second, tip)
 }
 
@@ -64,8 +64,7 @@ fn resquashed_member_is_kept_and_other_member_is_deleted() {
 
 /// A repeat after cleanup: the publish of a two-member batch stopped after its first publish-squash, reached by
 /// seeding that state by hand (the batch's landing state, both mains at the tip, the first squash ref's delete
-/// applied). A killed run cannot reach it: testkit's write_git_kill_shim kills at the first update-ref, and in a
-/// publish that is publish-origin, before any publish-squash.
+/// applied), so the case needs no kill shim and no count of the update-refs publish runs before it.
 #[test]
 fn repeat_after_first_squash_cleanup_deletes_the_second_once() {
     let (fx, first) = Fixture::landed();

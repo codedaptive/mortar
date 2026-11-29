@@ -2,49 +2,23 @@
 //! guard_installation.rs holds thirteen real-repository guard cases with literal byte/state oracles.
 //! check_hooks_path.rs covers the relative-path check's refusal in isolation, not its ordering with guard_install.
 //! CLI run_guard_install owns that ordering.
-//! Every setup git command isolates global/system config; TestRepo removes its repository on drop.
+//! Setup git commands run through testkit::raw_git; TestRepo removes its repository on drop.
 
-use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use gitio::Git;
 use land::{guard_install, guard_status, read_guard_config, GuardError, GuardState, HookState, LandRefs};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const CONFIG: &str = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n";
 const REFERENCE_TRANSACTION: &str = "#!/bin/sh\nexec mortar guard-hook reference-transaction \"$@\"\n";
 const PRE_PUSH: &str = "#!/bin/sh\nexec mortar guard-hook pre-push \"$@\"\n";
 const FOREIGN: &str = "#!/bin/sh\nexit 0\n";
 
-fn env() -> Vec<(OsString, OsString)> {
-    [
-        ("GIT_CONFIG_GLOBAL", "/dev/null"),
-        ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_AUTHOR_NAME", "Guard Zit"),
-        ("GIT_AUTHOR_EMAIL", "guard-zit@example.com"),
-        ("GIT_COMMITTER_NAME", "Guard Zit"),
-        ("GIT_COMMITTER_EMAIL", "guard-zit@example.com"),
-    ]
-    .map(|(k, v)| (OsString::from(k), OsString::from(v)))
-    .to_vec()
-}
-
 fn git(dir: &Path) -> Git {
     Git::new(dir)
-}
-
-/// A setup git command in `dir`, asserted to succeed.
-fn run_git(dir: &Path, args: &[&str]) {
-    let mut command = Command::new("git");
-    command.arg("-C").arg(dir).args(args).envs(env());
-    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
-        command.env_remove(name);
-    }
-    let output = command.output().unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
 }
 
 fn refs() -> LandRefs {
@@ -122,9 +96,9 @@ fn a_foreign_reference_transaction_is_refused_and_nothing_written() {
 #[test]
 fn install_from_a_linked_worktree_covers_the_main_repo() {
     let (_repo, root) = repo();
-    run_git(&root, &["commit", "--allow-empty", "-m", "first"]);
+    raw_git(&root, &["commit", "--allow-empty", "-m", "first"], &RawGitOpts::default());
     let linked = root.join("linked");
-    run_git(&root, &["worktree", "add", "-b", "side", linked.to_str().unwrap()]);
+    raw_git(&root, &["worktree", "add", "-b", "side", linked.to_str().unwrap()], &RawGitOpts::default());
     guard_install(&git(&linked), &refs()).unwrap();
     assert_eq!(fs::read_to_string(root.join(".git/hooks/pre-push")).unwrap(), PRE_PUSH);
     assert_eq!(guard_status(&git(&root)).unwrap(), installed(root.join(".git/hooks")));

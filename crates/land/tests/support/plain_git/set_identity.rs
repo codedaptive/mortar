@@ -1,13 +1,10 @@
-//! set_identity: the fixtures' identity written into a repository's config.
+//! set_identity: the fixtures' repository config that testkit's TestRepo does not write.
 
-use super::git_env::{EMAIL, NAME};
 use super::plain::plain;
 use std::path::Path;
 
-/// Writes NAME and EMAIL as the repository at `path`'s user, for land's own commits when the environment names no
-/// identity; the repo-local config also overrides a user's commit.gpgsign.
+/// Sets commit.gpgsign=false in the repository at `path`, so land's own commits there are never signed. The identity
+/// for those commits is the one TestRepo::new writes into the repository's config.
 pub fn set_identity(path: &Path) {
-    for (key, value) in [("user.name", NAME), ("user.email", EMAIL), ("commit.gpgsign", "false")] {
-        plain(path, &["config", key, value], &[]);
-    }
+    plain(path, &["config", "commit.gpgsign", "false"], &[]);
 }

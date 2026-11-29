@@ -1,10 +1,8 @@
 //! The landing ZITs' throwaway repository: a base commit on `main` and `integration`, and helpers that build trees,
 //! commits and Squash values with plain git (plain_git) and a fixed identity and date, never with land's own code.
-//! Land's commits take the identity set in the repository's config when the environment names none. git_env and tree
-//! are plain_git's, named here for kills.rs, which imports them from the fixture.
+//! Land's commits take the identity set in the repository's config when the environment names none.
 
-use crate::plain_git::{commit, plain, set_identity};
-pub use crate::plain_git::{git_env, tree};
+use crate::plain_git::{commit, plain, set_identity, tree};
 use gitio::{Git, Oid};
 use land::{LandRefs, Squash};
 use oplog::ChangeId;
