@@ -2,6 +2,8 @@
 
 Same rules as SPEC-gitio.md (one wrapper + one pure parser each; Returns governs; `--end-of-options`, `--`; S-10..S-12).
 Needed by oplog 1b (S-14), folders, snapshot and join.
+Since Wuji step 2 each operation below asks the ccvcslib question SPEC-gitio.md's "Step 2" table names; the
+Returns column still governs, and the git column says how ccvcslib answers.
 
 ## WO-gitio-3: more typed operations
 | Operation | git | Returns |
