@@ -1,6 +1,7 @@
-use crate::{cid::CID, refs::refs, support::{actual_git, raw, shim_path, Fixture, CHILD_ENV}};
+use crate::{cid::CID, refs::refs, support::{raw, Fixture, CHILD_ENV}};
 use gitio::{Git, Oid};
 use std::{ffi::OsString, fs, io::Write, os::unix::fs::symlink, path::PathBuf, process::{Command, Output, Stdio}};
+use testkit::{path_with_first, real_git};
 
 /// `env` is what the guard's git and mortar children get beside CHILD_ENV: a PATH with the built mortar first, so the
 /// installed hooks' `exec mortar` runs it, and any variable a test adds (MORTAR_OP).
@@ -20,13 +21,13 @@ impl Guard {
         raw(&f.git, &["update-ref", "refs/heads/integration", f.base.as_str()]);
         let bin = f.root.join("hook-bin"); fs::create_dir(&bin).unwrap();
         symlink(env!("CARGO_BIN_EXE_mortar"), bin.join("mortar")).unwrap();
-        let env = vec![("PATH".into(), shim_path(&bin))];
+        let env = vec![("PATH".into(), path_with_first(&bin))];
         // Actual product installer and its untouched executable hook scripts, not a fake hook.
         land::guard_install(&f.git, &refs()).unwrap();
         Self { f, new, origin, other, env }
     }
     pub fn command(&self, args: &[&str]) -> Command {
-        let mut cmd = Command::new(actual_git());
+        let mut cmd = Command::new(real_git());
         cmd.arg("-C").arg(&self.f.git.repo).args(args).env_clear().envs(CHILD_ENV).envs(self.env.iter().cloned())
             .env("HOME", &self.f.root).env("TMPDIR", &self.f.root).stdin(Stdio::null())
             .stdout(Stdio::piped()).stderr(Stdio::piped());

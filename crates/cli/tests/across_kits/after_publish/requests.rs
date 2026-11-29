@@ -1,8 +1,9 @@
 //! read_named_zones/run_after_publish joined to actual folder records, snapshots, request ancestry and Land replay.
 use super::fixture::World;
-use crate::support::{raw, write};
+use crate::support::{oid, raw, stdin, write};
 use oplog::{KillPidProbe, LockName};
 use std::fs;
+use testkit::raw_git;
 
 #[test]
 fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips() {
@@ -52,7 +53,7 @@ fn unrelated_request_missing_zone_and_unreadable_folder_record_stop_before_land_
         let expected = match kind {
             "unrelated" => {
                 let tree = w.s.f.git.commit_info(&w.s.f.base).unwrap().tree;
-                let root = w.s.f.git.commit_tree(&tree, &[], "a different root\n", None, None).unwrap();
+                let root = oid(&raw_git(&w.s.f.git.repo, &["commit-tree", tree.as_str()], &stdin(b"a different root\n")).stdout);
                 raw(&w.s.f.git, &["update-ref", "refs/heads/req/b/victim", root.as_str()]);
                 "the request victim shares no commit with zone b".to_string()
             }

@@ -35,9 +35,9 @@ fi
 exec "$MORTAR_TEST_REAL_GIT" "$@"
 "#);
     let mut cmd = f.command(&f.request, &["--json", "join"]);
-    cmd.env("PATH", shim_path(&dir)).env("MORTAR_TEST_FOLDER", &f.request)
+    cmd.env("PATH", testkit::path_with_first(&dir)).env("MORTAR_TEST_FOLDER", &f.request)
         .env("MORTAR_TEST_LOG", oplog::oplog_path(&f.common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", actual_git());
+        .env("MORTAR_TEST_REAL_GIT", testkit::real_git());
     let out = cmd.output().unwrap(); assert_eq!(out.status.signal(), Some(9), "{out:?}");
     assert_eq!(fs::read(marker).unwrap(), b"killed"); assert_ne!(f.head(), old);
     let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();

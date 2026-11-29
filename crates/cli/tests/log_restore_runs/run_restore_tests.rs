@@ -10,10 +10,10 @@ use std::process::{Command, Output, Stdio};
 
 use gitio::Git;
 use oplog::{Op, RefMove};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 use crate::json::check;
-use crate::support::{CHILD_ENV, git_output, set_identity, stdout_ok};
+use crate::support::CHILD_ENV;
 
 fn mortar(cwd: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear()
@@ -25,10 +25,9 @@ fn mortar(cwd: &Path, args: &[&str]) -> Output {
 fn a_ref_name_git_refuses_is_oplogs_bad_move_with_nothing_written() {
     let repo = TestRepo::new().unwrap();
     let git = Git::new(&repo.path);
-    set_identity(&repo.path);
     std::fs::write(repo.path.join("file"), b"base\n").unwrap();
-    stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
-    stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
+    raw_git(&repo.path, &["add", "-A"], &RawGitOpts::default());
+    raw_git(&repo.path, &["commit", "-qm", "base"], &RawGitOpts::default());
     let base = git.rev_parse("HEAD").unwrap().unwrap();
     let common = git.common_dir().unwrap();
     let init = mortar(&repo.path, &[

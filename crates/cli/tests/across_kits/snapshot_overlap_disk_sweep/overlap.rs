@@ -1,7 +1,8 @@
 //! CLI run_overlap/read_named_zones -> real folder records, Snapshot tips, Join fork points and overlap paths.
 use super::fixture::*;
-use crate::{json::check, support::{raw, write, CHILD_ENV, REQUEST, SNAP, ZONE}};
+use crate::{json::check, support::{oid, raw, stdin, write, CHILD_ENV, REQUEST, SNAP, ZONE}};
 use std::fs;
+use testkit::raw_git;
 
 #[test]
 fn overlap_savings_counts_each_open_request_range() {
@@ -96,7 +97,7 @@ fn missing_zone_unrelated_request_and_corrupt_record_fail_under_overlap_before_a
             "missing-zone" => { raw(&w.s.f.git, &["update-ref", "-d", ZONE]); "refs/heads/zone/core does not exist".to_string() }
             "unrelated" => {
                 let tree = w.s.f.git.commit_info(&w.s.f.base).unwrap().tree;
-                let root = w.s.f.git.commit_tree(&tree, &[], "unrelated root\n", None, None).unwrap();
+                let root = oid(&raw_git(&w.s.f.git.repo, &["commit-tree", tree.as_str()], &stdin(b"unrelated root\n")).stdout);
                 raw(&w.s.f.git, &["update-ref", "refs/heads/req/core/victim", root.as_str()]);
                 "the request victim shares no commit with zone core".to_string()
             }

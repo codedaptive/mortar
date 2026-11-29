@@ -18,12 +18,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
+use crate::support::{Config, ZoneConfig, write_fixture_config, set_identity, CHILD_ENV};
 use gitio::Git;
 use crate::json::check;
 use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
-use testkit::TestRepo;
+use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
 const USAGE: &str = "mr publish [--no-push] --actor <name> [--key <operation key>] [--json]";
 const SQUASH_A: &str = "refs/mortar/squash/a";
@@ -46,7 +46,6 @@ struct Setup {
 fn setup() -> Setup {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
-    set_identity(&root);
     let tmp_repo = TestRepo::new().unwrap();
     let tmp = tmp_repo.path.canonicalize().unwrap();
     write_fixture_config(&root, &Config {
@@ -83,7 +82,7 @@ fn write(root: &Path, path: &str, text: &str) {
 
 /// A setup git command in `dir`, asserted to succeed; its stdout, trimmed.
 fn git(dir: &Path, args: &[&str]) -> String {
-    String::from_utf8(stdout_ok(git_output(dir, args, None, None))).unwrap().trim_end().to_string()
+    String::from_utf8(raw_git(dir, args, &RawGitOpts::default()).stdout).unwrap().trim_end().to_string()
 }
 
 fn tip(repo: &Path, refname: &str) -> String {
@@ -92,7 +91,7 @@ fn tip(repo: &Path, refname: &str) -> String {
 
 /// Whether `refname` exists in `repo`.
 fn exists(repo: &Path, refname: &str) -> bool {
-    git_output(repo, &["rev-parse", "-q", "--verify", refname], None, None).status.success()
+    raw_git_output(repo, &["rev-parse", "-q", "--verify", refname], &RawGitOpts::default()).status.success()
 }
 
 /// Zone a squashed through land::squash_with_hooks, then landed through land::land_batch, both under the land lock after recover,

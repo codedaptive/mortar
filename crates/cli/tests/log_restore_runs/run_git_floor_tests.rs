@@ -1,32 +1,31 @@
 //! The real git version read wired by shell/run.rs into the floor check, through the built mr binary.
 //! They run the built binary as a child process.
 
-use crate::support::{actual_git, script, shim_path, OwnDir};
+use crate::support::OwnDir;
 use std::fs;
 use std::process::{Command, Output};
+use testkit::{path_with_first, write_git_path_shim};
 
 fn mr_with_git_version(version: &str, words: &[&str]) -> Output {
-    let real_git = actual_git();
-    let real_git = real_git.to_str().expect("real git path is not UTF-8").replace('\'', "'\\''");
-
     let temp = OwnDir::new();
     let root = &temp.0;
     let bin = root.join("bin");
     let work = root.join("work");
     fs::create_dir(&bin).unwrap();
     fs::create_dir(&work).unwrap();
-    script(
-        &bin.join("git"),
+    write_git_path_shim(
+        &bin,
         format!(
-            "#!/bin/sh\nif {{ [ \"$1\" = -C ] && [ \"$3\" = version ]; }} || [ \"$1\" = --version ] || [ \"$1\" = version ]; then\n  printf 'git version {version}\\n'\n  exit 0\nfi\nexec '{real_git}' \"$@\"\n"
+            "if {{ [ \"${{1-}}\" = -C ] && [ \"${{3-}}\" = version ]; }} || [ \"${{1-}}\" = --version ] || [ \"${{1-}}\" = version ]; then\n  printf 'git version {version}\\n'\n  exit 0\nfi\nexec \"$real_git\" \"$@\"\n"
         )
         .as_bytes(),
-    );
+    )
+    .unwrap();
     Command::new(env!("CARGO_BIN_EXE_mr"))
         .args(words)
         .current_dir(work)
         .env_clear()
-        .env("PATH", shim_path(&bin))
+        .env("PATH", path_with_first(&bin))
         .env("HOME", root)
         .env("TMPDIR", root)
         .env("GIT_CEILING_DIRECTORIES", root)

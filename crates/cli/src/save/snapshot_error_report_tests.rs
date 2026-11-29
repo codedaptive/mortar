@@ -176,7 +176,7 @@ fn a_cap_mismatch_is_a_failure_naming_the_paths() {
         snapshot_error_report(&error),
         failed(
             "the capped tree did not differ from the full tree by the refused files only: a/x.bin, b/y.log; \
-             GIT_NOGLOB_PATHSPECS or GIT_LITERAL_PATHSPECS may be set, or the folder changed while snapshot ran"
+             git read an exclude differently than intended, or the folder changed while snapshot ran"
         )
     );
 }

@@ -1,6 +1,7 @@
 use crate::{objects::*, paused::Paused, support::*};
 use gitio::Git;
 use std::fs;
+use testkit::raw_git;
 
 #[test]
 fn real_rename_rename_lists_absent_original_as_skipped_then_keeps_only_the_chosen_name() {
@@ -29,9 +30,12 @@ fn real_rename_rename_lists_absent_original_as_skipped_then_keeps_only_the_chose
 #[test]
 fn real_gitlink_is_listed_without_writes_then_actual_child_repo_head_selects_the_resolution() {
     let f = Fixture::new(); let empty = oid(&raw(&f.git, &["mktree"]));
-    let sub_base = f.git.commit_tree(&empty, &[], "sub base\n", None, None).unwrap();
-    let sub_zone = f.git.commit_tree(&empty, std::slice::from_ref(&sub_base), "sub zone\n", None, None).unwrap();
-    let sub_request = f.git.commit_tree(&empty, std::slice::from_ref(&sub_base), "sub request\n", None, None).unwrap();
+    // Owns the repository path: the fixture moves into Paused before the last commit is written.
+    let repo = f.git.repo.clone();
+    let commit_tree = move |args: &[&str], message: &[u8]| oid(&raw_git(&repo, args, &stdin(message)).stdout);
+    let sub_base = commit_tree(&["commit-tree", empty.as_str()], b"sub base\n");
+    let sub_zone = commit_tree(&["commit-tree", empty.as_str(), "-p", sub_base.as_str()], b"sub zone\n");
+    let sub_request = commit_tree(&["commit-tree", empty.as_str(), "-p", sub_base.as_str()], b"sub request\n");
     let base_tree = tree(&f, &f.base, &[(".gitmodules", b"[submodule \"module\"]\n\tpath = src/module\n\turl = ./unused\n")], &[], &[("src/module", &sub_base)]);
     let base = commit(&f, &f.base, &base_tree, "base with submodule\n");
     let zone_tree = tree(&f, &base, &[("src/upstream", b"advanced zone work\n")], &[], &[("src/module", &sub_zone)]);
@@ -52,7 +56,7 @@ fn real_gitlink_is_listed_without_writes_then_actual_child_repo_head_selects_the
     assert!(first.lines().contains("submodule src/module: set its commit in the folder, then mr resolve"));
     assert_eq!(fs::read(module.join("local-marker")).unwrap(), b"<<<<<<< nested submodule work must survive\n");
     assert_eq!(sub.rev_parse("HEAD").unwrap(), Some(sub_request.clone())); r.assert_unmoved();
-    let chosen = f.git.commit_tree(&empty, &[sub_zone, sub_request], "chosen submodule merge\n", None, None).unwrap();
+    let chosen = commit_tree(&["commit-tree", empty.as_str(), "-p", sub_zone.as_str(), "-p", sub_request.as_str()], b"chosen submodule merge\n");
     raw(&sub, &["checkout", "--detach", chosen.as_str()]);
     f.report(&["--json", "resolve"], "resolve", 0, "rebased"); let new = f.head();
     assert_eq!(raw(&f.git, &["ls-tree", new.as_str(), "--", "src/module"]), format!("160000 commit {chosen}\tsrc/module\n").as_bytes());

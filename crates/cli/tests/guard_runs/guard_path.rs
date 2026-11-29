@@ -3,8 +3,9 @@
 //! The 22-case inventory's directory/missing-path marker-reader cases cannot reach that reader through the binary:
 //! PATH lookup rejects them first. The marked-symlink case proves recognition after canonicalization, not that
 //! file_has_marker follows a symlink itself. Empty/unset PATH cases must install successfully, never skip.
-use crate::support::{actual_git, script, Fixture};
+use crate::support::{script, Fixture};
 use std::{ffi::{OsStr, OsString}, fs, os::unix::fs::{symlink, PermissionsExt}, path::{Path, PathBuf}};
+use testkit::real_git;
 
 // The binary's actual 37-byte signature is protocol input, not an import of CLI's private marker implementation.
 const MARKER: &[u8] = b"\0mortar-binary-marker/5e3a9d7c1e4b9a\0";
@@ -14,7 +15,7 @@ enum Warning<'a> { Recognized, Missing, Foreign(&'a Path) }
 
 // Keep git and the lock's real hostname program reachable without appending ambient PATH (and an ambient mr).
 fn tools(dir: &Path) {
-    symlink(actual_git(), dir.join("git")).unwrap();
+    symlink(real_git(), dir.join("git")).unwrap();
     let hostname = std::env::split_paths(&std::env::var_os("PATH").unwrap())
         .map(|entry| entry.join("hostname")).find(|p| p.is_file()).unwrap().canonicalize().unwrap();
     symlink(hostname, dir.join("hostname")).unwrap();

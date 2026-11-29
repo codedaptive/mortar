@@ -4,6 +4,7 @@ use crate::{observe::*, support::*};
 use gitio::IndexTreeError;
 use oplog::{KillPidProbe, OpPhase, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt};
+use testkit::raw_git;
 
 #[test]
 fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the_folder() {
@@ -16,7 +17,7 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     let dir = f.common.join("status-kill-git"); fs::create_dir(&dir).unwrap();
     let pid_file = f.common.join("status-killed-pid");
     // Initial snapshot's index reads are not the boundary: the real rebase op must exist first.
-    // The shared gate waits/reaps the ACTUAL mortar child before releasing this wrapper; no polling or timer.
+    // The shared gate waits/reaps the ACTUAL mortar child before releasing this shim; no polling or timer.
     testkit::write_git_shim(&dir.join("git"), br#"#!/bin/sh
 set -eu
 if [ "${3-}" = read-tree ] && [ "${4-}" = --no-sparse-checkout ] &&
@@ -37,7 +38,7 @@ fi
 exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
 "#).unwrap();
     let mut command = f.command(&f.request, &["--json", "join"]);
-    command.env("PATH", shim_path(&dir)).env("MORTAR_VALIDATION_REAL_GIT", actual_git())
+    command.env("PATH", testkit::path_with_first(&dir)).env("MORTAR_VALIDATION_REAL_GIT", testkit::real_git())
         .env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&f.common)).env("MORTAR_VALIDATION_ONCE", f.common.join("status-kill-once"))
         .env("MORTAR_VALIDATION_PID", &pid_file);
     let killed = testkit::run_with_kill_gate(&mut command, &f.common).unwrap();
@@ -74,11 +75,11 @@ fn status_unmerged_real_index_is_conflicted_not_a_stalled_move() {
     assert_eq!(pending.text("stalled_from"), old.as_str()); assert_eq!(pending.text("stalled_to"), new.as_str());
     let mut ids = Vec::new();
     for bytes in [b"base\n".as_slice(), b"ours\n", b"theirs\n"] {
-        ids.push(oid(&stdout_ok(git_output(&f.git.repo, &["hash-object", "-w", "--stdin"], None, Some(bytes)))));
+        ids.push(oid(&raw_git(&f.git.repo, &["hash-object", "-w", "--stdin"], &stdin(bytes)).stdout));
     }
     let input = format!("0 {}\tsrc/file\n100644 {} 1\tsrc/file\n100644 {} 2\tsrc/file\n100644 {} 3\tsrc/file\n",
         "0".repeat(40), ids[0], ids[1], ids[2]);
-    stdout_ok(git_output(&f.request, &["update-index", "--index-info"], None, Some(input.as_bytes())));
+    raw_git(&f.request, &["update-index", "--index-info"], &stdin(input.as_bytes()));
     assert!(matches!(f.local().index_tree(&f.request), Err(IndexTreeError::Unmerged { paths })
         if paths == vec![std::path::PathBuf::from("src/file")]));
     f.write("src/file", b"unmerged local work differs from the last snapshot\n");

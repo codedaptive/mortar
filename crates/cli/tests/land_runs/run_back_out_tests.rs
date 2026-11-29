@@ -15,12 +15,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
 use gitio::Git;
 use crate::json::check;
 use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const USAGE: &str = "mr back-out --actor <name> [--key <operation key>] [--json]";
 const SQUASH_A: &str = "refs/mortar/squash/a";
@@ -33,7 +33,6 @@ const X_ZONE: &str = "zone edit of x1\nx2\nx3\n";
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
-    set_identity(&root);
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([
@@ -64,7 +63,7 @@ fn write(root: &Path, path: &str, text: &str) {
 
 /// A setup git command in `dir`, asserted to succeed; its stdout, trimmed.
 fn git(dir: &Path, args: &[&str]) -> String {
-    String::from_utf8(stdout_ok(git_output(dir, args, None, None))).unwrap().trim_end().to_string()
+    String::from_utf8(raw_git(dir, args, &RawGitOpts::default()).stdout).unwrap().trim_end().to_string()
 }
 
 fn tip(root: &Path, refname: &str) -> String {

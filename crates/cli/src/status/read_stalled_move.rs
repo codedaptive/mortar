@@ -9,8 +9,8 @@
 //! GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
 //! - a kill after join's rebase op and before the folder move: status reports the stall (the request ref, the new
 //!   tip and the folder's old tip) and gives next mr join; after the move status reports no stall;
-//! - a join rebase killed after its update-ref and before its Done record (testkit kill shim,
-//!   MORTAR_TEST_CRASH=after): status exits 0 with the stall and next mr join, stalled_from/stalled_to the op's
+//! - a join rebase killed after its update-ref and before its Done record (testkit PATH kill shim,
+//!   KillPoint::After): status exits 0 with the stall and next mr join, stalled_from/stalled_to the op's
 //!   old/new; refs, index and op log unchanged by status; mr join then finishes the move;
 //! - an undo of a plain join rebase whose folder move was refused: status reports the undo's stall (the request ref
 //!   back at the tip before the rebase, the folder at the rebased tip) and gives next mr undo;

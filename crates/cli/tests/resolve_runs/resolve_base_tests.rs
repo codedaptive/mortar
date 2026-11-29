@@ -1,5 +1,5 @@
 //! A plain resolve records the zone tip; a killed or failed record rewrite is finished by the next save.
-use crate::{paused::Paused, support::{actual_git, raw, script, shim_path, REQUEST}};
+use crate::{paused::Paused, support::{raw, script, REQUEST}};
 use std::{fs, os::unix::process::ExitStatusExt};
 
 #[test]
@@ -28,9 +28,9 @@ fi
 exec "$MORTAR_TEST_REAL_GIT" "$@"
 "#);
     let mut cmd = f.command(&f.request, &["--json", "resolve"]);
-    cmd.env("PATH", shim_path(&dir)).env("MORTAR_TEST_FOLDER", &f.request)
+    cmd.env("PATH", testkit::path_with_first(&dir)).env("MORTAR_TEST_FOLDER", &f.request)
         .env("MORTAR_TEST_LOG", oplog::oplog_path(&f.common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", actual_git());
+        .env("MORTAR_TEST_REAL_GIT", testkit::real_git());
     let out = cmd.output().unwrap(); assert_eq!(out.status.signal(), Some(9), "{out:?}");
     assert_eq!(fs::read(marker).unwrap(), b"killed");
     assert_eq!(f.last_move().record.kind, "join-rebase");

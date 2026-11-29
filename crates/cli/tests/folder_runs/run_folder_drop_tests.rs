@@ -13,11 +13,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
@@ -39,16 +39,15 @@ impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let git = Git::new(&repo.path);
-        set_identity(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
-        stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
+        raw_git(&repo.path, &["add", "-A"], &RawGitOpts::default());
+        raw_git(&repo.path, &["commit", "-qm", "base"], &RawGitOpts::default());
         let base = git.rev_parse("HEAD").unwrap().unwrap();
-        stdout_ok(git_output(&repo.path, &["branch", "zone/core", base.as_str()], None, None));
+        raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
@@ -83,7 +82,7 @@ impl Fixture {
     /// Attempt 1 as a branch only, no folder: try/core/task/1 at the request's tip.
     fn branch_only_attempt(&self) {
         let branch = format!("{TRY_PREFIX}1");
-        stdout_ok(git_output(&self.git.repo, &["update-ref", branch.as_str(), self.request_tip.as_str()], None, None));
+        raw_git(&self.git.repo, &["update-ref", branch.as_str(), self.request_tip.as_str()], &RawGitOpts::default());
     }
 
     /// `mortar --actor harness --json folder drop`, run in the request folder.
@@ -186,13 +185,13 @@ fn a_branch_only_attempt_whose_snapshot_tree_equals_its_tip_tree_is_dropped() {
     fx.branch_only_attempt();
     // A snapshot commit other than the tip, holding the tip's tree: saved by the trees-equal rule, not by identity.
     let tree = fx.git.commit_info(&fx.request_tip).unwrap().tree;
-    let made = stdout_ok(git_output(
-        &fx.git.repo, &["commit-tree", tree.as_str(), "-p", fx.request_tip.as_str(), "-m", "snapshot"], None, None,
-    ));
-    let trysnap = String::from_utf8(made).unwrap().trim().to_string();
+    let made = raw_git(
+        &fx.git.repo, &["commit-tree", tree.as_str(), "-p", fx.request_tip.as_str(), "-m", "snapshot"], &RawGitOpts::default(),
+    );
+    let trysnap = String::from_utf8(made.stdout).unwrap().trim().to_string();
     assert_ne!(trysnap, fx.request_tip.as_str());
     let trysnap_ref = format!("{TRYSNAP_PREFIX}1");
-    stdout_ok(git_output(&fx.git.repo, &["update-ref", trysnap_ref.as_str(), trysnap.as_str()], None, None));
+    raw_git(&fx.git.repo, &["update-ref", trysnap_ref.as_str(), trysnap.as_str()], &RawGitOpts::default());
     let before = ops(&fx.common).len();
     let dropped = fx.drop_attempts();
     let out = text(&dropped);

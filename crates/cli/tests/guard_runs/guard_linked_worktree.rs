@@ -3,9 +3,10 @@
 //! The actual Cargo binary folder is first on PATH; the fixture owns every repository, worktree and hook.
 
 use crate::json::check;
-use crate::support::{raw, shim_path, Fixture, CHILD_ENV};
+use crate::support::{raw, Fixture, CHILD_ENV};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
+use testkit::path_with_first;
 
 fn git(fixture: &Fixture, cwd: &Path, args: &[&str]) -> Output {
     let binary = Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap();
@@ -13,7 +14,7 @@ fn git(fixture: &Fixture, cwd: &Path, args: &[&str]) -> Output {
         .arg("-C").arg(cwd).args(args)
         // In particular, no inherited MORTAR_OP may authorize the attempted protected move.
         .env_clear().envs(CHILD_ENV)
-        .env("LC_ALL", "C").env("PATH", shim_path(binary.parent().unwrap()))
+        .env("LC_ALL", "C").env("PATH", path_with_first(binary.parent().unwrap()))
         .env("HOME", &fixture.root).env("TMPDIR", &fixture.root)
         .stdin(Stdio::null()).output().unwrap()
 }
@@ -38,7 +39,7 @@ fn absolute_hooks_installed_from_one_linked_worktree_guard_a_second_linked_workt
 
     let binary = Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap();
     let installed = fixture.command(&fixture.zone, &["--actor", "harness", "--json", "guard", "install"])
-        .env("PATH", shim_path(binary.parent().unwrap())).output().unwrap();
+        .env("PATH", path_with_first(binary.parent().unwrap())).output().unwrap();
     let report = check(installed, "guard", 0, "installed");
     assert_eq!(report.text("hooks_dir"), hooks.to_str().unwrap());
     assert_eq!(std::fs::read_to_string(hooks.join("reference-transaction")).unwrap(),
