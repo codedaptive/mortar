@@ -1,15 +1,13 @@
-//! RITs: Land check_hooks_path -> Gitio Git::run -> real Git config, including --type=path expansion;
+//! RITs: Land check_hooks_path -> Gitio Git::hooks_path_configured -> real Git config, read as written;
 //! a real config read failure also joins HooksPathError::Display/source to GitError::Display.
 //! Each TestRepo owns its config and removes it on drop; no check installs hooks or writes guard.json.
-//! The `~` case runs its check in a child whose HOME is the repository, so the expansion lands inside it.
 
 use gitio::Git;
 use land::{check_hooks_path, HooksPathError};
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 fn repo() -> (TestRepo, Git) {
     let repo = TestRepo::new().unwrap();
@@ -18,10 +16,7 @@ fn repo() -> (TestRepo, Git) {
 }
 
 fn configure(git: &Git, value: &str) {
-    let output = Command::new("git").arg("-C").arg(&git.repo).args(["config", "core.hooksPath", value])
-        .env_clear().env("PATH", std::env::var_os("PATH").unwrap()).env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1").env("LC_ALL", "C").output().unwrap();
-    assert!(output.status.success(), "git config: {output:?}");
+    raw_git(&git.repo, &["config", "core.hooksPath", value], &RawGitOpts::default());
 }
 
 fn checked_without_writes(git: &Git) -> Result<(), HooksPathError> {
@@ -73,16 +68,8 @@ fn rit_check_hooks_path_empty_fails_closed_without_writes() {
 fn rit_check_hooks_path_tilde_value_passes_without_creating_hooks() {
     let (_repo, git) = repo();
     configure(&git, "~/shared hooks");
-    let output = testkit::test_child("check_hooks_path::rit_check_hooks_path_tilde_worker").unwrap()
-        .env("HOME", &git.repo).env("RIT_REPO", &git.repo).output().unwrap();
-    assert!(output.status.success(), "tilde check worker: {output:?}");
+    checked_without_writes(&git).unwrap();
     assert!(!git.repo.join("shared hooks").exists());
-}
-
-#[test]
-#[ignore = "subprocess entry only; its parent sets HOME to the repository git expands `~` against"]
-fn rit_check_hooks_path_tilde_worker() {
-    checked_without_writes(&Git::new(std::env::var_os("RIT_REPO").unwrap())).unwrap();
 }
 
 #[test]
@@ -91,8 +78,6 @@ fn rit_check_hooks_path_git_failure_is_not_unset_and_keeps_git_display_and_sourc
     fs::write(git.repo.join(".git/config"), "[broken\n").unwrap();
     let error = checked_without_writes(&git).unwrap_err();
     let HooksPathError::Git(inner) = &error else { panic!("expected Git failure, got {error:?}") };
-    assert_eq!(inner.code, Some(128));
-    assert_eq!(inner.args, ["config", "--type=path", "--get", "core.hooksPath"]);
-    assert_eq!(error.to_string(), "git could not read core.hooksPath: git config --type=path --get core.hooksPath: exit code 128: fatal: bad config line 1 in file .git/config");
-    assert_eq!(error.source().unwrap().to_string(), "git config --type=path --get core.hooksPath: exit code 128: fatal: bad config line 1 in file .git/config");
+    assert_eq!(error.to_string(), format!("git could not read core.hooksPath: {inner}"));
+    assert_eq!(error.source().unwrap().to_string(), inner.to_string());
 }

@@ -1,5 +1,5 @@
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, ID_B};
-use crate::plain_git::tree;
+use crate::plain_git::{commit, tree};
 use gitio::Oid;
 use land::{back_out_batch, land_batch, read_landing_batch, BatchBackOutAnswer, BatchLandAnswer, BatchMember, LandingStateError, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
@@ -10,8 +10,7 @@ const ID_C: &str = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
 fn squash(fx: &Fixture, zone: &str, id: &str, file: &str, content: &str) -> Squash {
     let message = format!("{zone}: squash\n\nMortar-Change-Id: {id}\nMortar-Zone: {zone}\nMortar-Request: r1\n");
     Squash {
-        commit: fx.git.commit_tree(&tree(&fx.git, &[("a.txt", "base\n"), (file, content)]),
-            std::slice::from_ref(&fx.base), &message, None, None).unwrap(),
+        commit: commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), (file, content)]), std::slice::from_ref(&fx.base), &message),
         change_id: ChangeId::parse(id).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],
     }
 }

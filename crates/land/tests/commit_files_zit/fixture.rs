@@ -1,11 +1,9 @@
 //! The commit_files ZITs' throwaway repositories: a local repository with a base commit on `main` and
 //! `integration`, a bare remote `origin` and an integration folder (both inside a second TestRepo's directory). The
 //! fixture's own git runs are plain git (plain_git) with a fixed identity and date; land's commits take the identity
-//! set in the local repository's config when the environment names none. git_env is plain_git's, named here for
-//! kills.rs, which imports it from the fixture.
+//! set in the local repository's config when the environment names none.
 
 use crate::plain_git::{commit, plain, set_identity, tree};
-pub use crate::plain_git::git_env;
 use gitio::{Git, Oid};
 use land::{land_batch, BatchLandAnswer, LandRefs, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
@@ -18,12 +16,6 @@ pub const RECEIPT: &str = "validation/r.txt";
 
 pub fn refs() -> LandRefs {
     LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
-}
-
-/// Git::new(path), under the name kills.rs's cases and its worker import from the fixture; the fixture itself calls
-/// Git::new.
-pub fn git_at(path: PathBuf) -> Git {
-    Git::new(path)
 }
 
 /// Plain git in `git`'s repository; its stdout as text.

@@ -1,16 +1,17 @@
 //! backup and restore_backup on throwaway repositories: a work repository, a bare
 //! remote made inside it at `remote.git`, and a fresh store on the same remote. Every repository is a testkit
-//! TestRepo (or lives inside one) and is removed when it drops. Commits are written with fixed identities and
-//! dates, so the same message gives the same commit id in any repository: the test sets up every expected id.
+//! TestRepo (or lives inside one) and is removed when it drops. Commits are written with plain git and a fixed
+//! identity and date, so the same message gives the same commit id in any repository: the test sets up every
+//! expected id.
 //! Each store's op log is recovered before its first backup or restore, as the caller's contract asks.
 //! The plan_ cases prove the decisions of plan_backup and restore_plan that run another land file: leases,
 //! refs outside this host's mapped backups, another host's backup, and the order of Backup.pushed and of restore's
 //! entries, each against refs set by hand on the bare remote.
 
-use gitio::{Git, Oid, Person, RefUpdate, RunOpts, UpdateRefsOutcome};
+use gitio::{Git, Oid, RefUpdate, UpdateRefsOutcome};
 use land::{backup, restore_backup, Backup, LandRefs, Restored};
 use oplog::{host_name, read_op_log, recover, OpPhase};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "zit@backup";
 
@@ -29,18 +30,36 @@ fn store() -> Store {
 fn work_and_remote() -> (Store, LandRefs) {
     let work = store();
     let remote = work.repo.path.join("remote.git").to_str().unwrap().to_string();
-    work.git.run(&["init", "-q", "--bare", remote.as_str()], &RunOpts::default()).unwrap();
+    raw_git(&work.repo.path, &["init", "-q", "--bare", remote.as_str()], &RawGitOpts::default());
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote };
     (work, refs)
 }
 
-/// A root commit of the empty tree with `message`; the same message gives the same id in every repository.
+/// A root commit of the empty tree with `message`, made with plain git in `git`'s repository; the same message gives
+/// the same id in every repository. The identity and date are fixed in the environment because the ids must match
+/// across repositories and the bare remote has no identity in its config.
 fn commit(git: &Git, message: &str) -> Oid {
-    let opts = RunOpts { stdin: Some(Vec::new()), ..RunOpts::default() };
-    let out = git.run(&["hash-object", "-t", "tree", "-w", "--stdin"], &opts).unwrap();
-    let tree = Oid::parse(String::from_utf8(out.stdout).unwrap().trim_end()).unwrap();
-    let who = Person { name: "Zit".into(), email: "zit@example.com".into(), date: Some("1700000000 +0000".into()) };
-    git.commit_tree(&tree, &[], message, Some(&who), Some(&who)).unwrap()
+    let empty = RawGitOpts { stdin: Some(Vec::new()), ..RawGitOpts::default() };
+    let tree = oid_of(raw_git(&git.repo, &["hash-object", "-t", "tree", "-w", "--stdin"], &empty).stdout);
+    let env = [
+        ("GIT_AUTHOR_NAME", "Zit"),
+        ("GIT_AUTHOR_EMAIL", "zit@example.com"),
+        ("GIT_AUTHOR_DATE", "1700000000 +0000"),
+        ("GIT_COMMITTER_NAME", "Zit"),
+        ("GIT_COMMITTER_EMAIL", "zit@example.com"),
+        ("GIT_COMMITTER_DATE", "1700000000 +0000"),
+    ];
+    let opts = RawGitOpts {
+        stdin: Some(message.as_bytes().to_vec()),
+        env: env.map(|(key, value)| (key.into(), value.into())).to_vec(),
+        ..RawGitOpts::default()
+    };
+    oid_of(raw_git(&git.repo, &["commit-tree", tree.as_str()], &opts).stdout)
+}
+
+/// The object id git printed on one line.
+fn oid_of(stdout: Vec<u8>) -> Oid {
+    Oid::parse(String::from_utf8(stdout).unwrap().trim_end()).unwrap()
 }
 
 fn set(git: &Git, refname: &str, new: &Oid) {

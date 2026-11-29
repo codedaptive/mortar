@@ -4,10 +4,8 @@
 
 use gitio::Git;
 use land::{squash_with_hooks, LandRefs, Squash, SquashAnswer};
-use std::ffi::OsString;
 use std::path::Path;
-use std::process::Command;
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 /// The zone every case squashes and withdraws; its branch is `refs/heads/zone/land`.
 pub const ZONE: &str = "land";
@@ -15,23 +13,6 @@ pub const ZONE: &str = "land";
 pub const SQUASH_REF: &str = "refs/mortar/squash/land";
 /// The actor every case's squash, landing and withdraw records.
 pub const ACTOR: &str = "zit@host";
-
-/// Git's config isolated and a fixed identity and dates for the fixture's own git runs, so its commits need no
-/// user config and every run builds the same ones.
-fn git_env() -> Vec<(OsString, OsString)> {
-    [
-        ("GIT_CONFIG_GLOBAL", "/dev/null"),
-        ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_AUTHOR_NAME", "Fixture"),
-        ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
-        ("GIT_AUTHOR_DATE", "2026-01-01T00:00:00Z"),
-        ("GIT_COMMITTER_NAME", "Fixture"),
-        ("GIT_COMMITTER_EMAIL", "fixture@example.invalid"),
-        ("GIT_COMMITTER_DATE", "2026-01-01T00:00:00Z"),
-    ]
-    .map(|(key, value)| (key.into(), value.into()))
-    .to_vec()
-}
 
 pub fn refs() -> LandRefs {
     LandRefs {
@@ -59,11 +40,6 @@ impl Fixture {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let fixture = Fixture { repo, base: String::new() };
-        // Land's own commits take this identity when the environment names none; repo-local config also overrides
-        // a user's commit.gpgsign.
-        for (key, value) in [("user.name", "Fixture"), ("user.email", "fixture@example.invalid"), ("commit.gpgsign", "false")] {
-            fixture.git(&["config", key, value]);
-        }
         std::fs::write(fixture.path().join("base"), "base\n").unwrap();
         fixture.git(&["add", "base"]);
         fixture.git(&["commit", "-q", "-m", "base"]);
@@ -76,23 +52,15 @@ impl Fixture {
         &self.repo.path
     }
 
-    /// The gitio value handed to land; squash's commit_tree takes its identity from the repository's own config
-    /// when the environment names none.
+    /// The gitio value handed to land; squash's commit_tree takes the identity TestRepo writes into the repository's
+    /// own config.
     pub fn land_git(&self) -> Git {
         Git::new(self.path())
     }
 
-    /// Runs git in the repository with the fixture's environment; its stdout as given.
+    /// Runs plain git in the repository through testkit::raw_git; its stdout as given.
     pub fn raw(&self, args: &[&str]) -> String {
-        let mut command = Command::new("git");
-        command.arg("-C").arg(self.path()).args(args).envs(git_env());
-        // The fixture must target this repository even when the test runs inside a git hook.
-        for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY"] {
-            command.env_remove(name);
-        }
-        let output = command.output().unwrap();
-        assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-        String::from_utf8(output.stdout).unwrap()
+        String::from_utf8(raw_git(self.path(), args, &RawGitOpts::default()).stdout).unwrap()
     }
 
     /// Runs git as `raw` does; its stdout trimmed.

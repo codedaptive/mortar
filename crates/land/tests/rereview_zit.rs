@@ -1,15 +1,14 @@
 //! Zone integration tests for land::answer_rereview on throwaway repositories: an edit after review shows
 //! only the edit, a remake on a moved origin shows no change of its own, identical squashes say nothing changed,
-//! and two different changes are refused. Setup uses plain git with a fixed author, committer and date, so every
-//! run builds the same commits; answer_rereview runs in the repository through `Git::new`.
+//! and two different changes are refused. Setup uses plain git through testkit::raw_git, with the identity
+//! TestRepo writes into the repository's config; answer_rereview runs in the repository through `Git::new`.
 //! The typed answer also reports whether moved, edited, and identical squashes carry the same patch.
 
 use std::path::Path;
-use std::process::Command;
 
 use gitio::{Git, Oid};
 use land::{answer_rereview, RereviewError};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const CHANGE_X: &str = "kzlymxnwovpuqtrssrtqupvowxnymlzk";
 const CHANGE_Y: &str = "zkzkzkzkzkzkzkzkzkzkzkzkzkzkzkzk";
@@ -18,27 +17,9 @@ const CHANGE_Y: &str = "zkzkzkzkzkzkzkzkzkzkzkzkzkzkzkzk";
 const REVIEWED_F: &str = "a\nb\nc\nd\ne\nf\ng\nh\n";
 const EDITED_F: &str = "a\nB2\nc\nd\ne\nf\ng\nh\n";
 
-/// Runs git in `repo` with the fixture's fixed identity and no user or system config; its trimmed stdout.
+/// Runs plain git in `repo` through testkit::raw_git; its trimmed stdout.
 fn git(repo: &Path, args: &[&str]) -> String {
-    let mut command = Command::new("git");
-    command.arg("-C").arg(repo).args(args);
-    // The fixture must target this repository even when the test runs inside a git hook.
-    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY"] {
-        command.env_remove(name);
-    }
-    let output = command
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_AUTHOR_NAME", "Fixture")
-        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
-        .env("GIT_AUTHOR_DATE", "2026-01-01T00:00:00Z")
-        .env("GIT_COMMITTER_NAME", "Fixture")
-        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-        .env("GIT_COMMITTER_DATE", "2026-01-01T00:00:00Z")
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    String::from_utf8(output.stdout).unwrap().trim().to_string()
+    String::from_utf8(raw_git(repo, args, &RawGitOpts::default()).stdout).unwrap().trim().to_string()
 }
 
 /// A commit on `parent` writing each (path, content) and carrying `subject` and the Mortar-Change-Id `change`.

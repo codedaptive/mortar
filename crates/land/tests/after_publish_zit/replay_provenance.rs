@@ -12,8 +12,9 @@
 use crate::fixture::{
     land_and_publish, made, origin_untouched, refs, zone, Fixture, ACTOR, B_FILES, PUBLISHED, PUBLISHED_FILES,
 };
-use gitio::{Oid, RunOpts};
+use gitio::Oid;
 use land::{after_publish, AfterPublishError, Squash, ZoneMove};
+use testkit::{raw_git, raw_git_output, RawGitOpts};
 
 /// The subject every zone `land` commit in these cases carries.
 const SUBJECT: &str = "published work";
@@ -92,10 +93,11 @@ fn the_publishing_zone_moves_when_its_squash_source_was_pruned() {
     let (land_squash, _, a1_replayed) = replayed(&fx, &a1);
     // No ref holds A1 now (zone/land is A1', the squash sits on the base): expire the reflogs and prune it.
     for args in [&["reflog", "expire", "--expire=now", "--all"][..], &["gc", "--prune=now", "--quiet"][..]] {
-        fx.git.run(args, &RunOpts::default()).unwrap();
+        raw_git(&fx.git.repo, args, &RawGitOpts::default());
     }
-    let holders = fx.git.run(&["for-each-ref", "--contains", a1.as_str()], &RunOpts::default());
-    assert_eq!(fx.git.rev_parse(a1.as_str()).unwrap(), None, "A1 still held: {holders:?}");
+    let holders = raw_git_output(&fx.git.repo, &["for-each-ref", "--contains", a1.as_str()], &RawGitOpts::default());
+    let holders = String::from_utf8_lossy(&holders.stdout);
+    assert_eq!(fx.git.rev_parse(a1.as_str()).unwrap(), None, "A1 still held: {holders}");
     let origin = land_and_publish(&fx, &land_squash);
     let moves = after_publish(&fx.git, &refs(), &zone(PUBLISHED, vec![]), &[], ACTOR);
     let expected =

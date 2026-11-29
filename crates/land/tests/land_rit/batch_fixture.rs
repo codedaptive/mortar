@@ -1,6 +1,6 @@
 //! Real Gitio objects and literal landing-state inputs for the public Land -> Oplog RITs.
-use crate::{owed_ops::{locked, raw, refs}, support::Fixture};
-use gitio::{Oid, RunOpts};
+use crate::{owed_ops::{locked, raw, refs}, support::{commit, git_out, Fixture}};
+use gitio::Oid;
 use land::{BatchLandAnswer, BatchMember, Squash};
 use oplog::ChangeId;
 use std::{fs, path::PathBuf};
@@ -17,22 +17,21 @@ pub(super) struct Batch {
 }
 impl Batch {
     pub fn new(second: &str, json_second: &str) -> Self {
-        let f = Fixture::new(); let base = f.git.read_ref(MAIN).unwrap().unwrap();
+        let f = Fixture::new(); let at = f.git.repo.as_path(); let base = f.git.read_ref(MAIN).unwrap().unwrap();
         let base_tree = f.git.commit_info(&base).unwrap().tree;
         let tree = f.git.commit_info(&f.source).unwrap().tree;
-        let origin = f.git.commit_tree(&base_tree, std::slice::from_ref(&base), "independent origin\n", None, None).unwrap();
+        let origin = commit(at, &base_tree, std::slice::from_ref(&base), "independent origin\n");
         let zones = vec!["core".into(), second.into(), "third".into()];
         let mut squashes: Vec<Squash> = vec![]; let mut landed: Vec<Oid> = vec![];
         for (i, zone) in zones.iter().enumerate() {
             let parent = if i == 0 { &base } else { &squashes[i - 1].commit };
-            let commit = f.git.commit_tree(&tree, std::slice::from_ref(parent),
-                &format!("fixture squash\n\nMortar-Change-Id: {}\nMortar-Zone: {zone}\n", IDS[i]), None, None).unwrap();
+            let squash = commit(at, &tree, std::slice::from_ref(parent),
+                &format!("fixture squash\n\nMortar-Change-Id: {}\nMortar-Zone: {zone}\n", IDS[i]));
             let onto = if i == 0 { &origin } else { &landed[i - 1] };
             // Every squash after the first has the same tree. The independent origin forces merge commits;
             // these objects are the integrations a seeded state names, built without the Land merge or state writer.
-            landed.push(f.git.commit_tree(&tree, &[onto.clone(), commit.clone()],
-                &format!("land {} ({zone})\n", IDS[i]), None, None).unwrap());
-            squashes.push(Squash { commit, change_id: ChangeId::parse(IDS[i]).unwrap(), source: f.source.clone(), requests: vec![] });
+            landed.push(commit(at, &tree, &[onto.clone(), squash.clone()], &format!("land {} ({zone})\n", IDS[i])));
+            squashes.push(Squash { commit: squash, change_id: ChangeId::parse(IDS[i]).unwrap(), source: f.source.clone(), requests: vec![] });
         }
         raw(&f, &["update-ref", MAIN, origin.as_str()]); raw(&f, &["update-ref", INTEGRATION, origin.as_str()]);
         let path = f.common.join("mortar/landing.json");
@@ -72,11 +71,11 @@ impl Batch {
         (0..count).map(|i| BatchMember { change_id: ChangeId::parse(IDS[i]).unwrap(), zone: self.zones[i].clone() }).collect()
     }
     pub fn observe(&self) -> (Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>) {
-        (self.f.git.run(&["for-each-ref", "--format=%(refname) %(objectname)"], &RunOpts::default()).unwrap().stdout,
+        (git_out(&self.f.git.repo, &["for-each-ref", "--format=%(refname) %(objectname)"], None),
             fs::read(oplog::oplog_path(&self.f.common)).ok(), fs::read(&self.path).ok())
     }
     pub fn pending(&self, member: usize) -> Oid {
         let tree = self.f.git.commit_info(&self.landed[member]).unwrap().tree;
-        self.f.git.commit_tree(&tree, std::slice::from_ref(&self.landed[member]), "named files\n", None, None).unwrap()
+        commit(&self.f.git.repo, &tree, std::slice::from_ref(&self.landed[member]), "named files\n")
     }
 }

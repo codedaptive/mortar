@@ -1,26 +1,25 @@
-//! A publish killed by SIGKILL between its two steps (the testkit crash shim, held by the kill gate rather
-//! than timing), then oplog::recover, then publish again finishing once. The push runs no `git update-ref`, so the
-//! shim's first hit is step 2's, before it moves the local origin: by then the push intent is closed done, both its
+//! A publish killed by SIGKILL between its two steps (testkit's PATH kill shim in front of the worker's PATH, held by
+//! the kill gate rather than timing), then oplog::recover, then publish again finishing once. The push runs no
+//! `git update-ref`, so the shim's first counted update-ref is step 2's, killed before it moves the local origin: by then the push intent is closed done, both its
 //! records marked with the remote `origin`. recover appends nothing for it, and the repeat writes no second
 //! publish-push record; step 2 and the clean-up finish done.
 
-use crate::fixture::{git_env, refs, state_text, Fixture, ACTOR, ID_A};
+use crate::fixture::{refs, state_text, Fixture, ACTOR, ID_A};
 use gitio::Git;
 use land::{publish, PublishAnswer};
 use oplog::{read_op_log, recover, OpPhase, OpResult};
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
-use testkit::{run_with_kill_gate, test_child, write_git_kill_shim};
-
-const WORKER_DATE: &str = "2001-02-03T04:05:06+00:00";
-const SHIM: &str = "git-crash-boundary.sh";
+use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 
 #[test]
 fn killed_between_the_steps_recovers_and_the_repeat_publishes_once() {
     let (fx, squash) = Fixture::landed();
-    write_git_kill_shim(&fx.repo.path.join(SHIM)).unwrap();
+    let shim = fx.repo.path.join("kill-shim");
+    std::fs::create_dir(&shim).unwrap();
+    write_git_path_kill_shim(&shim, 1, KillPoint::Before).unwrap();
     let mut command = test_child("kills::publish_worker").unwrap();
-    command.env("MORTAR_TEST_REPO", &fx.repo.path).env("MORTAR_TEST_CRASH", "before");
+    command.env("MORTAR_TEST_REPO", &fx.repo.path).env("PATH", path_with_first(&shim));
     let output = run_with_kill_gate(&mut command, &fx.repo.path).unwrap();
     assert_eq!(
         output.status.signal(),
@@ -62,11 +61,7 @@ fn killed_between_the_steps_recovers_and_the_repeat_publishes_once() {
 #[test]
 #[ignore = "SIGKILL subprocess entry point; run by the kill case through test_child"]
 fn publish_worker() {
-    let path = PathBuf::from(std::env::var("MORTAR_TEST_REPO").unwrap());
-    let mut git = Git::new(&path);
-    git.program = path.join(SHIM);
-    git.env = git_env(WORKER_DATE);
-    git.env.push(("MORTAR_TEST_WORKER_PID".into(), std::process::id().to_string().into()));
+    let git = Git::new(PathBuf::from(std::env::var("MORTAR_TEST_REPO").unwrap()));
     let answer = publish(&git, &refs(), "worker@host");
     panic!("the crash shim returned without killing publish: {answer:?}");
 }
