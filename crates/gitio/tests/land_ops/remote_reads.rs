@@ -13,11 +13,14 @@ fn with_remote() -> (GitRepo, String, Oid, Oid, Oid) {
     let side = commit(&r.git, &tree(&r.git, &[("a", b"side\n")]), &[], "side\n");
     let path = r.path.join("remote.git").to_str().unwrap().to_string();
     r.git.run(&["init", "-q", "--bare", &path], &RunOpts::default()).unwrap();
+    // The tag is made in `r`, whose config carries the identity `tag -a` needs (the raw bare remote has none), pushed,
+    // then its local ref deleted so `r` holds no tag ref of its own.
+    r.git.run(&["tag", "-a", "-m", "v1", "v1", main.as_str()], &RunOpts::default()).unwrap();
     let pushed = [format!("{main}:refs/heads/main"), format!("{side}:refs/heads/side")];
-    r.git.run(&["push", "-q", &path, &pushed[0], &pushed[1]], &RunOpts::default()).unwrap();
+    r.git.run(&["push", "-q", &path, &pushed[0], &pushed[1], "refs/tags/v1:refs/tags/v1"], &RunOpts::default()).unwrap();
+    r.git.run(&["tag", "-d", "v1"], &RunOpts::default()).unwrap();
     let remote = Git { repo: path.clone().into(), ..r.git.clone() };
     remote.run(&["symbolic-ref", "HEAD", "refs/heads/main"], &RunOpts::default()).unwrap();
-    remote.run(&["tag", "-a", "-m", "v1", "v1", main.as_str()], &RunOpts::default()).unwrap();
     let tag = rev_parse(&remote, "refs/tags/v1");
     (r, path, main, side, tag)
 }

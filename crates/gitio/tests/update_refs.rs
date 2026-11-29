@@ -94,14 +94,6 @@ fn commits(repo: &GitRepo) -> [Oid; 3] {
     ["first\n", "second\n", "third\n"].map(|message| {
         let output = repo.git.run(&["commit-tree", tree.trim_end()], &RunOpts {
             stdin: Some(message.as_bytes().to_vec()),
-            env: vec![
-                ("GIT_AUTHOR_NAME".into(), "Mortar Integration".into()),
-                ("GIT_AUTHOR_EMAIL".into(), "integration@example.invalid".into()),
-                ("GIT_COMMITTER_NAME".into(), "Mortar Integration".into()),
-                ("GIT_COMMITTER_EMAIL".into(), "integration@example.invalid".into()),
-                ("GIT_AUTHOR_DATE".into(), "2000-01-01T00:00:00 +0000".into()),
-                ("GIT_COMMITTER_DATE".into(), "2000-01-01T00:00:00 +0000".into()),
-            ],
             ..RunOpts::default()
         }).unwrap();
         Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()

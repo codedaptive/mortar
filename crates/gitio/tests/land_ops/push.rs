@@ -1,10 +1,10 @@
 //! Git::push to a local bare remote made inside the test repository: new, up to date, forced under a matching lease,
-//! stale lease, Absent lease on an existing ref, non-fast-forward unleased, delete, remote hook refusals (results in
-//! request order), a local pre-push refusal, and MORTAR_OP from Git.env seen by the remote's hook. Each push that moved
+//! stale lease, Absent lease on an existing ref, non-fast-forward unleased, delete, hook refusals and labelled pushes.
+//! MORTAR_OP reaches local and remote hooks from a label or Git.env. Each push that moved
 //! or refused a ref is checked against the remote's refs read with plain git.
 use crate::fixture::{commit, repo, tree};
 use crate::support::GitRepo;
-use gitio::{Git, Oid, PushLease, PushOutcome, PushRef, PushRefusal, RunOpts};
+use gitio::{Git, Oid, OperationLabel, PushLease, PushOutcome, PushRef, PushRefusal, RunOpts};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -120,6 +120,28 @@ fn push_answers_remote_hook_refusals_per_ref_in_request_order_and_the_hook_sees_
     assert_eq!(git.push(&s.remote, &two).unwrap(), vec![PushOutcome::Refused(PushRefusal::Hook), PushOutcome::Pushed]);
     assert_eq!(on_remote(&s.bare, "refs/heads/blocked"), None);
     assert_eq!(on_remote(&s.bare, "refs/heads/ok2"), Some(s.first.clone()));
+}
+
+#[test]
+fn push_labelled_passes_the_label_to_local_and_remote_hooks() {
+    let s = setup();
+    let local_seen = s.local.path.join("local-label");
+    let remote_seen = s.local.path.join("remote-label");
+    hook(&s.local.path.join(".git/hooks"), "pre-push", &format!("printf '%s\\n' \"$MORTAR_OP\" >> '{}'\n", local_seen.display()));
+    hook(&s.bare.repo.join("hooks"), "pre-receive", &format!("printf '%s\\n' \"$MORTAR_OP\" >> '{}'\n", remote_seen.display()));
+    let label = OperationLabel { name: "MORTAR_OP".into(), value: "op-123".into() };
+    for (refname, label, expected) in [
+        ("refs/heads/labelled", Some(&label), "op-123\n"),
+        ("refs/heads/unlabelled", None, "\n"),
+    ] {
+        fs::write(&local_seen, "").unwrap();
+        fs::write(&remote_seen, "").unwrap();
+        let refs = [to(refname, Some(&s.first), PushLease::Unleased)];
+        assert_eq!(s.local.git.push_labelled(&s.remote, &refs, label).unwrap(), vec![PushOutcome::Pushed], "{refname}");
+        assert_eq!(on_remote(&s.bare, refname), Some(s.first.clone()), "{refname}");
+        assert_eq!(fs::read_to_string(&local_seen).unwrap(), expected, "local: {refname}");
+        assert_eq!(fs::read_to_string(&remote_seen).unwrap(), expected, "remote: {refname}");
+    }
 }
 
 #[test]

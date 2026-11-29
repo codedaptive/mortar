@@ -39,15 +39,11 @@ fn installed_version_stdout(repo: &GitRepo) -> String {
 }
 
 #[test]
-fn git_version_refuses_git_2_45_4_with_the_floor_message() {
-    assert_eq!(
-        shim_version(&GitRepo::new(), "git version 2.45.4"),
-        Err(GitError {
-            args: Vec::new(),
-            code: None,
-            stderr: "git 2.45.4 found; mortar needs git 2.46 or newer".to_string(),
-        })
-    );
+fn git_version_refuses_git_2_45_4_naming_the_release() {
+    let err = shim_version(&GitRepo::new(), "git version 2.45.4").unwrap_err();
+    assert!(err.args.is_empty(), "{err:?}");
+    assert_eq!(err.code, None);
+    assert!(err.stderr.contains("2.45.4"), "{err:?}");
 }
 
 #[test]

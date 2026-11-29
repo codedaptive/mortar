@@ -14,6 +14,7 @@ fn commit_info_root_one_parent_and_merge_keep_exact_tree_message_author_and_git_
     let side = commit(&r.git, &side_tree, std::slice::from_ref(&root), "side\n");
     let merge_tree = tree(&r.git, &[("file", b"one\n"), ("side", b"side\n")]);
     let merge = commit(&r.git, &merge_tree, &[side.clone(), one.clone()], "merge subject\n\nbody\n\n");
+    let (name, email) = author_ident(&r.git);
     for (id, contents, parents, message) in [
         (&root, &root_tree, vec![], "root subject\n\nroot body\n"),
         (&one, &one_tree, vec![root.clone()], "one-parent subject\n"),
@@ -23,14 +24,24 @@ fn commit_info_root_one_parent_and_merge_keep_exact_tree_message_author_and_git_
         assert_eq!(&info.tree, contents);
         assert_eq!(info.parents, parents);
         assert_eq!(info.message, message);
+        // The identity is git's own default from plain `git var`; the date is whatever raw git recorded, read back raw.
+        let date = r.git.run(&["show", "-s", "--format=%ad", "--date=raw", id.as_str()], &RunOpts::default()).unwrap().stdout;
         assert_eq!(info.author, Person {
-            name: "Fixture Author".into(), email: "author@example.invalid".into(), date: Some("946684800 +0000".into()),
+            name: name.clone(), email: email.clone(),
+            date: Some(String::from_utf8(date).unwrap().trim_end().into()),
         });
         // Raw git independently prints parents in object order; the literal fixture order above also has to match.
         let listed = r.git.run(&["show", "-s", "--format=%P", id.as_str()], &RunOpts::default()).unwrap().stdout;
         let expected = format!("{}\n", parents.iter().map(Oid::as_str).collect::<Vec<_>>().join(" "));
         assert_eq!(listed, expected.as_bytes());
     }
+}
+
+/// Git's default author `(name, email)`, parsed from plain `git var GIT_AUTHOR_IDENT` (`Name <email> <epoch> <tz>`).
+fn author_ident(git: &gitio::Git) -> (String, String) {
+    let out = String::from_utf8(git.run(&["var", "GIT_AUTHOR_IDENT"], &RunOpts::default()).unwrap().stdout).unwrap();
+    let (name, rest) = out.split_once(" <").unwrap();
+    (name.to_string(), rest.split_once('>').unwrap().0.to_string())
 }
 
 #[test]

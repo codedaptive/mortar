@@ -23,17 +23,7 @@ fn inherited_pathspec_modes_are_isolated_and_explicit_git_and_run_values_still_c
             fs::write(path, bytes).unwrap();
         }
         r.git.run(&["add", "--all"], &RunOpts::default()).unwrap();
-        r.git.run(&["commit", "-m", "pathspec fixture"], &RunOpts {
-            env: vec![
-                ("GIT_AUTHOR_NAME".into(), "Pathspec Fixture".into()),
-                ("GIT_AUTHOR_EMAIL".into(), "pathspec@example.invalid".into()),
-                ("GIT_AUTHOR_DATE".into(), "1700000000 +0000".into()),
-                ("GIT_COMMITTER_NAME".into(), "Pathspec Fixture".into()),
-                ("GIT_COMMITTER_EMAIL".into(), "pathspec@example.invalid".into()),
-                ("GIT_COMMITTER_DATE".into(), "1700000000 +0000".into()),
-            ],
-            ..RunOpts::default()
-        }).unwrap();
+        r.git.run(&["commit", "-m", "pathspec fixture"], &RunOpts::default()).unwrap();
         fs::write(r.path.join("keep.txt"), b"new included\n").unwrap();
         fs::write(r.path.join("excluded/tracked.txt"), b"new excluded\n").unwrap();
         fs::write(r.path.join("excluded/new.txt"), b"excluded new file\n").unwrap();

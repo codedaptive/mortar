@@ -19,8 +19,18 @@ fn commit_tree_preserves_parent_order_message_and_explicit_identities() {
     let default = r.git.commit_tree(&empty, &[], "default identities\n", None, None).unwrap();
     let raw = r.git.run(&["cat-file", "commit", default.as_str()], &RunOpts::default()).unwrap();
     let text = String::from_utf8(raw.stdout).unwrap();
-    assert!(text.contains("author Fixture Author <author@example.invalid> 946684800 +0000\n"), "{text}");
-    assert!(text.contains("committer Fixture Committer <committer@example.invalid> 946771200 +0000\n"), "{text}");
+    // No Person given: the commit carries git's own default identity, read from plain `git var` in the same repo.
+    let author = ident(&r.git, "GIT_AUTHOR_IDENT");
+    let committer = ident(&r.git, "GIT_COMMITTER_IDENT");
+    assert!(text.contains(&format!("\nauthor {author} ")), "{text}");
+    assert!(text.contains(&format!("\ncommitter {committer} ")), "{text}");
+}
+
+/// Git's default `Name <email>` for `var`, from plain `git var` with its `<epoch> <tz>` tail dropped.
+fn ident(git: &gitio::Git, var: &str) -> String {
+    let out = git.run(&["var", var], &RunOpts::default()).unwrap();
+    let line = String::from_utf8(out.stdout).unwrap();
+    line.trim_end().rsplitn(3, ' ').nth(2).unwrap().to_string()
 }
 
 #[test]

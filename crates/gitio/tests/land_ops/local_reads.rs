@@ -1,4 +1,4 @@
-//! hooks_path, first_parent_list and is_ancestor against real git in throwaway repositories.
+//! hooks_path, hooks_path_configured, first_parent_list and is_ancestor against real git in throwaway repositories.
 use crate::fixture::{commit, repo, tree};
 use gitio::{Git, Oid, RunOpts};
 use std::fs;
@@ -34,6 +34,23 @@ fn with_linked_worktree() -> (crate::support::GitRepo, Git) {
     r.git.run(&["worktree", "add", "-q", "--detach", "wt", c.as_str()], &RunOpts::default()).unwrap();
     let wt = Git { repo: r.path.join("wt"), ..r.git.clone() };
     (r, wt)
+}
+
+#[test]
+fn hooks_path_configured_returns_the_literal_config_value() {
+    for (value, expected) in [
+        (None, None),
+        (Some(""), Some("")),
+        (Some("rel/h"), Some("rel/h")),
+        (Some("~/x"), Some("~/x")),
+        (Some("/absolute/hooks"), Some("/absolute/hooks")),
+    ] {
+        let r = repo();
+        if let Some(value) = value {
+            config(&r.git, "core.hooksPath", value);
+        }
+        assert_eq!(r.git.hooks_path_configured().unwrap().as_deref(), expected, "{value:?}");
+    }
 }
 
 #[test]
