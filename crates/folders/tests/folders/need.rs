@@ -1,11 +1,10 @@
-use crate::support::{run, setup, Fixture};
+use crate::support::{assert_child_passed, run, setup, shim_child, Fixture};
 use folders::{gaps, make_request_folder, need, FolderError};
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use gitio::Git;
 use oplog::{oplog_path, KillPidProbe};
-use std::fs;
-use testkit::write_git_shim;
+use std::{fs, path::PathBuf};
 
 #[test]
 fn need_widens_real_cone_and_record_repeat_is_inert_and_repeated_make_keeps_needed_paths() {
@@ -27,7 +26,7 @@ fn need_widens_real_cone_and_record_repeat_is_inert_and_repeated_make_keeps_need
     assert_eq!(record, expected);
     assert_eq!(gaps(&record), ["needed"]);
     assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
-    let local = Git { repo: path.clone(), ..f.git.clone() };
+    let local = Git::new(&path);
     assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
     let git_dir = f.git.git_dir(&path).unwrap();
     assert_eq!(read_folder_record(&git_dir).unwrap(), Some(record.clone()));
@@ -46,15 +45,16 @@ fn need_widens_real_cone_and_record_repeat_is_inert_and_repeated_make_keeps_need
 
 #[test]
 fn repeated_need_finishes_interruption_after_record_write_before_sparse_add() {
-    // Joins need's durable-first record write -> actual sparse-add refusal -> repeat completion, without extra ops.
+    // Joins need's durable-first record write -> sparse-add refused by the git shim (the interrupted need runs in a
+    // child with the shim first on PATH) -> repeat completion in this process, without extra ops.
     let f = Fixture::new();
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let path = f.repo.path.join("folder");
     make_request_folder(&setup(&f.git, &path), "red", "one", &["kit/zone".into()]).unwrap();
-    let shim = f.common.join("interrupt-need.sh");
-    write_git_shim(&shim, b"#!/bin/sh\nset -eu\nif [ \"$3\" = sparse-checkout ] && [ \"$4\" = add ]; then exit 75; fi\nexec git \"$@\"\n").unwrap();
-    let interrupted = Git { program: shim, ..f.git.clone() };
-    assert!(matches!(need(&interrupted, &path, "needed", &KillPidProbe), Err(FolderError::Git(_))));
+    let output = shim_child("need::interrupted_need_child", &f.common.join("shim-interrupt-need"), b"#!/bin/sh\nset -eu\nif [ \"$3\" = sparse-checkout ] && [ \"$4\" = add ]; then exit 75; fi\nexec \"$REAL_GIT\" \"$@\"\n")
+        .env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_FOLDER", &path)
+        .output().unwrap();
+    assert_child_passed(&output);
     assert!(!path.join("needed").exists());
     let git_dir = f.git.git_dir(&path).unwrap();
     let record = read_folder_record(&git_dir).unwrap().unwrap();
@@ -67,6 +67,14 @@ fn repeated_need_finishes_interruption_after_record_write_before_sparse_add() {
     assert_eq!(fs::read(record_path(&git_dir)).unwrap(), bytes);
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log_before);
     assert!(!git_dir.join("mortar-folder.json.tmp").exists());
+}
+
+#[test]
+#[ignore = "runs only as the shimmed child of repeated_need_finishes_interruption_after_record_write_before_sparse_add"]
+fn interrupted_need_child() {
+    let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
+    let result = need(&Git::new(path("MORTAR_TEST_REPO")), &path("MORTAR_TEST_FOLDER"), "needed", &KillPidProbe);
+    assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
 }
 
 #[test]

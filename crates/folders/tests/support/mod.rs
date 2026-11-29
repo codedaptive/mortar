@@ -1,13 +1,21 @@
 mod fixture;
 mod fixture_new;
+mod run_output;
 mod run;
+mod real_git;
+mod shim_child;
+mod assert_child_passed;
 mod write;
 mod setup;
 mod assert_ordinary;
 mod assert_branch_op;
 
 pub use fixture::Fixture;
+pub use run_output::run_output;
 pub use run::run;
+pub use real_git::real_git;
+pub use shim_child::shim_child;
+pub use assert_child_passed::assert_child_passed;
 pub use write::write;
 pub use setup::setup;
 pub use assert_ordinary::assert_ordinary;

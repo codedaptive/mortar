@@ -1,10 +1,9 @@
 //! Private real-repository fixtures shared by the zone integration tests; caller holds lock and recovers.
-use crate::support::{run, setup, Fixture};
+use crate::support::{run, setup, shim_child, Fixture};
 use folders::{make_request_folder, FolderError};
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName, OpPhase, OpRecord, OpResult, ProtectedRef, RefMove};
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
-use testkit::write_git_shim;
+use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::Command};
 pub const ACTOR: &str = "folders-maintenance-integration-caller";
 pub const BRANCH: &str = "refs/heads/req/red/one";
 pub const SNAP: &str = "refs/mortar/snap/red/one";
@@ -20,8 +19,8 @@ impl Removal {
         let git_dir = f.git.git_dir(&folder).unwrap();
         Self { f, folder, local, git_dir }
     }
-    pub fn remove(&self, git: &Git) -> Result<(), FolderError> {
-        caller(git, &self.f.common, || folders::remove(git, &self.folder, true, &[], None, ACTOR))
+    pub fn remove(&self) -> Result<(), FolderError> {
+        caller(&self.f.git, &self.f.common, || folders::remove(&self.f.git, &self.folder, true, &[], None, ACTOR))
     }
     pub fn snapshot(&self) { run(&self.f.git, &["update-ref", SNAP, self.f.head.as_str()]); }
 }
@@ -82,37 +81,42 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<(PathBuf, Option<Vec<u8>>)>) {
     }
 }
 
-/// Observe real maintenance; optional boundary action happens only after real worktree removal or at the CAS.
-pub fn instrument(f: &Fixture, action: &str, name: &str, new: &Oid) -> (Git, PathBuf, PathBuf) {
-    let shim = f.common.join(format!("maintenance-{action}.sh"));
+/// Observe real maintenance from a test child: `entry` runs with a `git` shim first on its PATH; the optional boundary
+/// action happens only after real worktree removal or at the CAS. Returns the child, the after-remove marker and the
+/// maintenance file; the child's env carries the repository and common dir (read back by `worker_git`).
+pub fn instrument(f: &Fixture, action: &str, name: &str, new: &Oid, entry: &str) -> (Command, PathBuf, PathBuf) {
     let marker = f.common.join(format!("maintenance-{action}.after-remove"));
     let maintenance = f.common.join(format!("maintenance-{action}.maintenance"));
-    write_git_shim(&shim, br#"#!/bin/sh
+    let mut child = shim_child(entry, &f.common.join(format!("maintenance-{action}")), br#"#!/bin/sh
 set -eu
 if [ "${3-}" = maintenance ]; then printf 'maintenance\n' >> "$MORTAR_TEST_MAINTENANCE"; fi
 if [ "$MORTAR_TEST_ACTION" = git-error ] && [ -f "$MORTAR_TEST_AFTER_REMOVE" ]; then
   case " $* " in *' --git-common-dir '*) printf 'fixture common-dir error\n' >&2; exit 67;; esac
 fi
 if [ "$MORTAR_TEST_ACTION" = sweep-race ] && [ "${3-}" = update-ref ] && [ "${4-}" = --stdin ] && [ ! -f "$MORTAR_TEST_AFTER_REMOVE" ]; then
-  git -C "$2" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW"
+  "$REAL_GIT" -C "$2" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW"
   printf 'raced\n' > "$MORTAR_TEST_AFTER_REMOVE"
 fi
 if [ "${3-}" = worktree ] && [ "${4-}" = remove ]; then
-  git "$@"
+  "$REAL_GIT" "$@"
   printf 'removed\n' > "$MORTAR_TEST_AFTER_REMOVE"
   case "$MORTAR_TEST_ACTION" in
-    move-ref) git -C "$2" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW";;
+    move-ref) "$REAL_GIT" -C "$2" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW";;
     oplog-error) printf 'not-json\n' >> "$MORTAR_TEST_OPLOG";;
   esac
   exit 0
 fi
-exec git "$@"
-"#).unwrap();
-    let mut git = f.git.clone(); git.program = shim;
-    git.env.extend([
-        ("MORTAR_TEST_ACTION".into(), action.into()), ("MORTAR_TEST_REF".into(), name.into()),
-        ("MORTAR_TEST_NEW".into(), new.as_str().into()), ("MORTAR_TEST_OPLOG".into(), oplog::oplog_path(&f.common).into_os_string()),
-        ("MORTAR_TEST_AFTER_REMOVE".into(), marker.clone().into_os_string()), ("MORTAR_TEST_MAINTENANCE".into(), maintenance.clone().into_os_string()),
-    ]);
-    (git, marker, maintenance)
+exec "$REAL_GIT" "$@"
+"#);
+    child.env("MORTAR_TEST_ACTION", action).env("MORTAR_TEST_REF", name).env("MORTAR_TEST_NEW", new.as_str())
+        .env("MORTAR_TEST_OPLOG", oplog::oplog_path(&f.common)).env("MORTAR_TEST_AFTER_REMOVE", &marker)
+        .env("MORTAR_TEST_MAINTENANCE", &maintenance).env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_COMMON", &f.common);
+    (child, marker, maintenance)
 }
+
+/// In an `instrument` child: the value its parent set for `name`.
+pub fn given(name: &str) -> String {
+    std::env::var(name).unwrap_or_else(|_| panic!("{name} unset: this runs only as instrument's child"))
+}
+/// In an `instrument` child: the fixture's repository, through the shim on PATH, and its common dir.
+pub fn worker_git() -> (Git, PathBuf) { (Git::new(given("MORTAR_TEST_REPO")), given("MORTAR_TEST_COMMON").into()) }
