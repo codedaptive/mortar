@@ -5,11 +5,7 @@ use testkit::TestRepo;
 impl Fixture {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let mut git = Git::new(&repo.path);
-        git.env = vec![
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-            ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ];
+        let git = Git::new(&repo.path);
         // Non-branch refs may point at blobs: no author identity, clocks, or working index needed.
         let objects = ["old\n", "new\n", "foreign\n"].map(|content| {
             let output = git.run(&["hash-object", "-w", "--stdin"], &RunOpts {
