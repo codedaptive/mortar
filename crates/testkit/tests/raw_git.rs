@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::panic::catch_unwind;
-use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
+use testkit::{path_with_first, raw_git, raw_git_output, write_git_shim, RawGitOpts, TestRepo};
 
 /// One row: its name, git's arguments, the options, and the stdout expected (None: the call must panic).
 type Case<'a> = (&'a str, &'a [&'a str], RawGitOpts, Option<&'a [u8]>);
@@ -70,4 +70,34 @@ fn raw_git_output_cases() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(output.stdout, b"");
     assert_eq!(output.stderr, b"");
+}
+
+#[test]
+fn raw_git_output_bypasses_child_path_shim() {
+    let repo = TestRepo::new().unwrap();
+    let shim = tempfile::tempdir().unwrap();
+    write_git_shim(&shim.path().join("git"), b"#!/bin/sh\nexit 97\n").unwrap();
+    let opts = RawGitOpts {
+        env: vec![("PATH".into(), path_with_first(shim.path()))],
+        stdin: Some(b"hello\n".to_vec()),
+        ..Default::default()
+    };
+    let output = raw_git_output(&repo.path, &["hash-object", "--stdin"], &opts);
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.stdout, b"ce013625030ba8dba906f756967f9e9ca394464a\n");
+
+    let output = testkit::test_child("raw_git_output_shim_worker").unwrap()
+        .env("PATH", path_with_first(shim.path())).output().unwrap();
+    assert!(output.status.success(), "worker failed: {}\n{}\n{}", output.status,
+        String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+#[ignore = "subprocess entry point for raw_git_output_bypasses_child_path_shim"]
+fn raw_git_output_shim_worker() {
+    let repo = TestRepo::new().unwrap();
+    let opts = RawGitOpts { stdin: Some(b"hello\n".to_vec()), ..Default::default() };
+    let output = raw_git_output(&repo.path, &["hash-object", "--stdin"], &opts);
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.stdout, b"ce013625030ba8dba906f756967f9e9ca394464a\n");
 }

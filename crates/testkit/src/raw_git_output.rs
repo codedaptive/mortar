@@ -7,22 +7,25 @@ use std::path::Path;
 use std::process::{Command, Output, Stdio};
 use std::thread;
 
-/// Variables that would point git at another repository when a test runs inside a git hook.
-const HOOK_VARIABLES: [&str; 6] = [
+/// Variables inherited from the caller that change what git does: hook variables that point git at another
+/// repository when a test runs inside a git hook, and pathspec variables that change how git reads paths.
+const INHERITED_GIT_VARIABLES: [&str; 10] = [
     "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX",
     "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS",
 ];
 
-/// Runs `git -C <opts.cwd or repo> <args>` (git found on PATH, so a PATH shim applies) with the hook variables
-/// removed, `LC_ALL=C` and `GIT_TERMINAL_PROMPT=0`, then `opts.env`. Returns the output whatever the exit code;
-/// panics only when git cannot be started or waited on.
+/// Runs `git -C <opts.cwd or repo> <args>` with the inherited git variables removed, `LC_ALL=C`,
+/// `GIT_TERMINAL_PROMPT=0` and `GIT_OPTIONAL_LOCKS=0`, then `opts.env`. The git it runs is `real_git()`, resolved in
+/// this process: a PATH in `opts.env` reaches git's own children but never picks the git that runs.
+/// Returns the output whatever the exit code; panics only when git cannot be started or waited on.
 pub fn raw_git_output<S: AsRef<OsStr>>(repo: &Path, args: &[S], opts: &RawGitOpts) -> Output {
-    let mut command = Command::new("git");
+    let mut command = Command::new(crate::real_git());
     command.arg("-C").arg(opts.cwd.as_deref().unwrap_or(repo)).args(args);
-    for name in HOOK_VARIABLES {
+    for name in INHERITED_GIT_VARIABLES {
         command.env_remove(name);
     }
-    command.env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0");
+    command.env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0");
     command.envs(opts.env.iter().map(|(name, value)| (name, value)));
     command
         .stdin(if opts.stdin.is_some() { Stdio::piped() } else { Stdio::null() })

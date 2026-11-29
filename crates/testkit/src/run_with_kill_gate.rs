@@ -6,7 +6,7 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-/// Runs a test child whose git is write_git_kill_shim or write_git_path_kill_shim. A private
+/// Runs a test child whose git is write_git_kill_shim, write_git_path_kill_shim or write_git_path_verb_kill_shim. A private
 /// FIFO keeps its git wrapper alive after sending SIGKILL, until wait() has actually reaped the worker. No timers or polling.
 /// The worker must capture the git wrapper's output through pipes of its own, not inherit this child's
 /// pipes. Unexpected normal/error exits return their real output for the caller to diagnose.
