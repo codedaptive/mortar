@@ -14,9 +14,10 @@ team-ccvcslib built Wuji's questions as its questions 31 to 74 and tagged v0.3.0
 their answers, so the crates above it change only where an answer differs. Its runner, argument builders and
 parsers go, because ccvcslib now holds that knowledge in one place.
 
-- `Git` loses `program` and `env`. ccvcslib runs one git per process, found on `PATH`, and takes no per-call
-  environment. Removing the fields makes every test that used a git shim through them fail to compile, so none
-  can pass without its shim. Such a test runs Wuji as a child process with the shim on `PATH`.
+- `Git` loses `program` and `env`. ccvcslib runs the git it finds on `PATH` for every thread of the process, and
+  keeps it while the file exists. It takes no environment from its caller except one operation label, so a shim
+  cannot be given to one call. Removing the fields makes every test that used a git shim through them fail to
+  compile, so none can pass without its shim. Such a test runs Wuji as a child process with the shim on `PATH`.
 - mr disk's object quarantine goes. ccvcslib clears an inherited `GIT_OBJECT_DIRECTORY`, and asking for a
   quarantine option would mean another ccvcslib release for a check that writes only the blobs a save writes.
 - The commit hooks stay as built in step 1 for now. ccvcslib's q74 is plain `git commit` in a working copy. Wuji's

@@ -1,6 +1,7 @@
 # SPEC gitio, third order (Designer-Mortar, 2026-11-13)
 
-Same rules as SPEC-gitio.md (one wrapper + one pure parser each; Returns governs; `--end-of-options`, `--`; S-10..S-12).
+Same rules as SPEC-gitio.md: Returns governs. Before step 2 each operation was one wrapper and one pure parser,
+passing `--end-of-options` and `--` (S-10..S-12); since step 2 those are ccvcslib's, as the next line says.
 Needed by oplog 1b (S-14), folders, snapshot and join.
 Since Wuji step 2 each operation below asks the ccvcslib question SPEC-gitio.md's "Step 2" table names; the
 Returns column still governs, and the git column says how ccvcslib answers.
@@ -21,8 +22,7 @@ Returns column still governs, and the git column says how ccvcslib answers.
 | folder_move | `update-index -q --unmerged --refresh`, then `read-tree -m -u --end-of-options <old> <new>` in a folder (two-tree merge; index and files move, HEAD does not; refuses if a local change, staged change or untracked file would be lost) | Moved, or Refused(paths) with nothing changed; git 2.56 names only the first refusing path. An untracked file in the way that is not ignored is Refused; an ignored one is overwritten, as git does (an ignored file is outside Mortar's record of work: snapshots leave it out, so it is never saved and not protected here) (S-55) |
 | status_paths | `status --porcelain=v2 -z --untracked-files=all --no-renames` in a folder (a rename is its old path deleted and its new path added, as changed_files) | changed, untracked, conflicted paths |
 | write_blob_paths | `checkout --end-of-options <tree> -- <paths>` in a folder, `GIT_LITERAL_PATHSPECS=1` | ok: the tree's version of the named paths in the files and the index, over local edits; an empty list is refused before git; a path the tree lacks is git's error and nothing is written |
-| tree_entry / blob_bytes | `ls-tree -z --full-tree --end-of-options <tree> -- <path>` / `cat-file blob <oid>` | Option<blob Oid> (None when the path is missing; a folder path refused) / the bytes unchanged |
-| attr_check | `--attr-source=<commit> check-attr -z merge -- <paths>` | Vec<(path, value)>, one per path in order. A commit id naming no object exits 0 with every value `unspecified` (git 2.56), so the caller passes a commit it has checked |
+| tree_entry | `ls-tree -z --full-tree --end-of-options <tree> -- <path>` | Option<blob Oid> (None when the path is missing; a folder path refused) |
 | maintenance | `maintenance run --task=gc` | ok; also ok, silently, when another maintenance holds git's lock |
 | tree_with_paths | temporary index (`GIT_INDEX_FILE`): `read-tree <base>`, each path set to `<from>`'s entry or removed when `<from>` lacks it, `write-tree` | tree Oid: `base` with the named paths taken from `from`; no folder or real index touched (S-50, WO-gitio-10, for resolve). Refused before any temp index: a path that is a folder in `from`; a path `from` lacks that is a folder in `base`; overlapping paths; a path not spelled as git stores it (leading or trailing `/`, an empty, `.` or `..` part); an empty path or one holding NUL |
 | set_index | `read-tree --end-of-options <tree>` in a folder, on its real index, no `-m`, no `-u` | ok: the folder's index is that tree; files and HEAD untouched; repeat-safe; a sparse folder keeps its skip-worktree bits (S-33, for save) |
