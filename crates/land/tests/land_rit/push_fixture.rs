@@ -23,7 +23,7 @@ impl Prepared {
         };
         let new = squash.commit.clone();
         assert_eq!(locked(&f, || land::land_batch(&f.git, &refs(), &squash, ACTOR)), BatchLandAnswer::Landed { integration: new.clone() });
-        let remote = Git { repo: remote_path, ..f.git.clone() };
+        let remote = Git::new(remote_path);
         Self { f, base, new, squash, remote }
     }
     pub fn batch() -> Self {

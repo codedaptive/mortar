@@ -1,20 +1,18 @@
 use gitio::{Git, Oid, RunOpts};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use testkit::TestRepo;
 
 pub const CHANGE_ID: &str = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
 pub struct Fixture { pub git: Git, pub common: PathBuf, pub source: Oid, _repo: TestRepo }
 impl Fixture {
+    /// The repository's own config names who commits (when the environment names no identity) and turns commit
+    /// signing off, so a signing setting in the user's global config cannot change what a commit is.
     pub fn new() -> Self {
-        // TestRepo's own init also sets GLOBAL=/dev/null and NOSYSTEM=1 (test_repo_new.rs21-25).
-        let repo = TestRepo::new().unwrap(); let mut git = Git::new(&repo.path);
-        git.env = vec![
-            ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-            ("LC_ALL".into(), "C".into()), ("GIT_AUTHOR_NAME".into(), "Land RIT".into()),
-            ("GIT_AUTHOR_EMAIL".into(), "land@example.invalid".into()), ("GIT_AUTHOR_DATE".into(), "1700000000 +0000".into()),
-            ("GIT_COMMITTER_NAME".into(), "Land RIT".into()), ("GIT_COMMITTER_EMAIL".into(), "land@example.invalid".into()),
-            ("GIT_COMMITTER_DATE".into(), "1700000100 +0000".into()),
-        ];
+        let repo = TestRepo::new().unwrap(); let git = Git::new(&repo.path);
+        for (key, value) in [("user.name", "Land RIT"), ("user.email", "land@example.invalid"), ("commit.gpgsign", "false")] {
+            config(&repo.path, key, value);
+        }
         let base_tree = tree(&git, b"base\n");
         let base = git.commit_tree(&base_tree, &[], "base\n", None, None).unwrap();
         let source_tree = tree(&git, b"zone change\n");
@@ -29,6 +27,14 @@ impl Fixture {
         }
         let common = git.common_dir().unwrap(); Self { git, common, source, _repo: repo }
     }
+}
+/// Sets one config key with git itself rather than gitio, so the fixture does not depend on the code under test.
+/// The repository variables a git hook exports are removed, so the command targets this repository from inside one.
+fn config(repo: &Path, key: &str, value: &str) {
+    let status = Command::new("git").arg("-C").arg(repo).args(["config", key, value])
+        .env_remove("GIT_DIR").env_remove("GIT_WORK_TREE").env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_PREFIX").env_remove("GIT_OBJECT_DIRECTORY").status().unwrap();
+    assert!(status.success(), "git config {key} {value}: {status}");
 }
 fn tree(git: &Git, bytes: &[u8]) -> Oid {
     let blob = oid(&git.run(&["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(bytes.to_vec()), ..RunOpts::default() }).unwrap().stdout);

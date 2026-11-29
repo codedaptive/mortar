@@ -3,6 +3,7 @@
 //! after_publish -> Gitio/Oplog metadata, and actual interrupted publish -> recover/repeat.
 //! after_publish's consumed replay record and zone tip recovered by public Oplog undo/restore.
 //! push_kill's ignored entry is a subprocess only; its parents prove actual SIGKILL and kernel reap.
+//! check_hooks_path's ignored entry runs only as a child whose HOME is the repository, for git's `~` expansion.
 mod support;
 mod trailers;
 mod guard_codec;

@@ -71,17 +71,18 @@ fn rit_a_first_squash_creates_the_ref() {
 }
 
 #[test]
-fn rit_squash_identical_move_inputs_make_different_attempt_keys() {
+fn rit_two_squash_attempts_from_the_same_ref_get_their_own_op_ids_and_keys() {
+    // Two squashes from the same prior ref each log their own op ID, and each key names that attempt's commit and op ID.
     let f = Fixture::new(); let old = f.git.read_ref(SQUASH_REF).unwrap().unwrap();
     let first = made(&f);
-    // Restore only this disposable fixture's prior ref, so both public attempts have identical move inputs.
+    // Restore only this disposable fixture's prior ref, so both public attempts move from the same commit.
     raw(&f, &["update-ref", SQUASH_REF, old.as_str()]);
-    let second = made(&f); assert_eq!(first.commit, second.commit);
+    let second = made(&f);
     let read = records(&f, "land-squash"); assert_eq!(read.len(), 4);
-    assert_eq!(read[0].moves, read[2].moves); assert_eq!(read[0].reason, read[2].reason);
     assert_ne!(read[0].op_id, read[2].op_id); assert_ne!(read[0].key, read[2].key);
-    for record in [&read[0], &read[2]] {
-        assert_eq!(record.key, format!("land-squash:refs/mortar/squash/core:{old}:{}:{}", first.commit, record.op_id));
+    for (record, squash) in [(&read[0], &first), (&read[2], &second)] {
+        assert_eq!(record.key, format!("land-squash:refs/mortar/squash/core:{old}:{}:{}", squash.commit, record.op_id));
+        assert_eq!(record.moves, vec![RefMove { refname: SQUASH_REF.into(), old: Some(old.clone()), new: squash.commit.clone() }]);
     }
 }
 
@@ -127,7 +128,7 @@ fn rit_the_push_intent_moves_the_origin_branch_from_expected_to_new() {
     assert_eq!(push_records.len(), 2);
     for record in push_records { assert_eq!(record.remote.as_deref(), Some("origin")); }
     assert_eq!(f.git.read_ref("refs/heads/main").unwrap(), Some(new.clone()));
-    let remote_git = gitio::Git { repo: remote, ..f.git.clone() };
+    let remote_git = gitio::Git::new(remote);
     assert_eq!(remote_git.read_ref("refs/heads/main").unwrap(), Some(new));
 }
 

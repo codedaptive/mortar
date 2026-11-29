@@ -1,6 +1,7 @@
 //! RITs: Land check_hooks_path -> Gitio Git::run -> real Git config, including --type=path expansion;
 //! a real config read failure also joins HooksPathError::Display/source to GitError::Display.
-//! Each TestRepo owns its config and HOME and removes them on drop; no check installs hooks or writes guard.json.
+//! Each TestRepo owns its config and removes it on drop; no check installs hooks or writes guard.json.
+//! The `~` case runs its check in a child whose HOME is the repository, so the expansion lands inside it.
 
 use gitio::Git;
 use land::{check_hooks_path, HooksPathError};
@@ -13,18 +14,13 @@ use testkit::TestRepo;
 fn repo() -> (TestRepo, Git) {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
-    let git = Git { program: "git".into(), repo: root.clone(), env: vec![
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_COUNT".into(), "0".into()), ("GIT_CONFIG_PARAMETERS".into(), "".into()),
-        ("HOME".into(), root.into_os_string()),
-    ] };
-    (repo, git)
+    (repo, Git::new(root))
 }
 
 fn configure(git: &Git, value: &str) {
     let output = Command::new("git").arg("-C").arg(&git.repo).args(["config", "core.hooksPath", value])
-        .env_clear().envs(git.env.iter().cloned()).env("PATH", std::env::var_os("PATH").unwrap())
-        .env("LC_ALL", "C").output().unwrap();
+        .env_clear().env("PATH", std::env::var_os("PATH").unwrap()).env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1").env("LC_ALL", "C").output().unwrap();
     assert!(output.status.success(), "git config: {output:?}");
 }
 
@@ -77,8 +73,16 @@ fn rit_check_hooks_path_empty_fails_closed_without_writes() {
 fn rit_check_hooks_path_tilde_value_passes_without_creating_hooks() {
     let (_repo, git) = repo();
     configure(&git, "~/shared hooks");
-    checked_without_writes(&git).unwrap();
+    let output = testkit::test_child("check_hooks_path::rit_check_hooks_path_tilde_worker").unwrap()
+        .env("HOME", &git.repo).env("RIT_REPO", &git.repo).output().unwrap();
+    assert!(output.status.success(), "tilde check worker: {output:?}");
     assert!(!git.repo.join("shared hooks").exists());
+}
+
+#[test]
+#[ignore = "subprocess entry only; its parent sets HOME to the repository git expands `~` against"]
+fn rit_check_hooks_path_tilde_worker() {
+    checked_without_writes(&Git::new(std::env::var_os("RIT_REPO").unwrap())).unwrap();
 }
 
 #[test]

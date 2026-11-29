@@ -16,8 +16,8 @@ pub const SQUASH_REF: &str = "refs/mortar/squash/land";
 /// The actor every case's squash records.
 pub const ACTOR: &str = "zit@host";
 
-/// Git's config isolated and a fixed identity and dates, so commits need no user config and every run
-/// builds the same ones.
+/// Git's config isolated and a fixed identity and dates for the fixture's own git runs, so its commits need no
+/// user config and every run builds the same ones.
 fn git_env() -> Vec<(OsString, OsString)> {
     [
         ("GIT_CONFIG_GLOBAL", "/dev/null"),
@@ -69,6 +69,11 @@ impl Fixture {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let fixture = Fixture { repo, base: String::new() };
+        // Land's own commits take this identity when the environment names none; repo-local config also overrides
+        // a user's commit.gpgsign.
+        for (key, value) in [("user.name", "Fixture"), ("user.email", "fixture@example.invalid"), ("commit.gpgsign", "false")] {
+            fixture.git(&["config", key, value]);
+        }
         for (name, content) in [("base", "base\n"), ("f", "f\n")] {
             std::fs::write(fixture.path().join(name), content).unwrap();
             fixture.git(&["add", name]);
@@ -83,9 +88,10 @@ impl Fixture {
         &self.repo.path
     }
 
-    /// The gitio value handed to land: config isolated and the fixed identity, for squash's commit_tree.
+    /// The gitio value handed to land; squash's commit_tree takes its identity from the repository's own config
+    /// when the environment names none.
     pub fn land_git(&self) -> Git {
-        Git { program: "git".into(), repo: self.path().to_path_buf(), env: git_env() }
+        Git::new(self.path())
     }
 
     /// Installs an executable hook in this repository.

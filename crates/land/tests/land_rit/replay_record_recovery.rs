@@ -53,7 +53,7 @@ impl Consumed {
         raw(&f, &["init", "--bare", "--quiet", "--object-format=sha1", remote_path.to_str().unwrap()]);
         raw(&f, &["remote", "add", "origin", remote_path.to_str().unwrap()]);
         raw(&f, &["push", "--quiet", "origin", &format!("{base}:{MAIN}")]);
-        let remote = Git { repo: remote_path, ..f.git.clone() };
+        let remote = Git::new(remote_path);
         // Core changes `file`; b keeps the base's tree and adds only `peer`, so their replay is independent.
         let mut listing = f.git.run(&["ls-tree", base.as_str()], &RunOpts::default()).unwrap().stdout;
         let blob = output_id(&f, &["hash-object", "-w", "--stdin"], b"peer work\n");

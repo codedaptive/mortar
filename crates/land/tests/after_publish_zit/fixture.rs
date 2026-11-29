@@ -1,20 +1,21 @@
 //! The after_publish ZITs' throwaway repositories: a local repository with a base commit on `main` and
 //! `integration`, and a bare remote `origin` (inside a second TestRepo's directory, removed with it) whose `main` is
-//! the base. Zone commits are made with plain git; the publish itself is land's own squash_with_hooks (no hooks
-//! installed), land_batch and publish, so after_publish reads the trailers the squash wrote. made, land_and_publish
-//! and origin_untouched are the cases' shared steps for a kept squash published later; replayed, replayed_chain and
-//! superseded are the shared arrangements (zone `land` replayed onto b's origin at A1, or at A2 on A1, and an older
-//! squash landed after a newer one published); record_ref, deleted, zone_move and done_moves read and spell the op
-//! log's replay record moves.
+//! the base. Zone commits are made with plain git (plain_git: a fixed identity and date, so every commit the fixture
+//! makes carries the same author and date; land's commits take the identity set in the local repository's config
+//! when the environment names none); the publish itself is land's own squash_with_hooks (no hooks installed), land_batch and publish, so after_publish
+//! reads the trailers the squash wrote. made, land_and_publish and origin_untouched are the cases' shared steps for a
+//! kept squash published later; replayed, replayed_chain and superseded are the shared arrangements (zone `land`
+//! replayed onto b's origin at A1, or at A2 on A1, and an older squash landed after a newer one published);
+//! record_ref, deleted, zone_move and done_moves read and spell the op log's replay record moves.
 
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use join::OpenRequest;
 use land::{
     after_publish, land_batch, publish, squash_with_hooks, BatchLandAnswer, LandRefs, PublishAnswer, Squash,
     SquashAnswer, ZoneMove, ZoneRequests,
 };
+use crate::plain_git::{commit, plain, set_identity, tree};
 use oplog::{read_op_log, OpPhase, OpRecord, RefMove};
-use std::ffi::OsString;
 use std::path::PathBuf;
 use testkit::TestRepo;
 
@@ -50,22 +51,6 @@ pub struct Fixture {
     _elsewhere: TestRepo,
     /// The bare remote's git.
     pub remote: Git,
-}
-
-/// Git's config isolated and a fixed identity and dates, so commit_tree needs no user config.
-fn git_env() -> Vec<(OsString, OsString)> {
-    [
-        ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_CONFIG_GLOBAL", "/dev/null"),
-        ("GIT_AUTHOR_NAME", "Zit"),
-        ("GIT_AUTHOR_EMAIL", "zit@example.invalid"),
-        ("GIT_AUTHOR_DATE", "2000-01-01T00:00:00+00:00"),
-        ("GIT_COMMITTER_NAME", "Zit"),
-        ("GIT_COMMITTER_EMAIL", "zit@example.invalid"),
-        ("GIT_COMMITTER_DATE", "2000-01-01T00:00:00+00:00"),
-    ]
-    .map(|(key, value)| (key.into(), value.into()))
-    .to_vec()
 }
 
 pub fn refs() -> LandRefs {
@@ -212,40 +197,21 @@ pub fn superseded(fx: &Fixture) -> Superseded {
     Superseded { a1, a2, s2_origin, origin }
 }
 
-fn git_at(path: PathBuf) -> Git {
-    let mut git = Git::new(path);
-    git.env = git_env();
-    git
-}
-
+/// Plain git in the local repository; its stdout.
 fn run(git: &Git, args: &[&str]) -> Vec<u8> {
-    git.run(args, &RunOpts::default()).unwrap().stdout
-}
-
-fn oid_out(git: &Git, args: &[&str], stdin: Vec<u8>) -> Oid {
-    let output = git.run(args, &RunOpts { stdin: Some(stdin), ..RunOpts::default() }).unwrap();
-    Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()
-}
-
-/// A tree holding exactly `files` (name, content), each at the top level.
-fn tree(git: &Git, files: &[(&str, &str)]) -> Oid {
-    let mut listing = String::new();
-    for (name, content) in files {
-        let blob = oid_out(git, &["hash-object", "-w", "--stdin"], content.as_bytes().to_vec());
-        listing.push_str(&format!("100644 blob {blob}\t{name}\n"));
-    }
-    oid_out(git, &["mktree"], listing.into_bytes())
+    plain(&git.repo, args, &[])
 }
 
 impl Fixture {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = git_at(repo.path.clone());
-        let base = git.commit_tree(&tree(&git, &BASE_FILES), &[], "base\n", None, None).unwrap();
+        let git = Git::new(&repo.path);
+        set_identity(&repo.path);
+        let base = commit(&git, &tree(&git, &BASE_FILES), &[], "base\n");
         let elsewhere = TestRepo::new().unwrap();
         let bare = elsewhere.path.join("remote.git");
-        run(&git_at(elsewhere.path.clone()), &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()]);
-        let remote = git_at(bare.clone());
+        plain(&elsewhere.path, &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()], &[]);
+        let remote = Git::new(&bare);
         let fixture = Fixture { common: repo.path.join(".git"), _repo: repo, git, base, _elsewhere: elsewhere, remote };
         fixture.set_ref("refs/heads/main", &fixture.base);
         fixture.set_ref("refs/heads/integration", &fixture.base);
@@ -261,9 +227,9 @@ impl Fixture {
     /// A commit on `parent` whose tree holds exactly `files`, its message `subject`; the zone branch `zone` set to it.
     pub fn join_onto(&self, zone: &str, parent: &Oid, files: &[(&str, &str)], subject: &str) -> Oid {
         let message = format!("{subject}\n");
-        let commit = self.git.commit_tree(&tree(&self.git, files), std::slice::from_ref(parent), &message, None, None).unwrap();
-        self.set_ref(&format!("refs/heads/zone/{zone}"), &commit);
-        commit
+        let made = commit(&self.git, &tree(&self.git, files), std::slice::from_ref(parent), &message);
+        self.set_ref(&format!("refs/heads/zone/{zone}"), &made);
+        made
     }
 
     /// The tip of `refs/heads/<name>`.

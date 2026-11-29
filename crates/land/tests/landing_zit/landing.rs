@@ -1,7 +1,8 @@
 //! Landing through land_batch: a fast-forward landing, a merge landing after origin moved, a conflict that moves
 //! nothing, and a repeat of a landed squash that answers Landed without touching the op log.
 
-use crate::fixture::{refs, state_text, tree, Fixture, ACTOR, ID_A, MERGED_FILES, ORIGIN_FILES, SQUASH_FILES};
+use crate::fixture::{refs, state_text, Fixture, ACTOR, ID_A, MERGED_FILES, ORIGIN_FILES, SQUASH_FILES};
+use crate::plain_git::tree;
 use land::{land_batch, BatchLandAnswer};
 use oplog::{oplog_path, read_op_log, OpPhase, RefMove};
 use std::path::PathBuf;

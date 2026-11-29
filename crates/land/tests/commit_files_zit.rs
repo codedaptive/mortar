@@ -1,5 +1,7 @@
 #[path = "commit_files_zit/fixture.rs"]
 mod fixture;
+#[path = "support/plain_git/mod.rs"]
+mod plain_git;
 #[path = "commit_files_zit/committing.rs"]
 mod committing;
 #[path = "commit_files_zit/refusals.rs"]

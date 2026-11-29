@@ -1,7 +1,7 @@
 //! The after_publish ZITs' git shims, scripts in the fixture repository's .git that run the real git: runner answers
 //! git's replay probe as installed or as forced unavailable, and tracer
-//! logs every git argument list after_publish runs. Each keeps the fixture git's environment (config isolated, the
-//! fixed identity and dates).
+//! logs every git argument list after_publish runs. Each is the fixture's git, which carries no env, plus one env
+//! variable of its own.
 
 use crate::fixture::Fixture;
 use gitio::Git;

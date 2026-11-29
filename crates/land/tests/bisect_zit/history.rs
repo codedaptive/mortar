@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use gitio::{Git, Oid};
+use gitio::Oid;
 use testkit::TestRepo;
 
 /// The change IDs of the landings' squashes: L1, L2, the third's squash, L4, L5.
@@ -65,13 +65,6 @@ pub fn off_main(history: &History) -> Oid {
     let parent = history.landings[1].to_string();
     let tree = run(path, &["rev-parse", &format!("{parent}^{{tree}}")]);
     oid(&run(path, &["commit-tree", &tree, "-p", &parent, "-m", "off main"]))
-}
-
-/// The gitio value the bisect runs with. Its runs ignore the machine's global and system git config, so settings
-/// such as core.hooksPath cannot reach the throwaway repository.
-pub fn git_of(path: &Path) -> Git {
-    let env = vec![("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into())];
-    Git { program: "git".into(), repo: path.to_path_buf(), env }
 }
 
 /// Writes `files`, then commits them with `subject` and, when given, the change ID and zone trailers.
