@@ -1,7 +1,9 @@
-//! landing_state_error_report: Read, Write and Remove as failures naming the path, Corrupt refused with its reason.
+//! landing_state_error_report: Read, Write and Remove as failures naming the path, Git as a failure naming the
+//! repository, Corrupt refused with its reason.
 
 use std::path::PathBuf;
 
+use gitio::GitError;
 use land::LandingStateError;
 
 use super::landing_state_error_report;
@@ -28,6 +30,17 @@ fn a_read_failure_names_the_path_not_the_io_error() {
         landing_state_error_report("back-out", &error),
         failed("reading /r/.git/mortar/landing.json failed")
     );
+}
+
+#[test]
+fn a_git_failure_names_the_repository_not_the_git_error() {
+    let error = LandingStateError::Git {
+        path: PathBuf::from("/r"),
+        source: GitError::refusal(vec!["rev-parse".to_string()], "fatal: gitio text 5521"),
+    };
+    let report = landing_state_error_report("back-out", &error);
+    assert_eq!(report, failed("finding the git directory of /r failed"));
+    assert!(report.lines.iter().all(|line| !line.contains("gitio text")));
 }
 
 #[test]
