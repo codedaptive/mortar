@@ -11,8 +11,6 @@ impl Fixture {
             ("kit/zone/file", "zone\n"), ("kit/zone/conflict", "base\n"),
             ("kit/dependency/file", "dependency\n"), ("needed/file", "needed\n"), ("other/file", "other\n"),
         ] { write(&repo.path, path, content.as_bytes()); }
-        run(&git, &["config", "user.name", "Folder Fixture"]);
-        run(&git, &["config", "user.email", "fixture@example.invalid"]);
         run(&git, &["add", "-A"]);
         run(&git, &["commit", "-m", "folder fixture"]);
         let head = Oid::parse(std::str::from_utf8(&run(&git, &["rev-parse", "HEAD"])).unwrap().trim()).unwrap();

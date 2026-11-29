@@ -48,7 +48,7 @@ pub fn disk(
     }
     let common = git.common_dir().map_err(FolderError::Git)?;
     let store_bytes = measure_tree(&common.join(Path::new("objects")), &[])?.bytes;
-    let refs = git.list_refs("").map_err(FolderError::Git)?;
+    let refs = git.list_refs("refs/").map_err(FolderError::Git)?;
     let ages: Vec<FolderAge> =
         folders.iter().map(|f| FolderAge { path: f.path.clone(), newest: f.newest }).collect();
     let idle = idle_folders(&ages, unix_now(), idle_days);
