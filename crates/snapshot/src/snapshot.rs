@@ -11,14 +11,14 @@ use std::path::Path;
 /// snapshot_formatted with no formatter: saves `folder`'s files, minus the built-in excludes, `extra_excludes` and
 /// each new file over `size_cap` bytes, on the target's snapshot ref (snapshot_ref_name:
 /// refs/mortar/snap/<zone>/<request>, or refs/mortar/trysnap/<zone>/<request>/<k> with attempt k (from 1)), under
-/// the same rules and errors.
+/// the same rules and errors. `_git` is only passed on; snapshot_formatted does not use it.
 /// The outcome's formatted is None.
 pub fn snapshot(
-    git: &Git,
+    _git: &Git,
     folder: &Path,
     target: &SnapshotTarget,
     extra_excludes: &[String],
     size_cap: u64,
 ) -> Result<SnapshotOutcome, SnapshotError> {
-    snapshot_formatted(git, folder, target, extra_excludes, size_cap, None)
+    snapshot_formatted(_git, folder, target, extra_excludes, size_cap, None)
 }

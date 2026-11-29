@@ -23,8 +23,8 @@ use std::path::Path;
 
 /// Whether `folder`'s tree, built as snapshot builds it, equals the tree of the target's snapshot ref
 /// (snapshot_ref_name, as snapshot), and each new file the size cap left out of that tree. `saved` is false when
-/// the trees differ or there is no snapshot yet; `refused` is reported whether or not the folder is saved. `git`
-/// gives the binary and environment; every run is in `folder`, which must be the folder's top. The caller passes
+/// the trees differ or there is no snapshot yet; `refused` is reported whether or not the folder is saved. `_git`
+/// is not used: every run uses git from PATH in `folder`, which must be the folder's top. The caller passes
 /// the excludes and the size cap it snapshots with; any other pair can make the trees differ.
 /// It returns the tree it built as `tree`,
 /// built without a formatter (snapshot_formatted runs one first, so with a formatter its tree can differ).
@@ -33,13 +33,13 @@ use std::path::Path;
 /// takes `saved` and the refused paths from its caller and refuses unless `saved` is true and no file was refused.
 /// That rule is not applied here.
 pub fn saved_state(
-    git: &Git,
+    _git: &Git,
     folder: &Path,
     target: &SnapshotTarget,
     extra_excludes: &[String],
     size_cap: u64,
 ) -> Result<SavedState, SnapshotError> {
-    let git = Git { repo: folder.to_path_buf(), ..git.clone() };
+    let git = Git::new(folder);
     let refname = snapshot_ref_name(target)?;
     let (_, tree, refused) = folder_tree(&git, folder, extra_excludes, size_cap)?;
     let previous = read_previous_snapshot(&git, &refname)?;

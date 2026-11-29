@@ -42,7 +42,7 @@ use std::path::Path;
 /// `extra_excludes` and each new file (not in HEAD) over `size_cap` bytes, listed in refused, as a commit on
 /// the target's snapshot ref (snapshot_ref_name: `refs/mortar/snap/<zone>/<request>`, or
 /// `refs/mortar/trysnap/<zone>/<request>/<k>` with attempt k (from 1)), with parents [HEAD] for the ref's
-/// first snapshot and [HEAD, previous snapshot] after that. `git` gives the binary and environment; every run is in
+/// first snapshot and [HEAD, previous snapshot] after that. `_git` is not used: every run uses git from PATH in
 /// `folder`, which must be the folder's top.
 ///
 /// The formatter runs over run_formatter's files (the changed then untracked regular files the snapshot would save
@@ -61,14 +61,14 @@ use std::path::Path;
 /// Callers wanting the default cap pass DEFAULT_SIZE_CAP. The caller runs oplog::recover and holds the lock around
 /// this call, as every command does.
 pub fn snapshot_formatted(
-    git: &Git,
+    _git: &Git,
     folder: &Path,
     target: &SnapshotTarget,
     extra_excludes: &[String],
     size_cap: u64,
     formatter: Option<&Formatter>,
 ) -> Result<SnapshotOutcome, SnapshotError> {
-    let git = Git { repo: folder.to_path_buf(), ..git.clone() };
+    let git = Git::new(folder);
     let refname = snapshot_ref_name(target)?;
     let formatted = run_formatter(&git, folder, formatter, extra_excludes, size_cap)?;
     let (head, tree, refused) = folder_tree(&git, folder, extra_excludes, size_cap)?;

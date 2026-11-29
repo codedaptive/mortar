@@ -9,7 +9,7 @@ fn sparse_snapshot_keeps_out_of_cone_tree_and_preserves_staged_index_and_all_fil
     let folder = f.repo.path.join("sparse-folder");
     f.git.worktree_add(&folder, &f.head, None).unwrap();
     f.git.sparse_set(&folder, &["keep".into()]).unwrap();
-    let git = gitio::Git { repo: folder.clone(), ..f.git.clone() };
+    let git = gitio::Git::new(&folder);
     assert!(!folder.join("outside").exists());
     write(&folder, "keep/edited", b"staged version\n");
     run(&git, &["add", "keep/edited"]);

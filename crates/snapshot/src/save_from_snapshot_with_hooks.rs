@@ -27,7 +27,7 @@ use std::path::Path;
 /// Saves `folder`'s files from `snap` as save_with_hooks does, with `snap` in place of its snapshot step: no second
 /// snapshot is taken. `built_on` is the HEAD the snapshot's tree was built on, which the caller reads after
 /// snapshot_formatted (or snapshot) returns, under the same lock; it is the commit's parent and the source of the
-/// change ID. `git` gives the binary and environment; every run is in `folder`, which must be the folder's top.
+/// change ID. `_git` is not used: every run uses git from PATH in `folder`, which must be the folder's top.
 ///
 /// The pre-commit and commit-msg hooks run as `git commit` would, before the commit is written, on `snap`'s tree and
 /// the built message. A save that writes no commit (the unchanged shape) runs none. The committed message is the one
@@ -43,12 +43,12 @@ use std::path::Path;
 /// UnbornHead and DetachedHead from HEAD as read now; then save_with_hooks's Snapshot errors after its snapshot
 /// step. The caller holds the lock and runs oplog::recover.
 pub fn save_from_snapshot_with_hooks(
-    git: &Git,
+    _git: &Git,
     folder: &Path,
     target: &SnapshotTarget,
     sentence: &str,
     built_on: &Oid,
     snap: SnapshotOutcome,
 ) -> Result<SavedWithSnapshot, SaveHooksError> {
-    save_from_snapshot_through(git, folder, target, sentence, built_on, snap, run_save_hooks)
+    save_from_snapshot_through(folder, target, sentence, built_on, snap, run_save_hooks)
 }

@@ -43,8 +43,8 @@ use std::path::Path;
 /// Saves `folder`'s files as a commit on its branch: `sentence` is the subject, the parent is HEAD, and the
 /// trailers are Mortar-Change-Id, Mortar-Request and Mortar-Zone. The change ID is HEAD's when HEAD's
 /// Mortar-Request and Mortar-Zone are `target`'s, else a new one. The tree is snapshot's, with the same
-/// built-in excludes, `extra_excludes` and `size_cap`; its refused list is passed through. `git` gives the binary
-/// and environment; every run is in `folder`, which must be the folder's top.
+/// built-in excludes, `extra_excludes` and `size_cap`; its refused list is passed through. `_git` is not
+/// used: every run uses git from PATH in `folder`, which must be the folder's top.
 ///
 /// The snapshot step is the first that writes, and moves the target's snapshot ref as snapshot does (when the
 /// tree differs from the last snapshot), even when no commit is then written. A tree equal to HEAD's writes no
@@ -65,12 +65,12 @@ use std::path::Path;
 /// index could not be set, after the branch moved (a written save) or with the branch at HEAD (an unchanged one);
 /// Git when another git run fails, and Oplog when apply does. The caller holds the lock and runs oplog::recover.
 pub fn save_with_hooks(
-    git: &Git,
+    _git: &Git,
     folder: &Path,
     target: &SnapshotTarget,
     sentence: &str,
     extra_excludes: &[String],
     size_cap: u64,
 ) -> Result<SaveOutcome, SaveHooksError> {
-    save_through(git, folder, target, sentence, extra_excludes, size_cap, run_save_hooks).map(|saved| saved.outcome)
+    save_through(folder, target, sentence, extra_excludes, size_cap, run_save_hooks).map(|saved| saved.outcome)
 }

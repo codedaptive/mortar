@@ -15,7 +15,6 @@ use std::path::Path;
 /// hook step: it runs on the written shape only, before the commit is written, and answers the message to commit.
 /// Errors are the Snapshot errors save_from_snapshot_with_hooks names, then `hooks`' own.
 pub(crate) fn save_from_snapshot_through<E: From<SnapshotError>>(
-    git: &Git,
     folder: &Path,
     target: &SnapshotTarget,
     sentence: &str,
@@ -23,7 +22,7 @@ pub(crate) fn save_from_snapshot_through<E: From<SnapshotError>>(
     snap: SnapshotOutcome,
     hooks: impl FnOnce(&Git, &Oid, String, &[(String, String)]) -> Result<String, E>,
 ) -> Result<SavedWithSnapshot, E> {
-    let git = Git { repo: folder.to_path_buf(), ..git.clone() };
+    let git = Git::new(folder);
     let subject = save_message(sentence)?;
     let head = save_head(folder, git.head(folder).map_err(SnapshotError::Git)?)?;
     save_snapshot_onto(&git, target, &subject, head, built_on.clone(), snap, hooks)
