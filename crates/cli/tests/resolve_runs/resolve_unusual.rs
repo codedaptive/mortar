@@ -43,7 +43,7 @@ fn real_gitlink_is_listed_without_writes_then_actual_child_repo_head_selects_the
     raw(&f.git, &["init", "-q", module.to_str().unwrap()]);
     // The child is a real repo with its own HEAD/index; its objects borrow only this disposable fixture's store.
     fs::write(module.join(".git/objects/info/alternates"), format!("{}\n", f.common.join("objects").display())).unwrap();
-    let sub = Git { repo: module.clone(), ..f.git.clone() };
+    let sub = Git::new(module.clone());
     raw(&sub, &["checkout", "--detach", sub_request.as_str()]);
     let r = Paused::start(f, &base, &old); let f = &r.f;
     write(&module, "local-marker", b"<<<<<<< nested submodule work must survive\n");

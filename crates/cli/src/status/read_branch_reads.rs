@@ -19,7 +19,7 @@ use crate::save::snapshot_target_for;
 /// The reads for the folder at `toplevel` with `record`, for `actor`: the tips of the folder's own branch (the
 /// request branch, or attempt k's try branch: progress_branch) and of the zone (read_tips: a missing branch is its
 /// refusal); saved_state with the config's excludes and cap, as save snapshots (`settings`); the branch tip's tree;
-/// and whether the zone holds the branch tip. Every run goes through `git`, so its env reaches each one. A record
+/// and whether the zone holds the branch tip. Every run uses `git`, which the caller points at the folder. A record
 /// naming no request is a failure_report: "this folder's record names no request". Every failure is in the cli's
 /// words, never another crate's text: a request the plan cannot name a branch for is branchless_request_line's
 /// "request <r> in zone <z> is not a name a branch can carry"; a commit git cannot read

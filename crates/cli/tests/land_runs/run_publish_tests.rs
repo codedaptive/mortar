@@ -18,7 +18,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
 use gitio::Git;
 use crate::json::check;
 use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
@@ -30,15 +30,6 @@ const SQUASH_A: &str = "refs/mortar/squash/a";
 const X: &str = "x1\nx2\nx3\n";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\n";
 const OTHER: &str = "pushed by another clone\n";
-
-const GIT_ENV: [(&str, &str); 6] = [
-    ("GIT_CONFIG_GLOBAL", "/dev/null"),
-    ("GIT_CONFIG_NOSYSTEM", "1"),
-    ("GIT_AUTHOR_NAME", "Publish Verb"),
-    ("GIT_AUTHOR_EMAIL", "publish-verb@example.invalid"),
-    ("GIT_COMMITTER_NAME", "Publish Verb"),
-    ("GIT_COMMITTER_EMAIL", "publish-verb@example.invalid"),
-];
 
 /// A throwaway repository and a second throwaway directory (both removed on drop).
 struct Setup {
@@ -55,6 +46,7 @@ struct Setup {
 fn setup() -> Setup {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
+    set_identity(&root);
     let tmp_repo = TestRepo::new().unwrap();
     let tmp = tmp_repo.path.canonicalize().unwrap();
     write_fixture_config(&root, &Config {
@@ -91,10 +83,7 @@ fn write(root: &Path, path: &str, text: &str) {
 
 /// A setup git command in `dir`, asserted to succeed; its stdout, trimmed.
 fn git(dir: &Path, args: &[&str]) -> String {
-    let output = Command::new("git").arg("-C").arg(dir).args(args).env_clear().envs(GIT_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).output().unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    String::from_utf8(output.stdout).unwrap().trim_end().to_string()
+    String::from_utf8(stdout_ok(git_output(dir, args, None, None))).unwrap().trim_end().to_string()
 }
 
 fn tip(repo: &Path, refname: &str) -> String {
@@ -103,15 +92,13 @@ fn tip(repo: &Path, refname: &str) -> String {
 
 /// Whether `refname` exists in `repo`.
 fn exists(repo: &Path, refname: &str) -> bool {
-    Command::new("git").arg("-C").arg(repo).args(["rev-parse", "-q", "--verify", refname]).env_clear()
-        .envs(GIT_ENV).env("PATH", std::env::var_os("PATH").unwrap()).output().unwrap().status.success()
+    git_output(repo, &["rev-parse", "-q", "--verify", refname], None, None).status.success()
 }
 
 /// Zone a squashed through land::squash_with_hooks, then landed through land::land_batch, both under the land lock after recover,
 /// as the cli does; the landing is asserted to have fast-forwarded integration to the squash.
 fn squash_and_land(root: &Path) -> Squash {
-    let mut git = Git::new(root);
-    git.env = GIT_ENV.iter().map(|(name, value)| (name.into(), value.into())).collect();
+    let git = Git::new(root);
     let common = git.common_dir().unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     oplog::with_lock(&git, &common, &LockName::Land, "publish-setup", &KillPidProbe, || {
@@ -127,7 +114,7 @@ fn squash_and_land(root: &Path) -> Squash {
 
 /// `mortar <args>` run in `root`, git's config isolated.
 fn mortar(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(GIT_ENV)
+    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
         .env("CODETEAM_SESSION", "publish-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
@@ -168,6 +155,7 @@ fn publish_after_someone_else_moved_the_remote_is_origin_moved_onto_their_commit
     assert_eq!(fs::read_to_string(folder.join("src/a/x")).unwrap(), X_ZONE);
     let other = s.tmp.join("other");
     git(&s.tmp, &["clone", "-q", s.bare.to_str().unwrap(), other.to_str().unwrap()]);
+    set_identity(&other);
     write(&other, "src/b/other", OTHER);
     git(&other, &["add", "-A"]);
     git(&other, &["commit", "-qm", "another clone's work"]);

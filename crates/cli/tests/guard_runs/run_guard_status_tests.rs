@@ -17,14 +17,12 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
 use crate::json::check;
 use testkit::TestRepo;
 
 const FOREIGN: &str = "#!/bin/sh\nexit 0\n";
 const INSTALL_NEXT: &str = "mr guard install --actor <name>";
-
-const GIT_ENV: [(&str, &str); 2] = [("GIT_CONFIG_GLOBAL", "/dev/null"), ("GIT_CONFIG_NOSYSTEM", "1")];
 
 /// The config naming `origin` and `integration` as its branches and origin as its remote.
 fn write_config(root: &Path, origin: &str, integration: &str) {
@@ -47,7 +45,7 @@ fn repo() -> (TestRepo, PathBuf) {
 
 /// `mortar --actor harness --json guard <sub>` run in `root`, git's config isolated.
 fn guard(root: &Path, sub: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(GIT_ENV)
+    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
         .env("CODETEAM_SESSION", "guard-status-test").stdin(Stdio::null())
         .args(["--actor", "harness", "--json", "guard", sub]).output().unwrap()
@@ -122,7 +120,7 @@ fn guard_status_of_a_bad_guard_config_is_usage_naming_the_file() {
     let config = root.join(".git/mortar/guard.json");
     fs::write(&config, "{").unwrap();
     let report = check(guard(&root, "status"), "guard", 2, "bad-config");
-    let plain = Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(&root).env_clear().envs(GIT_ENV)
+    let plain = Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(&root).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &root).env("TMPDIR", &root)
         .env("CODETEAM_SESSION", "guard-status-test").stdin(Stdio::null())
         .args(["--actor", "harness", "guard", "status"]).output().unwrap();

@@ -1,7 +1,6 @@
 //! CLI bring_zone_folder/report joined to Git's actual staged, unstaged, untracked and unmerged indexes.
 use super::fixture::World;
-use crate::support::{raw, write};
-use gitio::RunOpts;
+use crate::support::{git_output, raw, stdout_ok, write};
 use std::fs;
 
 #[test]
@@ -42,7 +41,7 @@ fn unstaged_untracked_and_unmerged_refusals_preserve_every_byte_leave_other_zone
             let oid = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap().trim().to_string();
             let base = oid(base); let incoming = oid(incoming);
             let data = format!("0 0000000000000000000000000000000000000000\tsrc/file\n100644 {base} 1\tsrc/file\n100644 {base} 2\tsrc/file\n100644 {incoming} 3\tsrc/file\n");
-            git.run(&["update-index", "--index-info"], &RunOpts { stdin: Some(data.into_bytes()), ..RunOpts::default() }).unwrap();
+            stdout_ok(git_output(&git.repo, &["update-index", "--index-info"], None, Some(data.as_bytes())));
             assert!(!raw(&git, &["ls-files", "-u"]).is_empty());
         }
         let before_folder = w.folder_state(folder); let r = w.after(3, "folder-not-moved");

@@ -68,7 +68,7 @@ fn would_merge_savings_large_patch_and_conflict() {
     raw(&s.f.git, &["update-ref", "refs/heads/zone/core", zone.as_str()]);
     let land::SquashAnswer::Made(squash) = s.locked(|| land::squash_with_hooks(&s.f.git, &s.refs, "core", "savings-setup", None).unwrap()) else { panic!("squash") };
     let range = format!("refs/heads/integration..{}", squash.commit);
-    let b = crate::run_rereview_savings_tests::git_count(&s.f.git.repo, &s.f.root, &s.f.git.env,
+    let b = crate::run_rereview_savings_tests::git_count(&s.f.git.repo, &s.f.root,
         &["--no-pager", "-c", "color.ui=never", "log", "-p", "--no-color", "--no-ext-diff", &range, "--"]);
     let output = s.f.command(&s.f.git.repo, &["--actor", "land-flow", "would-merge", squash.commit.as_str()]).output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");

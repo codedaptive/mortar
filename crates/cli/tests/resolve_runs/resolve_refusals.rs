@@ -59,7 +59,7 @@ fn real_attempt_folders_refuse_join_and_resolve_before_held_lock_recovery_or_sna
     let lock = fs::read(f.lock_path()).unwrap();
     for k in [1, 2] {
         let path = attempts.join(format!("try-{k}")); write(&path, "src/file", b"unsaved attempt work\n");
-        let local = gitio::Git { repo: path.clone(), ..f.git.clone() }; let dir = local.git_dir(&path).unwrap();
+        let local = gitio::Git::new(path.clone()); let dir = local.git_dir(&path).unwrap();
         let record = fs::read(dir.join("mortar-folder.json")).unwrap();
         // An attempted resolve must reject the real Attempt(k) record without ever reading this poison state.
         let state = dir.join("mortar-join.json"); fs::write(&state, b"not a paused join\n").unwrap();

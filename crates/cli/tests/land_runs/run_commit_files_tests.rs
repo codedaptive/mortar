@@ -46,7 +46,7 @@ fn commit_files_after_land_is_parented_by_the_landing_and_publish_pushes_it() {
     assert_eq!(raw(&s.f.git, &["show", "-s", "--format=%s", tip.as_str()]), b"record receipt\n");
     check(s.f.command(&s.f.git.repo, &["--json", "--actor", "integrator", "publish"])
         .output().unwrap(), "publish", 0, "published");
-    let remote = Git { repo: s.bare.clone(), ..s.f.git.clone() };
+    let remote = Git::new(s.bare.clone());
     assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(tip));
 }
 

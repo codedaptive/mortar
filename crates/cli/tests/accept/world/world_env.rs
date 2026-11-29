@@ -4,7 +4,8 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
 /// PATH as given; HOME and TMPDIR the throwaway root; no global or system git config (a global core.hooksPath
-/// would otherwise leak in); C locale and no terminal prompts, so output is plain; a fixed author and committer.
+/// would otherwise leak in); C locale and no terminal prompts, so output is plain. The author and committer come
+/// from each repository's own config (world_new writes them), never from this environment.
 /// Nothing else: callers env_clear first, so nothing of the caller's environment reaches the child.
 pub fn world_env(root: &Path, path: &OsStr) -> Vec<(OsString, OsString)> {
     let fixed = [
@@ -12,10 +13,6 @@ pub fn world_env(root: &Path, path: &OsStr) -> Vec<(OsString, OsString)> {
         ("GIT_CONFIG_NOSYSTEM", "1"),
         ("LC_ALL", "C"),
         ("GIT_TERMINAL_PROMPT", "0"),
-        ("GIT_AUTHOR_NAME", "Accept Drive"),
-        ("GIT_AUTHOR_EMAIL", "accept@example.invalid"),
-        ("GIT_COMMITTER_NAME", "Accept Drive"),
-        ("GIT_COMMITTER_EMAIL", "accept@example.invalid"),
     ];
     let mut env = vec![
         (OsString::from("PATH"), path.to_os_string()),

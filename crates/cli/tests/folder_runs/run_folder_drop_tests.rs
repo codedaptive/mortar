@@ -13,9 +13,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
 use testkit::TestRepo;
 
@@ -38,16 +38,17 @@ impl Fixture {
     /// and Cargo.toml, saved with nothing changed. No attempts yet.
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = fixture_git(&repo.path);
+        let git = Git::new(&repo.path);
+        set_identity(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
+        stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
         let base = git.rev_parse("HEAD").unwrap().unwrap();
-        git.run(&["branch", "zone/core", base.as_str()], &RunOpts::default()).unwrap();
+        stdout_ok(git_output(&repo.path, &["branch", "zone/core", base.as_str()], None, None));
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
@@ -58,7 +59,7 @@ impl Fixture {
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&git, &request), "core", "task", &paths()).unwrap();
-        save(&repo.path, &request, &git, "Start the task");
+        save(&repo.path, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         let dir = repo.path.join("tries");
         Self { repo, git, common, request, dir, request_tip }
@@ -73,7 +74,7 @@ impl Fixture {
             .map(|k| {
                 let folder = self.dir.join(format!("try-{k}"));
                 fs::write(folder.join("src/a/a.txt"), format!("attempt {k}\n")).unwrap();
-                save(&self.repo.path, &folder, &self.git, &format!("Attempt {k}"));
+                save(&self.repo.path, &folder, &format!("Attempt {k}"));
                 self.git.read_ref(&format!("{TRYSNAP_PREFIX}{k}")).unwrap().unwrap()
             })
             .collect()
@@ -82,12 +83,12 @@ impl Fixture {
     /// Attempt 1 as a branch only, no folder: try/core/task/1 at the request's tip.
     fn branch_only_attempt(&self) {
         let branch = format!("{TRY_PREFIX}1");
-        self.git.run(&["update-ref", branch.as_str(), self.request_tip.as_str()], &RunOpts::default()).unwrap();
+        stdout_ok(git_output(&self.git.repo, &["update-ref", branch.as_str(), self.request_tip.as_str()], None, None));
     }
 
     /// `mortar --actor harness --json folder drop`, run in the request folder.
     fn drop_attempts(&self) -> Output {
-        command(&self.repo.path, &self.request, &self.git)
+        command(&self.repo.path, &self.request)
             .args(["--actor", ACTOR, "--json", "folder", "drop"]).output().unwrap()
     }
 
@@ -102,8 +103,8 @@ fn paths() -> Vec<String> {
     vec!["src/a".into(), "Cargo.toml".into()]
 }
 
-fn save(root: &Path, folder: &Path, git: &Git, sentence: &str) {
-    let saved = command(root, folder, git).args(["save", sentence]).output().unwrap();
+fn save(root: &Path, folder: &Path, sentence: &str) {
+    let saved = command(root, folder).args(["save", sentence]).output().unwrap();
     assert!(saved.status.success(), "fixture save in {}: {}", folder.display(), text(&saved));
 }
 
@@ -114,22 +115,9 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     }
 }
 
-fn fixture_git(path: &Path) -> Git {
-    let mut git = Git::new(path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
-    git
-}
-
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
+fn command(root: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
         .env("CODETEAM_SESSION", "folder-drop-test").stdin(Stdio::null());
     command
@@ -198,12 +186,13 @@ fn a_branch_only_attempt_whose_snapshot_tree_equals_its_tip_tree_is_dropped() {
     fx.branch_only_attempt();
     // A snapshot commit other than the tip, holding the tip's tree: saved by the trees-equal rule, not by identity.
     let tree = fx.git.commit_info(&fx.request_tip).unwrap().tree;
-    let made = fx.git.run(&["commit-tree", tree.as_str(), "-p", fx.request_tip.as_str(), "-m", "snapshot"], &RunOpts::default())
-        .unwrap();
-    let trysnap = String::from_utf8(made.stdout).unwrap().trim().to_string();
+    let made = stdout_ok(git_output(
+        &fx.git.repo, &["commit-tree", tree.as_str(), "-p", fx.request_tip.as_str(), "-m", "snapshot"], None, None,
+    ));
+    let trysnap = String::from_utf8(made).unwrap().trim().to_string();
     assert_ne!(trysnap, fx.request_tip.as_str());
     let trysnap_ref = format!("{TRYSNAP_PREFIX}1");
-    fx.git.run(&["update-ref", trysnap_ref.as_str(), trysnap.as_str()], &RunOpts::default()).unwrap();
+    stdout_ok(git_output(&fx.git.repo, &["update-ref", trysnap_ref.as_str(), trysnap.as_str()], None, None));
     let before = ops(&fx.common).len();
     let dropped = fx.drop_attempts();
     let out = text(&dropped);

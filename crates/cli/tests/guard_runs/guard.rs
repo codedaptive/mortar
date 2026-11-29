@@ -1,7 +1,6 @@
 // The not-UTF-8 hook input case is in run_guard_hook_tests.rs.
-use crate::{cid::CID, guard_fixture::Guard, json::check, refs::refs};
-use land::{BatchLandAnswer, PublishAnswer, Squash};
-use oplog::{KillPidProbe, LockName, Op, OpPhase, ProtectedRef, RefMove};
+use crate::{guard_fixture::Guard, json::check};
+use oplog::{OpPhase, RefMove};
 use std::fs;
 
 #[test]
@@ -110,36 +109,21 @@ fn guard_missing_or_broken_config_fails_closed_naming_the_installer() {
 }
 
 #[test]
-fn guard_public_apply_protected_uses_its_actual_open_intent_and_finishes_once() {
+fn guard_land_and_publish_through_the_binary_pass_the_installed_hooks() {
+    // mr land and mr publish -> protected local transactions (apply_protected's open intent) and a marked remote push
+    // -> installed CLI hooks -> real remote.
     let g = Guard::new();
-    let op = Op { op_id: "guard-apply-1".into(), key: "guard-apply-key".into(), kind: "guard-validation".into(),
-        actor: "guard-validation".into(), reason: "permitted main fast-forward".into(), at: 7,
-        moves: vec![RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }] };
-    oplog::with_lock(&g.f.git, &g.f.common, &LockName::Land, "guard-apply", &KillPidProbe, || {
-        oplog::recover(&g.f.git, &g.f.common)?;
-        oplog::apply_protected(&g.f.git, &g.f.common, &op,
-            &[ProtectedRef { refname: "refs/heads/main".into(), by: "landing".into() }])
-    }).unwrap();
-    assert_eq!(g.f.git.read_ref("refs/heads/main").unwrap(), Some(g.new.clone()));
-    let records = g.f.records(); let records: Vec<_> = records.iter().filter(|r| r.op_id == op.op_id).collect();
-    assert_eq!(records.len(), 2); assert_eq!(records[0].phase, OpPhase::Intent); assert_eq!(records[1].phase, OpPhase::Done);
-    for record in records { assert_eq!(record.moves, op.moves); }
-}
-
-#[test]
-fn guard_public_land_and_publish_push_pass_the_installed_cli_hooks() {
-    // Land -> protected local transaction -> marked remote push -> installed CLI hooks -> real remote.
-    let g = Guard::new();
-    let squash = Squash { commit: g.new.clone(), change_id: oplog::ChangeId::parse(CID).unwrap(),
-        source: g.new.clone(), requests: vec![] };
-    oplog::with_lock(&g.f.git, &g.f.common, &LockName::Land, "guard-publish", &KillPidProbe, || {
-        oplog::recover(&g.f.git, &g.f.common).unwrap();
-        assert_eq!(land::land_batch(&g.f.git, &refs(), &squash, "guard-validation").unwrap(), BatchLandAnswer::Landed { integration: g.new.clone() });
-        assert_eq!(land::publish(&g.f.git, &refs(), "guard-validation").unwrap(), PublishAnswer::Published { origin: g.new.clone() });
-        Ok::<_, std::io::Error>(())
-    }).unwrap();
+    check(g.mortar(&["--actor", "guard-validation", "--json", "land", g.new.as_str()]), "land", 0, "landed");
+    check(g.mortar(&["--actor", "guard-validation", "--json", "publish"]), "publish", 0, "published");
     assert_eq!(g.remote(false), Some(g.new.clone()));
     assert_eq!(g.f.git.read_ref("refs/heads/main").unwrap(), Some(g.new.clone()));
+    assert_eq!(g.f.git.read_ref("refs/heads/integration").unwrap(), Some(g.new.clone()));
+    let records = g.f.records(); let origin: Vec<_> = records.iter().filter(|r| r.kind == "publish-origin").collect();
+    assert_eq!(origin.len(), 2); assert_eq!(origin[0].phase, OpPhase::Intent); assert_eq!(origin[1].phase, OpPhase::Done);
+    assert_eq!(origin[0].op_id, origin[1].op_id);
+    for record in origin {
+        assert_eq!(record.moves, vec![RefMove { refname: "refs/heads/main".into(), old: Some(g.f.base.clone()), new: g.new.clone() }]);
+    }
     let records = oplog::read_marked_log(&g.f.common).unwrap().records;
     let push: Vec<_> = records.iter().filter(|r| r.record.kind == "publish-push").collect();
     assert_eq!(push.len(), 2); assert_eq!(push[0].record.phase, OpPhase::Intent); assert_eq!(push[1].record.phase, OpPhase::Done);

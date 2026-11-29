@@ -1,6 +1,6 @@
 //! Disposable real-object setup; reuses the support module's isolated process/Git fixture rather than a fake kit
 //! boundary.
-use crate::{json::{check, Report}, support::{raw, Fixture, ZONE}};
+use crate::{json::{check, Report}, support::{raw, set_identity, Fixture, ZONE}};
 use gitio::{Git, Oid};
 use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
@@ -28,7 +28,7 @@ impl Harness {
     pub fn app(&self, words: &[&str], exit: i32, outcome: &str) -> Report {
         self.run(&self.f.git.repo, words, exit, outcome)
     }
-    pub fn git_at(&self, path: &Path) -> Git { Git { repo: path.into(), ..self.f.git.clone() } }
+    pub fn git_at(&self, path: &Path) -> Git { Git::new(path) }
     pub fn remote_refs(&self) -> Vec<u8> { raw(&self.git_at(&self.bare), &["for-each-ref", "--format=%(refname) %(objectname)"]) }
     pub fn refs(&self) -> LandRefs { LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() } }
     pub fn locked<T>(&self, act: impl FnOnce() -> T) -> T {
@@ -81,6 +81,7 @@ impl Harness {
     pub fn clone_store(&self) -> (PathBuf, Git) {
         let path = self.f.root.join("fresh-clone");
         raw(&self.f.git, &["clone", "-q", "--no-local", self.bare.to_str().unwrap(), path.to_str().unwrap()]);
+        set_identity(&path);
         let git = self.git_at(&path); crate::support::write_fixture_config(&git.repo, &self.f.init_args).unwrap();
         (path, git)
     }

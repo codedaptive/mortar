@@ -40,7 +40,7 @@ fn partner_status_overlaps_fork_at_recorded_base() {
     let out = f.command(&f.repo.path, &["--actor", "harness", "--json", "folder", "request", "core", "peer", peer.to_str().unwrap(), "--paths", "src/core"]);
     json::check(out, "folder", 0, "made");
     write(&peer, "web/w.txt", b"peer web\n");
-    let git = Git { repo: peer, ..f.git.clone() };
+    let git = Git::new(peer);
     raw(&git, &["add", "--sparse", "web/w.txt"]);
     raw(&git, &["commit", "-qm", "peer"]);
     let status = json::read(f.app("status"), "status", 0);
@@ -55,7 +55,7 @@ fn partner_overlap_verb_forks_at_recorded_base() {
     let out = f.command(&f.repo.path, &["--actor", "harness", "--json", "folder", "request", "core", "peer", peer.to_str().unwrap(), "--paths", "src/core"]);
     json::check(out, "folder", 0, "made");
     write(&peer, "web/w.txt", b"peer web\n");
-    let git = Git { repo: peer, ..f.git.clone() };
+    let git = Git::new(peer);
     raw(&git, &["add", "--sparse", "web/w.txt"]);
     raw(&git, &["commit", "-qm", "peer"]);
     let report = json::read(f.command(&f.repo.path, &["--actor", "harness", "--json", "overlap", "core"]), "overlap", 0);

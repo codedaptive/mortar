@@ -1,7 +1,7 @@
 //! Actual killed-move and unmerged-index status boundaries (positive cases).
 //! The staged-after-finished case is not covered here.
 use crate::{observe::*, support::*};
-use gitio::{IndexTreeError, RunOpts};
+use gitio::IndexTreeError;
 use oplog::{KillPidProbe, OpPhase, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt};
 
@@ -74,13 +74,11 @@ fn status_unmerged_real_index_is_conflicted_not_a_stalled_move() {
     assert_eq!(pending.text("stalled_from"), old.as_str()); assert_eq!(pending.text("stalled_to"), new.as_str());
     let mut ids = Vec::new();
     for bytes in [b"base\n".as_slice(), b"ours\n", b"theirs\n"] {
-        ids.push(oid(&f.git.run(&["hash-object", "-w", "--stdin"], &RunOpts {
-            stdin: Some(bytes.to_vec()), ..RunOpts::default()
-        }).unwrap().stdout));
+        ids.push(oid(&stdout_ok(git_output(&f.git.repo, &["hash-object", "-w", "--stdin"], None, Some(bytes)))));
     }
     let input = format!("0 {}\tsrc/file\n100644 {} 1\tsrc/file\n100644 {} 2\tsrc/file\n100644 {} 3\tsrc/file\n",
         "0".repeat(40), ids[0], ids[1], ids[2]);
-    f.local().run(&["update-index", "--index-info"], &RunOpts { stdin: Some(input.into_bytes()), ..RunOpts::default() }).unwrap();
+    stdout_ok(git_output(&f.request, &["update-index", "--index-info"], None, Some(input.as_bytes())));
     assert!(matches!(f.local().index_tree(&f.request), Err(IndexTreeError::Unmerged { paths })
         if paths == vec![std::path::PathBuf::from("src/file")]));
     f.write("src/file", b"unmerged local work differs from the last snapshot\n");

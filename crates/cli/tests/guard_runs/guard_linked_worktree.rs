@@ -3,7 +3,7 @@
 //! The actual Cargo binary folder is first on PATH; the fixture owns every repository, worktree and hook.
 
 use crate::json::check;
-use crate::support::{raw, shim_path, Fixture};
+use crate::support::{raw, shim_path, Fixture, CHILD_ENV};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
@@ -12,7 +12,7 @@ fn git(fixture: &Fixture, cwd: &Path, args: &[&str]) -> Output {
     Command::new("git")
         .arg("-C").arg(cwd).args(args)
         // In particular, no inherited MORTAR_OP may authorize the attempted protected move.
-        .env_clear().envs(fixture.git.env.iter().cloned())
+        .env_clear().envs(CHILD_ENV)
         .env("LC_ALL", "C").env("PATH", shim_path(binary.parent().unwrap()))
         .env("HOME", &fixture.root).env("TMPDIR", &fixture.root)
         .stdin(Stdio::null()).output().unwrap()

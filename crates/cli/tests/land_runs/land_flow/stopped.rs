@@ -4,7 +4,7 @@
 //! land's own folder move does.
 use super::fixture::Landing;
 use crate::{json::Report, support::{raw, write}};
-use gitio::{Oid, RunOpts};
+use gitio::Oid;
 
 #[test]
 fn refused_pre_act_finish_stops_land_before_its_own_move_then_clear_and_repeat_finishes() { refused_pre_act_finish_then_clear_and_repeat_finishes("land"); }
@@ -31,7 +31,7 @@ fn refused_pre_act_finish_then_clear_and_repeat_finishes(verb: &str) {
     let final_tip = if verb == "back-out" { &s.f.base } else { &s.squash.commit };
     s.assert_clean_at(final_tip, if verb == "back-out" { b"base\n" } else { b"zone work\n" });
     if verb == "publish" {
-        assert_eq!(raw(&gitio::Git { repo: s.bare.clone(), ..s.f.git.clone() }, &["rev-parse", "refs/heads/main"]), format!("{}\n", s.squash.commit).as_bytes());
+        assert_eq!(raw(&gitio::Git::new(s.bare.clone()), &["rev-parse", "refs/heads/main"]), format!("{}\n", s.squash.commit).as_bytes());
     }
 }
 
@@ -185,7 +185,7 @@ fn setting_the_index_to_head_removes_the_stall_and_does_not_invent_a_worktree_co
     let s = Landing::new(true); s.land(); s.kit_back_out(); s.obstruct();
     s.run("publish", None, 3, "folder-not-moved");
     // Deliberately NOT the prescribed clear: index at HEAD, owner's file still differs, which is left unreported.
-    s.folder_git().run(&["read-tree", "HEAD"], &RunOpts::default()).unwrap();
+    raw(&s.folder_git(), &["read-tree", "HEAD"]);
     let before = s.observe(); let r = s.run("publish", None, 0, "nothing-to-publish");
     assert!(!r.lines().contains("first finished")); assert_eq!(s.observe(), before);
     assert_eq!(s.bytes(), b"owner's unsaved work\n");

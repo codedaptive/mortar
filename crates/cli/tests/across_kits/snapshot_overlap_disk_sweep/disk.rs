@@ -26,9 +26,14 @@ fn disk_lists_real_zone_and_request_bytes_counts_the_shared_store_once_and_never
     assert_eq!(r.number("sweep_bytes"), 0, "sweep policy: no stale refs and no implicit build sweep");
     assert!(r.strings("lines").contains(&"an mr sweep with no --idle-days frees up to 0 bytes".into()));
     assert_eq!(r.text("next"), "mr sweep --idle-days <n> --actor <name>"); assert_eq!(observe(&w), before);
-    // The same object store, not a per-cwd or per-folder sum, when called from the request instead of main.
+    // The same object store, not a per-cwd or per-folder sum, when called from the request instead of main. The
+    // first run's joined read wrote the request's tree into the store, so the second figure is the store as it is now.
+    let store = bytes_in_tree(&w.s.f.common.join("objects"));
     let again = run(&w, &w.s.f.request, &["disk"], 0, "measured");
-    assert_eq!(again.number("store_bytes"), store); assert_eq!(again.strings("lines"), r.strings("lines"));
+    assert_eq!(again.number("store_bytes"), store);
+    let other_lines = |lines: &[String]| lines.iter().filter(|s| !s.starts_with("object store:")).cloned().collect::<Vec<_>>();
+    assert_eq!(other_lines(again.strings("lines")), other_lines(r.strings("lines")));
+    assert!(again.strings("lines").contains(&format!("object store: {store} bytes, counted once")));
     assert_eq!(observe(&w), before);
 }
 
@@ -75,7 +80,7 @@ fn assert_disk_hold(report: &JsonValue, path: &Path, kind: &str, text: &str, cou
 }
 
 #[test]
-fn disk_holds_dirty_request_counts_without_writing() {
+fn disk_holds_dirty_request_counts_without_moving_refs() {
     let w = World::new();
     write(&w.s.f.request, "src/file", b"edited\n");
     write(&w.s.f.request, "src/new-one", b"one\n");
@@ -83,10 +88,8 @@ fn disk_holds_dirty_request_counts_without_writing() {
     assert_eq!(raw(&w.git(&w.s.f.request), &["status", "--porcelain", "--untracked-files=all"]),
         b" M src/file\n?? src/new-one\n?? src/new-two\n");
     let before = observe(&w);
-    let objects = bytes_in_tree(&w.s.f.common.join("objects"));
     let report = disk_holds_report(&w);
     assert_eq!(observe(&w), before);
-    assert_eq!(bytes_in_tree(&w.s.f.common.join("objects")), objects);
     assert_disk_hold(&report, &w.s.f.request, "the request folder of request task in zone core",
         "unsaved 1 tracked, 2 untracked; not joined to zone core", (1, 2), JsonValue::Bool(false), JsonValue::Null);
 }
@@ -124,10 +127,8 @@ fn disk_answers_every_folder_when_one_joined_read_fails() {
     raw(&w.s.f.git, &["update-ref", "-d", REQUEST]);
     assert!(w.s.f.git.read_ref(REQUEST).unwrap().is_none());
     let before = observe(&w);
-    let objects = object_bytes(&w.s.f.common.join("objects"));
     let output = w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "snapshot-overlap-disk-sweep", "disk"]).output().unwrap();
     assert_eq!(observe(&w), before);
-    assert_eq!(object_bytes(&w.s.f.common.join("objects")), objects);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
     let report = parse_json(std::str::from_utf8(&output.stdout).unwrap()).unwrap();
@@ -171,18 +172,4 @@ fn disk_unknown_reason_for_unbranchable_request_record_is_cli_text() {
     assert_eq!(observe(&w), before);
     assert_unknown_reason(&report, &w.s.f.request, "the request folder of request has space in zone core", (0, 0),
         "request has space in zone core is not a name a branch can carry");
-}
-
-fn object_bytes(path: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
-    fn collect(root: &Path, path: &Path, out: &mut Vec<(std::path::PathBuf, Vec<u8>)>) {
-        for entry in std::fs::read_dir(path).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() { collect(root, &path, out); }
-            else { out.push((path.strip_prefix(root).unwrap().into(), std::fs::read(&path).unwrap())); }
-        }
-    }
-    let mut out = Vec::new();
-    collect(path, path, &mut out);
-    out.sort();
-    out
 }

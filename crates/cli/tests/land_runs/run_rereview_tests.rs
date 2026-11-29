@@ -16,7 +16,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
 use gitio::Git;
 use crate::json::check;
 use land::{LandRefs, Squash, SquashAnswer};
@@ -28,20 +28,12 @@ const X: &str = "x1\nx2\nx3\nx4\nx5\nx6\nx7\nx8\n";
 const X_EDIT_LINE: &str = "zone edit of x1";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\nx4\nx5\nx6\nx7\nx8\n";
 
-const GIT_ENV: [(&str, &str); 6] = [
-    ("GIT_CONFIG_GLOBAL", "/dev/null"),
-    ("GIT_CONFIG_NOSYSTEM", "1"),
-    ("GIT_AUTHOR_NAME", "Rereview Verb"),
-    ("GIT_AUTHOR_EMAIL", "rereview-verb@example.invalid"),
-    ("GIT_COMMITTER_NAME", "Rereview Verb"),
-    ("GIT_COMMITTER_EMAIL", "rereview-verb@example.invalid"),
-];
-
 /// A throwaway repository (removed on drop) with zones a (src/a) and b (src/b), main's first commit holding
 /// src/a/x, src/b/y and Cargo.toml, integration at that commit, and its canonical root.
 pub(super) fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
+    set_identity(&root);
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([
@@ -70,10 +62,7 @@ fn write(root: &Path, path: &str, text: &str) {
 
 /// A setup git command in `dir`, asserted to succeed; its stdout, trimmed.
 fn git(dir: &Path, args: &[&str]) -> String {
-    let output = Command::new("git").arg("-C").arg(dir).args(args).env_clear().envs(GIT_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).output().unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    String::from_utf8(output.stdout).unwrap().trim_end().to_string()
+    String::from_utf8(stdout_ok(git_output(dir, args, None, None))).unwrap().trim_end().to_string()
 }
 
 /// One commit on `branch` writing `text` to `path`; main is checked out again after.
@@ -87,8 +76,7 @@ pub(super) fn commit_on(root: &Path, branch: &str, path: &str, text: &str) {
 
 /// A squash of `zone` made in setup through land::squash_with_hooks, under the land lock after recover, as the cli does.
 pub(super) fn squash_in_setup(root: &Path, zone: &str) -> Squash {
-    let mut git = Git::new(root);
-    git.env = GIT_ENV.iter().map(|(name, value)| (name.into(), value.into())).collect();
+    let git = Git::new(root);
     let common = git.common_dir().unwrap();
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
     let answer = oplog::with_lock(&git, &common, &LockName::Land, "rereview-setup", &KillPidProbe, || {
@@ -104,7 +92,7 @@ pub(super) fn squash_in_setup(root: &Path, zone: &str) -> Squash {
 /// `mortar <args>` run in `root`, git's config isolated.
 pub(super) fn mortar(root: &Path, args: &[&str]) -> Output {
     let home = crate::support::OwnDir::new();
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(GIT_ENV)
+    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &home.0).env("TMPDIR", &home.0)
         .env("CODETEAM_SESSION", "rereview-test").stdin(Stdio::null()).args(args).output().unwrap()
 }

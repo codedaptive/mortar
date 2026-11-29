@@ -1,6 +1,6 @@
 //! CLI run_overlap/read_named_zones -> real folder records, Snapshot tips, Join fork points and overlap paths.
 use super::fixture::*;
-use crate::{json::check, support::{raw, write, REQUEST, SNAP, ZONE}};
+use crate::{json::check, support::{raw, write, CHILD_ENV, REQUEST, SNAP, ZONE}};
 use std::fs;
 
 #[test]
@@ -20,7 +20,7 @@ fn overlap_savings_counts_each_open_request_range() {
         let range = format!("{}..{tip}", std::str::from_utf8(&base).unwrap().trim());
         let out = std::process::Command::new("git").arg("-C").arg(&w.s.f.git.repo)
             .args(["--no-pager", "-c", "color.ui=never", "log", "-p", "--no-color", "--no-ext-diff", &range, "--"])
-            .env_clear().envs(w.s.f.git.env.iter().cloned()).env("PATH", std::env::var_os("PATH").unwrap())
+            .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
             .env("HOME", &w.s.f.root).env("TMPDIR", &w.s.f.root).env("LC_ALL", "C")
             .env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0").output().unwrap();
         assert!(out.status.success(), "{out:?}");

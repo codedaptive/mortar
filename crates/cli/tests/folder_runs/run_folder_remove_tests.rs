@@ -13,9 +13,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
 use testkit::TestRepo;
 
@@ -37,16 +37,17 @@ impl Fixture {
     /// Cargo.toml, saved by `mortar save` with nothing changed, so its branch is still the zone's tip (joined).
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = fixture_git(&repo.path);
+        let git = Git::new(&repo.path);
+        set_identity(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
+        stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
         let base = git.rev_parse("HEAD").unwrap().unwrap();
-        git.run(&["branch", "zone/core", base.as_str()], &RunOpts::default()).unwrap();
+        stdout_ok(git_output(&repo.path, &["branch", "zone/core", base.as_str()], None, None));
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
@@ -57,7 +58,7 @@ impl Fixture {
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&git, &request), "core", "task", &paths()).unwrap();
-        let saved = command(&repo.path, &request, &git).args(["save", "Start the task"]).output().unwrap();
+        let saved = command(&repo.path, &request).args(["save", "Start the task"]).output().unwrap();
         assert!(saved.status.success(), "fixture save: {}", text(&saved));
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         assert_eq!(request_tip, base, "a save with nothing changed keeps the request at the zone's tip");
@@ -67,7 +68,7 @@ impl Fixture {
 
     /// `mortar --actor harness --json folder remove <path>`, run in the repository's main checkout.
     fn remove(&self, path: &Path) -> Output {
-        command(&self.repo.path, &self.repo.path, &self.git)
+        command(&self.repo.path, &self.repo.path)
             .args(["--actor", ACTOR, "--json", "folder", "remove", path.to_str().unwrap()]).output().unwrap()
     }
 
@@ -90,22 +91,9 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     }
 }
 
-fn fixture_git(path: &Path) -> Git {
-    let mut git = Git::new(path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
-    git
-}
-
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
+fn command(root: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
         .env("CODETEAM_SESSION", "folder-remove-test").stdin(Stdio::null());
     command
@@ -207,8 +195,7 @@ fn attempt_unborn_head_remove_refuses_with_try_branch_next() {
     oplog::recover(&fx.git, &fx.common).unwrap();
     folders::make_attempts(&setup(&fx.git, &tries), "core", "task", &paths(), 1).unwrap();
     let attempt = tries.join("try-1");
-    let git = Git { repo: attempt.clone(), ..fx.git.clone() };
-    git.run(&["checkout", "--orphan", "unborn-test"], &RunOpts::default()).unwrap();
+    stdout_ok(git_output(&attempt, &["checkout", "--orphan", "unborn-test"], None, None));
     let branch = fx.git.read_ref("refs/heads/try/core/task/1").unwrap();
     assert!(branch.is_some());
     let r = crate::json::check(fx.remove(&attempt), "folder", 3, "refused");

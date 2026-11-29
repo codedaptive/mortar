@@ -16,7 +16,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, write_hook};
+use crate::support::{Config, ZoneConfig, write_fixture_config, write_hook, CHILD_ENV, git_output, set_identity, stdout_ok};
 use crate::json::check;
 use testkit::TestRepo;
 
@@ -26,20 +26,12 @@ const X: &str = "x1\nx2\nx3\nx4\nx5\nx6\n";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\nx4\nx5\nx6\n";
 const X_MAIN: &str = "main edit of x1\nx2\nx3\nx4\nx5\nx6\n";
 
-const GIT_ENV: [(&str, &str); 6] = [
-    ("GIT_CONFIG_GLOBAL", "/dev/null"),
-    ("GIT_CONFIG_NOSYSTEM", "1"),
-    ("GIT_AUTHOR_NAME", "Squash Verb"),
-    ("GIT_AUTHOR_EMAIL", "squash-verb@example.invalid"),
-    ("GIT_COMMITTER_NAME", "Squash Verb"),
-    ("GIT_COMMITTER_EMAIL", "squash-verb@example.invalid"),
-];
-
 /// A throwaway repository (removed on drop) with zones a (src/a) and b (src/b), main's first commit holding
 /// src/a/x, src/b/y and Cargo.toml, integration at that commit, and its canonical root.
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
+    set_identity(&root);
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([
@@ -66,16 +58,12 @@ fn write(root: &Path, path: &str, text: &str) {
 
 /// A setup git command in `dir`, asserted to succeed; its stdout, trimmed.
 fn git(dir: &Path, args: &[&str]) -> String {
-    let output = Command::new("git").arg("-C").arg(dir).args(args).env_clear().envs(GIT_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).output().unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-    String::from_utf8(output.stdout).unwrap().trim_end().to_string()
+    String::from_utf8(stdout_ok(git_output(dir, args, None, None))).unwrap().trim_end().to_string()
 }
 
 /// The commit at `refname`, or None when the ref does not exist.
 fn tip(root: &Path, refname: &str) -> Option<String> {
-    let output = Command::new("git").arg("-C").arg(root).args(["rev-parse", "-q", "--verify", refname])
-        .env_clear().envs(GIT_ENV).env("PATH", std::env::var_os("PATH").unwrap()).output().unwrap();
+    let output = git_output(root, &["rev-parse", "-q", "--verify", refname], None, None);
     output.status.success().then(|| String::from_utf8(output.stdout).unwrap().trim_end().to_string())
 }
 
@@ -98,7 +86,7 @@ fn zone_a_ahead(root: &Path) -> String {
 
 /// `mortar <args>` run in `root`, git's config isolated.
 fn mortar(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(GIT_ENV)
+    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
         .env("CODETEAM_SESSION", "squash-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
