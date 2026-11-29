@@ -40,7 +40,11 @@ fn restore_after_killed_resolve_and_real_undo_overwrites_only_that_resolves_fini
     assert_eq!(r.restore(&op).unwrap(), r.restored(false));
     assert_eq!(r.state_bytes(), paused, "overwrite only the undone resolve's own saved final state");
     assert_eq!(r.observe(), before);
-    assert_eq!(r.assert_rebased(r.resolve().unwrap()), to);
+    // Git dates the committer by the clock, so the new resolve's id may differ from `to`'s: it is compared by tree,
+    // parents, author and message, and both commits by git's committer identity.
+    let again = r.assert_rebased(r.resolve().unwrap());
+    assert_eq!(r.f.git.commit_info(&again).unwrap(), r.f.git.commit_info(&to).unwrap());
+    r.assert_git_committer(&again); r.assert_git_committer(&to);
     let records = oplog::read_op_log(&r.common()).unwrap().records;
     // Recovering the dead worker's caller lock also logs exactly one takeover, before closing the resolve.
     let phases: Vec<_> = records.iter().map(|v| (v.kind.as_str(), v.phase)).collect();
@@ -58,10 +62,12 @@ fn resolve_worker() {
     let repo = path("RESTORE_RIT_REPO");
     fs::write(path("RESTORE_RIT_PID"), std::process::id().to_string()).unwrap();
     let mut git = Git::new(&repo); git.program = path("RESTORE_RIT_PROGRAM");
+    // The variables come from this test process's own environment; the fixture sets none, so any may be absent.
     for name in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_AUTHOR_DATE",
-        "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_COMMITTER_DATE", "MORTAR_TEST_CRASH"] {
-        git.env.push((name.into(), std::env::var_os(name).unwrap()));
+        "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_COMMITTER_DATE"] {
+        if let Some(value) = std::env::var_os(name) { git.env.push((name.into(), value)); }
     }
+    git.env.push(("MORTAR_TEST_CRASH".into(), std::env::var_os("MORTAR_TEST_CRASH").unwrap()));
     git.env.push(("MORTAR_TEST_WORKER_PID".into(), std::process::id().to_string().into()));
     let tree = Oid::parse(&std::env::var("RESTORE_RIT_TREE").unwrap()).unwrap();
     let result: Result<_, JoinRunError> = caller(&git, &repo, || join::resolve(&git, &repo, &tree, ACTOR));

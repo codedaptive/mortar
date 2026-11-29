@@ -123,6 +123,12 @@ impl Scenario {
         else { RestoredJoin::Restored { state: self.state(), paused } }
     }
 
+    /// `commit` carries git's own committer identity, which join leaves to git (its date is git's clock, unchecked).
+    pub fn assert_git_committer(&self, commit: &Oid) {
+        let out = self.f.git.run(&["log", "-1", "--format=%cn <%ce>", commit.as_str()], &RunOpts::default()).unwrap();
+        assert_eq!(String::from_utf8(out.stdout).unwrap(), format!("{}\n", crate::common::git_committer(&self.f.repo.path)), "committer of {commit}");
+    }
+
     /// State is checked separately; everything else must survive a restore/refusal byte for byte.
     pub fn observe(&self) -> Vec<Vec<u8>> {
         let mut bytes = vec![

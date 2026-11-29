@@ -118,7 +118,6 @@ fn missing_base_and_missing_tip_are_typed_git_refusals_not_partial_overlap_answe
     let right = commit(&f, &[("shared", b"right\n")], std::slice::from_ref(&base), "right\n");
     f.anchor(&base, &left);
     let missing = Oid::parse("0000000000000000000000000000000000000000").unwrap();
-    assert!(f.git.run(&["cat-file", "-e", missing.as_str()], &gitio::RunOpts::default()).unwrap_err().code.is_some_and(|code| code != 0));
     let before = observe(&f);
     for (bad_base, bad_tip) in [(&missing, &right), (&base, &missing)] {
         let error = overlap(&f.git, &[

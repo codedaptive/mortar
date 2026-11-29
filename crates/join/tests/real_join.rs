@@ -1,10 +1,13 @@
 //! Tests the public join::join, join::resolve and join::paused_join with real git in one throwaway repository; the
 //! op log read with oplog::read_valued_log.
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid, Person, RunOpts};
 use join::{JoinAnswer, JoinRunError, PausedJoin};
 use oplog::{with_lock, KillPidProbe, LockName, OpPhase};
 use std::{fs, path::PathBuf};
 use testkit::TestRepo;
+
+mod common;
+use common::set_repo_identity;
 
 const ZONE: &str = "zit-zone";
 const ZONE_REF: &str = "refs/heads/zone/zit-zone";
@@ -17,14 +20,9 @@ struct Fixture { repo: TestRepo, git: Git }
 impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let mut git = Git::new(&repo.path);
-        git.env.extend([
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-            ("GIT_AUTHOR_NAME".into(), "Author".into()), ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-            ("GIT_AUTHOR_DATE".into(), "1700000000 +0000".into()),
-            ("GIT_COMMITTER_NAME".into(), "Committer".into()), ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-            ("GIT_COMMITTER_DATE".into(), "1700000999 +0000".into()),
-        ]);
+        // The identity of the commits join and resolve write; the fixture's own commits name theirs.
+        set_repo_identity(&repo.path, "Committer", "committer@example.invalid");
+        let git = Git::new(&repo.path);
         Self { repo, git }
     }
     fn run(&self, args: &[&str], stdin: Option<&[u8]>, index: bool) -> String {
@@ -42,11 +40,12 @@ impl Fixture {
         }
         self.oid(&["write-tree"], None, true)
     }
+    /// A commit with a fixed author, committer and dates, so the same inputs give the same id.
     fn commit(&self, files: &[(&str, &[u8])], parent: Option<&Oid>, message: &str) -> Oid {
-        let tree = self.tree(files);
-        let mut args = vec!["commit-tree", tree.as_str()];
-        if let Some(parent) = parent { args.extend(["-p", parent.as_str()]); }
-        self.oid(&args, Some(message.as_bytes()), false)
+        let parents: Vec<Oid> = parent.into_iter().cloned().collect();
+        let author = Person { name: "Author".into(), email: "author@example.invalid".into(), date: Some("1700000000 +0000".into()) };
+        let committer = Person { name: "Committer".into(), email: "committer@example.invalid".into(), date: Some("1700000999 +0000".into()) };
+        self.git.commit_tree(&self.tree(files), &parents, message, Some(&author), Some(&committer)).unwrap()
     }
     /// Points the zone and request refs at `zone` and `request` and checks the folder out on the request branch.
     fn refs(&self, zone: &Oid, request: &Oid) {

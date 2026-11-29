@@ -14,7 +14,11 @@ fn restore_after_real_resolve_and_oplog_undo_restores_exact_pause_then_resolves_
     assert_eq!(r.restore(&op).unwrap(), r.restored(false));
     assert_eq!(r.state_bytes(), paused, "exact pre-final-resolve bytes, including the single newline");
     assert_eq!(r.observe(), before, "restore writes only the paused state, not refs, index, log or local edits");
-    assert_eq!(r.assert_rebased(r.resolve().unwrap()), to);
+    // Git dates the committer by the clock, so the new resolve's id may differ from `to`'s: it is compared by tree,
+    // parents, author and message, and both commits by git's committer identity.
+    let again = r.assert_rebased(r.resolve().unwrap());
+    assert_eq!(r.f.git.commit_info(&again).unwrap(), r.f.git.commit_info(&to).unwrap());
+    r.assert_git_committer(&again); r.assert_git_committer(&to);
     let records = oplog::read_op_log(&r.common()).unwrap().records;
     assert_eq!(records.len(), 6, "resolve, undo, resolve: each exactly one intent/done pair");
     assert_eq!(records.iter().filter(|v| v.kind == "join-rebase").count(), 4);

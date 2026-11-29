@@ -1,4 +1,5 @@
-use super::support::{path_refused, Fixture};
+use super::support::Fixture;
+use join::JoinRunError;
 use std::path::PathBuf;
 
 #[test]
@@ -8,12 +9,11 @@ fn rit_a_an_overlap_outside_current_files_names_the_all_files_path() {
     // instead must map against all_files, even when both overlap paths are absent from the current round.
     let f = Fixture::new();
     f.state(r#"["src/a.rs"]"#, r#"["lib","lib/x","src/a.rs"]"#, true);
-    let git = f.runner(b"", b"", None);
     let before = f.snapshot();
-    assert_eq!(path_refused(f.resolve(&git).unwrap_err()), (
-        Some(PathBuf::from("lib")),
-        "not usable paths (one is a folder holding the other): \"lib\" and \"lib/x\"".into(),
-    ));
+    f.resolve_in_shim(None, JoinRunError::ConflictedPathRefused {
+        path: Some(PathBuf::from("lib")),
+        reason: "not usable paths (one is a folder holding the other): \"lib\" and \"lib/x\"".into(),
+    });
     // The first overlay and resolved commit ran for real; only the later all_files overlay refused.
     assert_eq!(f.trace(), "ls-tree\nread-tree\nupdate-index\nwrite-tree\ncommit-tree\n");
     f.unchanged(&before);
@@ -24,11 +24,10 @@ fn rit_a_an_empty_unusable_path_is_refused_naming_it_through_resolve() {
     // resolve -> continue_replay -> Git::tree_with_paths_typed -> tree_refusal -> real refusal Display.
     let f = Fixture::new();
     f.state(r#"[""]"#, r#"[""]"#, true);
-    let git = f.runner(b"", b"", None);
     let before = f.snapshot();
-    assert_eq!(path_refused(f.resolve(&git).unwrap_err()), (
-        Some(PathBuf::from("")), "not a usable path (empty): \"\"".into(),
-    ));
+    f.resolve_in_shim(None, JoinRunError::ConflictedPathRefused {
+        path: Some(PathBuf::from("")), reason: "not a usable path (empty): \"\"".into(),
+    });
     assert_eq!(f.trace(), "", "refuse before listing or building any tree");
     f.unchanged(&before);
 }
@@ -72,9 +71,8 @@ fn rit_b_a_trailing_slash_path_is_refused_naming_it_with_its_reason() {
 fn refused_before_tree_work(files: &str, path: &str, reason: &str) {
     let f = Fixture::new();
     f.state(files, files, true);
-    let git = f.runner(b"", b"", None);
     let before = f.snapshot();
-    assert_eq!(path_refused(f.resolve(&git).unwrap_err()), (Some(PathBuf::from(path)), reason.to_string()));
+    f.resolve_in_shim(None, JoinRunError::ConflictedPathRefused { path: Some(PathBuf::from(path)), reason: reason.into() });
     assert_eq!(f.trace(), "", "refuse before listing/building a tree or attempting a ref move");
     f.unchanged(&before);
 }

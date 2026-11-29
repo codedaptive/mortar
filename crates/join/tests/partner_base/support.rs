@@ -1,4 +1,5 @@
-use gitio::{Git, Oid, RunOpts};
+use crate::common::set_repo_identity;
+use gitio::{Git, Oid, Person, RunOpts};
 use join::{BaseJoinAnswer, JoinRunError, Partner, PartnerMerge, RequestBase};
 use oplog::{with_lock, KillPidProbe, LockName};
 use testkit::TestRepo;
@@ -15,14 +16,8 @@ pub struct Fixture { pub repo: TestRepo, pub git: Git }
 impl Fixture {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let mut git = Git::new(&repo.path);
-        git.env.extend([
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-            ("GIT_AUTHOR_NAME".into(), "Author".into()), ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-            ("GIT_AUTHOR_DATE".into(), "1700000000 +0530".into()),
-            ("GIT_COMMITTER_NAME".into(), "Committer".into()), ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-            ("GIT_COMMITTER_DATE".into(), "1700000999 +0000".into()),
-        ]);
+        set_repo_identity(&repo.path, "Committer", "committer@example.invalid");
+        let git = Git::new(&repo.path);
         Self { repo, git }
     }
     pub fn run(&self, args: &[&str], stdin: Option<&[u8]>, index: bool) -> String {
@@ -42,10 +37,10 @@ impl Fixture {
         self.oid(&["write-tree"], None, true)
     }
     pub fn commit(&self, files: &[(&str, &[u8])], parent: Option<&Oid>, message: &str) -> Oid {
-        let tree = self.tree(files);
-        let mut args = vec!["commit-tree", tree.as_str()];
-        if let Some(parent) = parent { args.extend(["-p", parent.as_str()]); }
-        self.oid(&args, Some(message.as_bytes()), false)
+        let committer = Person { name: "Committer".into(), email: "committer@example.invalid".into(),
+            date: Some("1700000999 +0000".into()) };
+        let parents: Vec<Oid> = parent.into_iter().cloned().collect();
+        self.git.commit_tree(&self.tree(files), &parents, message, Some(&author()), Some(&committer)).unwrap()
     }
     pub fn update(&self, name: &str, oid: &Oid) { self.run(&["update-ref", name, oid.as_str()], None, false); }
     pub fn checkout(&self, zone: &Oid, request: &Oid) {
@@ -70,6 +65,12 @@ impl Fixture {
         }
     }
     pub fn state_exists(&self) -> bool { self.repo.path.join(".git/mortar-join.json").exists() }
+}
+
+/// The author of every fixture commit. Its fixed date makes a partner merge, which takes the zone tip's author as
+/// author and committer, the same commit in every run.
+pub fn author() -> Person {
+    Person { name: "Author".into(), email: "author@example.invalid".into(), date: Some("1700000000 +0530".into()) }
 }
 
 pub fn partner(zone: &str, tip: &Oid) -> Partner { Partner { zone: zone.into(), tip: tip.clone() } }
