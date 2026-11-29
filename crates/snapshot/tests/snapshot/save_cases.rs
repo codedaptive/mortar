@@ -167,8 +167,8 @@ fn blank_and_multiline_sentences_refuse_before_snapshot_or_any_history_write() {
 
 #[test]
 fn real_index_lock_produces_index_not_set_after_logged_branch_move_without_touching_files_or_old_index() {
-    // Joins save_with_hooks -> successful oplog apply -> real read-tree index-lock failure -> IndexNotSet commit
-    // identity.
+    // Joins save_with_hooks -> successful oplog apply -> real read-tree index-lock failure -> IndexNotSet naming
+    // the saved commit.
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"committed but index step blocked\n");
     let index = fs::read(f.common.join("index")).unwrap();

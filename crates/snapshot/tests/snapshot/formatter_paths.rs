@@ -10,7 +10,7 @@ fn formatter_gets_only_regular_saved_nonconflicted_changes_not_deleted_refused_e
     let f = Fixture::new(&[("deleted.txt", b"delete me\n"), ("conflicted.txt", b"base conflict\n")]);
     // The submodule is cloned locally from another disposable repo; no network or real-team repository is used.
     let source = TestRepo::new().unwrap();
-    let source_git = Git { repo: source.path.clone(), ..f.git.clone() };
+    let source_git = Git::new(&source.path);
     write(&source.path, "subfile", b"submodule base\n");
     run(&source_git, &["add", "subfile"]);
     run(&source_git, &["commit", "-m", "submodule base"]);
@@ -19,7 +19,7 @@ fn formatter_gets_only_regular_saved_nonconflicted_changes_not_deleted_refused_e
     run(&f.git, &["commit", "-m", "fixture with local submodule"]);
     let head = f.git.rev_parse("HEAD").unwrap().unwrap();
     let module = f.repo.path.join("module");
-    let module_git = Git { repo: module.clone(), ..f.git.clone() };
+    let module_git = Git::new(&module);
     write(&module, "subfile", b"submodule changed\n");
     run(&module_git, &["add", "subfile"]);
     run(&module_git, &["commit", "-m", "submodule change"]);

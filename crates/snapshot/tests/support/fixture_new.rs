@@ -7,7 +7,8 @@ impl Fixture {
     pub fn new(files: &[(&str, &[u8])]) -> Self {
         let repo = TestRepo::new().unwrap();
         let git = Git::new(&repo.path);
-        // Setup runs git through the support's own runner, not gitio; its fixed identity never reaches `git`.
+        // TestRepo writes the identity "Mortar Test"; this repo config replaces it and turns signing off, so the
+        // commits gitio makes in the fixture use this identity and are never signed.
         for (key, value) in [("user.name", "Fixture Author"), ("user.email", "author@example.invalid"), ("commit.gpgsign", "false")] {
             run(&git, &["config", key, value]);
         }
