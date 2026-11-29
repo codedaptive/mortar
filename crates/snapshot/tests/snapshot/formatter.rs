@@ -1,7 +1,7 @@
-use crate::support::{assert_snapshot_written, blob, formatter_script, write, Fixture};
-use snapshot::{saved_state, snapshot_formatted, Formatter, FormatterResult, DEFAULT_SIZE_CAP};
+use crate::support::{assert_snapshot_written, blob, child_repo, fixture_target, formatter_script, shim_child, write, write_child_outcome, Fixture};
+use gitio::{Git, Oid};
+use snapshot::{saved_state, snapshot_formatted, Formatter, FormatterResult, SnapshotOutcome, DEFAULT_SIZE_CAP};
 use std::{fs, path::PathBuf};
-use testkit::write_git_shim;
 
 #[test]
 fn rewriting_formatter_runs_once_with_literal_argv_in_folder_and_snapshot_saves_its_output() {
@@ -96,15 +96,24 @@ fn no_formatter_skips_git_status_and_returns_none_while_saving_changed_files() {
     // Joins snapshot_formatted(None) -> no formatter status dependency -> real tree/oplog save.
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"no formatter configured\n");
-    let shim = f.common.join("refuse-status.sh");
     let marker = f.common.join("unexpected-status-call");
-    write_git_shim(&shim, b"#!/bin/sh\nset -eu\nif [ \"$3\" = status ]; then printf 'called\\n' >\"$MORTAR_STATUS_MARKER\"; exit 71; fi\nexec git \"$@\"\n").unwrap();
-    let mut git = f.git.clone();
-    git.program = shim;
-    git.env.push(("MORTAR_STATUS_MARKER".into(), marker.clone().into_os_string()));
-    let saved = snapshot_formatted(&git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP, None).unwrap();
+    let outcome = shim_child(&f, b"if has_arg status \"$@\"; then printf 'called\\n' >\"$MORTAR_STATUS_MARKER\"; exit 71; fi\nexec \"$real_git\" \"$@\"\n",
+        "formatter::no_formatter_snapshot_child", &[("MORTAR_STATUS_MARKER", marker.clone().into_os_string())]);
+    let [written, commit, tree, formatted] = outcome.splitn(4, ' ').collect::<Vec<_>>()[..] else { panic!("outcome {outcome:?}") };
+    assert_eq!(formatted, "None");
+    let saved = SnapshotOutcome {
+        commit: Oid::parse(commit).unwrap(), tree: Oid::parse(tree).unwrap(), written: written == "true", refused: vec![], formatted: None,
+    };
     assert_snapshot_written(&f, &saved, &f.head);
-    assert_eq!(saved.formatted, None);
     assert!(!marker.exists());
     assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"no formatter configured\n");
+}
+
+/// Child half of the test above: snapshot_formatted with no formatter through the shim, answered as
+/// "<written> <commit> <tree> <formatted>".
+#[test]
+#[ignore = "run only as a shim_child child"]
+fn no_formatter_snapshot_child() {
+    let saved = snapshot_formatted(&Git::new(child_repo()), &child_repo(), &fixture_target(), &[], DEFAULT_SIZE_CAP, None).unwrap();
+    write_child_outcome(&format!("{} {} {} {:?}", saved.written, saved.commit, saved.tree, saved.formatted));
 }

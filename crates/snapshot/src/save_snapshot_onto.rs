@@ -3,12 +3,11 @@
 //! the folder's index. save_through and save_from_snapshot_through both end here, and save_with_hooks and
 //! save_from_snapshot_with_hooks pass run_save_hooks as the step.
 //! No unit test: it runs git and appends to the op log, and holds no decision of its own; save_unchanged,
-//! save_change_id, save_trailers, save_op, save_from_apply, saved_with_snapshot_from and real_index_git are its
+//! save_change_id, save_trailers, save_op, save_from_apply, saved_with_snapshot_from are its
 //! decisions and have their tests. The integration cases are listed in save_with_hooks.rs
 //! (tests/snapshot/save_cases.rs and others) and save_from_snapshot_with_hooks.rs
 //! (tests/snapshot/save_from_snapshot_cases.rs).
 
-use crate::real_index_git::real_index_git;
 use crate::save_change_id::save_change_id;
 use crate::save_from_apply::save_from_apply;
 use crate::save_op::save_op;
@@ -44,8 +43,7 @@ pub(crate) fn save_snapshot_onto<E: From<SnapshotError>>(
     let (branch, head_now) = head;
     let info = git.commit_info(&built_on).map_err(SnapshotError::Git)?;
     if let Some(index_tree) = save_unchanged(&snap.tree, &info.tree, head_now != built_on) {
-        real_index_git(git)
-            .set_index(folder, &index_tree)
+        git.set_index(folder, &index_tree)
             .map_err(|error| SnapshotError::IndexNotSet { commit: built_on.clone(), error })?;
         return Ok(saved_with_snapshot_from(snap, built_on, false, None));
     }
@@ -63,8 +61,7 @@ pub(crate) fn save_snapshot_onto<E: From<SnapshotError>>(
     let common = git.common_dir().map_err(SnapshotError::Git)?;
     let op = save_op(&branch, &built_on, &commit, &target.actor, new_op_id(), unix_now());
     save_from_apply(apply(git, &common, &op).map_err(SnapshotError::Oplog)?)?;
-    real_index_git(git)
-        .set_index(folder, &snap.tree)
+    git.set_index(folder, &snap.tree)
         .map_err(|error| SnapshotError::IndexNotSet { commit: commit.clone(), error })?;
     Ok(saved_with_snapshot_from(snap, commit, true, Some(change_id)))
 }

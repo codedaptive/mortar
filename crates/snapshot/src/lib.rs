@@ -48,7 +48,6 @@ mod peek_exit_call;
 mod previous_snapshot;
 mod read_capped;
 mod read_previous_snapshot;
-mod real_index_git;
 mod refused_file;
 mod run_formatter;
 mod run_formatter_child;
@@ -165,8 +164,6 @@ mod outside_path_tests;
 mod peek_exit_call_tests;
 #[cfg(test)]
 mod read_capped_tests;
-#[cfg(test)]
-mod real_index_git_tests;
 #[cfg(test)]
 mod save_change_id_tests;
 #[cfg(test)]

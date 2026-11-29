@@ -21,9 +21,9 @@
 //! - a HEAD directory replaced by a new over-cap file of the same name: the file is refused and the directory's files
 //!   are gone from the tree:
 //!   sizing_edges.rs::over_cap_file_replacing_head_directory_is_refused_without_resurrecting_old_children;
-//! - with GIT_NOGLOB_PATHSPECS=1 in the caller's Git env, a refused glob-named file gives CapMismatch naming it,
-//!   through snapshot and saved_state:
-//!   sizing_edges.rs::caller_noglob_environment_produces_exact_cap_mismatch_without_losing_previous_snapshot.
+//! - a file added between the full and the capped tree builds gives CapMismatch naming it, through snapshot and
+//!   saved_state, and leaves the earlier snapshot, log, index and refs as they were:
+//!   tests/snapshot/cap_mismatch_race.rs::added_file_between_tree_builds_is_named_without_changing_snapshot.
 
 use crate::cap_candidates::cap_candidates;
 use crate::cap_mismatch::cap_mismatch;

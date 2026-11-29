@@ -1,10 +1,9 @@
 //! save_with_hooks's branch CAS joins a real competing oplog writer under the caller's existing lock.
-use crate::support::{blob, run, write, Fixture};
+use crate::support::{blob, child_repo, fixture_target, run, shim_child, write, write_child_outcome, Fixture};
 use gitio::{Git, Oid};
 use oplog::{apply, decode_lock_record, read_op_log, ApplyOutcome, Op, OpPhase, OpResult, RefMove};
 use snapshot::{save_with_hooks, SaveHooksError, SnapshotError, DEFAULT_SIZE_CAP};
 use std::{env, fs, path::PathBuf};
-use testkit::write_git_shim;
 
 #[test]
 fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work_or_caller_lock() {
@@ -15,31 +14,34 @@ fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work
     write(&f.repo.path, "root.txt", b"our unsaved branch candidate\n");
     let index = fs::read(f.common.join("index")).unwrap();
     let lock = fs::read(&f.lock.path).unwrap();
-    let shim = f.common.join("save-race.sh");
     let worker_log = f.common.join("save-race-worker.log");
     // The first commit-tree writes the snapshot; the second is save_with_hooks's branch candidate, after its HEAD read
-    // and the commit hooks, which run no commit-tree.
-    write_git_shim(&shim, b"#!/bin/sh\nset -eu\nif [ \"$3\" = commit-tree ]; then\n  if mkdir \"$MORTAR_SAVE_FIRST\" 2>/dev/null; then\n    :\n  elif mkdir \"$MORTAR_SAVE_ONCE\" 2>/dev/null; then\n    \"$MORTAR_SAVE_EXE\" --exact save_race::foreign_save_worker --ignored --nocapture >\"$MORTAR_SAVE_LOG\" 2>&1\n  fi\nfi\nexec git \"$@\"\n").unwrap();
-    let mut racing = f.git.clone();
-    racing.program = shim;
-    racing.env.extend([
-        ("MORTAR_SAVE_FIRST".into(), f.common.join("save-first-commit").into_os_string()),
-        ("MORTAR_SAVE_ONCE".into(), f.common.join("save-race-once").into_os_string()),
-        ("MORTAR_SAVE_EXE".into(), env::current_exe().unwrap().into_os_string()),
-        ("MORTAR_SAVE_LOG".into(), worker_log.clone().into_os_string()),
-        ("MORTAR_SAVE_REPO".into(), f.repo.path.clone().into_os_string()),
-        ("MORTAR_SAVE_COMMON".into(), f.common.clone().into_os_string()),
-        ("MORTAR_SAVE_LOCK".into(), f.lock.path.clone().into_os_string()),
-        ("MORTAR_SAVE_CALLER".into(), std::process::id().to_string().into()),
-        ("MORTAR_SAVE_OLD".into(), f.head.to_string().into()),
-        ("MORTAR_SAVE_NEW".into(), foreign.to_string().into()),
-    ]);
-    let failed = match save_with_hooks(&racing, &f.repo.path, &f.target, "Save with a racing branch", &[], DEFAULT_SIZE_CAP).unwrap_err() {
-        SaveHooksError::Snapshot(SnapshotError::BranchMoved(record)) => record,
-        other => panic!("expected BranchMoved, got {other:?}"),
-    };
+    // and the commit hooks, which run no commit-tree. Both runs carry the same argv (the ref's first snapshot has HEAD
+    // as its only parent, and the candidate commits the snapshot's tree onto HEAD), so the shim counts them.
+    // The worker's own git runs pass through this shim too; they run no commit-tree, and both markers exist by then.
+    let payload = shim_child(
+        &f,
+        b"if has_arg commit-tree \"$@\"; then\n  if mkdir \"$MORTAR_SAVE_FIRST\" 2>/dev/null; then\n    :\n  elif mkdir \"$MORTAR_SAVE_ONCE\" 2>/dev/null; then\n    \"$MORTAR_SAVE_EXE\" --exact save_race::foreign_save_worker --ignored --nocapture >\"$MORTAR_SAVE_LOG\" 2>&1 </dev/null\n  fi\nfi\nexec \"$real_git\" \"$@\"\n",
+        "save_race::racing_save_child",
+        &[
+            ("MORTAR_SAVE_FIRST", f.common.join("save-first-commit").into_os_string()),
+            ("MORTAR_SAVE_ONCE", f.common.join("save-race-once").into_os_string()),
+            ("MORTAR_SAVE_EXE", env::current_exe().unwrap().into_os_string()),
+            ("MORTAR_SAVE_LOG", worker_log.clone().into_os_string()),
+            ("MORTAR_SAVE_REPO", f.repo.path.clone().into_os_string()),
+            ("MORTAR_SAVE_COMMON", f.common.clone().into_os_string()),
+            ("MORTAR_SAVE_LOCK", f.lock.path.clone().into_os_string()),
+            ("MORTAR_SAVE_CALLER", std::process::id().to_string().into()),
+            ("MORTAR_SAVE_OLD", f.head.to_string().into()),
+            ("MORTAR_SAVE_NEW", foreign.to_string().into()),
+        ],
+    );
     let output = fs::read_to_string(worker_log).unwrap();
     assert!(output.contains("1 passed"), "{output}");
+    let log = read_op_log(&f.common).unwrap();
+    let failed = log.records.last().unwrap().clone();
+    // The record BranchMoved carried in the child is the failed record the op log holds.
+    assert_eq!(payload, format!("{failed:?}"));
     assert_eq!(failed.phase, OpPhase::Failed);
     assert_eq!(failed.kind, "save");
     assert_eq!(failed.result, Some(OpResult::Stale { refname: "refs/heads/main".into(), actual: Some(foreign.clone()) }));
@@ -53,13 +55,22 @@ fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work
     assert_eq!(fs::read(f.common.join("index")).unwrap(), index);
     assert_eq!(fs::read(&f.lock.path).unwrap(), lock);
     assert_eq!(fs::read(f.repo.path.join("root.txt")).unwrap(), b"our unsaved branch candidate\n");
-    let log = read_op_log(&f.common).unwrap();
     assert!(log.torn_lines.is_empty());
     assert_eq!(log.records.len(), 6);
     assert_eq!(log.records[3].actor, "foreign-save-writer");
     assert_eq!(log.records[3].phase, OpPhase::Done);
     assert_eq!(log.records[3].moves[0].new, foreign);
     assert_eq!(log.records[5], failed);
+}
+
+#[test]
+#[ignore = "the racing save, run by its parent in a child whose PATH finds the save-race shim's git first"]
+fn racing_save_child() {
+    let repo = child_repo();
+    match save_with_hooks(&Git::new(&repo), &repo, &fixture_target(), "Save with a racing branch", &[], DEFAULT_SIZE_CAP) {
+        Err(SaveHooksError::Snapshot(SnapshotError::BranchMoved(record))) => write_child_outcome(&format!("{record:?}")),
+        other => panic!("expected BranchMoved, got {other:?}"),
+    }
 }
 
 #[test]
@@ -70,8 +81,7 @@ fn foreign_save_worker() {
     let holder = decode_lock_record(&lock).unwrap();
     assert_eq!(holder.pid.to_string(), env::var("MORTAR_SAVE_CALLER").unwrap());
     assert!(oplog::PidProbe::pid_alive(&oplog::KillPidProbe, holder.pid));
-    let mut git = Git::new(PathBuf::from(env::var_os("MORTAR_SAVE_REPO").unwrap()));
-    git.env.extend([("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into())]);
+    let git = Git::new(PathBuf::from(env::var_os("MORTAR_SAVE_REPO").unwrap()));
     let op = Op {
         op_id: "foreign-save-op".into(), key: "foreign-save-key".into(), kind: "save".into(), actor: "foreign-save-writer".into(),
         reason: "deterministic foreign branch movement".into(), at: 101,
