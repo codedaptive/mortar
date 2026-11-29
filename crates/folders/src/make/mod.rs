@@ -4,7 +4,6 @@
 mod attach_head;
 mod attempt_refs_left_text;
 mod attempts_remain_text;
-mod attach_head_request;
 mod branch_holder;
 mod branch_step;
 mod branch_step_after;
@@ -43,8 +42,6 @@ mod zone_start_for;
 
 #[cfg(test)]
 mod other_base_refusal_tests;
-#[cfg(test)]
-mod attach_head_request_tests;
 #[cfg(test)]
 mod attempt_refs_left_text_tests;
 #[cfg(test)]

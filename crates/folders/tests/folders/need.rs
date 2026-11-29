@@ -51,7 +51,7 @@ fn repeated_need_finishes_interruption_after_record_write_before_sparse_add() {
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let path = f.repo.path.join("folder");
     make_request_folder(&setup(&f.git, &path), "red", "one", &["kit/zone".into()]).unwrap();
-    let output = shim_child("need::interrupted_need_child", &f.common.join("shim-interrupt-need"), b"#!/bin/sh\nset -eu\nif [ \"$3\" = sparse-checkout ] && [ \"$4\" = add ]; then exit 75; fi\nexec \"$REAL_GIT\" \"$@\"\n")
+    let output = shim_child("need::interrupted_need_child", &f.common.join("shim-interrupt-need"), b"if [ \"$3\" = sparse-checkout ] && [ \"$4\" = add ]; then exit 75; fi\nexec \"$real_git\" \"$@\"\n")
         .env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_FOLDER", &path)
         .output().unwrap();
     assert_child_passed(&output);

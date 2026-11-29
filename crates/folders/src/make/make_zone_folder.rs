@@ -2,7 +2,7 @@
 //! it is new.
 //! No unit test: it takes a lock, appends to the op log, runs git and writes files. zone_branch_tests,
 //! sparse_paths_tests, zone_start_for_tests, branch_step_after_tests, repeat_decision_tests, skip_refill_tests,
-//! refill_cone_tests, branch_holder_tests and attach_head_request_tests cover its decisions.
+//! refill_cone_tests and branch_holder_tests cover its decisions.
 //! The integration group is to cover, in a throwaway repository: a zone folder on an existing zone/<zone> uses
 //! the branch as it is, at its tip with HEAD on the branch, and logs no branch op; with no zone branch and a start
 //! commit, the branch is made at the start by an op logged in mortar/oplog.jsonl; with neither, ZoneBranchMissing; a

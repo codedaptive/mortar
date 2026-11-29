@@ -6,7 +6,7 @@ use folders::FolderError;
 use gitio::{Git, Oid};
 use oplog::{decode_lock_record, read_op_log, HeldLockError, KillPidProbe, OpPhase, OpResult, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
-use testkit::{run_with_kill_gate, test_child, write_git_shim};
+use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_shim};
 
 #[test]
 fn unsaved_folder_is_refused_with_save_next_step_and_no_ref_index_file_or_log_change() {
@@ -148,30 +148,35 @@ fn killed_after_real_folder_move_before_branch_op_repeats_to_new_with_one_folder
     let mut expected_refs = m.refs();
     expected_refs.insert(BRANCH.into(), m.new.to_string());
     let marker = m.f.common.join("folder-move-boundary");
-    let shim = m.f.common.join("kill-after-folder-move.sh");
-    // Shared run_with_kill_gate owns the FIFO/wait/reaped-ack protocol; this boundary is read-tree, not update-ref.
-    write_git_shim(&shim, br#"#!/bin/sh
-set -eu
-if [ "${3-}" != read-tree ] || [ "${4-}" != -m ]; then exec git "$@"; fi
-[ "$PPID" = "$MORTAR_TEST_WORKER_PID" ] || exit 98
-git "$@"
+    let shim_dir = m.f.common.join("folder-move-shim");
+    fs::create_dir(&shim_dir).unwrap();
+    // Shared run_with_kill_gate owns the FIFO/wait/reaped-ack protocol; this boundary is read-tree -m, not
+    // update-ref, so the shim is written here rather than by write_git_path_kill_shim. The worker's Git finds
+    // it first on its PATH. The boundary relies on gitio::folder_move running `read-tree -m -u`; if folder_move
+    // stops running it, this boundary must move to the call that then updates the index and files.
+    write_git_path_shim(&shim_dir, br#"# The worker is our parent; save it before anything can change it.
+worker=$PPID
+# The boundary is the move itself, `read-tree -m -u`; folder_move's `-n` dry run comes first and passes through.
+if ! has_arg read-tree "$@" || ! has_arg -m "$@" || has_arg -n "$@"; then exec "$real_git" "$@"; fi
+"$real_git" "$@"
 printf 'folder-moved-before-branch-op\n' > "$MORTAR_TEST_MOVE_MARKER"
 printf 'armed\n' > "$TESTKIT_GATE_ARMED"
-kill -KILL "$MORTAR_TEST_WORKER_PID"
+kill -KILL "$worker"
+# Keep our output pipes open until the outer test has observed and reaped worker death.
 IFS= read -r release < "$TESTKIT_GATE_RELEASE"
 [ "$release" = release ] || exit 97
-if kill -0 "$MORTAR_TEST_WORKER_PID" 2>/dev/null; then
+# A live worker or zombie still has a pid; only parent reaping removes it.
+if kill -0 "$worker" 2>/dev/null; then
   printf 'not-reaped\n' > "$TESTKIT_GATE_ACK"
 else
   printf 'reaped\n' > "$TESTKIT_GATE_ACK"
 fi
 "#).unwrap();
     let mut command = test_child("moves::move_folder_crash_worker").unwrap();
-    command.envs(m.f.git.env.iter().cloned());
-    command.env("MORTAR_TEST_MOVE_REPO", &m.f.repo.path)
+    command.env("PATH", path_with_first(&shim_dir)).env("MORTAR_TEST_MOVE_REPO", &m.f.repo.path)
         .env("MORTAR_TEST_MOVE_FOLDER", &m.folder).env("MORTAR_TEST_MOVE_COMMON", &m.f.common)
         .env("MORTAR_TEST_MOVE_OLD", m.f.head.as_str()).env("MORTAR_TEST_MOVE_NEW", m.new.as_str())
-        .env("MORTAR_TEST_MOVE_PROGRAM", &shim).env("MORTAR_TEST_MOVE_MARKER", &marker);
+        .env("MORTAR_TEST_MOVE_MARKER", &marker);
     let output = run_with_kill_gate(&mut command, &m.f.common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     assert_eq!(fs::read(marker).unwrap(), b"folder-moved-before-branch-op\n");
@@ -206,11 +211,7 @@ fi
 #[ignore = "actual killed folder-move worker, invoked and reaped by the crash parent"]
 fn move_folder_crash_worker() {
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
-    let mut git = Git::new(path("MORTAR_TEST_MOVE_REPO"));
-    git.program = path("MORTAR_TEST_MOVE_PROGRAM");
-    git.env.push(("GIT_CONFIG_NOSYSTEM".into(), "1".into()));
-    git.env.push(("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()));
-    git.env.push(("MORTAR_TEST_WORKER_PID".into(), std::process::id().to_string().into()));
+    let git = Git::new(path("MORTAR_TEST_MOVE_REPO"));
     let old = Oid::parse(&std::env::var("MORTAR_TEST_MOVE_OLD").unwrap()).unwrap();
     let new = Oid::parse(&std::env::var("MORTAR_TEST_MOVE_NEW").unwrap()).unwrap();
     caller_move(&git, &path("MORTAR_TEST_MOVE_COMMON"), &path("MORTAR_TEST_MOVE_FOLDER"), &old, &new, true).unwrap();

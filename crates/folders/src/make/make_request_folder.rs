@@ -1,7 +1,7 @@
 //! Makes a request's folder: its branch, cut from the zone branch's tip, and a sparse worktree on it.
 //! No unit test: it takes a lock, appends to the op log, runs git and writes files. zone_branch_tests,
 //! request_branch_tests, sparse_paths_tests, branch_op_tests, branch_step_after_tests, repeat_decision_tests,
-//! skip_refill_tests, refill_cone_tests, branch_holder_tests and attach_head_request_tests cover its decisions.
+//! skip_refill_tests, refill_cone_tests and branch_holder_tests cover its decisions.
 //! The integration group is to cover, in a throwaway repository: a request folder is made on req/<zone>/<request>
 //! at zone/<zone>'s tip, holds the cone and its record, and its branch op is in the op log; a second call
 //! refills the folder (finishing a fill that was interrupted), answers the same record and logs no new op; a

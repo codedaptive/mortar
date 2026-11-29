@@ -38,7 +38,7 @@ pub fn sweep_refs(
     extra_refs: &[String],
     protected: &[ProtectedRef],
 ) -> Result<Vec<String>, FolderError> {
-    let refs = git.list_refs("").map_err(FolderError::Git)?;
+    let refs = git.list_refs("refs/").map_err(FolderError::Git)?;
     let checked_out: Vec<String> =
         git.worktree_list().map_err(FolderError::Git)?.into_iter().filter_map(|w| w.branch).collect();
     let candidates = leftover_branches(&refs, &checked_out)
