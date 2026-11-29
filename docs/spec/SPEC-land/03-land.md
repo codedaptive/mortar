@@ -61,10 +61,10 @@
 - It stays inside the batch: the next land appends onto it; publish pushes it with the batch; back_out moves
   integration to origin_at_start and drops it with the batch; a repeat of land with the newest member's squash
   answers Landed. Bisect names such a commit as itself (07).
-- Hooks: it runs pre-commit and commit-msg as `git commit` would (hooks resolve
-  through the common dir; a missing or non-executable hook is skipped). The committed message is the one commit-msg leaves.
+- Hooks: its commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"): pre-commit and commit-msg
+  run as git runs them. The committed message is the one commit-msg leaves.
 - Same runs no hooks and moves nothing: no commit, no ref, no op, no landing-state write (snapshot may store blobs).
-- A refusing hook: Refused(HookRefusal) with the hook's name, exit code, stdout and stderr; no commit, no landing-state
+- A refusing hook: Refused(HookRefusal) with the hook's name, exit code and output; no commit, no landing-state
   write, no op, integration unmoved, the folder's index untouched.
 - Every other refusal: the commit_files steps' own and snapshot's Paths, inside CommitFiles.
 

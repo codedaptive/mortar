@@ -4,9 +4,10 @@
 operation log says what happened, and repeating the command finishes it once."
 
 ## How it kills
-`mr` runs with the testkit git kill shim first on PATH (MORTAR_TEST_WORKER_PID = the Mortar process,
-MORTAR_TEST_CRASH = before | after): at the armed ref transaction the shim SIGKILLs it and the drive reaps it
-before going on. The drive arranges that the armed transaction is the step's own (saved first, so join's branch move
+`mr` runs with testkit's PATH kill shim first on its PATH (`write_git_path_kill_shim`, put first with
+`path_with_first`): at the nth ref update it is armed for, the shim SIGKILLs its parent, the Mortar process, before
+or after running that update (`KillPoint`), and holds a gate until the drive (`run_with_kill_gate`) has reaped it.
+A kill at another git call uses `write_git_path_verb_kill_shim`, which counts the calls of one git verb. The drive arranges that the armed transaction is the step's own (saved first, so join's branch move
 is the first update-ref; the land squash already made) and proves it from the op log: the open intent's kind is the
 step's (join, land, publish).
 

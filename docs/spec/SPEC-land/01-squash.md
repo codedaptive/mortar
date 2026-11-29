@@ -9,24 +9,24 @@
 - tree = gitio merge_tree(`--merge-base=<base>`, origin, source), `--attr-source=<origin>` (commit checked first, as
   SPEC-join WO-join-1). This moves the zone's changes, not its files: what landed meanwhile is kept.
   Conflicted: no commit, no ref; the files listed; next step: the zone joins a rebase (after-publish, WO-land-5).
-- commit_tree(tree, parent origin). Message: subject `<zone>: <n> requests`, then a blank line and one line `- <request>: <subject>; <subject>` per request (the subjects of
+- The commit: that tree, parent origin, made through gitio commit_with_hooks (below). Message: subject `<zone>: <n> requests`, then a blank line and one line `- <request>: <subject>; <subject>` per request (the subjects of
   the commits in base..source carrying that Mortar-Request trailer, in order, joined by "; "; the dash keeps git
   from reading the lines as a trailer block). read_squash reads the requests back from this form (WO-land-20, S-134). Trailers:
   Mortar-Change-Id, Mortar-Zone, Mortar-Squash-Of: <source oid> (S-57).
 - Change ID (S-57): read from the commit at `refs/mortar/squash/<zone>` when that ref exists and its commit is not
   an ancestor of origin (the same squash, edited or remade); otherwise new_change_id().
 - One op moves `refs/mortar/squash/<zone>` to the new commit. Same tree, parent and message as the commit already
-  there: nothing written, that one returned (repeat-safe).
+  there: no ref and no op written, that one returned (repeat-safe); the commit made to compare is left unreachable.
 - The zone branch is not moved and no zone commit is rewritten.
 
-Hooks (Wuji step 1): `squash_with_hooks` runs pre-commit then commit-msg through gitio commit_hooks (SPEC-gitio
-"Commit hooks") on the composed message (with trailers), on every squash that has a commit to make; Nothing and
+Hooks (Wuji step 1): `squash_with_hooks` makes its commit through gitio commit_with_hooks (SPEC-gitio "Commit
+hooks"), which runs pre-commit then commit-msg on the composed message (with trailers), on every squash that has a commit to make; Nothing and
 Conflicted run none. The hooked message is the one compared for Same and the one committed: a commit-msg hook that
 rewrites the same way every time still answers Same on a repeat; one that is not deterministic makes every repeat
 Made. A refusing hook refuses even a repeat that would have answered Same. A refusal is exit 3, nothing moved, the
-hook's stdout and stderr shown. The hooked message must read back: every Mortar-Change-Id a change ID, the last values
+hook's output shown. The hooked message must read back: every Mortar-Change-Id a change ID, the last values
 of Mortar-Change-Id, Mortar-Zone and Mortar-Squash-Of unchanged, the same request lines; else refused (Unreadable)
-before anything is written. The caller holds the land lock while the hooks run. With no hook installed it runs none. A landing merge
+before any ref or op is written, the hooked commit left unreachable. The caller holds the land lock while the hooks run. With no hook installed it runs none. A landing merge
 (land_batch) runs no hooks.
 Test: one refusing pre-commit, one refusing commit-msg.
 

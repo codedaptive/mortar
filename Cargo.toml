@@ -6,7 +6,7 @@ resolver = "2"
 
 [workspace.dependencies]
 # Wuji step 2 (SPEC-gitio "Step 2: gitio asks ccvcslib"): only gitio uses it.
-ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag = "v0.3.0" }
+ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag = "v0.4.0" }
 
 [workspace.package]
 version = "0.4.0"
