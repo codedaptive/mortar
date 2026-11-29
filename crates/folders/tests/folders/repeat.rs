@@ -1,33 +1,28 @@
-use crate::support::{assert_ordinary, run, setup, write, Fixture};
+use crate::support::{assert_child_passed, assert_ordinary, run, run_output, setup, shim_child, write, Fixture};
 use folders::{make_request_folder, make_zone_folder, FolderError};
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use gitio::{Git, RunOpts};
+use gitio::{Git, Oid};
 use oplog::oplog_path;
-use std::fs;
-use testkit::write_git_shim;
+use std::{fs, path::PathBuf};
 
 #[test]
 fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops() {
-    // Joins make -> real worktree/record + interrupted sparse-set -> repeat refill -> original oplog bytes.
+    // Joins make -> real worktree/record + sparse-set interrupted by the git shim (first make runs in a child with the
+    // shim first on PATH) -> repeat refill in this process -> original oplog bytes.
     for request in [false, true] {
         let f = Fixture::new();
         if request { run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]); }
         let path = f.repo.path.join("folder");
-        let shim = f.common.join("interrupt-fill.sh");
         let marker = f.common.join("fill-interrupted");
-        write_git_shim(&shim, b"#!/bin/sh\nset -eu\nif [ \"$3\" = sparse-checkout ] && [ \"$4\" = set ]; then\n  test -s \"$MORTAR_TEST_FOLDER_LOCK\"\n  directory=$(git -C \"$2\" rev-parse --absolute-git-dir)\n  test -s \"$directory/mortar-folder.json\"\n  printf 'record-before-fill\\n' >\"$MORTAR_TEST_FILL_MARKER\"\n  exit 75\nfi\nexec git \"$@\"\n").unwrap();
-        let mut interrupted = f.git.clone();
-        interrupted.program = shim;
-        interrupted.env.extend([
-            ("MORTAR_TEST_FOLDER_LOCK".into(), f.common.join("mortar/locks/folders.lock").into_os_string()),
-            ("MORTAR_TEST_FILL_MARKER".into(), marker.clone().into_os_string()),
-        ]);
+        let output = shim_child("repeat::interrupted_fill_child", &f.common.join("shim-interrupt-fill"), b"#!/bin/sh\nset -eu\nif [ \"$3\" = sparse-checkout ] && [ \"$4\" = set ]; then\n  test -s \"$MORTAR_TEST_FOLDER_LOCK\"\n  directory=$(\"$REAL_GIT\" -C \"$2\" rev-parse --absolute-git-dir)\n  test -s \"$directory/mortar-folder.json\"\n  printf 'record-before-fill\\n' >\"$MORTAR_TEST_FILL_MARKER\"\n  exit 75\nfi\nexec \"$REAL_GIT\" \"$@\"\n")
+            .env("MORTAR_TEST_FOLDER_LOCK", f.common.join("mortar/locks/folders.lock"))
+            .env("MORTAR_TEST_FILL_MARKER", &marker)
+            .env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_FOLDER", &path)
+            .env("MORTAR_TEST_HEAD", f.head.as_str()).env("MORTAR_TEST_REQUEST", if request { "1" } else { "0" })
+            .output().unwrap();
+        assert_child_passed(&output);
         let paths = ["kit/zone".into()];
-        let s = setup(&interrupted, &path);
-        let result = if request { make_request_folder(&s, "red", "one", &paths) }
-            else { make_zone_folder(&s, "red", &paths, Some(&f.head)) };
-        assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
         assert_eq!(fs::read(marker).unwrap(), b"record-before-fill\n");
         let git_dir = f.git.git_dir(&path).unwrap();
         let before_record = read_folder_record(&git_dir).unwrap().unwrap();
@@ -54,6 +49,19 @@ fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops(
         assert_eq!(fs::read(path.join("kit/zone/untracked")).unwrap(), b"untracked work\n");
         assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before_log);
     }
+}
+
+#[test]
+#[ignore = "runs only as the shimmed child of repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops"]
+fn interrupted_fill_child() {
+    let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
+    let git = Git::new(path("MORTAR_TEST_REPO"));
+    let head = Oid::parse(&std::env::var("MORTAR_TEST_HEAD").unwrap()).unwrap();
+    let s = setup(&git, &path("MORTAR_TEST_FOLDER"));
+    let paths = ["kit/zone".into()];
+    let result = if std::env::var("MORTAR_TEST_REQUEST").unwrap() == "1" { make_request_folder(&s, "red", "one", &paths) }
+        else { make_zone_folder(&s, "red", &paths, Some(&head)) };
+    assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
 }
 
 #[test]
@@ -97,7 +105,7 @@ fn same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work
     let path = f.repo.path.join("folder");
     let s = setup(&f.git, &path);
     let record = make_request_folder(&s, "red", "one", &["kit/zone".into()]).unwrap();
-    let local = Git { repo: path.clone(), ..f.git.clone() };
+    let local = Git::new(&path);
     write(&path, "kit/zone/conflict", b"request side\n");
     run(&local, &["add", "kit/zone/conflict"]);
     run(&local, &["commit", "-m", "request change"]);
@@ -105,8 +113,8 @@ fn same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work
     run(&f.git, &["add", "kit/zone/conflict"]);
     run(&f.git, &["commit", "-m", "onto change"]);
     let onto = f.git.rev_parse("HEAD").unwrap().unwrap();
-    let out = local.run(&["rebase", "--onto", onto.as_str(), f.head.as_str()], &RunOpts { answer_codes: vec![1], ..RunOpts::default() }).unwrap();
-    assert_eq!(out.status, 1);
+    let out = run_output(&local, &["rebase", "--onto", onto.as_str(), f.head.as_str()]);
+    assert_eq!(out.status.code(), Some(1));
     let unmerged = run(&local, &["ls-files", "--unmerged", "-z"]);
     assert!(!unmerged.is_empty());
     let git_dir = f.git.git_dir(&path).unwrap();

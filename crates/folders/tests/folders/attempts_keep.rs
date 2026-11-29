@@ -1,9 +1,9 @@
 //! keep in a throwaway repository: the cases src/attempts/keep.rs's header names, orphan attempt folders refused and
 //! then kept past after remake_orphans, and AttemptRefsLeft from a ref moved between keep's read and
-//! its op.
+//! its op; those raced keeps run in a test child (keep_shimmed_child) with instrument's git shim first on its PATH.
 use super::attempt_support::{trysnap_ref, try_ref, worktrees, Attempts, REQ_REF};
-use super::maintenance_support::{child, instrument, records, ACTOR};
-use crate::support::{run, write};
+use super::maintenance_support::{caller, child, given, instrument, records, worker_git, ACTOR};
+use crate::support::{assert_child_passed, run, write};
 use folders::FolderError;
 use gitio::Oid;
 use oplog::{OpPhase, OpResult, RefMove};
@@ -161,15 +161,8 @@ fn a_try_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat_on_fr
     let a = Attempts::with(3);
     let head = a.f.head.clone();
     let next = child(&a.f, "try 3 raced");
-    let (git, marker, _) = instrument(&a.f, "move-ref", &try_ref(3), &next);
-    match a.keep(&git, 2, ALL_SAVED) {
-        Err(FolderError::AttemptRefsLeft { moved, at, removed }) => {
-            assert_eq!(moved, try_ref(3));
-            assert_eq!(at, Some(next.clone()));
-            assert_eq!(removed, vec![a.dir.join("try-1"), a.dir.join("try-3"), a.dir.join("try-2")]);
-        }
-        other => panic!("expected AttemptRefsLeft, got {other:?}"),
-    }
+    let (mut child, marker, _) = instrument(&a.f, "move-ref", &try_ref(3), &next, "attempts_keep::keep_shimmed_child");
+    assert_child_passed(&child.env("MORTAR_TEST_DIR", &a.dir).output().unwrap());
     assert_eq!(fs::read(marker).unwrap(), b"removed\n");
     for k in 1..=3 { assert!(!a.dir.join(format!("try-{k}")).exists(), "try-{k}"); }
     assert_eq!(a.f.git.read_ref(&try_ref(1)).unwrap(), Some(head.clone()));
@@ -186,15 +179,8 @@ fn the_request_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat
     let a = Attempts::with(3);
     let head = a.f.head.clone();
     let next = child(&a.f, "request raced");
-    let (git, _, _) = instrument(&a.f, "move-ref", REQ_REF, &next);
-    match a.keep(&git, 2, ALL_SAVED) {
-        Err(FolderError::AttemptRefsLeft { moved, at, removed }) => {
-            assert_eq!(moved, REQ_REF);
-            assert_eq!(at, Some(next.clone()));
-            assert_eq!(removed, vec![a.dir.join("try-1"), a.dir.join("try-3"), a.dir.join("try-2")]);
-        }
-        other => panic!("expected AttemptRefsLeft, got {other:?}"),
-    }
+    let (mut child, _, _) = instrument(&a.f, "move-ref", REQ_REF, &next, "attempts_keep::keep_shimmed_child");
+    assert_child_passed(&child.env("MORTAR_TEST_DIR", &a.dir).output().unwrap());
     for k in 1..=3 {
         assert!(!a.dir.join(format!("try-{k}")).exists(), "try-{k}");
         assert_eq!(a.f.git.read_ref(&try_ref(k)).unwrap(), Some(head.clone()), "try {k}");
@@ -209,4 +195,20 @@ fn the_request_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat
         other => panic!("expected RequestMovedOn, got {other:?}"),
     }
     assert_eq!(a.state(), before);
+}
+
+/// Keep of attempt 2 with instrument's ref (try 3's branch or the request branch) moved after the removals.
+#[test]
+#[ignore = "runs only as the shimmed child of the two *_moved_after_the_removals_is_attempt_refs_left_* tests"]
+fn keep_shimmed_child() {
+    let (git, common) = worker_git();
+    let dir = std::path::PathBuf::from(given("MORTAR_TEST_DIR"));
+    match caller(&git, &common, || folders::keep(&git, "red", "one", 2, ALL_SAVED, ACTOR)) {
+        Err(FolderError::AttemptRefsLeft { moved, at, removed }) => {
+            assert_eq!(moved, given("MORTAR_TEST_REF"));
+            assert_eq!(at, Some(Oid::parse(&given("MORTAR_TEST_NEW")).unwrap()));
+            assert_eq!(removed, vec![dir.join("try-1"), dir.join("try-3"), dir.join("try-2")]);
+        }
+        other => panic!("expected AttemptRefsLeft, got {other:?}"),
+    }
 }

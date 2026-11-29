@@ -2,11 +2,11 @@
 //! work-order paths, clear its needed paths and set the cone, and a repeat with the same paths changes nothing; a
 //! request folder, a plain worktree and a folder with unmerged entries are refused with nothing changed; a modified
 //! tracked file and an untracked file under a dropped path stay on disk.
-use crate::support::{run, setup, write, Fixture};
+use crate::support::{run, run_output, setup, write, Fixture};
 use folders::{make_request_folder, make_zone_folder, need, set_zone_paths, FolderError, FolderKind, FolderRecord};
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use gitio::{Git, RunOpts};
+use gitio::Git;
 use oplog::KillPidProbe;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -111,8 +111,8 @@ fn a_zone_folder_with_unmerged_entries_is_refused_as_not_saved_with_record_cone_
     run(&f.git, &["add", "kit/zone/conflict"]);
     run(&f.git, &["commit", "-m", "other change"]);
     let other = f.git.rev_parse("HEAD").unwrap().unwrap();
-    let out = zone.run(&["merge", other.as_str()], &RunOpts { answer_codes: vec![1], ..RunOpts::default() }).unwrap();
-    assert_eq!(out.status, 1);
+    let out = run_output(&zone, &["merge", other.as_str()]);
+    assert_eq!(out.status.code(), Some(1));
     assert!(!run(&zone, &["ls-files", "--unmerged"]).is_empty());
     let git_dir = f.git.git_dir(&path).unwrap();
     let record = fs::read(record_path(&git_dir)).unwrap();

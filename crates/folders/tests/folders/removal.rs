@@ -1,8 +1,18 @@
-//! folders::remove -> real gitio worktree removal -> oplog transactional ref deletion/repeat.
+//! folders::remove -> real gitio worktree removal -> oplog transactional ref deletion/repeat. A remove that needs
+//! instrument's git shim runs in a test child (the `remove_*_shimmed_child` tests); the parent checks the state after.
 use super::maintenance_support::*;
-use crate::support::{run, setup, write};
+use crate::support::{assert_child_passed, run, setup, write};
 use folders::{make_zone_folder, FolderError};
+use gitio::Oid;
 use std::{fs, path::PathBuf};
+
+/// In a child: a saved remove of MORTAR_TEST_FOLDER under the caller's lock.
+fn remove_in_child() -> Result<(), FolderError> {
+    let (git, common) = worker_git();
+    caller(&git, &common, || folders::remove(&git, &PathBuf::from(given("MORTAR_TEST_FOLDER")), true, &[], None, ACTOR))
+}
+/// In a child: the ref instrument moves and the commit it moves it to.
+fn raced() -> (String, Oid) { (given("MORTAR_TEST_REF"), Oid::parse(&given("MORTAR_TEST_NEW")).unwrap()) }
 
 #[test]
 fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_recreated_branch_repeats() {
@@ -10,7 +20,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     let record = fs::read(m.git_dir.join("mortar-folder.json")).unwrap();
     let mut expected_refs = refs(&m.f.git); expected_refs.remove(BRANCH); expected_refs.remove(SNAP);
     let start = records(&m.f).len();
-    m.remove(&m.f.git).unwrap();
+    m.remove().unwrap();
     assert!(!m.folder.exists());
     assert_eq!(refs(&m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -19,7 +29,7 @@ fn joined_saved_remove_deletes_folder_branch_and_snapshot_in_one_exact_op_and_re
     assert_eq!(ops[start].reason, format!("remove folder branch {BRANCH}"));
     recreate(&m, &record); m.snapshot();
     let start = records(&m.f).len();
-    m.remove(&m.f.git).unwrap();
+    m.remove().unwrap();
     assert!(!m.folder.exists());
     assert_eq!(refs(&m.f.git), expected_refs);
     let ops = records(&m.f);
@@ -78,12 +88,8 @@ fn zone_folder_refuses_without_touching_its_record_files_or_log() {
 fn snapshot_raced_after_actual_worktree_removal_keeps_both_refs_and_sweep_finishes_leftovers() {
     let m = Removal::new(); m.snapshot();
     let next = child(&m.f, "concurrent snapshot");
-    let (git, marker, _) = instrument(&m.f, "move-ref", SNAP, &next);
-    let error = m.remove(&git).unwrap_err();
-    assert!(matches!(&error, FolderError::RemovedRefsLeft { path, branch, moved, at } if path == &m.folder && branch == BRANCH && moved == SNAP && at == &Some(next.clone())), "{error:?}");
-    assert!(error.to_string().contains("next step: none needed now; the harness's ref sweep deletes both"));
-    assert!(!error.to_string().contains("mortar sweep"));
-    assert!(!error.to_string().contains("mr sweep"));
+    let (mut child, marker, _) = instrument(&m.f, "move-ref", SNAP, &next, "removal::remove_snapshot_raced_shimmed_child");
+    assert_child_passed(&child.env("MORTAR_TEST_FOLDER", &m.folder).output().unwrap());
     assert_eq!(fs::read(marker).unwrap(), b"removed\n"); assert!(!m.folder.exists());
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
     assert_eq!(m.f.git.read_ref(SNAP).unwrap(), Some(next));
@@ -99,11 +105,10 @@ fn snapshot_raced_after_actual_worktree_removal_keeps_both_refs_and_sweep_finish
 fn repeated_remove_with_branch_moved_after_worktree_removal_refuses_and_keeps_the_refs() {
     let m = Removal::new(); m.snapshot();
     let record = fs::read(m.git_dir.join("mortar-folder.json")).unwrap();
-    m.remove(&m.f.git).unwrap(); recreate(&m, &record); m.snapshot();
+    m.remove().unwrap(); recreate(&m, &record); m.snapshot();
     let before_log = log(&m.f); let next = child(&m.f, "branch raced on repeat");
-    let (git, _, _) = instrument(&m.f, "move-ref", BRANCH, &next);
-    let error = m.remove(&git).unwrap_err();
-    assert!(matches!(error, FolderError::RemovedRefsLeft { branch, moved, at, .. } if branch == BRANCH && moved == BRANCH && at == Some(next.clone())));
+    let (mut child, _, _) = instrument(&m.f, "move-ref", BRANCH, &next, "removal::remove_branch_raced_shimmed_child");
+    assert_child_passed(&child.env("MORTAR_TEST_FOLDER", &m.folder).output().unwrap());
     assert!(!m.folder.exists()); assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(next));
     assert_eq!(m.f.git.read_ref(SNAP).unwrap(), Some(m.f.head.clone()));
     assert_eq!(log(&m.f), before_log, "Repeated appends no second removal Intent when the branch is elsewhere");
@@ -114,15 +119,40 @@ fn post_worktree_removal_git_and_oplog_errors_are_typed_without_deleting_either_
     for action in ["git-error", "oplog-error"] {
         let m = Removal::new(); m.snapshot();
         let before_refs = refs(&m.f.git);
-        let (git, marker, _) = instrument(&m.f, action, SNAP, &m.f.head);
-        let error = m.remove(&git).expect_err(action);
-        match (action, error) {
-            ("git-error", FolderError::Git(error)) => { assert_eq!(error.code, Some(67)); assert!(error.stderr.contains("fixture common-dir error")); }
-            ("oplog-error", FolderError::Oplog(_)) => {}
-            (_, other) => panic!("{action}: wrong error {other:?}"),
-        }
+        let (mut child, marker, _) = instrument(&m.f, action, SNAP, &m.f.head, "removal::remove_post_removal_error_shimmed_child");
+        assert_child_passed(&child.env("MORTAR_TEST_FOLDER", &m.folder).output().unwrap());
         assert_eq!(fs::read(marker).unwrap(), b"removed\n"); assert!(!m.folder.exists());
         assert_eq!(refs(&m.f.git), before_refs);
+    }
+}
+
+#[test]
+#[ignore = "runs only as the shimmed child of snapshot_raced_after_actual_worktree_removal_keeps_both_refs_and_sweep_finishes_leftovers"]
+fn remove_snapshot_raced_shimmed_child() {
+    let (snap, next) = raced();
+    let folder = PathBuf::from(given("MORTAR_TEST_FOLDER"));
+    let error = remove_in_child().unwrap_err();
+    assert!(matches!(&error, FolderError::RemovedRefsLeft { path, branch, moved, at } if path == &folder && branch == BRANCH && moved == &snap && at == &Some(next.clone())), "{error:?}");
+    assert!(error.to_string().contains("next step: none needed now; the harness's ref sweep deletes both"));
+    assert!(!error.to_string().contains("mortar sweep"));
+    assert!(!error.to_string().contains("mr sweep"));
+}
+
+#[test]
+#[ignore = "runs only as the shimmed child of repeated_remove_with_branch_moved_after_worktree_removal_refuses_and_keeps_the_refs"]
+fn remove_branch_raced_shimmed_child() {
+    let (branch_ref, next) = raced();
+    assert!(matches!(remove_in_child().unwrap_err(), FolderError::RemovedRefsLeft { branch, moved, at, .. } if branch == BRANCH && moved == branch_ref && at == Some(next)));
+}
+
+#[test]
+#[ignore = "runs only as the shimmed child of post_worktree_removal_git_and_oplog_errors_are_typed_without_deleting_either_ref"]
+fn remove_post_removal_error_shimmed_child() {
+    let action = given("MORTAR_TEST_ACTION");
+    match (action.as_str(), remove_in_child().expect_err(&action)) {
+        ("git-error", FolderError::Git(error)) => { assert_eq!(error.code, Some(67)); assert!(error.stderr.contains("fixture common-dir error")); }
+        ("oplog-error", FolderError::Oplog(_)) => {}
+        (_, other) => panic!("{action}: wrong error {other:?}"),
     }
 }
 
