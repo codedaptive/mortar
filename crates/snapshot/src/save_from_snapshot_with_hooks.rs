@@ -2,12 +2,11 @@
 //! folder is not snapshotted a second time under the same lock. Its body is save_from_snapshot_through with
 //! run_save_hooks as the hook step: it reads the sentence and HEAD (save_message, save_head) and hands the passed
 //! snapshot to save_snapshot_onto.
-//! No unit test: it runs git and the hooks; its one decision, snapshot_written false (made in
-//! save_from_snapshot_through), is proved by the changed case below, and save_message, save_head and
+//! No unit test: it runs git and the hooks and holds no decision of its own; save_message, save_head and
 //! save_snapshot_onto's decisions have their tests.
 //! The integration tests in tests/snapshot/save_from_snapshot_cases.rs, in a throwaway repository, cover:
-//! - a changed folder is saved with no second snapshot, parent `built_on`, snapshot_written false and the snapshot
-//!   ref left where the caller's snapshot put it: changed_snapshot_is_saved_without_another_snapshot;
+//! - a changed folder is saved with no second snapshot, parent `built_on` and the snapshot ref left where the
+//!   caller's snapshot put it: changed_snapshot_is_saved_without_another_snapshot;
 //! - a folder unchanged from `built_on` writes no commit and leaves the branch there:
 //!   unchanged_snapshot_leaves_the_branch_at_built_on;
 //! - a branch moved after the snapshot gives BranchMoved and leaves the foreign commit and the files alone:
@@ -35,10 +34,9 @@ use std::path::Path;
 /// commit-msg leaves, with Mortar-Change-Id, Mortar-Request and Mortar-Zone added again when the hook dropped or
 /// changed them.
 ///
-/// `snapshot_written` is always false: the caller's own snapshot call reported whether its ref moved. When HEAD is
-/// no longer at `built_on`, the branch's op apply refuses with BranchMoved, with the commit written and the branch
-/// not moved, and this holds on the unchanged shape too, where the index is never set. A branch switched to another
-/// at the same commit is saved onto, as save_with_hooks does.
+/// When HEAD is no longer at `built_on`, the branch's op apply refuses with BranchMoved, with the commit written and
+/// the branch not moved, and this holds on the unchanged shape too, where the index is never set. A branch switched
+/// to another at the same commit is saved onto, as save_with_hooks does.
 ///
 /// Errors: HookRefused when a hook refuses: no commit was written, no branch moved, no op was logged and the
 /// folder's index is as it was. Every other error is Snapshot: BadSentence before anything is read or written;

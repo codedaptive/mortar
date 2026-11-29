@@ -16,7 +16,6 @@ fn changed_snapshot_is_saved_without_another_snapshot() {
     let saved = save_from_snapshot_with_hooks(&f.git, &f.repo.path, &f.target, "Save captured work", &built_on, snap).unwrap();
     assert!(saved.outcome.written);
     assert_eq!(saved.outcome.tree, snap_tree);
-    assert!(!saved.snapshot_written);
     assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(saved.outcome.commit.clone()));
     let info = f.git.commit_info(&saved.outcome.commit).unwrap();
     assert_eq!(info.parents, vec![built_on]);
@@ -39,7 +38,6 @@ fn unchanged_snapshot_leaves_the_branch_at_built_on() {
     assert!(!saved.outcome.written);
     assert_eq!(saved.outcome.commit, built_on);
     assert!(saved.outcome.change_id.is_none());
-    assert!(!saved.snapshot_written);
     assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(built_on.clone()));
     assert_eq!(f.git.read_ref("refs/heads/main").unwrap(), Some(built_on));
     assert_eq!(f.git.read_ref(&f.refname).unwrap(), Some(snap_commit));

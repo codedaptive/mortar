@@ -1,7 +1,8 @@
 //! save_from_snapshot_through: the body of save_from_snapshot_with_hooks, with the hook step as a parameter. It
 //! reads the sentence and HEAD (save_message, save_head) and hands the passed snapshot to save_snapshot_onto with
 //! `hooks` passed on.
-//! No unit test: it runs git; save_from_snapshot_with_hooks.rs lists its decisions and the integration cases.
+//! No unit test: it runs git and holds no decision of its own; save_message, save_head and save_snapshot_onto's
+//! decisions have their tests, and save_from_snapshot_with_hooks.rs lists the integration cases.
 
 use crate::save_head::save_head;
 use crate::save_message::save_message;
@@ -25,6 +26,5 @@ pub(crate) fn save_from_snapshot_through<E: From<SnapshotError>>(
     let git = Git { repo: folder.to_path_buf(), ..git.clone() };
     let subject = save_message(sentence)?;
     let head = save_head(folder, git.head(folder).map_err(SnapshotError::Git)?)?;
-    let snap = SnapshotOutcome { written: false, ..snap };
     save_snapshot_onto(&git, target, &subject, head, built_on.clone(), snap, hooks)
 }
