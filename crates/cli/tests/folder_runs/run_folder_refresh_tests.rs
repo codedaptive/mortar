@@ -61,7 +61,7 @@ impl Refresh {
     /// The config's zone core back to `src` and `sub`, through `mr init --replace`.
     fn widen(&self) { self.f.configure(&self.f.init_args); }
 
-    fn git(&self, folder: &Path) -> Git { Git { repo: folder.into(), ..self.f.git.clone() } }
+    fn git(&self, folder: &Path) -> Git { Git::new(folder) }
 
     /// Every index entry and every file's bytes under `folder` (its .git file left out), and all refs.
     fn state(&self, folder: &Path) -> State {

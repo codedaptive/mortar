@@ -10,7 +10,7 @@ fn commit_files_hook_refusals_leave_zone_unmoved() {
         let result = std::panic::catch_unwind(|| {
             let f = Fixture::new(); write(&f.zone, "src/added", b"new\n"); write(&f.zone, "src/file", b"edited\n");
             let before = f.git.read_ref(ZONE).unwrap();
-            let zone_git = Git { repo: f.zone.clone(), ..f.git.clone() };
+            let zone_git = Git::new(f.zone.clone());
             assert!(raw(&zone_git, &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: initial index");
             write_hook(&f.common, hook, b"#!/bin/sh\necho hook-out-token\necho hook-err-token >&2\nexit 7\n");
             let plain = f.command(&f.zone, &["--actor", "zone-owner", "commit-files", "src/added", "src/file"]).output().unwrap();
@@ -35,7 +35,7 @@ fn commit_files_hook_refusals_leave_zone_unmoved() {
 fn commit_files_hook_fixed_after_refusal_commits_named_paths() {
     let f = Fixture::new(); write(&f.zone, "src/added", b"new\n"); write(&f.zone, "src/file", b"edited\n");
     let before = f.git.read_ref(ZONE).unwrap().unwrap();
-    let zone_git = Git { repo: f.zone.clone(), ..f.git.clone() };
+    let zone_git = Git::new(f.zone.clone());
     assert!(raw(&zone_git, &["diff", "--cached", "--name-only"]).is_empty(), "initial index");
     write_hook(&f.common, "pre-commit", b"#!/bin/sh\necho hook-out-token\necho hook-err-token >&2\nexit 7\n");
     commit_files(&f, &f.zone, 3, "refused");
@@ -74,7 +74,7 @@ fn commit_files_zone_commits_only_named_paths_and_logs_the_move() {
     assert_eq!(f.blob(&tip, "src/added"), b"added\n");
     assert_eq!(f.blob(&tip, "sub/keep"), b"keep\n");
     assert_eq!(fs::read(f.zone.join("sub/keep")).unwrap(), b"uncommitted edit\n");
-    let zone_git = Git { repo: f.zone.clone(), ..f.git.clone() };
+    let zone_git = Git::new(f.zone.clone());
     assert!(String::from_utf8(raw(&zone_git, &["status", "--porcelain"])).unwrap().contains(" M sub/keep"));
     let message = String::from_utf8(raw(&f.git, &["show", "-s", "--format=%B", tip.as_str()])).unwrap();
     assert!(message.contains("src/added") && message.contains("src/file"));
@@ -123,7 +123,7 @@ fn commit_files_request_is_refused_with_save_next_and_no_refs_moved() {
 fn commit_files_zone_repeat_after_a_stopped_run_commits_once() {
     let f = Fixture::new();
     let old = f.git.read_ref(ZONE).unwrap().unwrap();
-    let zone_git = Git { repo: f.zone.clone(), ..f.git.clone() };
+    let zone_git = Git::new(f.zone.clone());
     let git_dir = String::from_utf8(raw(&zone_git, &["rev-parse", "--git-dir"])).unwrap();
     let marker = f.zone.join(git_dir.trim_end()).join("mortar-commit-files-pending");
     write(&f.zone, "src/file", b"stopped edit\n");
@@ -151,7 +151,7 @@ fn commit_files_zone_repeat_after_a_stopped_run_commits_once() {
 fn commit_files_zone_repeat_after_a_stopped_run_and_a_revert_names_staged_paths_until_restored() {
     let f = Fixture::new();
     let tip = f.git.read_ref(ZONE).unwrap().unwrap();
-    let zone_git = Git { repo: f.zone.clone(), ..f.git.clone() };
+    let zone_git = Git::new(f.zone.clone());
     let git_dir = String::from_utf8(raw(&zone_git, &["rev-parse", "--git-dir"])).unwrap();
     let marker = f.zone.join(git_dir.trim_end()).join("mortar-commit-files-pending");
     write(&f.zone, "src/file", b"stopped edit\n");
@@ -191,7 +191,7 @@ fn commit_files_zone_lagging_with_a_staged_named_path_is_refused() {
     assert_ne!(tip, f.base);
     assert_eq!(f.blob(&tip, "src/file"), b"joined edit\n");
     write(&f.zone, "src/file", b"staged zone edit\n");
-    let zone_git = Git { repo: f.zone.clone(), ..f.git.clone() };
+    let zone_git = Git::new(f.zone.clone());
     raw(&zone_git, &["add", "src/file"]);
     let r = check(f.command(&f.zone, &["--json", "--actor", "zone-owner", "commit-files", "src/file"])
         .output().unwrap(), "commit-files", 3, "refused");

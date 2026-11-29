@@ -2,26 +2,18 @@
 //! A disposable TestRepo owns the main and linked worktree; real Git supplies symbolic reference transactions.
 //! The binary's own folder is first on PATH. No intent, prebuilt executable, fake hook or synthetic hook input.
 
-use crate::support::shim_path;
+use crate::support::{set_identity, shim_path, CHILD_ENV};
 use gitio::Git;
 use land::LandRefs;
-use std::{ffi::OsString, path::Path, process::{Command, Output, Stdio}};
+use std::{path::Path, process::{Command, Output, Stdio}};
 use testkit::TestRepo;
-
-fn env() -> Vec<(OsString, OsString)> {
-    [
-        ("GIT_CONFIG_GLOBAL", "/dev/null"), ("GIT_CONFIG_NOSYSTEM", "1"), ("LC_ALL", "C"),
-        ("GIT_AUTHOR_NAME", "Guard Validation"), ("GIT_AUTHOR_EMAIL", "guard-validation@example.invalid"),
-        ("GIT_COMMITTER_NAME", "Guard Validation"), ("GIT_COMMITTER_EMAIL", "guard-validation@example.invalid"),
-    ].map(|(name, value)| (name.into(), value.into())).to_vec()
-}
 
 fn output(root: &Path, args: &[&str]) -> Output {
     let binary = Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap();
     let bin = binary.parent().unwrap();
     assert_eq!(bin.join("mortar").canonicalize().unwrap(), binary);
     // Clear MORTAR_OP and all inherited Git overrides on every command, including commands made after install.
-    Command::new("git").arg("-C").arg(root).args(args).env_clear().envs(env())
+    Command::new("git").arg("-C").arg(root).args(args).env_clear().envs(CHILD_ENV).env("LC_ALL", "C")
         .env("PATH", shim_path(bin)).env("HOME", root).env("TMPDIR", root)
         .stdin(Stdio::null()).output().unwrap()
 }
@@ -35,7 +27,7 @@ fn git(root: &Path, args: &[&str]) -> String {
 #[test]
 fn installed_guard_allows_real_worktree_and_head_symrefs_but_refuses_an_unintended_integration_move() {
     let repo = TestRepo::new().unwrap();
-    let root = repo.path.canonicalize().unwrap();
+    let root = repo.path.canonicalize().unwrap(); set_identity(&root);
     let branch = git(&root, &["symbolic-ref", "HEAD"]);
     let origin_branch = branch.strip_prefix("refs/heads/").unwrap().to_string();
     git(&root, &["commit", "--allow-empty", "-m", "first"]);
@@ -45,8 +37,7 @@ fn installed_guard_allows_real_worktree_and_head_symrefs_but_refuses_an_unintend
     let new = git(&root, &["rev-parse", "HEAD"]);
     assert_ne!(old, new);
     let refs = LandRefs { origin_branch, integration_branch: "integration".into(), remote: "origin".into() };
-    let gitio = Git { program: "git".into(), repo: root.clone(), env: env() };
-    land::guard_install(&gitio, &refs).unwrap();
+    land::guard_install(&Git::new(root.clone()), &refs).unwrap();
 
     let linked = root.join("x");
     git(&root, &["worktree", "add", "-b", "x", linked.to_str().unwrap()]);
@@ -65,7 +56,7 @@ fn installed_guard_allows_real_worktree_and_head_symrefs_but_refuses_an_unintend
 
 #[test]
 fn installed_guard_allows_no_move_checkouts_of_both_guarded_branches_but_refuses_real_commits() {
-    let repo = TestRepo::new().unwrap(); let root = repo.path.canonicalize().unwrap();
+    let repo = TestRepo::new().unwrap(); let root = repo.path.canonicalize().unwrap(); set_identity(&root);
     assert_eq!(git(&root, &["symbolic-ref", "HEAD"]), "refs/heads/main");
     git(&root, &["commit", "--allow-empty", "-m", "first"]);
     let old = git(&root, &["rev-parse", "HEAD"]);
@@ -73,8 +64,7 @@ fn installed_guard_allows_no_move_checkouts_of_both_guarded_branches_but_refuses
     git(&root, &["commit", "--allow-empty", "-m", "second"]);
     let new = git(&root, &["rev-parse", "HEAD"]); assert_ne!(old, new);
     let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
-    let gitio = Git { program: "git".into(), repo: root.clone(), env: env() };
-    land::guard_install(&gitio, &refs).unwrap();
+    land::guard_install(&Git::new(root.clone()), &refs).unwrap();
 
     let integration = root.join("wi");
     git(&root, &["worktree", "add", "--force", integration.to_str().unwrap(), "integration"]);

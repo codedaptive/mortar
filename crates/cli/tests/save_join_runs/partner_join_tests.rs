@@ -1,4 +1,4 @@
-use crate::{json, support::{fixture_partners::{partners, text, Partners}, actual_git, raw, script, shim_path, REQUEST, ZONE}};
+use crate::{json, support::{fixture_partners::{partners, text, Partners}, actual_git, raw, script, CHILD_ENV, shim_path, REQUEST, ZONE}};
 use std::{fs, os::unix::process::ExitStatusExt, process::{Command, Stdio}};
 
 #[test]
@@ -40,7 +40,7 @@ fi
 exec "$MORTAR_TEST_REAL_GIT" "$@"
 "#);
     let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
-        .current_dir(&f.request).env_clear().envs(f.git.env.iter().cloned())
+        .current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", shim_path(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
         .env("CODETEAM_SESSION", "harness").env("MORTAR_TEST_FOLDER", &f.request)
         .env("MORTAR_TEST_LOG", oplog::oplog_path(&common)).env("MORTAR_TEST_MARKER", &marker)
@@ -83,7 +83,7 @@ fi
 exec "$MORTAR_TEST_REAL_GIT" "$@"
 "#);
     let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
-        .current_dir(&f.request).env_clear().envs(f.git.env.iter().cloned())
+        .current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", shim_path(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
         .env("CODETEAM_SESSION", "harness").env("MORTAR_TEST_FOLDER", &f.request)
         .env("MORTAR_TEST_LOG", oplog::oplog_path(&common)).env("MORTAR_TEST_MARKER", &marker)
@@ -121,7 +121,7 @@ fi
 exec "$MORTAR_TEST_REAL_GIT" "$@"
 "#);
     let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
-        .current_dir(&f.request).env_clear().envs(f.git.env.iter().cloned())
+        .current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", shim_path(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
         .env("CODETEAM_SESSION", "harness").env("MORTAR_TEST_FOLDER", &f.request)
         .env("MORTAR_TEST_LOG", oplog::oplog_path(&common)).env("MORTAR_TEST_MARKER", &marker)

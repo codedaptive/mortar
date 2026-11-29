@@ -13,10 +13,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
 use folders::make::read_folder_record;
 use folders::{DfFreeDisk, FolderKind, FolderSetup, SweepEstimate};
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpPhase, OpRecord};
 use testkit::TestRepo;
 
@@ -40,16 +40,17 @@ impl Fixture {
     /// Cargo.toml. The attempts' directory `dir` is outside the request folder and not made yet.
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = fixture_git(&repo.path);
+        let git = Git::new(&repo.path);
+        set_identity(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
+        stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
         let base = git.rev_parse("HEAD").unwrap().unwrap();
-        git.run(&["branch", "zone/core", base.as_str()], &RunOpts::default()).unwrap();
+        stdout_ok(git_output(&repo.path, &["branch", "zone/core", base.as_str()], None, None));
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
@@ -68,7 +69,7 @@ impl Fixture {
 
     /// `mortar --actor harness --json folder <words>`, run in `cwd`.
     fn folder(&self, cwd: &Path, words: &[&str]) -> Output {
-        command(&self.repo.path, cwd, &self.git).args(["--actor", ACTOR, "--json", "folder"]).args(words).output().unwrap()
+        command(&self.repo.path, cwd).args(["--actor", ACTOR, "--json", "folder"]).args(words).output().unwrap()
     }
 
     fn dir_arg(&self) -> &str {
@@ -90,22 +91,9 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     }
 }
 
-fn fixture_git(path: &Path) -> Git {
-    let mut git = Git::new(path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
-    git
-}
-
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
+fn command(root: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
         .env("CODETEAM_SESSION", "folder-attempts-test").stdin(Stdio::null());
     command

@@ -48,7 +48,7 @@ fn attempt_unborn_head_undo_refuses_with_try_branch_next() {
     let attempt = attempts.join("try-1");
     write(&attempt, "src/file", b"attempt work\n");
     agent(&w, &attempt, &["save", "Save attempt"], 0, "saved");
-    let git = gitio::Git { repo: attempt.clone(), ..w.s.f.git.clone() };
+    let git = gitio::Git::new(attempt.clone());
     raw(&git, &["checkout", "--orphan", "unborn-test"]);
     let branch = ref_at(&w, "refs/heads/try/core/task/1");
     let snap = ref_at(&w, "refs/mortar/trysnap/core/task/1");

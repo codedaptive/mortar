@@ -25,6 +25,8 @@ impl World {
         let (work_text, origin_text, other_text) = (text(&work)?, text(&origin)?, text(&other)?);
         let git = |cwd: &Path, args: &[&str]| setup_git(&root, &path, cwd, args);
         git(&root, &["init", "-q", "-b", "main", work_text])?;
+        git(&work, &["config", "user.name", "Accept Drive"])?;
+        git(&work, &["config", "user.email", "accept@example.invalid"])?;
         fs::create_dir_all(work.join("src/a"))?;
         fs::create_dir_all(work.join("src/b"))?;
         fs::write(work.join("Cargo.toml"), "[workspace]\n")?;
@@ -38,6 +40,8 @@ impl World {
         git(&work, &["branch", "integration", "main"])?;
         git(&work, &["fetch", "-q", "origin"])?;
         git(&root, &["clone", "-q", origin_text, other_text])?;
+        git(&other, &["config", "user.name", "Accept Drive"])?;
+        git(&other, &["config", "user.email", "accept@example.invalid"])?;
         let base = git(&work, &["rev-parse", "HEAD"])?.trim().to_string();
         Ok(World { root, work, origin, other, base, path, scratch })
     }

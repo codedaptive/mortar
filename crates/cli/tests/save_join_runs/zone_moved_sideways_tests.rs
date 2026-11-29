@@ -1,5 +1,5 @@
 //! A zone moved during the real join is protected and reported through the CLI as refused.
-use crate::{json, support::{actual_git, fixture_partners::Partners, script, shim_path, REQUEST, ZONE}};
+use crate::{json, support::{actual_git, fixture_partners::Partners, script, CHILD_ENV, shim_path, REQUEST, ZONE}};
 use std::{fs, process::{Command, Stdio}};
 
 #[test]
@@ -27,7 +27,7 @@ fi
 exec "$REAL_GIT" "$@"
 "##);
     let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
-        .current_dir(&f.request).env_clear().envs(f.git.env.iter().cloned())
+        .current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", shim_path(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
         .env("CODETEAM_SESSION", "harness").env("REAL_GIT", actual_git())
         .env("RACE_REQUEST", request.as_str()).env("RACE_BASE", f.base.as_str())

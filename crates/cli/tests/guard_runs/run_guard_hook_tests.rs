@@ -24,7 +24,7 @@ fn guard_invalid_utf8_input_refuses_without_moving_any_ref() {
 /// A Guard whose MORTAR_OP names an op and whose op log path is a directory, so any read of the op log fails.
 fn unreadable_log() -> Guard {
     let mut g = Guard::new();
-    g.f.git.env.push(("MORTAR_OP".into(), "op-guard-zit".into()));
+    g.env.push(("MORTAR_OP".into(), "op-guard-zit".into()));
     let log = oplog::oplog_path(&g.f.common);
     if log.exists() { fs::remove_file(&log).unwrap(); }
     fs::create_dir_all(&log).unwrap();

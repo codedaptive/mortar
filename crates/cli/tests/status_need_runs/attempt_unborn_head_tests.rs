@@ -10,7 +10,7 @@ fn unborn_attempt(f: &Fixture) -> PathBuf {
     oplog::recover(&f.git, &f.common).unwrap();
     folders::make_attempts(&setup(&f.git, &dir), "core", "task", &["src".into()], 1).unwrap();
     let attempt = dir.join("try-1");
-    let git = gitio::Git { repo: attempt.clone(), ..f.git.clone() };
+    let git = gitio::Git::new(attempt.clone());
     raw(&git, &["checkout", "--orphan", "unborn-test"]);
     assert!(f.git.read_ref("refs/heads/try/core/task/1").unwrap().is_some());
     attempt

@@ -18,7 +18,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{git_output, set_identity, stdout_ok, Config, ZoneConfig, write_fixture_config, CHILD_ENV};
 use crate::json::check;
 use testkit::TestRepo;
 
@@ -29,20 +29,12 @@ const PRE_PUSH: &str = "#!/bin/sh\nexec mortar guard-hook pre-push \"$@\"\n";
 const FOREIGN: &str = "#!/bin/sh\nexit 0\n";
 const INSTALLED_NEXT: &str = "nothing to do: git now refuses moves of integration and main that Mortar did not make";
 
-const GIT_ENV: [(&str, &str); 6] = [
-    ("GIT_CONFIG_GLOBAL", "/dev/null"),
-    ("GIT_CONFIG_NOSYSTEM", "1"),
-    ("GIT_AUTHOR_NAME", "Guard Install"),
-    ("GIT_AUTHOR_EMAIL", "guard-install@example.invalid"),
-    ("GIT_COMMITTER_NAME", "Guard Install"),
-    ("GIT_COMMITTER_EMAIL", "guard-install@example.invalid"),
-];
-
-/// A throwaway repository (removed on drop) with the config main / integration / origin, and its canonical root,
-/// the form git prints its absolute paths in.
+/// A throwaway repository (removed on drop) with the config main / integration / origin and an identity in its git
+/// config, and its canonical root, the form git prints its absolute paths in.
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
+    set_identity(&root);
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src/a".into()] })]),
@@ -52,16 +44,9 @@ fn repo() -> (TestRepo, PathBuf) {
     (repo, root)
 }
 
-/// A setup git command in `dir`, asserted to succeed.
-fn run_git(dir: &Path, args: &[&str]) {
-    let output = Command::new("git").arg("-C").arg(dir).args(args).env_clear().envs(GIT_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).output().unwrap();
-    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
-}
-
 /// `mortar <args>` run in `cwd`, git's config isolated.
 fn mortar(root: &Path, cwd: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear().envs(GIT_ENV)
+    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
         .env("CODETEAM_SESSION", "guard-install-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
@@ -184,9 +169,9 @@ fn guard_install_with_an_unknown_sub_verb_is_usage_naming_guards_usage() {
 #[test]
 fn guard_install_from_a_linked_worktree_puts_the_hooks_in_the_main_repository() {
     let (_repo, root) = repo();
-    run_git(&root, &["commit", "--allow-empty", "-qm", "first"]);
+    stdout_ok(git_output(&root, &["commit", "--allow-empty", "-qm", "first"], None, None));
     let linked = root.join("linked");
-    run_git(&root, &["worktree", "add", "-q", "-b", "side", linked.to_str().unwrap()]);
+    stdout_ok(git_output(&root, &["worktree", "add", "-q", "-b", "side", linked.to_str().unwrap()], None, None));
     let report = check(install(&root, &linked), "guard", 0, "installed");
     let hooks = root.join(".git/hooks");
     assert_hooks_written(&hooks);
@@ -197,7 +182,7 @@ fn guard_install_from_a_linked_worktree_puts_the_hooks_in_the_main_repository() 
 #[test]
 fn guard_install_refuses_a_relative_core_hooks_path() {
     let (_repo, root) = repo();
-    run_git(&root, &["config", "core.hooksPath", "myhooks"]);
+    stdout_ok(git_output(&root, &["config", "core.hooksPath", "myhooks"], None, None));
     let report = check(install(&root, &root), "guard", 3, "refused");
     assert_eq!(
         report.strings("lines")[0],

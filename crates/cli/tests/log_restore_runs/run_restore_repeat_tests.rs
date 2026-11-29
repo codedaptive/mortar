@@ -11,9 +11,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpPhase};
 use testkit::{run_with_kill_gate, test_child, write_git_kill_shim, write_git_shim, TestRepo};
+use crate::support::{CHILD_ENV, git_output, set_identity, stdout_ok};
 
 const REQUEST: &str = "refs/heads/req/core/task";
 const SNAP: &str = "refs/mortar/snap/core/task";
@@ -34,19 +35,12 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let mut git = Git::new(&repo.path);
-        git.env = vec![
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-            ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-            ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-            ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-            ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-            ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-        ];
+        let git = Git::new(&repo.path);
+        set_identity(&repo.path);
         fs::create_dir_all(repo.path.join("src")).unwrap();
         fs::write(repo.path.join("src/file"), b"base\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
+        stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         let common = git.common_dir().unwrap();
         let zone = repo.path.join("zone-folder");
@@ -61,19 +55,19 @@ impl Fixture {
         folders::make_zone_folder(&setup(&zone), "core", &paths, Some(&base)).unwrap();
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&request), "core", "task", &paths).unwrap();
-        let output = command(&repo.path, &repo.path, &git).args([
+        let output = command(&repo.path, &repo.path).args([
             "--actor", "harness", "init", "--origin", "main", "--integration", "integration", "--remote", "origin",
             "--zone", "core=src", "--floor-bytes", "0",
         ]).output().unwrap();
         assert!(output.status.success(), "init: {output:?}");
         fs::write(request.join("src/file"), b"checkpoint\n").unwrap();
-        let output = command(&repo.path, &request, &git).args(["save", "Checkpoint"]).output().unwrap();
+        let output = command(&repo.path, &request).args(["save", "Checkpoint"]).output().unwrap();
         assert!(output.status.success(), "checkpoint save: {output:?}");
         let checkpoint = oplog::read_op_log(&common).unwrap().records.last().unwrap().op_id.clone();
         let branch_at_checkpoint = git.read_ref(REQUEST).unwrap().unwrap();
         let snap_at_checkpoint = git.read_ref(SNAP).unwrap().unwrap();
         fs::write(request.join("src/file"), b"saved later\n").unwrap();
-        let output = command(&repo.path, &request, &git).args(["save", "Later work"]).output().unwrap();
+        let output = command(&repo.path, &request).args(["save", "Later work"]).output().unwrap();
         assert!(output.status.success(), "later save: {output:?}");
         let later = oplog::read_op_log(&common).unwrap().records.last().unwrap().op_id.clone();
         let branch_saved = git.read_ref(REQUEST).unwrap().unwrap();
@@ -84,14 +78,14 @@ impl Fixture {
     }
 
     fn restore(&self) -> Output {
-        command(&self.repo.path, &self.request, &self.git)
+        command(&self.repo.path, &self.request)
             .args(["--actor", "harness", "restore", &self.checkpoint, REQUEST, SNAP]).output().unwrap()
     }
 }
 
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
+fn command(root: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
         .env("CODETEAM_SESSION", "restore-test").stdin(Stdio::null());
     command
@@ -186,7 +180,7 @@ fn repeat_after_a_later_restore_leaves_the_folder_and_its_ref() {
     assert_eq!(first.status.code(), Some(0), "R1: {}", text(&first));
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"checkpoint\n");
-    let later = command(&fx.repo.path, &fx.request, &fx.git)
+    let later = command(&fx.repo.path, &fx.request)
         .args(["--actor", "harness", "restore", &fx.later, REQUEST, SNAP]).output().unwrap();
     assert_eq!(later.status.code(), Some(0), "R2: {}", text(&later));
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_saved.clone()));
@@ -227,9 +221,7 @@ fn restore_worker() {
     let checkpoint = std::env::var("MORTAR_TEST_CHECKPOINT").unwrap();
     let shimbin = PathBuf::from(std::env::var_os("MORTAR_TEST_SHIMBIN").unwrap());
     let path = std::env::join_paths(std::iter::once(shimbin).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap();
-    let mut git = Git::new(&root);
-    git.env = vec![("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into())];
-    let mut mortar = command(&root, &request, &git);
+    let mut mortar = command(&root, &request);
     mortar.args(["--actor", "harness", "restore", &checkpoint, REQUEST, SNAP]).env("PATH", path)
         .env("MORTAR_TEST_WORKER_PID", std::process::id().to_string())
         .env("MORTAR_TEST_CRASH", std::env::var_os("MORTAR_TEST_CRASH").unwrap());

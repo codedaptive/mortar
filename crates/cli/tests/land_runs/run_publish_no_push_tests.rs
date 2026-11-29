@@ -1,10 +1,10 @@
-//! `mr publish --no-push` (S-217, S-220): a landing put on the local origin branch only, the remote never pushed,
-//! read or fetched, `pushed` false (a plain publish's `pushed` true is run_publish_tests'); with no landing, nothing
-//! to publish; a local origin moved after the landing is origin-moved onto it, saying land again and publish with
-//! --no-push; while this publish's push intent is open (a push-on run stopped between its steps) push off is
-//! refused and a plain publish finishes it; with that intent closed done and the remote already at the landing (a
-//! push-on run killed after its push, before moving the local origin) push off moves only the local origin and
-//! reports `pushed` true; a doubled flag or an extra word is a usage error naming the word.
+//! `mr publish --no-push` (SPEC-cli 06:15, SPEC-land 04:33): a landing put on the local origin branch only, the
+//! remote never pushed, read or fetched, `pushed` false (a plain publish's `pushed` true is run_publish_tests'); with
+//! no landing, nothing to publish; a local origin moved after the landing is origin-moved onto it, saying land again
+//! and publish with --no-push; while this publish's push intent is open (a push-on run stopped between its steps)
+//! push off is refused and a plain publish finishes it; with that intent closed done and the remote already at the
+//! landing (a push-on run killed after its push, before moving the local origin) push off moves only the local origin
+//! and reports `pushed` true; a doubled flag or an extra word is a usage error naming the word.
 //! Drives the mr binary against real git and the crates below cli; the cli lane owns it.
 //! Each case's repository is support's Fixture (zone core over src and sub) with a bare `origin` holding main beside
 //! it; the squash and the landing are made in setup through land::squash_with_hooks and land::land_batch under the land lock, the
@@ -14,7 +14,7 @@
 use std::process::{Command, Output, Stdio};
 
 use crate::json::{check, Report};
-use crate::support::{raw, Fixture, ZONE};
+use crate::support::{raw, Fixture, ZONE, CHILD_ENV};
 use gitio::{Git, Oid};
 use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::{IntentClose, KillPidProbe, LockName, Op, RefMove, RemoteIntentOutcome};
@@ -70,7 +70,7 @@ fn landed() -> (Fixture, Squash) {
 
 /// `mr <args>` run in the main repository, git's config isolated.
 fn mr(f: &Fixture, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mr")).current_dir(&f.git.repo).env_clear().envs(f.git.env.iter().cloned())
+    Command::new(env!("CARGO_BIN_EXE_mr")).current_dir(&f.git.repo).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &f.root).env("TMPDIR", &f.root)
         .env("CODETEAM_SESSION", "publish-no-push-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
@@ -89,7 +89,7 @@ fn local(f: &Fixture, refname: &str) -> Option<Oid> {
 
 /// The remote's main, read in the bare repository itself.
 fn remote_main(f: &Fixture) -> Oid {
-    Git { repo: f.root.join("origin.git"), ..f.git.clone() }.read_ref(MAIN).unwrap().unwrap()
+    Git::new(f.root.join("origin.git")).read_ref(MAIN).unwrap().unwrap()
 }
 
 /// Every remote-tracking ref and every ref publish fetches into, with its commit.

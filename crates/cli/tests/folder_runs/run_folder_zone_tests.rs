@@ -13,10 +13,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
 use folders::make::read_folder_record;
 use folders::{FolderKind, FolderRecord};
-use gitio::{Git, Oid, RunOpts};
+use gitio::{Git, Oid};
 use oplog::OpRecord;
 use testkit::TestRepo;
 
@@ -38,17 +38,18 @@ impl Fixture {
     /// With `zone_branch`, zone/core exists at the commit.
     fn new(zone_branch: bool) -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = fixture_git(&repo.path);
+        let git = Git::new(&repo.path);
+        set_identity(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-        git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+        stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
+        stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         if zone_branch {
-            git.run(&["branch", "zone/core", base.as_str()], &RunOpts::default()).unwrap();
+            stdout_ok(git_output(&repo.path, &["branch", "zone/core", base.as_str()], None, None));
         }
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
@@ -63,7 +64,7 @@ impl Fixture {
 
     /// `mortar --json [--actor harness] folder <words>`, run in the repository's main checkout.
     fn folder(&self, actor: bool, words: &[&str]) -> Output {
-        let mut command = command(&self.repo.path, &self.repo.path, &self.git);
+        let mut command = command(&self.repo.path, &self.repo.path);
         if actor {
             command.args(["--actor", ACTOR]);
         }
@@ -83,22 +84,9 @@ impl Fixture {
     }
 }
 
-fn fixture_git(path: &Path) -> Git {
-    let mut git = Git::new(path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
-    git
-}
-
-fn command(root: &Path, cwd: &Path, git: &Git) -> Command {
+fn command(root: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
-    command.current_dir(cwd).env_clear().envs(git.env.iter().cloned())
+    command.current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
         .env("CODETEAM_SESSION", "folder-zone-test").stdin(Stdio::null());
     command
@@ -244,10 +232,10 @@ fn start_on_a_new_zone_makes_its_branch_at_the_commit_by_an_op_of_the_actor() {
 #[test]
 fn precheck_scope_a_bare_zone_starts_at_the_origin_tip_not_the_callers_detached_head() {
     let fx = Fixture::new(false);
-    fx.git.run(&["checkout", "--detach", "-q", fx.base.as_str()], &RunOpts::default()).unwrap();
+    stdout_ok(git_output(&fx.git.repo, &["checkout", "--detach", "-q", fx.base.as_str()], None, None));
     let tree = fx.git.commit_info(&fx.base).unwrap().tree;
     let origin = fx.git.commit_tree(&tree, std::slice::from_ref(&fx.base), "new origin tip\n", None, None).unwrap();
-    fx.git.run(&["update-ref", "refs/heads/main", origin.as_str()], &RunOpts::default()).unwrap();
+    stdout_ok(git_output(&fx.git.repo, &["update-ref", "refs/heads/main", origin.as_str()], None, None));
     assert_ne!(origin, fx.base); assert_eq!(fx.git.rev_parse("HEAD").unwrap(), Some(fx.base.clone()));
     let before = ops(&fx.common).len();
     let made = fx.folder(true, &["zone", "core", fx.path_arg()]); let out = text(&made);
@@ -263,7 +251,7 @@ fn precheck_scope_a_bare_zone_starts_at_the_origin_tip_not_the_callers_detached_
 #[test]
 fn precheck_scope_a_bare_zone_without_an_origin_or_zone_branch_refuses_naming_start_and_makes_nothing() {
     let fx = Fixture::new(false);
-    fx.git.run(&["update-ref", "-d", "refs/heads/main"], &RunOpts::default()).unwrap();
+    stdout_ok(git_output(&fx.git.repo, &["update-ref", "-d", "refs/heads/main"], None, None));
     assert_eq!(fx.git.read_ref("refs/heads/main").unwrap(), None);
     let before = ops(&fx.common); let worktrees = fx.worktrees();
     let refused = fx.folder(true, &["zone", "core", fx.path_arg()]); let out = text(&refused);

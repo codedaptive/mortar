@@ -8,34 +8,27 @@
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use gitio::{Git, RunOpts};
+use gitio::Git;
 use oplog::{Op, RefMove};
 use testkit::TestRepo;
 
 use crate::json::check;
+use crate::support::{CHILD_ENV, git_output, set_identity, stdout_ok};
 
 fn mortar(cwd: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear()
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("TMPDIR", cwd)
-        .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("TMPDIR", cwd).envs(CHILD_ENV)
         .args(args).stdin(Stdio::null()).output().unwrap()
 }
 
 #[test]
 fn a_ref_name_git_refuses_is_oplogs_bad_move_with_nothing_written() {
     let repo = TestRepo::new().unwrap();
-    let mut git = Git::new(&repo.path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-        ("GIT_AUTHOR_NAME".into(), "Test Author".into()),
-        ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-        ("GIT_COMMITTER_NAME".into(), "Test Committer".into()),
-        ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-    ];
+    let git = Git::new(&repo.path);
+    set_identity(&repo.path);
     std::fs::write(repo.path.join("file"), b"base\n").unwrap();
-    git.run(&["add", "-A"], &RunOpts::default()).unwrap();
-    git.run(&["commit", "-qm", "base"], &RunOpts::default()).unwrap();
+    stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
+    stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
     let base = git.rev_parse("HEAD").unwrap().unwrap();
     let common = git.common_dir().unwrap();
     let init = mortar(&repo.path, &[

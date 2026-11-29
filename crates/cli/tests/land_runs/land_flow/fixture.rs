@@ -49,7 +49,7 @@ impl Landing {
     }
     pub fn land(&self) -> Report { self.run("land", Some(self.squash.commit.as_str()), 0, "landed") }
     pub fn tip(&self) -> Oid { self.f.git.read_ref("refs/heads/integration").unwrap().unwrap() }
-    pub fn folder_git(&self) -> Git { Git { repo: self.folder.clone(), ..self.f.git.clone() } }
+    pub fn folder_git(&self) -> Git { Git::new(self.folder.clone()) }
     pub fn index(&self) -> Vec<u8> { raw(&self.folder_git(), &["ls-files", "--stage", "-z"]) }
     pub fn bytes(&self) -> Vec<u8> { fs::read(self.folder.join("src/file")).unwrap() }
     pub fn sync(&self, old: &Oid, new: &Oid) {
@@ -114,7 +114,7 @@ impl Landing {
     pub fn observe(&self) -> Vec<Vec<u8>> {
         let mut state = vec![raw(&self.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]),
             self.f.log().unwrap_or_default(), fs::read(self.f.common.join("mortar/landing.json")).unwrap_or_default()];
-        if self.bare.exists() { state.push(raw(&Git { repo: self.bare.clone(), ..self.f.git.clone() }, &["for-each-ref", "--format=%(refname) %(objectname)"])); }
+        if self.bare.exists() { state.push(raw(&Git::new(self.bare.clone()), &["for-each-ref", "--format=%(refname) %(objectname)"])); }
         if self.folder.exists() { state.extend([self.index(), self.bytes()]); }
         state
     }

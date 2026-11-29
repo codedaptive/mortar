@@ -1,5 +1,5 @@
-use super::{oid, raw, write, write_fixture_config, Config, ZoneConfig, REQUEST, ZONE};
-use gitio::{Git, Oid, RunOpts};
+use super::{git_output, oid, raw, set_identity, stdout_ok, write, write_fixture_config, Config, ZoneConfig, CHILD_ENV, REQUEST, ZONE};
+use gitio::{Git, Oid};
 use std::{collections::BTreeMap, path::Path, process::{Command, Output, Stdio}};
 use testkit::TestRepo;
 
@@ -14,12 +14,8 @@ pub struct Partners {
 impl Partners {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let mut git = Git::new(&repo.path);
-        git.env = vec![
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-            ("GIT_AUTHOR_NAME".into(), "Test Author".into()), ("GIT_AUTHOR_EMAIL".into(), "author@example.invalid".into()),
-            ("GIT_COMMITTER_NAME".into(), "Test Committer".into()), ("GIT_COMMITTER_EMAIL".into(), "committer@example.invalid".into()),
-        ];
+        set_identity(&repo.path);
+        let git = Git::new(&repo.path);
         write(&repo.path, "Cargo.toml", b"[workspace]\n");
         write(&repo.path, "src/core/c.txt", b"core base\n");
         write(&repo.path, "web/w.txt", b"web base\n");
@@ -41,7 +37,7 @@ impl Partners {
         f
     }
     pub fn command(&self, cwd: &Path, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear().envs(self.git.env.iter().cloned())
+        Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear().envs(CHILD_ENV)
             .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path).env("TMPDIR", &self.repo.path)
             .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(args).output().unwrap()
     }
@@ -56,16 +52,16 @@ impl Partners {
         self.tip(REQUEST)
     }
     pub fn tip(&self, name: &str) -> Oid { self.git.read_ref(name).unwrap().unwrap() }
-    pub fn local(&self) -> Git { Git { repo: self.request.clone(), ..self.git.clone() } }
+    pub fn local(&self) -> Git { Git::new(self.request.clone()) }
     pub fn advance(&self, branch: &str, edits: &[(&str, &[u8])]) -> Oid {
         let parent = self.tip(branch);
-        let opts = RunOpts { env: vec![("GIT_INDEX_FILE".into(), self.git.common_dir().unwrap().join("partners-index").into_os_string())], ..RunOpts::default() };
-        self.git.run(&["read-tree", parent.as_str()], &opts).unwrap();
+        let (repo, index) = (&self.git.repo, self.git.common_dir().unwrap().join("partners-index"));
+        stdout_ok(git_output(repo, &["read-tree", parent.as_str()], Some(&index), None));
         for (path, bytes) in edits {
-            let blob = oid(&self.git.run(&["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(bytes.to_vec()), ..RunOpts::default() }).unwrap().stdout);
-            self.git.run(&["update-index", "--add", "--cacheinfo", "100644", blob.as_str(), path], &opts).unwrap();
+            let blob = oid(&stdout_ok(git_output(repo, &["hash-object", "-w", "--stdin"], None, Some(bytes))));
+            stdout_ok(git_output(repo, &["update-index", "--add", "--cacheinfo", "100644", blob.as_str(), path], Some(&index), None));
         }
-        let tree = oid(&self.git.run(&["write-tree"], &opts).unwrap().stdout);
+        let tree = oid(&stdout_ok(git_output(repo, &["write-tree"], Some(&index), None)));
         let next = self.git.commit_tree(&tree, &[parent], "advance\n", None, None).unwrap();
         raw(&self.git, &["update-ref", branch, next.as_str()]);
         next

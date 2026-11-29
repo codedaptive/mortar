@@ -2,8 +2,8 @@ use std::{fs, path::Path, process::Command};
 use crate::{json::{self, Value}, support::OwnDir};
 use super::run_rereview_tests::{repo, commit_on, squash_in_setup};
 
-pub(super) fn git_count(cwd: &Path, home: &Path, env: &[(std::ffi::OsString, std::ffi::OsString)], args: &[&str]) -> usize {
-    let out = Command::new("git").arg("-C").arg(cwd).args(args).env_clear().envs(env.iter().cloned())
+pub(super) fn git_count(cwd: &Path, home: &Path, args: &[&str]) -> usize {
+    let out = Command::new("git").arg("-C").arg(cwd).args(args).env_clear()
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", home).env("TMPDIR", home)
         .env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1")
         .env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0").output().unwrap();
@@ -20,7 +20,7 @@ fn savings_rereview_real_diff_and_log() {
     let patch: String = (0..400).map(|i| format!("rereview changed line {i} é\n")).collect();
     commit_on(&root, "zone/a", "src/a/x", &patch);
     let new = squash_in_setup(&root, "a");
-    let b = git_count(&root, &home.0, &[], &["--no-pager", "-c", "color.ui=never", "diff", "--no-color", "--no-ext-diff", reviewed.commit.as_str(), new.commit.as_str(), "--"]);
+    let b = git_count(&root, &home.0, &["--no-pager", "-c", "color.ui=never", "diff", "--no-color", "--no-ext-diff", reviewed.commit.as_str(), new.commit.as_str(), "--"]);
     let run = |json: bool| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_mortar"));
         c.current_dir(&root).env_clear().env("PATH", std::env::var_os("PATH").unwrap())

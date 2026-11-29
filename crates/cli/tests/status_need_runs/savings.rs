@@ -1,4 +1,4 @@
-use crate::{json::{self, Value}, observe::{peer, record_path}, support::{write, Fixture}};
+use crate::{json::{self, Value}, observe::{peer, record_path}, support::{write, Fixture, CHILD_ENV}};
 use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Output};
 
 const BASELINE: &str = "git status and git diff HEAD over this folder";
@@ -6,7 +6,7 @@ const BASELINE: &str = "git status and git diff HEAD over this folder";
 pub(super) fn baseline(f: &Fixture) -> usize {
     let read = |args: &[&str]| {
         let out = std::process::Command::new("git").arg("-C").arg(&f.request).args(args)
-            .env_clear().envs(f.git.env.iter().cloned()).env("PATH", std::env::var_os("PATH").unwrap())
+            .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
             .env("HOME", &f.root).env("TMPDIR", &f.root).env("CODETEAM_SESSION", "harness")
             .env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0")
             .output().unwrap();
