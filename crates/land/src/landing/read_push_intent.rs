@@ -1,5 +1,5 @@
 //! read_push_intent: where this publish's push intent stands in the op log.
-//! No unit test: it reads the op log (S-5). Covered by tests/publish_zit: repeats.rs
+//! No unit test: it reads the op log. Covered by tests/publish_zit: repeats.rs
 //! open_push_intent_refuses_push_off_then_push_on_finishes (Open, then Done) and
 //! push_off_killed_after_origin_move_finishes_push_on_without_push (Absent); publishing.rs
 //! publish_moves_the_remote_then_the_local_origin_and_cleans_up (Done) and the open-intent cases through

@@ -85,6 +85,8 @@ impl Fixture {
         let repo = TestRepo::new().unwrap();
         let mut git = Git::new(&repo.path);
         git.env = git_env(DATE);
+        // Git never looks in the throwaway repo's parent or above, so it cannot find an enclosing repository.
+        git.env.push(("GIT_CEILING_DIRECTORIES".into(), repo.path.parent().unwrap().as_os_str().into()));
         let base = git.commit_tree(&tree(&git, &BASE_FILES), &[], "base\n", None, None).unwrap();
         let fixture = Fixture { common: repo.path.join(".git"), repo, git, base };
         fixture.set_branch("main", &fixture.base);

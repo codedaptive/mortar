@@ -1,5 +1,5 @@
-//! BatchMember: one squash of the landing batch as read_landing_batch names it. A bare type with no sibling test
-//! (S-7); batch_members_tests builds and compares it, and landing_zit's
+//! BatchMember: one squash of the landing batch as read_landing_batch names it. A bare type with no sibling test;
+//! batch_members_tests builds and compares it, and landing_zit's
 //! batch::read_landing_batch_names_the_members_in_landing_order reads it from a real repository.
 
 use oplog::ChangeId;

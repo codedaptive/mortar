@@ -1,5 +1,5 @@
 //! read_landing_batch: the landing batch's members in landing order, for cli (which member a landing is, and the
-//! zones a publish is for). No unit test: it reads a file (S-5); batch_members_tests covers the members it names.
+//! zones a publish is for). No unit test: it reads a file; batch_members_tests covers the members it names.
 //! Covered by landing_zit's batch::read_landing_batch_names_the_members_in_landing_order.
 
 use crate::landing::{batch_members, read_landing_state, BatchMember, LandingStateError};

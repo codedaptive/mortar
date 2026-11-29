@@ -1,4 +1,4 @@
-//! LandingStatus: the landing in flight as the landing status reports it. A bare type with no sibling test (S-7);
+//! LandingStatus: the landing in flight as the landing status reports it. A bare type with no sibling test;
 //! publish_zit's status::killed_inside_the_push_the_landing_status_names_the_open_intent and
 //! status::with_no_publish_in_progress_the_landing_status_carries_no_intent read it from real repositories.
 
