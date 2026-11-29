@@ -24,7 +24,7 @@ use oplog::{apply, new_change_id, new_op_id, read_mortar_trailers, unix_now};
 /// on, and is the commit's parent, the source of the change ID and the op's old value. A tree equal to `built_on`'s
 /// with HEAD still at `built_on` writes no commit and sets the folder's index to that tree; otherwise the commit is
 /// written and the branch moves from `built_on` through one op log entry, which refuses with BranchMoved when the
-/// branch is not at `built_on`, and the index is set to the saved tree. `snapshot_written` is `snap.written`.
+/// branch is not at `built_on`, and the index is set to the saved tree.
 ///
 /// `hooks` runs on the written shape only, after the message (`subject` with the Mortar trailers) is built and
 /// before the commit is written: it gets the snapshot's tree, that message and the trailer pairs, and answers the

@@ -13,9 +13,8 @@ use gitio::{Git, Oid};
 use std::path::Path;
 
 /// Saves `folder`'s files as save_with_hooks says, with `hooks` as save_snapshot_onto's hook step: it runs on the
-/// written shape only, before the commit is written, and answers the message to commit. The returned
-/// `snapshot_written` says whether the snapshot step moved the snapshot ref. Errors are the Snapshot errors
-/// save_with_hooks names, then `hooks`' own.
+/// written shape only, before the commit is written, and answers the message to commit. Errors are the Snapshot
+/// errors save_with_hooks names, then `hooks`' own.
 pub(crate) fn save_through<E: From<SnapshotError>>(
     git: &Git,
     folder: &Path,
