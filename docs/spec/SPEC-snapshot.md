@@ -8,7 +8,8 @@ gitio, oplog. Ref form: S-19.
 - `snapshot(git, folder, &SnapshotTarget{zone, request, actor}, extra_excludes)`: the caller (cli, land) reads the
   folder record and passes the target; snapshot reads no folder record (S-23). The caller runs oplog recover and
   holds the lock around the call; snapshot takes none (S-25, S-16). gitio snapshot_tree from the folder's HEAD tree with excludes (`.gitignore` honoured, plus
-  `target/`, `node_modules/`, `.build/` and the caller's list). The folder's own index is untouched, and
+  the folders `target`, `node_modules`, `.build` and the caller's `extra_excludes`, each a folder name left out at
+  any depth; SPEC-gitio "Step 2"). cli passes the config's `build_dirs` as that list. The folder's own index is untouched, and
   snapshot itself changes no file; only snapshot_formatted's formatter (WO-snapshot-4) rewrites files, before the snapshot.
 - If the tree equals the last snapshot's tree: nothing written, the existing one returned (repeat-safe).
 - Otherwise commit_tree with parents [HEAD, previous snapshot if any], message `snapshot`, trailers
@@ -18,7 +19,8 @@ gitio, oplog. Ref form: S-19.
 
 ## WO-snapshot-2: size cap
 - A file new against HEAD and over the cap (default 5 MB; caller sets) is left out of the snapshot and listed in
-  the result as refused, with the cap. Files already in HEAD are never refused.
+  the result as refused, with the cap. Files already in HEAD are never refused. A refused file is left out as one
+  exact path (SPEC-gitio "Step 2").
 - "New" means not in HEAD: a file not in HEAD that is renamed, or grows past the cap, is refused and drops out of the
   next snapshot, listed (S-31).
 - is_saved applies the same cap: it compares the capped tree, so a folder whose only change is a refused file reads
@@ -70,16 +72,18 @@ gitio, oplog. Ref form: S-19.
   build-output excludes apply: the caller names its paths (WO-snapshot-1 and 2 are folder snapshots, not this).
 
 ## Commit hooks (Wuji step 1; Orc #5457, snapshot #5454, squash xyxvvokw; follows #5426)
-- save_with_hooks and save_from_snapshot_with_hooks are the save entry points. Before the commit is
-  written they run the folder pre-commit and commit-msg hooks on the saved tree and the built message, as git commit
-  would; a save that writes no commit runs none. The commit message is the one commit-msg leaves, with
-  Mortar-Change-Id, Mortar-Request and Mortar-Zone added again when the hook dropped or changed them. A refusing hook
+- save_with_hooks and save_from_snapshot_with_hooks are the save entry points. They make the save
+  commit through gitio commit_with_hooks (SPEC-gitio "Commit hooks") on the saved tree and the built message, so the
+  folder's pre-commit and commit-msg hooks run first, as under git commit; a save that writes no commit runs none.
+  The commit message is the one commit-msg leaves. When the hook dropped or changed Mortar-Change-Id, Mortar-Request
+  or Mortar-Zone, they are added again and the commit is made again with commit_tree; the hooked one is left
+  unreachable. A refusing hook
   is SaveHooksError::HookRefused: no save commit, no branch move, no save op, the index as it was; a snapshot step
   that wrote keeps its snapshot ref and op (the hookless safety copy mr snapshot makes). Every other error is
   SaveHooksError::Snapshot, carrying the SnapshotError. SavedWithSnapshot carries no
   snapshot_written: mr join reports no snapshot move (Orc #5663).
-- commit_paths_with_hooks is the named-paths step with the hooks. Same runs none; otherwise the commit carries the message
-  commit-msg leaves, and a refusing hook is CommitPathsHooksError::HookRefused with no commit written and the index
+- commit_paths_with_hooks is the named-paths step with the hooks. Same runs none; otherwise the commit is made
+  through gitio commit_with_hooks and carries the message commit-msg leaves, and a refusing hook is CommitPathsHooksError::HookRefused with no commit written and the index
   untouched. Other errors are CommitPathsHooksError::Paths.
 - snapshot and snapshot_formatted run no hooks; every save and named-paths commit goes through a hooked entry point
   (the hookless ones removed, snapshot wzvouupl).

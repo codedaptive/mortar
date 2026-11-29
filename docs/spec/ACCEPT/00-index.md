@@ -13,8 +13,10 @@ line 64 (throwaway repositories only; moot-sized runs only when Bob says). Featu
 - Every step makes its own throwaway repositories under a temp dir and removes them: a working repo, a bare
   repository as the remote `origin`, and a second clone of the remote for "someone else". Never a real team's repo.
 - Tests set `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1` (land's finding: a global core.hooksPath leaks in).
-- Kills use the testkit crate's git kill shim (`write_git_kill_shim`, `run_with_kill_gate`): a real SIGKILL of the
-  Mortar process at a ref transaction, reaped before the next command; no timers, no product hook.
+- Kills use the testkit crate's PATH kill shims (`write_git_path_kill_shim` at the nth ref update,
+  `write_git_path_verb_kill_shim` at the nth call of one git verb; first on the PATH of `mr` with `path_with_first`)
+  and `run_with_kill_gate`: a real SIGKILL of the Mortar process, reaped before the next command; no timers, no
+  product hook, no Mortar environment variable.
 - Each step asserts outcomes, never timing (rule 11).
 - The steps' commands are shorthand: the drive passes `--actor` wherever the cli requires it, and reads outcomes
   by the code's own names (`origin-moved`, `after-published`, rereview's diff in `lines`, the op log's `reason`),

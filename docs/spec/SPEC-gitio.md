@@ -7,13 +7,13 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.3.0" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
+  "v0.4.0" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
   each question below; this spec does not repeat it.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list and parses no git output. The
-  runner (WO-gitio-1), the request builders (`*_request.rs`, `*_requests.rs`) and the parsers (`read_*.rs`) go, except
-  what the commit hooks still use (below). The rules ccvcslib's spec gives every question are ccvcslib's, and gitio
+  runner (WO-gitio-1), the request builders (`*_request.rs`, `*_requests.rs`) and the parsers (`read_*.rs`) go. The
+  rules ccvcslib's spec gives every question are ccvcslib's, and gitio
   drops its own copy of each: full ids and full ref names, nothing caller-given read as an option, reads that
   write no index, stored objects only, the time limits, the clearing of inherited git variables, and the cap of
   min(CPUs, 8) git processes per user (its section 6).
@@ -25,7 +25,10 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   Removing the two fields makes every test that set them fail to compile, so none keeps passing without its shim.
 - **Where ccvcslib's answer differs** from a Returns cell below, ccvcslib's governs and the caller adapts. Known:
   `write_blob_paths` (q63) refuses a path the tree lacks with nothing written; a deletion pushed (q69) names the
-  remote's expected id (`At(id)`).
+  remote's expected id (`At(id)`); `changed_files` (q2) answers a path that is not UTF-8 with U+FFFD in place of
+  each byte that is not. Such a path names no file in the folder, so the size cap and the formatter pass over that
+  file (it is saved whatever its size), and an overlap report names it with U+FFFD. A hook refusal (q74) carries
+  one output and the hook's exit code (below).
 - **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `MORTAR_OP=<op id>` on
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
   with no label), in place of the env entry oplog's `op_git` adds today. A folder's branch attach (q53) carries no
@@ -40,22 +43,25 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **mr disk's object quarantine goes.** ccvcslib clears an inherited `GIT_OBJECT_DIRECTORY`, so `mr disk`'s joined
   check (q57) writes the folder's blobs into the repository's store, as `mr status`'s check already does. They are
   the blobs a save would write; those no ref reaches, git prunes.
-- **The commit hooks move at ccvcslib's next tag** (Bob's answer to W4, 2026-11-29). ccvcslib rebuilds its commit
-  with hooks Wuji's way, in place of q74's `On`: a commit made from a tree with chosen parents, touching no working
-  folder, with pre-commit and commit-msg run by `git hook run` on a private index holding that tree. Until the pin
-  moves to that tag, `Git::commit_hooks` stays as "Commit hooks" below says, with the private runner pieces its
-  temporary index needs. Its hooks folder comes from q47. q74 as built at v0.3.0 (`commit_index` with
-  `CommitHooks::On`, plain `git commit`) is not used: Wuji's hooked commits are built from a tree with chosen
-  parents, outside any working copy for a squash. Their refs move through the op log with the intent written
-  first, and a zone or integration folder's other staged entries are kept.
-- **`snapshot_tree` stays on gitio's own runs too** (ADR 0004). ccvcslib's q57 at v0.3.0 adds every file, then
-  removes the excludes from its temporary index. So an excluded path that the base tracks drops out of
-  the tree, and a save would record its deletion (a tracked `node_modules/`, for one; checked on git 2.56). An
-  excluded folder git does not ignore is also hashed and written on every snapshot. gitio's way excludes at the
-  add (`:!<exclude>`), so excluded paths are never hashed and keep the base's entries. q57 excluding at the add,
-  and taking both of snapshot's kinds of exclude (a build-output folder at any depth, and one exact path for a
-  file refused for its size), is asked of team-ccvcslib for its next tag. Until the pin moves to that tag,
-  `snapshot_tree` keeps its WO-gitio-2 runs and snapshot's excludes as they are.
+- **The commit hooks ask q74 `commit_with_hooks`** (Bob's answer to W4, 2026-11-29; ADR 0006). gitio's
+  `commit_hooks` and the runner pieces it kept go; gitio's `commit_with_hooks` asks q74 and answers as "Commit
+  hooks" below says. ccvcslib runs pre-commit and commit-msg with `git hook run` on a private index holding the
+  tree, then makes the commit with `commit-tree`, touching no working folder and moving no ref. Wuji's hooked
+  commits keep their shape: built from a tree with chosen parents (outside any working copy for a squash), their
+  refs moved through the op log with the intent written first, a zone or integration folder's other staged entries
+  kept.
+- **`snapshot_tree` asks q57 `files_as_tree`** (ADR 0006). q57 leaves its excludes out while adding, so nothing
+  under an excluded path is read or hashed, and every entry the base holds under one stays as the base has it.
+  gitio's `snapshot_tree(base, excludes: &[Exclude])` takes gitio's own `Exclude`, converted to q57's:
+  - `Folder(name)`: a folder of that name (one or more path parts, such as `build/out`), at the top and at any
+    depth, with everything under it;
+  - `Path(path)`: one exact path from the top, never the files under a folder of that name, so a refused file that
+    replaced a folder the base holds does not bring that folder's old files back.
+
+  Both are literal: no character in them is a pattern. snapshot passes `Folder` for `target`, `node_modules`,
+  `.build` and each name in its caller's list, and `Path` for each file refused for its size; its pathspec forms
+  (`<d>/`, `*/<d>/*`, `:\<path>`) go. An exclude q57 refuses (an empty, `.` or `..` part, a leading or trailing
+  `/`, a NUL) is a Git failure naming it.
 - **`worktree_list` derives what q38 does not answer** (ADR 0004). q38 gives each working copy's root, revision
   and branch. gitio's `Worktree` keeps its fields:
   - `prunable` is true when the root no longer exists on disk;
@@ -86,7 +92,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | worktree_list | 38 `sibling_working_copies`, with bare, prunable and detached derived (above) |
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
 | index_tree, tree_with_paths | 58 `index_as_tree`, 59 `tree_with_paths` |
-| snapshot_tree | none yet (CCV-Q57, above); 57 `files_as_tree` once it excludes at the add |
+| snapshot_tree | 57 `files_as_tree` |
 | set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from` |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
@@ -97,7 +103,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | maintenance | 70 `pack_store` |
 | version | 71 `system_version` |
 | folders' attach_head | 53 `put_on_branch` |
-| commit_hooks | none yet (W4, above) |
+| commit_with_hooks | 74 `commit_with_hooks` |
 
 - **Tests for step 2.** ZUTs of gitio's conversions, on ccvcslib answers built in the test. gitio's ZITs that
   prove git's behaviour go when the operation moves: ccvcslib's own tests (`tests/vcs`) now prove it. The callers'
@@ -149,24 +155,31 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 - The replay fallback (merge-tree + commit-tree per commit) is join's, not gitio's.
 - gitio never decides policy: no ref names, no expected-value choices of its own.
 
-## Commit hooks (Wuji step 1; Orc #5311, #5323; answered #5312)
-- `Git::commit_hooks(tree, message) -> Result<CommitHooksOutcome, GitError>`; `CommitHooksOutcome::{Message(String) |
-  Refused(HookRefusal{hook, code: Option<i32>, stdout, stderr})}`. `Message` is the message to commit, with any edit
-  the commit-msg hook made kept.
-- Hooks found by `Git::hooks_path` as git finds them (`core.hooksPath`, else `<git dir>/hooks`); a missing,
-  non-regular or non-executable hook is skipped. Started directly (no shell), cwd the work-tree top (bare: the git
-  dir), null stdin, `GIT_EDITOR=:`, `GIT_INDEX_FILE` names a temp index holding `tree` as `Git::set_index` sets a worktree's index: read-tree, then
-  sparse-checkout reapply when the folder is sparse (`core.sparseCheckout` true); out-of-cone paths absent from disk are
-  skip-worktree, so a hook's `git status` shows nothing deleted, as under `git commit`. A bare repository gets the
-  read-tree only. The folder's own index and working files are never written (#5364). The message in a temp file.
-  pre-commit first; its refusal skips commit-msg. Temp files removed on every return. No skip flag.
-- A hook is not a git run: it gets `GIT_TERMINAL_PROMPT=0` and the hook-variable scrub of "Every run", but keeps the
-  user's locale (no `LC_ALL=C`) and no `GIT_OPTIONAL_LOCKS`, since its output is for a person.
-- Callers: mr save (and the save mr join makes of unsaved work first; refused: no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands, nothing joined), mr commit-files (zone and integration folders) and land squash run it before their commit; on
-  `Refused` (save: no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands; the others move nothing) (cli exit 3, the hook's stdout and stderr shown). mr snapshot, replays, resolved commits, partner merges,
-  landing merges and remake_orphans run no hooks (snapshot is the end-of-turn safety copy; the rest carry no new
-  content, as git rebase and merge).
-- ZIT: a refusing pre-commit and a refusing commit-msg, each with nothing committed; a commit-msg edit kept.
+## Commit hooks (Wuji step 1; on ccvcslib q74 since step 2, ADR 0006)
+- `Git::commit_with_hooks(tree, parents, message, author, committer) -> Result<HookedCommit, GitError>`;
+  `HookedCommit::{Committed{commit, message} | Refused(HookRefusal{hook, code, output})}`. author and committer as
+  commit_tree takes them.
+  - `Committed`: the commit of `tree` and `parents` with the message as commit-msg left it, and that message, so
+    the caller can read its trailers. No ref moved.
+  - `Refused`: `hook` is pre-commit or commit-msg; `code` is the hook's exit code (`i32`; 128 plus the signal for a
+    hook killed by one); `output` is its stdout then its stderr as one text, as git gives them back. Nothing
+    committed.
+- How the hooks run is q74's (ccvcslib section 9): git finds and runs them (`core.hooksPath`, relative or not, else
+  the common store's `hooks/`; a missing or non-executable hook skipped), at the work-tree top (bare: the git dir),
+  on a private index holding `tree` (a sparse folder's out-of-cone paths skip-worktree, so a hook's `git status`
+  shows nothing deleted), with `GIT_EDITOR=:` and the user's locale. pre-commit first; its refusal skips
+  commit-msg. The folder's own index and files are never written. No time limit, and the hooks take no slot. The
+  commit holds `tree` whatever a hook adds to the index. No skip flag.
+- A caller that does not use the commit leaves it unreachable, and git's gc reaps it: squash's Same and
+  Unreadable, and a save whose commit-msg dropped or changed a Mortar trailer (it commits again with commit_tree).
+- Callers: mr save (and the save mr join makes of unsaved work first; refused: no commit, no branch move, no save
+  op, the index as it was; the safety snapshot taken before it stands, nothing joined), mr commit-files (zone and
+  integration folders) and land squash make their commit with it. On `Refused` (save: no commit, no branch move, no
+  save op, the index as it was; the safety snapshot taken before it stands; the others move nothing): cli exit 3,
+  the hook's output shown. mr snapshot, replays, resolved commits, partner merges, landing merges and remake_orphans
+  run no hooks (snapshot is the end-of-turn safety copy; the rest carry no new content, as git rebase and merge).
+- Tests: ccvcslib's prove how the hooks run. The callers' tests stay: a refusing pre-commit and a refusing
+  commit-msg, each with nothing committed; a commit-msg edit kept.
 
 ## Tests
 - ZUT (coders, test-writer): argument building and every parser, on captured git output bytes. No git process in a ZUT.
