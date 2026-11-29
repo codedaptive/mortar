@@ -14,7 +14,7 @@ use testkit::TestRepo;
 
 const ACTOR: &str = "zit@backup";
 
-/// One repository and the Git that runs in it, with no system or global git config.
+/// One repository and the Git that runs in it.
 struct Store {
     repo: TestRepo,
     git: Git,
@@ -22,12 +22,7 @@ struct Store {
 
 fn store() -> Store {
     let repo = TestRepo::new().unwrap();
-    let mut git = Git::new(&repo.path);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-    ];
-    Store { repo, git }
+    Store { git: Git::new(&repo.path), repo }
 }
 
 /// A work store and the path of the bare remote made inside it, as LandRefs.
@@ -217,16 +212,6 @@ fn a_pushing_backup_logs_an_intent_then_done_and_an_idle_one_logs_nothing() {
     assert_eq!(read_op_log(&common).unwrap().records.len(), log.len());
 }
 
-/// Git in the bare remote at `refs.remote`, with no system or global git config.
-fn remote_git(refs: &LandRefs) -> Git {
-    let mut git = Git::new(&refs.remote);
-    git.env = vec![
-        ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-        ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
-    ];
-    git
-}
-
 /// `name` in the remote at a commit of `message`, made there; the commit's id.
 fn set_on_remote(remote: &Git, name: &str, message: &str) -> Oid {
     let oid = commit(remote, message);
@@ -258,7 +243,7 @@ fn plan_remote_refs_outside_this_hosts_mapped_backups_are_never_pushed_or_delete
     let (work, refs) = work_and_remote();
     let zone = commit(&work.git, "zone a\n");
     set(&work.git, ZONE, &zone);
-    let remote = remote_git(&refs);
+    let remote = Git::new(&refs.remote);
     let prefix = format!("refs/mortar-backup/{}/", host());
     let longer_host = format!("refs/mortar-backup/{}0/", host());
     let strays: Vec<(String, Oid)> = [
@@ -288,7 +273,7 @@ fn plan_another_hosts_backup_of_the_same_ref_is_left_and_this_hosts_is_pushed() 
     let (work, refs) = work_and_remote();
     let zone = commit(&work.git, "zone a\n");
     set(&work.git, ZONE, &zone);
-    let remote = remote_git(&refs);
+    let remote = Git::new(&refs.remote);
     let other = format!("refs/mortar-backup/{OTHER_HOST}/heads/zone/a");
     let others = set_on_remote(&remote, &other, "other host zone a\n");
     settle(&work.git);
@@ -321,7 +306,7 @@ fn plan_pushed_lists_sets_in_local_order_then_deletes_in_remote_order() {
 #[test]
 fn plan_restore_of_a_backed_up_main_gives_nothing_and_creates_nothing() {
     let (_work, refs) = work_and_remote();
-    set_on_remote(&remote_git(&refs), &format!("refs/mortar-backup/{}/heads/main", host()), "main\n");
+    set_on_remote(&Git::new(&refs.remote), &format!("refs/mortar-backup/{}/heads/main", host()), "main\n");
     let fresh = store();
     settle(&fresh.git);
     assert_eq!(restore_backup(&fresh.git, &refs, &host(), ACTOR).unwrap(), vec![]);
@@ -331,7 +316,7 @@ fn plan_restore_of_a_backed_up_main_gives_nothing_and_creates_nothing() {
 #[test]
 fn plan_restore_skips_refs_outside_this_hosts_backup() {
     let (_work, refs) = work_and_remote();
-    let remote = remote_git(&refs);
+    let remote = Git::new(&refs.remote);
     set_on_remote(&remote, &format!("refs/mortar-backup/{OTHER_HOST}/heads/zone/b"), "other zone b\n");
     // With refs/heads/main on the remote, ls-remote also lists HEAD.
     set_on_remote(&remote, "refs/heads/main", "remote main\n");

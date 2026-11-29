@@ -6,7 +6,8 @@ mod history;
 
 use std::time::Duration;
 
-use history::{build, git_of, off_main, run, History, Third, IDS};
+use gitio::Git;
+use history::{build, off_main, run, History, Third, IDS};
 use land::{bisect, BisectAnswer, BisectError, BisectReport, Culprit, LandRefs, ProbeOutcome, TestCommand};
 use oplog::ChangeId;
 
@@ -22,7 +23,7 @@ fn check_script() -> TestCommand {
 
 /// Runs bisect from `landings[last_pass]` to L5 with `command`.
 fn bisect_in(history: &History, last_pass: usize, command: &TestCommand) -> Result<BisectReport, BisectError> {
-    let git = git_of(&history.repo.path);
+    let git = Git::new(&history.repo.path);
     bisect(&git, &refs(), &history.landings[last_pass], &history.landings[5], command, LIMIT)
 }
 
@@ -92,7 +93,7 @@ fn a_command_that_cannot_start_stops_the_search() {
 fn a_last_pass_off_the_first_parent_line_is_refused() {
     let history = build(Third::Merge("exit 1\n"), None);
     let squash = history.squash.clone().unwrap();
-    let git = git_of(&history.repo.path);
+    let git = Git::new(&history.repo.path);
     let result = bisect(&git, &refs(), &squash, &history.landings[5], &check_script(), LIMIT);
     let Err(BisectError::OffTheLine { last_pass, failed }) = &result else { panic!("not OffTheLine: {result:?}") };
     assert_eq!((last_pass, failed), (&squash, &history.landings[5]));
@@ -103,7 +104,7 @@ fn a_last_pass_off_the_first_parent_line_is_refused() {
 fn a_failed_commit_off_origin_is_refused() {
     let history = build(Third::Merge("exit 1\n"), None);
     let side = off_main(&history);
-    let git = git_of(&history.repo.path);
+    let git = Git::new(&history.repo.path);
     let result = bisect(&git, &refs(), &history.landings[0], &side, &check_script(), LIMIT);
     let Err(BisectError::NotOnOrigin { failed, origin_branch }) = &result else {
         panic!("not NotOnOrigin: {result:?}")

@@ -1,10 +1,13 @@
 //! The landing ZITs' throwaway repository: a base commit on `main` and `integration`, and helpers that build trees,
-//! commits and Squash values with plain git, never with land's own code.
+//! commits and Squash values with plain git (plain_git) and a fixed identity and date, never with land's own code.
+//! Land's commits take the identity set in the repository's config when the environment names none. git_env and tree
+//! are plain_git's, named here for kills.rs, which imports them from the fixture.
 
-use gitio::{Git, Oid, RunOpts};
+use crate::plain_git::{commit, plain, set_identity};
+pub use crate::plain_git::{git_env, tree};
+use gitio::{Git, Oid};
 use land::{LandRefs, Squash};
 use oplog::ChangeId;
-use std::ffi::OsString;
 use std::path::PathBuf;
 use testkit::TestRepo;
 
@@ -12,8 +15,6 @@ use testkit::TestRepo;
 pub const ID_A: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 /// The change ID of a second squash, in the cases that land or try to land two.
 pub const ID_B: &str = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
-/// The committer date of the test's own Git.
-pub const DATE: &str = "2000-01-01T00:00:00+00:00";
 /// The actor every case's own land and back_out record.
 pub const ACTOR: &str = "zit@host";
 /// The base commit's only file.
@@ -33,22 +34,6 @@ pub struct Fixture {
     pub base: Oid,
 }
 
-/// Git's config isolated and a fixed identity and dates, so commit_tree needs no user config.
-pub fn git_env(date: &str) -> Vec<(OsString, OsString)> {
-    [
-        ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_CONFIG_GLOBAL", "/dev/null"),
-        ("GIT_AUTHOR_NAME", "Zit"),
-        ("GIT_AUTHOR_EMAIL", "zit@example.invalid"),
-        ("GIT_AUTHOR_DATE", date),
-        ("GIT_COMMITTER_NAME", "Zit"),
-        ("GIT_COMMITTER_EMAIL", "zit@example.invalid"),
-        ("GIT_COMMITTER_DATE", date),
-    ]
-    .map(|(key, value)| (key.into(), value.into()))
-    .to_vec()
-}
-
 pub fn refs() -> LandRefs {
     LandRefs {
         origin_branch: "main".to_string(),
@@ -65,29 +50,12 @@ pub fn state_text(id: &str, squash: &Oid, origin: &Oid, integration: &Oid) -> St
     )
 }
 
-fn oid_out(git: &Git, args: &[&str], stdin: Vec<u8>) -> Oid {
-    let output = git.run(args, &RunOpts { stdin: Some(stdin), ..RunOpts::default() }).unwrap();
-    Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()
-}
-
-/// A tree holding exactly `files` (name, content), each at the top level.
-pub fn tree(git: &Git, files: &[(&str, &str)]) -> Oid {
-    let mut listing = String::new();
-    for (name, content) in files {
-        let blob = oid_out(git, &["hash-object", "-w", "--stdin"], content.as_bytes().to_vec());
-        listing.push_str(&format!("100644 blob {blob}\t{name}\n"));
-    }
-    oid_out(git, &["mktree"], listing.into_bytes())
-}
-
 impl Fixture {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let mut git = Git::new(&repo.path);
-        git.env = git_env(DATE);
-        // Git never looks in the throwaway repo's parent or above, so it cannot find an enclosing repository.
-        git.env.push(("GIT_CEILING_DIRECTORIES".into(), repo.path.parent().unwrap().as_os_str().into()));
-        let base = git.commit_tree(&tree(&git, &BASE_FILES), &[], "base\n", None, None).unwrap();
+        let git = Git::new(&repo.path);
+        set_identity(&repo.path);
+        let base = commit(&git, &tree(&git, &BASE_FILES), &[], "base\n");
         let fixture = Fixture { common: repo.path.join(".git"), repo, git, base };
         fixture.set_branch("main", &fixture.base);
         fixture.set_branch("integration", &fixture.base);
@@ -95,7 +63,7 @@ impl Fixture {
     }
 
     pub fn set_branch(&self, name: &str, commit: &Oid) {
-        self.git.run(&["update-ref", &format!("refs/heads/{name}"), commit.as_str()], &RunOpts::default()).unwrap();
+        plain(&self.repo.path, &["update-ref", &format!("refs/heads/{name}"), commit.as_str()], &[]);
     }
 
     pub fn branch(&self, name: &str) -> Oid {
@@ -105,7 +73,7 @@ impl Fixture {
     /// Moves origin past the base: a commit on the base holding `files`, with `main` and `integration` set to it.
     pub fn move_origin(&self, files: &[(&str, &str)]) -> Oid {
         let tree = tree(&self.git, files);
-        let moved = self.git.commit_tree(&tree, std::slice::from_ref(&self.base), "origin moved\n", None, None).unwrap();
+        let moved = commit(&self.git, &tree, std::slice::from_ref(&self.base), "origin moved\n");
         self.set_branch("main", &moved);
         self.set_branch("integration", &moved);
         moved
@@ -117,7 +85,7 @@ impl Fixture {
             "land: squash of r1\n\nMortar-Change-Id: {id}\nMortar-Zone: land\nMortar-Request: r1\n"
         );
         Squash {
-            commit: self.git.commit_tree(&tree(&self.git, files), std::slice::from_ref(parent), &message, None, None).unwrap(),
+            commit: commit(&self.git, &tree(&self.git, files), std::slice::from_ref(parent), &message),
             change_id: ChangeId::parse(id).unwrap(),
             source: parent.clone(),
             requests: vec!["r1".to_string()],

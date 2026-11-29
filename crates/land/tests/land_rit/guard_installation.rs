@@ -2,7 +2,7 @@
 //! guard_installation.rs holds thirteen real-repository guard cases with literal byte/state oracles.
 //! check_hooks_path.rs covers the relative-path check's refusal in isolation, not its ordering with guard_install.
 //! CLI run_guard_install owns that ordering.
-//! Every setup and public-API Git call isolates global/system config; TestRepo removes its repository on drop.
+//! Every setup git command isolates global/system config; TestRepo removes its repository on drop.
 
 use std::ffi::OsString;
 use std::fs;
@@ -33,7 +33,7 @@ fn env() -> Vec<(OsString, OsString)> {
 }
 
 fn git(dir: &Path) -> Git {
-    Git { program: PathBuf::from("git"), repo: dir.to_path_buf(), env: env() }
+    Git::new(dir)
 }
 
 /// A setup git command in `dir`, asserted to succeed.

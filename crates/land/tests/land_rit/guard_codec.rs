@@ -13,8 +13,7 @@ fn main_refs() -> LandRefs { refs("main", "integration", "origin") }
 struct Guard { git: Git, path: PathBuf, _repo: TestRepo }
 impl Guard {
     fn new() -> Self {
-        let repo = TestRepo::new().unwrap(); let mut git = Git::new(&repo.path);
-        git.env = vec![("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("LC_ALL".into(), "C".into())];
+        let repo = TestRepo::new().unwrap(); let git = Git::new(&repo.path);
         let path = git.common_dir().unwrap().join("mortar/guard.json");
         Self { git, path, _repo: repo }
     }

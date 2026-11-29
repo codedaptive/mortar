@@ -1,4 +1,5 @@
-use crate::fixture::{refs, tree, Fixture, ACTOR, ID_A, ID_B};
+use crate::fixture::{refs, Fixture, ACTOR, ID_A, ID_B};
+use crate::plain_git::tree;
 use gitio::Oid;
 use land::{back_out_batch, land_batch, read_landing_batch, BatchBackOutAnswer, BatchLandAnswer, BatchMember, LandingStateError, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
@@ -57,6 +58,8 @@ fn read_landing_batch_names_the_members_in_landing_order() {
 fn read_landing_batch_answers_git_when_the_common_dir_cannot_be_found() {
     let fx = Fixture::new();
     std::fs::remove_dir_all(&fx.common).unwrap();
+    // A .git file naming a missing folder: git stops at it, so it cannot climb into a repository above the fixture.
+    std::fs::write(&fx.common, format!("gitdir: {}\n", fx.repo.path.join("missing").display())).unwrap();
     match read_landing_batch(&fx.git) {
         Err(LandingStateError::Git { path, .. }) => assert_eq!(path, fx.repo.path),
         other => panic!("expected Git error, got {other:?}"),
@@ -69,17 +72,16 @@ fn three_zones_append_in_order() {
     let a = squash(&fx, "alpha", ID_A, "a1", "a\n");
     let b = squash(&fx, "beta", ID_B, "b1", "b\n");
     let c = squash(&fx, "gamma", ID_C, "c1", "c\n");
-    let ia = a.commit.clone();
-    let ib = fx.git.commit_tree(&tree(&fx.git, &[("a.txt", "base\n"), ("a1", "a\n"), ("b1", "b\n")]),
-        &[ia.clone(), b.commit.clone()], &format!("land {ID_B} (beta)\n"), None, None).unwrap();
-    let ic = fx.git.commit_tree(&tree(&fx.git, &[("a.txt", "base\n"), ("a1", "a\n"), ("b1", "b\n"), ("c1", "c\n")]),
-        &[ib.clone(), c.commit.clone()], &format!("land {ID_C} (gamma)\n"), None, None).unwrap();
-    for (member, expected) in [(&a, &ia), (&b, &ib), (&c, &ic)] {
-        assert_eq!(land_batch(&fx.git, &refs(), member, ACTOR).unwrap(), BatchLandAnswer::Landed { integration: expected.clone() });
-    }
-    for (commit, parent, member, message) in [(&ib, &ia, &b, format!("land {ID_B} (beta)\n")), (&ic, &ib, &c, format!("land {ID_C} (gamma)\n"))] {
+    let (ia, ib, ic) = (landed(&fx, &a), landed(&fx, &b), landed(&fx, &c));
+    assert_eq!(ia, a.commit);
+    let b_files = [("a.txt", "base\n"), ("a1", "a\n"), ("b1", "b\n")];
+    let c_files = [("a.txt", "base\n"), ("a1", "a\n"), ("b1", "b\n"), ("c1", "c\n")];
+    for (commit, parent, member, files, message) in
+        [(&ib, &ia, &b, &b_files[..], format!("land {ID_B} (beta)\n")), (&ic, &ib, &c, &c_files[..], format!("land {ID_C} (gamma)\n"))]
+    {
         let info = fx.git.commit_info(commit).unwrap();
         assert_eq!(info.parents, vec![parent.clone(), member.commit.clone()]);
+        assert_eq!(info.tree, tree(&fx.git, files));
         assert_eq!(info.message, message);
     }
     assert_eq!(fx.branch("integration"), ic);

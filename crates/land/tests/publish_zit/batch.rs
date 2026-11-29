@@ -1,4 +1,5 @@
-use crate::fixture::{refs, tree, Fixture, ACTOR, ID_A, SQUASH_FILES, SQUASH_REF};
+use crate::fixture::{refs, Fixture, ACTOR, ID_A, SQUASH_FILES, SQUASH_REF};
+use crate::plain_git::tree;
 use gitio::Oid;
 use land::{land_batch, publish, BatchLandAnswer, PublishAnswer, Squash};
 use oplog::{apply, read_op_log, ChangeId, Op, OpPhase, RefMove};
@@ -24,8 +25,13 @@ fn batch() -> (Fixture, Squash, Squash, Oid) {
     fx.set_ref(SQUASH_REF, &first.commit);
     fx.set_ref(REF_B, &second.commit);
     assert_eq!(land_batch(&fx.git, &refs(), &first, ACTOR).unwrap(), BatchLandAnswer::Landed { integration: first.commit.clone() });
-    assert_eq!(land_batch(&fx.git, &refs(), &second, ACTOR).unwrap(), BatchLandAnswer::Landed { integration: tip.clone() });
-    (fx, first, second, tip)
+    // Land's merge carries the time it ran, so it is checked against the hand-made tip by its tree, parents and message.
+    let BatchLandAnswer::Landed { integration: merge } = land_batch(&fx.git, &refs(), &second, ACTOR).unwrap() else {
+        panic!("the second member must land");
+    };
+    let (made, wanted) = (fx.git.commit_info(&merge).unwrap(), fx.git.commit_info(&tip).unwrap());
+    assert_eq!((made.tree, made.parents, made.message), (wanted.tree, wanted.parents, wanted.message));
+    (fx, first, second, merge)
 }
 
 #[test]

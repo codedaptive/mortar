@@ -29,7 +29,7 @@ impl Batch {
                 &format!("fixture squash\n\nMortar-Change-Id: {}\nMortar-Zone: {zone}\n", IDS[i]), None, None).unwrap();
             let onto = if i == 0 { &origin } else { &landed[i - 1] };
             // Every squash after the first has the same tree. The independent origin forces merge commits;
-            // these objects are the expected targets, built without the Land merge or state writer.
+            // these objects are the integrations a seeded state names, built without the Land merge or state writer.
             landed.push(f.git.commit_tree(&tree, &[onto.clone(), commit.clone()],
                 &format!("land {} ({zone})\n", IDS[i]), None, None).unwrap());
             squashes.push(Squash { commit, change_id: ChangeId::parse(IDS[i]).unwrap(), source: f.source.clone(), requests: vec![] });
@@ -56,9 +56,17 @@ impl Batch {
         fs::create_dir_all(self.path.parent().unwrap()).unwrap(); fs::write(&self.path, text).unwrap();
         raw(&self.f, &["update-ref", INTEGRATION, tip.as_str()]);
     }
-    pub fn land(&self, i: usize) {
-        assert_eq!(locked(&self.f, || land::land_batch(&self.f.git, &refs(), &self.squashes[i], ACTOR)),
-            BatchLandAnswer::Landed { integration: self.landed[i].clone() });
+    /// An answer equal to member i's stored integration is a repeat. Any other answer is a new merge, which carries
+    /// the time it ran: it is checked by its tree, parents and message, then stored as member i's integration.
+    pub fn land(&mut self, i: usize) {
+        let tip = self.f.git.read_ref(INTEGRATION).unwrap().unwrap();
+        let answer = locked(&self.f, || land::land_batch(&self.f.git, &refs(), &self.squashes[i], ACTOR));
+        let BatchLandAnswer::Landed { integration } = answer else { panic!("expected Landed: {answer:?}") };
+        if integration == self.landed[i] { return; }
+        let made = self.f.git.commit_info(&integration).unwrap();
+        assert_eq!((made.tree, made.parents, made.message), (self.f.git.commit_info(&self.squashes[i].commit).unwrap().tree,
+            vec![tip, self.squashes[i].commit.clone()], format!("land {} ({})\n", IDS[i], self.zones[i])));
+        self.landed[i] = integration;
     }
     pub fn members(&self, count: usize) -> Vec<BatchMember> {
         (0..count).map(|i| BatchMember { change_id: ChangeId::parse(IDS[i]).unwrap(), zone: self.zones[i].clone() }).collect()

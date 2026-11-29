@@ -20,7 +20,8 @@ impl State {
         let message = format!("fixture squash\n\nMortar-Change-Id: {CID}\nMortar-Zone: {zone}\n");
         let commit = f.git.commit_tree(&source_tree, &[base], &message, None, None).unwrap();
         let squash = Squash { commit, change_id: ChangeId::parse(CID).unwrap(), source: f.source.clone(), requests: vec![] };
-        // Independent Git object oracle: origin adds no file change, so merge tree is the source tree.
+        // The integration a hand-written state names, built without Land: origin adds no file change, so the merge
+        // tree is the source tree.
         let integration = f.git.commit_tree(&source_tree, &[origin.clone(), squash.commit.clone()],
             &format!("land {CID} ({zone})\n"), None, None).unwrap();
         assert_ne!(squash.commit, origin); assert_ne!(integration, origin); assert_ne!(integration, squash.commit);
@@ -39,11 +40,15 @@ impl State {
         (self.f.git.run(&["for-each-ref", "--format=%(refname) %(objectname)"], &RunOpts::default()).unwrap().stdout,
             fs::read(oplog::oplog_path(&self.f.common)).ok())
     }
-    fn write_via_land(&self) {
-        match locked(&self.f, || land::land_batch(&self.f.git, &refs(), &self.squash, "state-rit")) {
-            BatchLandAnswer::Landed { integration } => assert_eq!(integration, self.integration),
-            other => panic!("expected real merge landing: {other:?}"),
-        }
+    // Land's merge carries the time it ran, so it is checked by its tree, parents and message, then stored as the
+    // integration the state names.
+    fn write_via_land(&mut self) {
+        let answer = locked(&self.f, || land::land_batch(&self.f.git, &refs(), &self.squash, "state-rit"));
+        let BatchLandAnswer::Landed { integration } = answer else { panic!("expected real merge landing: {answer:?}") };
+        let made = self.f.git.commit_info(&integration).unwrap();
+        assert_eq!((made.tree, made.parents, made.message), (self.f.git.commit_info(&self.f.source).unwrap().tree,
+            vec![self.origin.clone(), self.squash.commit.clone()], format!("land {CID} ({})\n", self.zone)));
+        self.integration = integration;
         assert_eq!(self.f.git.read_ref(INTEGRATION).unwrap(), Some(self.integration.clone()));
     }
     fn seed_for_read(&self, text: &str) {
@@ -96,13 +101,13 @@ impl State {
 
 #[test]
 fn rit_a_state_is_one_object_in_key_order_with_a_trailing_newline() {
-    let s = State::new("land"); s.write_via_land(); let expected = s.text("land");
+    let mut s = State::new("land"); s.write_via_land(); let expected = s.text("land");
     assert_eq!(fs::read(&s.path).unwrap(), expected.as_bytes());
     s.assert_public_read(&expected, Some("refs/mortar/squash/land"));
 }
 #[test]
 fn rit_a_zone_needing_reachable_escapes_is_escaped_and_read_back() {
-    let s = State::new("a\"b\\c"); s.write_via_land(); let expected = s.text(r#"a\"b\\c"#);
+    let mut s = State::new("a\"b\\c"); s.write_via_land(); let expected = s.text(r#"a\"b\\c"#);
     assert_eq!(fs::read(&s.path).unwrap(), expected.as_bytes()); s.assert_public_read(&expected, None);
 }
 #[test]
@@ -168,7 +173,7 @@ fn rit_a_landing_state_string_that_ends_early_is_refused_saying_why() {
 fn rit_every_public_writer_state_round_trips_with_reachable_zone_inputs() {
     for (zone, json_zone, zone_ref) in [("land", "land", Some("refs/mortar/squash/land")),
         ("a\"b\\c", r#"a\"b\\c"#, None), ("zone \"q\" \\ é", r#"zone \"q\" \\ é"#, None)] {
-        let s = State::new(zone); s.write_via_land(); let expected = s.text(json_zone);
+        let mut s = State::new(zone); s.write_via_land(); let expected = s.text(json_zone);
         assert_eq!(fs::read(&s.path).unwrap(), expected.as_bytes()); s.assert_public_read(&expected, zone_ref);
     }
 }

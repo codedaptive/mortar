@@ -1,48 +1,34 @@
-use gitio::{Git, Oid, RunOpts};
+//! The commit_files ZITs' throwaway repositories: a local repository with a base commit on `main` and
+//! `integration`, a bare remote `origin` and an integration folder (both inside a second TestRepo's directory). The
+//! fixture's own git runs are plain git (plain_git) with a fixed identity and date; land's commits take the identity
+//! set in the local repository's config when the environment names none. git_env is plain_git's, named here for
+//! kills.rs, which imports it from the fixture.
+
+use crate::plain_git::{commit, plain, set_identity, tree};
+pub use crate::plain_git::git_env;
+use gitio::{Git, Oid};
 use land::{land_batch, BatchLandAnswer, LandRefs, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
-use std::ffi::OsString;
 use std::path::PathBuf;
 use testkit::TestRepo;
 
 pub const ID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
 pub const ACTOR: &str = "zit@host";
-pub const DATE: &str = "2000-01-01T00:00:00+00:00";
 pub const RECEIPT: &str = "validation/r.txt";
-
-pub fn git_env(date: &str) -> Vec<(OsString, OsString)> {
-    [
-        ("GIT_CONFIG_NOSYSTEM", "1"), ("GIT_CONFIG_GLOBAL", "/dev/null"),
-        ("GIT_AUTHOR_NAME", "Zit"), ("GIT_AUTHOR_EMAIL", "zit@example.invalid"),
-        ("GIT_AUTHOR_DATE", date), ("GIT_COMMITTER_NAME", "Zit"),
-        ("GIT_COMMITTER_EMAIL", "zit@example.invalid"), ("GIT_COMMITTER_DATE", date),
-    ].map(|(k, v)| (k.into(), v.into())).to_vec()
-}
 
 pub fn refs() -> LandRefs {
     LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
 }
 
+/// Git::new(path), under the name kills.rs's cases and its worker import from the fixture; the fixture itself calls
+/// Git::new.
 pub fn git_at(path: PathBuf) -> Git {
-    let mut git = Git::new(path);
-    git.env = git_env(DATE);
-    git
+    Git::new(path)
 }
 
+/// Plain git in `git`'s repository; its stdout as text.
 pub fn run(git: &Git, args: &[&str]) -> String {
-    String::from_utf8(git.run(args, &RunOpts::default()).unwrap().stdout).unwrap()
-}
-
-fn tree(git: &Git, files: &[(&str, &str)]) -> Oid {
-    let mut listing = String::new();
-    for (name, content) in files {
-        let out = git.run(&["hash-object", "-w", "--stdin"], &RunOpts {
-            stdin: Some(content.as_bytes().to_vec()), ..RunOpts::default()
-        }).unwrap();
-        listing.push_str(&format!("100644 blob {}\t{name}\n", String::from_utf8(out.stdout).unwrap().trim()));
-    }
-    let out = git.run(&["mktree"], &RunOpts { stdin: Some(listing.into_bytes()), ..RunOpts::default() }).unwrap();
-    Oid::parse(String::from_utf8(out.stdout).unwrap().trim()).unwrap()
+    String::from_utf8(plain(&git.repo, args, &[])).unwrap()
 }
 
 pub struct Fixture {
@@ -59,12 +45,13 @@ pub struct Fixture {
 impl Fixture {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        let git = git_at(repo.path.clone());
-        let base = git.commit_tree(&tree(&git, &[("a.txt", "base\n")]), &[], "base\n", None, None).unwrap();
+        let git = Git::new(&repo.path);
+        set_identity(&repo.path);
+        let base = commit(&git, &tree(&git, &[("a.txt", "base\n")]), &[], "base\n");
         let elsewhere = TestRepo::new().unwrap();
         let bare = elsewhere.path.join("remote.git");
-        run(&git_at(elsewhere.path.clone()), &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()]);
-        let remote = git_at(bare.clone());
+        plain(&elsewhere.path, &["init", "--bare", "--object-format=sha1", bare.to_str().unwrap()], &[]);
+        let remote = Git::new(&bare);
         let common = repo.path.join(".git");
         let folder = elsewhere.path.join("integration");
         let fx = Self { repo, _elsewhere: elsewhere, git, remote, common, folder, base };
@@ -78,15 +65,15 @@ impl Fixture {
 
     pub fn add_folder(&self) -> Git {
         run(&self.git, &["worktree", "add", self.folder.to_str().unwrap(), "integration"]);
-        git_at(self.folder.clone())
+        Git::new(&self.folder)
     }
 
     pub fn landed() -> (Self, Squash, Git) {
         let fx = Self::new();
         let message = format!("land: squash of r1\n\nMortar-Change-Id: {ID}\nMortar-Zone: land\nMortar-Request: r1\n");
         let squash = Squash {
-            commit: fx.git.commit_tree(&tree(&fx.git, &[("a.txt", "base\n"), ("s.txt", "squash\n")]),
-                std::slice::from_ref(&fx.base), &message, None, None).unwrap(),
+            commit: commit(&fx.git, &tree(&fx.git, &[("a.txt", "base\n"), ("s.txt", "squash\n")]),
+                std::slice::from_ref(&fx.base), &message),
             change_id: ChangeId::parse(ID).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],
         };
         run(&fx.git, &["update-ref", "refs/mortar/squash/land", squash.commit.as_str()]);

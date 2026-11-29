@@ -2,7 +2,7 @@
 //! landed squash), batch (zones appended to one batch, repeats, a duplicate zone, back_out
 //! of the batch), backing_out (back_out after a merge landing) and kills (a merge landing killed before or after its
 //! update-ref, or a batch's second member killed before its update-ref, with their worker), and hooks (a merge
-//! landing runs no commit hooks), each case in its own throwaway repository.
+//! landing runs no commit hooks), each case in its own throwaway repository; plain_git is the fixture's plain git.
 
 #[path = "landing_zit/batch.rs"]
 mod batch;
@@ -16,3 +16,5 @@ mod hooks;
 mod kills;
 #[path = "landing_zit/landing.rs"]
 mod landing;
+#[path = "support/plain_git/mod.rs"]
+mod plain_git;
