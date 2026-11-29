@@ -1,14 +1,16 @@
 //! Independent real Git object fixtures; only the fixture's disposable files/refs are changed.
-use crate::support::{git_output, oid, raw, stdout_ok, Fixture, REQUEST, ZONE};
+use crate::support::{oid, raw, stdin, Fixture, REQUEST, ZONE};
 use gitio::Oid;
+use testkit::{raw_git, RawGitOpts};
 
 pub fn tree(f: &Fixture, parent: &Oid, blobs: &[(&str, &[u8])], remove: &[&str], links: &[(&str, &Oid)]) -> Oid {
     let (repo, index) = (&f.git.repo, f.common.join("resolve-validation-oracle-index"));
-    let indexed = |args: &[&str]| stdout_ok(git_output(repo, args, Some(&index), None));
+    let with_index = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), index.into())], ..Default::default() };
+    let indexed = |args: &[&str]| raw_git(repo, args, &with_index).stdout;
     indexed(&["read-tree", parent.as_str()]);
     for path in remove { indexed(&["update-index", "--force-remove", "--", path]); }
     for (path, bytes) in blobs {
-        let id = oid(&stdout_ok(git_output(repo, &["hash-object", "-w", "--stdin"], None, Some(bytes))));
+        let id = oid(&raw_git(repo, &["hash-object", "-w", "--stdin"], &stdin(bytes)).stdout);
         indexed(&["update-index", "--add", "--cacheinfo", "100644", id.as_str(), path]);
     }
     for (path, id) in links { indexed(&["update-index", "--add", "--cacheinfo", "160000", id.as_str(), path]); }
@@ -16,7 +18,7 @@ pub fn tree(f: &Fixture, parent: &Oid, blobs: &[(&str, &[u8])], remove: &[&str],
 }
 
 pub fn commit(f: &Fixture, parent: &Oid, tree: &Oid, message: &str) -> Oid {
-    f.git.commit_tree(tree, std::slice::from_ref(parent), message, None, None).unwrap()
+    oid(&raw_git(&f.git.repo, &["commit-tree", tree.as_str(), "-p", parent.as_str()], &stdin(message.as_bytes())).stdout)
 }
 
 pub fn set_zone(f: &Fixture, tip: &Oid) { raw(&f.git, &["update-ref", ZONE, tip.as_str()]); }

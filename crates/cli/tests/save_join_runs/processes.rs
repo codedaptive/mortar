@@ -45,20 +45,18 @@ fn killed_cli_after_actual_rebase_transaction_recovers_then_moves_folder_before_
     let event = f.common.join("rebase-event"); let release = f.common.join("rebase-release"); make_fifos(&[event.clone(), release.clone()]);
     let fired = f.common.join("rebase-guard-fired"); let mut guard = FifoGuard::new(vec![event.clone(), release.clone()], fired.clone());
     let once = f.common.join("rebase-gated-once");
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${3-}" = update-ref ] && [ "${4-}" = --stdin ] &&
+    testkit::write_git_path_shim(&dir, br#"if [ "${3-}" = update-ref ] && [ "${4-}" = --stdin ] &&
    grep -q '"kind":"join-rebase"' "$MORTAR_VALIDATION_LOG" && mkdir "$MORTAR_VALIDATION_ONCE" 2>/dev/null; then
-  "$MORTAR_VALIDATION_REAL_GIT" "$@"
+  "$real_git" "$@"
   printf 'READY\n' >"$MORTAR_VALIDATION_EVENT"
   IFS= read -r signal <"$MORTAR_VALIDATION_RELEASE"
   [ "$signal" = release ] || exit 97
   exit 0
 fi
-exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
-"#);
+exec "$real_git" "$@"
+"#).unwrap();
     let mut command = f.command(&f.request, &["--json", "join"]);
-    command.env("PATH", shim_path(&dir)).env("MORTAR_VALIDATION_REAL_GIT", actual_git())
+    command.env("PATH", testkit::path_with_first(&dir))
         .env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&f.common)).env("MORTAR_VALIDATION_ONCE", &once)
         .env("MORTAR_VALIDATION_EVENT", &event).env("MORTAR_VALIDATION_RELEASE", &release);
     let mut child = Process(command.spawn().unwrap());

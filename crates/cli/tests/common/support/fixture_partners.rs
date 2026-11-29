@@ -1,7 +1,7 @@
-use super::{git_output, oid, raw, set_identity, stdout_ok, write, write_fixture_config, Config, ZoneConfig, CHILD_ENV, REQUEST, ZONE};
+use super::{oid, raw, stdin, write, write_fixture_config, Config, ZoneConfig, CHILD_ENV, REQUEST, ZONE};
 use gitio::{Git, Oid};
 use std::{collections::BTreeMap, path::Path, process::{Command, Output, Stdio}};
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 pub struct Partners {
     pub repo: TestRepo,
@@ -14,7 +14,6 @@ pub struct Partners {
 impl Partners {
     pub fn new() -> Self {
         let repo = TestRepo::new().unwrap();
-        set_identity(&repo.path);
         let git = Git::new(&repo.path);
         write(&repo.path, "Cargo.toml", b"[workspace]\n");
         write(&repo.path, "src/core/c.txt", b"core base\n");
@@ -55,14 +54,15 @@ impl Partners {
     pub fn local(&self) -> Git { Git::new(self.request.clone()) }
     pub fn advance(&self, branch: &str, edits: &[(&str, &[u8])]) -> Oid {
         let parent = self.tip(branch);
-        let (repo, index) = (&self.git.repo, self.git.common_dir().unwrap().join("partners-index"));
-        stdout_ok(git_output(repo, &["read-tree", parent.as_str()], Some(&index), None));
+        let repo = &self.git.repo;
+        let index = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), self.git.common_dir().unwrap().join("partners-index").into())], ..Default::default() };
+        raw_git(repo, &["read-tree", parent.as_str()], &index);
         for (path, bytes) in edits {
-            let blob = oid(&stdout_ok(git_output(repo, &["hash-object", "-w", "--stdin"], None, Some(bytes))));
-            stdout_ok(git_output(repo, &["update-index", "--add", "--cacheinfo", "100644", blob.as_str(), path], Some(&index), None));
+            let blob = oid(&raw_git(repo, &["hash-object", "-w", "--stdin"], &stdin(bytes)).stdout);
+            raw_git(repo, &["update-index", "--add", "--cacheinfo", "100644", blob.as_str(), path], &index);
         }
-        let tree = oid(&stdout_ok(git_output(repo, &["write-tree"], Some(&index), None)));
-        let next = self.git.commit_tree(&tree, &[parent], "advance\n", None, None).unwrap();
+        let tree = oid(&raw_git(repo, &["write-tree"], &index).stdout);
+        let next = oid(&raw_git(repo, &["commit-tree", tree.as_str(), "-p", parent.as_str()], &stdin(b"advance\n")).stdout);
         raw(&self.git, &["update-ref", branch, next.as_str()]);
         next
     }

@@ -7,9 +7,9 @@ use super::{open_intents, read_log, CaseLines, OpLine};
 use crate::report::Checks;
 use crate::world::{Crash, World};
 
-/// `mr <args>` in `cwd`, killed at its first `git -C <dir> update-ref` (`crash` before or after it), then the op
-/// log read. The case's next line holds when the run ended by signal 9 and the log holds exactly one open intent,
-/// of kind `kind`; each open intent is a log line. The killed op and the log as the kill left it, or None when
+/// `mr <args>` in `cwd`, killed at the first git it runs with an `update-ref` argument (`crash` before or after it),
+/// then the op log read. The case's next line holds when the run ended by signal 9 and the log holds exactly one open
+/// intent, of kind `kind`; each open intent is a log line. The killed op and the log as the kill left it, or None when
 /// that line failed.
 pub fn kill_armed(
     world: &World,

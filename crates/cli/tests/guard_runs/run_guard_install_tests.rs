@@ -18,9 +18,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{git_output, set_identity, stdout_ok, Config, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
 use crate::json::check;
-use testkit::TestRepo;
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const USAGE: &str = "mr guard (install | status) --actor <name> [--key <operation key>] [--json]";
 const CONFIG: &str = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n";
@@ -34,7 +34,6 @@ const INSTALLED_NEXT: &str = "nothing to do: git now refuses moves of integratio
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
-    set_identity(&root);
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src/a".into()] })]),
@@ -169,9 +168,9 @@ fn guard_install_with_an_unknown_sub_verb_is_usage_naming_guards_usage() {
 #[test]
 fn guard_install_from_a_linked_worktree_puts_the_hooks_in_the_main_repository() {
     let (_repo, root) = repo();
-    stdout_ok(git_output(&root, &["commit", "--allow-empty", "-qm", "first"], None, None));
+    raw_git(&root, &["commit", "--allow-empty", "-qm", "first"], &RawGitOpts::default());
     let linked = root.join("linked");
-    stdout_ok(git_output(&root, &["worktree", "add", "-q", "-b", "side", linked.to_str().unwrap()], None, None));
+    raw_git(&root, &["worktree", "add", "-q", "-b", "side", linked.to_str().unwrap()], &RawGitOpts::default());
     let report = check(install(&root, &linked), "guard", 0, "installed");
     let hooks = root.join(".git/hooks");
     assert_hooks_written(&hooks);
@@ -182,7 +181,7 @@ fn guard_install_from_a_linked_worktree_puts_the_hooks_in_the_main_repository() 
 #[test]
 fn guard_install_refuses_a_relative_core_hooks_path() {
     let (_repo, root) = repo();
-    stdout_ok(git_output(&root, &["config", "core.hooksPath", "myhooks"], None, None));
+    raw_git(&root, &["config", "core.hooksPath", "myhooks"], &RawGitOpts::default());
     let report = check(install(&root, &root), "guard", 3, "refused");
     assert_eq!(
         report.strings("lines")[0],

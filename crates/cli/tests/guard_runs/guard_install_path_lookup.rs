@@ -1,8 +1,9 @@
 //! CLI run_guard_install/path_warning_for -> real Land guard_install and Gitio,
 //! with actual Cargo binaries, PATH lookup and marker-file reads. Each Fixture owns/removes its whole repository
 //! and scratch executables. The expected full plain reports and hook bytes are independent protocol literals.
-use crate::support::{script, shim_path, Fixture};
+use crate::support::{script, Fixture};
 use std::{fs, path::{Path, PathBuf}, process::{Command, Stdio}};
+use testkit::path_with_first;
 
 fn mortar() -> PathBuf { Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap() }
 
@@ -29,7 +30,7 @@ fn install(f: &Fixture, program: &Path, first: &Path, warns: bool) {
     let output = Command::new(&program).current_dir(template.get_current_dir().unwrap())
         .args(template.get_args()).env_clear()
         .envs(template.get_envs().filter_map(|(key, value)| value.map(|value| (key, value))))
-        .env("PATH", shim_path(first)).env("MORTAR_VALIDATION_FOREIGN_RAN", f.root.join("foreign-ran"))
+        .env("PATH", path_with_first(first)).env("MORTAR_VALIDATION_FOREIGN_RAN", f.root.join("foreign-ran"))
         .stdin(Stdio::null()).output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");

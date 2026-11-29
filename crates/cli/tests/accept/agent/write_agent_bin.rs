@@ -14,14 +14,17 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use testkit::write_git_shim;
+use testkit::{write_git_path_shim, write_git_shim};
 
 use super::AgentFiles;
 use crate::world::World;
 
-/// Every script's start: the parent's command base name (`ps` may print a full path; a space becomes `_`).
-const PARENT: &str = r#"#!/bin/sh
-tab=$(printf '\t')
+/// The `mr` and `mortar` wrappers' first line; the git shim gets its own from write_git_path_shim's preamble.
+const SHEBANG: &str = "#!/bin/sh\n";
+
+/// Every script's start after its first line: the parent's command base name (`ps` may print a full path; a space
+/// becomes `_`).
+const PARENT: &str = r#"tab=$(printf '\t')
 parent=$(ps -o comm= -p "$PPID" | tr ' ' '_')
 parent=${parent##*/}
 "#;
@@ -59,29 +62,25 @@ const RC_FILE: &str = "src/a/a.txt";
 const RC_TEXT: &str = "a: drive";
 
 /// Writes `<bin>/mr`, `<bin>/mortar` and `<shim>/git`, and returns the agent's PATH (bin, shim, then the world's
-/// PATH) and what the scripts read: the built mr and mortar, the real git (the first `git` on the world's PATH),
-/// the logs, the once-marker, rc's folder and the line it writes. An error when a file cannot be written or no git
-/// is on the world's PATH.
+/// PATH) and what the scripts read: the built mr and mortar, the logs, the once-marker, rc's folder and the line it
+/// writes. The git shim (write_git_path_shim) runs testkit's real_git(), the first `git` on this process's PATH,
+/// which is the first on the world's PATH too: that PATH is cargo's bin folder (no git) then this process's PATH.
+/// An error when a file cannot be written.
 pub fn write_agent_bin(files: &AgentFiles, world: &World, rc: &Path) -> io::Result<Vec<(OsString, OsString)>> {
-    let git = std::env::split_paths(&world.path)
-        .map(|folder| folder.join("git"))
-        .find(|path| path.is_file())
-        .ok_or_else(|| io::Error::other("no git on the world's PATH"))?;
     fs::create_dir_all(&files.bin)?;
     fs::create_dir_all(&files.shim)?;
-    let mr = format!("{PARENT}{DRIVE}{MR_CONFLICT}{}{MR_RUN}", log_line("mr", "ACCEPT_MR_LOG"));
-    let mortar = format!("{PARENT}{DRIVE}{}exec \"$ACCEPT_REAL_MORTAR\" \"$@\"\n", log_line("mortar", "ACCEPT_MR_LOG"));
-    let shim = format!("{PARENT}{}exec \"$ACCEPT_REAL_GIT\" \"$@\"\n", log_line("git", "ACCEPT_GIT_LOG"));
+    let mr = format!("{SHEBANG}{PARENT}{DRIVE}{MR_CONFLICT}{}{MR_RUN}", log_line("mr", "ACCEPT_MR_LOG"));
+    let mortar = format!("{SHEBANG}{PARENT}{DRIVE}{}exec \"$ACCEPT_REAL_MORTAR\" \"$@\"\n", log_line("mortar", "ACCEPT_MR_LOG"));
+    let shim = format!("{PARENT}{}exec \"$real_git\" \"$@\"\n", log_line("git", "ACCEPT_GIT_LOG"));
     write_git_shim(&files.bin.join("mr"), mr.as_bytes())?;
     write_git_shim(&files.bin.join("mortar"), mortar.as_bytes())?;
-    write_git_shim(&files.shim.join("git"), shim.as_bytes())?;
+    write_git_path_shim(&files.shim, shim.as_bytes())?;
     let front = [files.bin.clone(), files.shim.clone()];
     let path = std::env::join_paths(front.into_iter().chain(std::env::split_paths(&world.path)))
         .map_err(io::Error::other)?;
-    let paths: [(&str, PathBuf); 9] = [
+    let paths: [(&str, PathBuf); 8] = [
         ("ACCEPT_REAL_MR", World::mr_bin().to_path_buf()),
         ("ACCEPT_REAL_MORTAR", World::mortar_bin().to_path_buf()),
-        ("ACCEPT_REAL_GIT", git),
         ("ACCEPT_MR_LOG", files.mr_log.clone()),
         ("ACCEPT_GIT_LOG", files.git_log.clone()),
         ("ACCEPT_ONCE", files.once.clone()),

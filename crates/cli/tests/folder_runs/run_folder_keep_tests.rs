@@ -15,11 +15,11 @@ use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV, git_output, set_identity, stdout_ok};
+use crate::support::{Config, ZoneConfig, pass_testkit_real_git, write_fixture_config, CHILD_ENV};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
-use testkit::{run_with_kill_gate, test_child, write_git_kill_shim, write_git_shim, TestRepo};
+use testkit::{path_with_first, raw_git, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
@@ -45,16 +45,15 @@ impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let git = Git::new(&repo.path);
-        set_identity(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
         fs::write(repo.path.join("Cargo.toml"), b"[workspace]\n").unwrap();
         fs::write(repo.path.join("src/a/a.txt"), b"a\n").unwrap();
         fs::write(repo.path.join("src/b/b.txt"), b"b\n").unwrap();
-        stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
-        stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
+        raw_git(&repo.path, &["add", "-A"], &RawGitOpts::default());
+        raw_git(&repo.path, &["commit", "-qm", "base"], &RawGitOpts::default());
         let base = git.rev_parse("HEAD").unwrap().unwrap();
-        stdout_ok(git_output(&repo.path, &["branch", "zone/core", base.as_str()], None, None));
+        raw_git(&repo.path, &["branch", "zone/core", base.as_str()], &RawGitOpts::default());
         let common = git.common_dir().unwrap();
         write_fixture_config(&git.repo, &Config {
             origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
@@ -230,7 +229,7 @@ fn an_orphan_attempt_is_remade_and_the_keep_of_another_finishes_in_one_command()
     let fx = Fixture::new();
     // Attempt 1 loses its try branch; its folder and trysnap ref stay, so it is an orphan remake_orphans can re-make.
     let try_one = format!("{TRY_PREFIX}1");
-    stdout_ok(git_output(&fx.git.repo, &["update-ref", "-d", try_one.as_str()], None, None));
+    raw_git(&fx.git.repo, &["update-ref", "-d", try_one.as_str()], &RawGitOpts::default());
     let before = ops(&fx.common).len();
     let kept = fx.keep(2);
     let out = text(&kept);
@@ -249,24 +248,19 @@ fn an_orphan_attempt_is_remade_and_the_keep_of_another_finishes_in_one_command()
 }
 
 /// The kill shim fires at mortar's first `git update-ref`, which in a keep with every folder saved and no orphan is
-/// keep's own folder-keep op (oplog apply is the only caller of update-ref); with MORTAR_TEST_CRASH=after the refs
-/// move and the process dies before the request folder's move. A plain repeat finds the moved request branch and
-/// finishes the folder move.
+/// keep's own folder-keep op (oplog apply is the only caller of update-ref); with KillPoint::After the refs move and
+/// the process dies before the request folder's move. A plain repeat finds the moved request branch and finishes the
+/// folder move.
 #[test]
 fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repeat() {
     let fx = Fixture::new();
-    let shim = fx.repo.path.join("git-kill'boundary.sh");
     let shimbin = fx.repo.path.join("shimbin");
     fs::create_dir(&shimbin).unwrap();
-    write_git_kill_shim(&shim).unwrap();
-    // The wrapper's text holds no paths, so a quote in PATH, TMPDIR or the shim's name cannot break it; the values
-    // come by environment. Its PATH leaves out shimbin, so the kill shim's own `git` is the real one.
-    write_git_shim(&shimbin.join("git"), b"#!/bin/sh\nPATH=\"$MORTAR_TEST_GIT_PATH\" exec \"$MORTAR_TEST_GIT_SHIM\" \"$@\"\n").unwrap();
+    write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let before = ops(&fx.common).len();
     let mut worker = test_child("run_folder_keep_tests::keep_worker").unwrap();
     worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_REQUEST", &fx.request)
-        .env("MORTAR_TEST_SHIMBIN", &shimbin).env("MORTAR_TEST_GIT_PATH", std::env::var_os("PATH").unwrap())
-        .env("MORTAR_TEST_GIT_SHIM", &shim).env("MORTAR_TEST_CRASH", "after");
+        .env("MORTAR_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     let out = text(&killed);
     assert_eq!(killed.status.signal(), Some(9), "worker: {killed:?}");
@@ -291,17 +285,11 @@ fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repea
 fn keep_worker() {
     let root = PathBuf::from(std::env::var_os("MORTAR_TEST_ROOT").unwrap());
     let request = PathBuf::from(std::env::var_os("MORTAR_TEST_REQUEST").unwrap());
-    let shimbin = PathBuf::from(std::env::var_os("MORTAR_TEST_SHIMBIN").unwrap());
-    let path = std::env::join_paths(
-        std::iter::once(shimbin).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap())),
-    )
-    .unwrap();
     let mut mortar = command(&root, &request);
-    mortar.args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).env("PATH", path)
-        .env("MORTAR_TEST_WORKER_PID", std::process::id().to_string())
-        .env("MORTAR_TEST_CRASH", std::env::var_os("MORTAR_TEST_CRASH").unwrap());
-    for name in ["MORTAR_TEST_GIT_PATH", "MORTAR_TEST_GIT_SHIM", "TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {
+    mortar.args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).env("PATH", std::env::var_os("MORTAR_TEST_PATH").unwrap());
+    for name in ["TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {
         mortar.env(name, std::env::var_os(name).unwrap());
     }
+    pass_testkit_real_git(&mut mortar);
     panic!("exec mortar: {}", mortar.exec());
 }

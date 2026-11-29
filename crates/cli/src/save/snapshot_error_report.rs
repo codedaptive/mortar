@@ -63,8 +63,8 @@ pub fn snapshot_error_report(error: &SnapshotError) -> Report {
             failure_report(VERB, &format!("the size of {} could not be read", path.display()))
         }
         SnapshotError::CapMismatch { paths } => failure_report(VERB, &format!(
-            "the capped tree did not differ from the full tree by the refused files only: {}; GIT_NOGLOB_PATHSPECS or \
-             GIT_LITERAL_PATHSPECS may be set, or the folder changed while snapshot ran",
+            "the capped tree did not differ from the full tree by the refused files only: {}; git read an exclude \
+             differently than intended, or the folder changed while snapshot ran",
             paths.iter().map(|path| path.display().to_string()).collect::<Vec<_>>().join(", ")
         )),
         SnapshotError::IndexNotSet { commit, .. } => {

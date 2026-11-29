@@ -2,9 +2,10 @@
 //! No sleeps, elapsed-time oracle or fake land: all Git calls except the selected boundary run the real program.
 //! Joins run_land/run_back_out/run_publish, finish_stopped_move, Land operations and Oplog stale-lock recovery.
 use super::fixture::Landing;
-use crate::support::{actual_git, script, shim_path};
+use crate::support::script;
 use oplog::OpPhase;
 use std::{fs, os::unix::process::ExitStatusExt};
+use testkit::{path_with_first, real_git};
 
 #[test]
 fn a_killed_landing_is_finished_once_by_the_plain_repeat() { killed_verb_is_finished_once_by_the_plain_repeat("land"); }
@@ -36,8 +37,8 @@ fi
 exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
 "#);
     let word = (verb == "land").then_some(s.squash.commit.as_str());
-    let output = s.command(verb, word).env("PATH", shim_path(&shim)).env("MORTAR_VALIDATION_FOLDER", &s.folder)
-        .env("MORTAR_VALIDATION_MARKER", &marker).env("MORTAR_VALIDATION_REAL_GIT", actual_git()).output().unwrap();
+    let output = s.command(verb, word).env("PATH", path_with_first(&shim)).env("MORTAR_VALIDATION_FOLDER", &s.folder)
+        .env("MORTAR_VALIDATION_MARKER", &marker).env("MORTAR_VALIDATION_REAL_GIT", real_git()).output().unwrap();
     assert_eq!(output.status.signal(), Some(9), "{verb}: {output:?}");
     assert_eq!(fs::read(&marker).unwrap(), b"killed before folder read-tree\n");
     assert_eq!(s.tip(), tip); assert_eq!(s.index(), before_index); assert_eq!(s.bytes(), before_bytes);

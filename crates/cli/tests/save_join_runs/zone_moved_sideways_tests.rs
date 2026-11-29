@@ -1,5 +1,5 @@
 //! A zone moved during the real join is protected and reported through the CLI as refused.
-use crate::{json, support::{actual_git, fixture_partners::Partners, script, CHILD_ENV, shim_path, REQUEST, ZONE}};
+use crate::{json, support::{fixture_partners::Partners, oid, stdin, CHILD_ENV, REQUEST, ZONE}};
 use std::{fs, process::{Command, Stdio}};
 
 #[test]
@@ -9,27 +9,25 @@ fn zone_moved_sideways_reports_the_protected_join_refused() {
     f.commit_request("src/core/c.txt", b"request work\n");
     let request = f.tip(REQUEST);
     let tree = f.git.commit_info(&f.base).unwrap().tree;
-    let sideways = f.git.commit_tree(&tree, std::slice::from_ref(&f.base), "sideways\n", None, None).unwrap();
+    let sideways = oid(&testkit::raw_git(&f.repo.path, &["commit-tree", tree.as_str(), "-p", f.base.as_str()], &stdin(b"sideways\n")).stdout);
     let common = f.git.common_dir().unwrap();
     let dir = common.join("sideways-git");
     fs::create_dir(&dir).unwrap();
     let marker = common.join("sideways-fired");
     let target = common.join("sideways-target");
-    script(&dir.join("git"), br##"#!/bin/sh
-set -eu
-if [ "${3-}" = merge-base ] && [ "${4-}" = --is-ancestor ] && [ "${6-}" = "$RACE_REQUEST" ] && [ "${7-}" = "$RACE_BASE" ] && [ ! -e "$RACE_MARKER" ]; then
+    testkit::write_git_path_shim(&dir, br##"if [ "${3-}" = merge-base ] && [ "${4-}" = --is-ancestor ] && [ "${6-}" = "$RACE_REQUEST" ] && [ "${7-}" = "$RACE_BASE" ] && [ ! -e "$RACE_MARKER" ]; then
   : > "$RACE_MARKER"
-  "$REAL_GIT" -C "$2" update-ref refs/heads/zone/core "$RACE_TIP"
+  "$real_git" -C "$2" update-ref refs/heads/zone/core "$RACE_TIP"
 fi
 if [ "${3-}" = merge-base ] && [ "${5-}" = "$RACE_TIP" ]; then
   printf '%s' "$6" > "$RACE_TARGET"
 fi
-exec "$REAL_GIT" "$@"
-"##);
+exec "$real_git" "$@"
+"##).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
         .current_dir(&f.request).env_clear().envs(CHILD_ENV)
-        .env("PATH", shim_path(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
-        .env("CODETEAM_SESSION", "harness").env("REAL_GIT", actual_git())
+        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
+        .env("CODETEAM_SESSION", "harness")
         .env("RACE_REQUEST", request.as_str()).env("RACE_BASE", f.base.as_str())
         .env("RACE_TIP", sideways.as_str()).env("RACE_MARKER", &marker).env("RACE_TARGET", &target)
         .stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();

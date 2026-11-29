@@ -16,18 +16,16 @@ fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_
     let dir = f.common.join("resolve-git-shim"); fs::create_dir(&dir).unwrap();
     let event = f.common.join("resolve-before-move"); let release = f.common.join("resolve-release");
     let guard = GateGuard::new(vec![event.clone(), release.clone()]);
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${3-}" = read-tree ] && [ "${4-}" = --no-sparse-checkout ] &&
+    testkit::write_git_path_shim(&dir, br#"if [ "${3-}" = read-tree ] && [ "${4-}" = --no-sparse-checkout ] &&
    mkdir "$MORTAR_VALIDATION_GATE_ONCE" 2>/dev/null; then
   printf 'BEFORE_MOVE\n' >"$MORTAR_VALIDATION_GATE_EVENT"
   IFS= read -r signal <"$MORTAR_VALIDATION_GATE_RELEASE"
   [ "$signal" = release ] || exit 97
 fi
-exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
-"#);
+exec "$real_git" "$@"
+"#).unwrap();
     let mut command = f.command(&f.request, &["--json", "resolve"]);
-    command.env("PATH", shim_path(&dir)).env("MORTAR_VALIDATION_REAL_GIT", actual_git())
+    command.env("PATH", testkit::path_with_first(&dir))
         .env("MORTAR_VALIDATION_GATE_ONCE", f.common.join("resolve-gated-once"))
         .env("MORTAR_VALIDATION_GATE_EVENT", &event).env("MORTAR_VALIDATION_GATE_RELEASE", &release);
     let mut child = Reap(command.spawn().unwrap());

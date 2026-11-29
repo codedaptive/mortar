@@ -114,9 +114,9 @@ fn need_attempt_folder_is_refused_without_mutation() {
 fn need_sparse_add_failure_reports_failure_and_repeat_finishes_the_recorded_path() {
     // Folders writes its durable needed_paths first: a failed sparse-add must not lose it; repeat completes it.
     let n = Need::new(); let dir = n.f.common.join("need-git-shim"); fs::create_dir(&dir).unwrap();
-    script(&dir.join("git"), b"#!/bin/sh\nset -eu\nif [ \"${3-}\" = sparse-checkout ] && [ \"${4-}\" = add ]; then\n  printf 'fixture sparse add refused\\n' >&2; exit 73\nfi\nexec \"$MORTAR_VALIDATION_REAL_GIT\" \"$@\"\n");
+    testkit::write_git_path_shim(&dir, b"if [ \"${3-}\" = sparse-checkout ] && [ \"${4-}\" = add ]; then\n  printf 'fixture sparse add refused\\n' >&2; exit 73\nfi\nexec \"$real_git\" \"$@\"\n").unwrap();
     let output = n.f.command(&n.folder, &["--json", "need", "sub"])
-        .env("PATH", shim_path(&dir)).env("MORTAR_VALIDATION_REAL_GIT", actual_git()).output().unwrap();
+        .env("PATH", testkit::path_with_first(&dir)).output().unwrap();
     let report = check(output, "need", 5, "failed"); assert!(report.lines().contains("fixture sparse add refused"));
     assert_eq!(n.paths(), vec!["sub"]); assert!(!n.folder.join("sub/keep").exists()); assert!(!n.f.lock_path().exists());
     let repeated = n.report(&["--json", "need", "sub"], 0, "already-done");

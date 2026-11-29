@@ -11,12 +11,15 @@ mod fixture_plain;
 mod fixture_zone;
 mod child_env;
 pub use child_env::CHILD_ENV;
-mod git_output;
-pub use git_output::git_output;
+mod pass_testkit_real_git;
+// The kill-shim tests' targets call it (folder_runs, log_restore_runs, status_need_runs, across_kits); the other
+// targets that share this module (guard_runs, land_runs, resolve_runs, save_join_runs) do not.
+#[allow(unused_imports)]
+pub use pass_testkit_real_git::pass_testkit_real_git;
 mod set_identity;
 pub use set_identity::set_identity;
-mod stdout_ok;
-pub use stdout_ok::stdout_ok;
+mod stdin;
+pub use stdin::stdin;
 mod write_fixture_config;
 pub use fixture_config::FixtureConfig as Config;
 pub use fixture_formatter::FixtureFormatter as FormatterConfig;
@@ -25,7 +28,8 @@ pub use write_fixture_config::write_fixture_config;
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
-use std::{collections::BTreeMap, ffi::OsString, fs, os::unix::fs::PermissionsExt, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
+use std::{collections::BTreeMap, fs, os::unix::fs::PermissionsExt, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
+use testkit::{raw_git, RawGitOpts};
 
 pub const REQUEST: &str = "refs/heads/req/core/task";
 pub const ZONE: &str = "refs/heads/zone/core";
@@ -80,14 +84,15 @@ impl Fixture {
         raw(&self.git, &["update-ref", ZONE, next.as_str()]); next
     }
     pub fn commit(&self, parent: &Oid, edits: &[(&str, &[u8])], message: &str) -> Oid {
-        let (repo, index) = (&self.git.repo, self.common.join("validation-oracle-index"));
-        stdout_ok(git_output(repo, &["read-tree", parent.as_str()], Some(&index), None));
+        let repo = &self.git.repo;
+        let index = RawGitOpts { env: vec![("GIT_INDEX_FILE".into(), self.common.join("validation-oracle-index").into())], ..Default::default() };
+        raw_git(repo, &["read-tree", parent.as_str()], &index);
         for (path, bytes) in edits {
-            let id = oid(&stdout_ok(git_output(repo, &["hash-object", "-w", "--stdin"], None, Some(bytes))));
-            stdout_ok(git_output(repo, &["update-index", "--add", "--cacheinfo", "100644", id.as_str(), path], Some(&index), None));
+            let id = oid(&raw_git(repo, &["hash-object", "-w", "--stdin"], &stdin(bytes)).stdout);
+            raw_git(repo, &["update-index", "--add", "--cacheinfo", "100644", id.as_str(), path], &index);
         }
-        let tree = oid(&stdout_ok(git_output(repo, &["write-tree"], Some(&index), None)));
-        self.git.commit_tree(&tree, std::slice::from_ref(parent), message, None, None).unwrap()
+        let tree = oid(&raw_git(repo, &["write-tree"], &index).stdout);
+        oid(&raw_git(repo, &["commit-tree", tree.as_str(), "-p", parent.as_str()], &stdin(message.as_bytes())).stdout)
     }
     pub fn pending_rebase(&self) -> (Oid, Oid, Oid) {
         let old = self.save_topic(); let zone = self.advance_zone(false);
@@ -108,7 +113,7 @@ impl Fixture {
 /// The main repository, with an identity in its own config, and its base commit, shared by every constructor.
 fn main_repo() -> (OwnDir, Git, Oid) {
     let owned = OwnDir::new(); let main = owned.0.join("main");
-    stdout_ok(git_output(&owned.0, &["init", "-q", "--initial-branch=main", main.to_str().unwrap()], None, None));
+    raw_git(&owned.0, &["init", "-q", "--initial-branch=main", main.to_str().unwrap()], &RawGitOpts::default());
     set_identity(&main);
     let git = Git::new(main);
     write(&git.repo, "root.txt", b"root\n"); write(&git.repo, "src/file", b"base\n"); write(&git.repo, "sub/keep", b"keep\n");
@@ -128,15 +133,11 @@ fn configure_main(git: &Git) -> Config {
 pub fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, disk: &DfFreeDisk, pids: &KillPidProbe, actor: "validation-fixture".into() }
 }
-/// `git <args>` in `git`'s repository (git_output), its stdout; it panics with git's stderr when git fails.
-pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { stdout_ok(git_output(&git.repo, args, None, None)) }
+/// `git <args>` in `git`'s repository (testkit's raw_git), its stdout; it panics with git's stderr when git fails.
+pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { raw_git(&git.repo, args, &RawGitOpts::default()).stdout }
 pub fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().trim_end()).unwrap() }
 pub fn write(root: &Path, name: &str, bytes: &[u8]) { let path = root.join(name); fs::create_dir_all(path.parent().unwrap()).unwrap(); fs::write(path, bytes).unwrap(); }
 pub fn script(path: &Path, bytes: &[u8]) { fs::write(path, bytes).unwrap(); fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap(); }
-pub fn actual_git() -> PathBuf {
-    std::env::split_paths(&std::env::var_os("PATH").unwrap()).map(|p| p.join("git")).find(|p| p.is_file()).unwrap().canonicalize().unwrap()
-}
-pub fn shim_path(dir: &Path) -> OsString { std::env::join_paths(std::iter::once(dir.to_path_buf()).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap() }
 pub struct OwnDir(pub PathBuf);
 impl OwnDir {
     pub fn new() -> Self {

@@ -3,7 +3,7 @@
 //! The mortar binary runs as a child in a throwaway repository (testkit's TestRepo) with a zone
 //! folder, a request folder and the config `mr init` writes (zone core=src, floor 0, the default build dir),
 //! reaching folders, snapshot, gitio and oplog below cli; the cli lane owns it. The crash cases kill
-//! the worker (`run_restore_repeat_tests::restore_worker`, run by testkit's test_child) at testkit's git crash gate.
+//! the worker (`run_restore_repeat_tests::restore_worker`, run by testkit's test_child) at testkit's PATH kill shim.
 
 use std::fs;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
@@ -13,8 +13,8 @@ use std::process::{Command, Output, Stdio};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpPhase};
-use testkit::{run_with_kill_gate, test_child, write_git_kill_shim, write_git_shim, TestRepo};
-use crate::support::{CHILD_ENV, git_output, set_identity, stdout_ok};
+use testkit::{path_with_first, raw_git, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint, RawGitOpts, TestRepo};
+use crate::support::{pass_testkit_real_git, CHILD_ENV};
 
 const REQUEST: &str = "refs/heads/req/core/task";
 const SNAP: &str = "refs/mortar/snap/core/task";
@@ -36,11 +36,10 @@ impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let git = Git::new(&repo.path);
-        set_identity(&repo.path);
         fs::create_dir_all(repo.path.join("src")).unwrap();
         fs::write(repo.path.join("src/file"), b"base\n").unwrap();
-        stdout_ok(git_output(&repo.path, &["add", "-A"], None, None));
-        stdout_ok(git_output(&repo.path, &["commit", "-qm", "base"], None, None));
+        raw_git(&repo.path, &["add", "-A"], &RawGitOpts::default());
+        raw_git(&repo.path, &["commit", "-qm", "base"], &RawGitOpts::default());
         let base = git.rev_parse("HEAD").unwrap().unwrap();
         let common = git.common_dir().unwrap();
         let zone = repo.path.join("zone-folder");
@@ -94,18 +93,13 @@ fn command(root: &Path, cwd: &Path) -> Command {
 #[test]
 fn repeat_after_ref_transaction_finishes_the_folder_move_once() {
     let fx = Fixture::new();
-    let shim = fx.repo.path.join("git-crash'boundary.sh");
     let shimbin = fx.repo.path.join("shimbin");
     fs::create_dir(&shimbin).unwrap();
-    write_git_kill_shim(&shim).unwrap();
-    // The wrapper's text holds no paths, so a quote in PATH, TMPDIR or the shim's name cannot break it; the
-    // values come by environment. Its PATH leaves out shimbin, so the kill shim's own `git` is the real one.
-    write_git_shim(&shimbin.join("git"), b"#!/bin/sh\nPATH=\"$MORTAR_TEST_GIT_PATH\" exec \"$MORTAR_TEST_GIT_SHIM\" \"$@\"\n").unwrap();
+    // Restore's first update-ref is its own ref transaction; the worker dies after it, before the folder move.
+    write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let mut worker = test_child("run_restore_repeat_tests::restore_worker").unwrap();
     worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_REQUEST", &fx.request)
-        .env("MORTAR_TEST_CHECKPOINT", &fx.checkpoint).env("MORTAR_TEST_SHIMBIN", &shimbin)
-        .env("MORTAR_TEST_GIT_PATH", std::env::var_os("PATH").unwrap()).env("MORTAR_TEST_GIT_SHIM", &shim)
-        .env("MORTAR_TEST_CRASH", "after");
+        .env("MORTAR_TEST_CHECKPOINT", &fx.checkpoint).env("MORTAR_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "worker: {killed:?}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
@@ -129,16 +123,13 @@ fn repeat_after_ref_transaction_finishes_the_folder_move_once() {
 #[test]
 fn crash_repeat_with_work_added_after_the_kill_refuses_and_moves_nothing() {
     let fx = Fixture::new();
-    let shim = fx.repo.path.join("git-crash'boundary.sh");
     let shimbin = fx.repo.path.join("shimbin");
     fs::create_dir(&shimbin).unwrap();
-    write_git_kill_shim(&shim).unwrap();
-    write_git_shim(&shimbin.join("git"), b"#!/bin/sh\nPATH=\"$MORTAR_TEST_GIT_PATH\" exec \"$MORTAR_TEST_GIT_SHIM\" \"$@\"\n").unwrap();
+    // Restore's first update-ref is its own ref transaction; the worker dies after it, before the folder move.
+    write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let mut worker = test_child("run_restore_repeat_tests::restore_worker").unwrap();
     worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_REQUEST", &fx.request)
-        .env("MORTAR_TEST_CHECKPOINT", &fx.checkpoint).env("MORTAR_TEST_SHIMBIN", &shimbin)
-        .env("MORTAR_TEST_GIT_PATH", std::env::var_os("PATH").unwrap()).env("MORTAR_TEST_GIT_SHIM", &shim)
-        .env("MORTAR_TEST_CRASH", "after");
+        .env("MORTAR_TEST_CHECKPOINT", &fx.checkpoint).env("MORTAR_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "worker: {killed:?}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
@@ -219,14 +210,12 @@ fn restore_worker() {
     let root = PathBuf::from(std::env::var_os("MORTAR_TEST_ROOT").unwrap());
     let request = PathBuf::from(std::env::var_os("MORTAR_TEST_REQUEST").unwrap());
     let checkpoint = std::env::var("MORTAR_TEST_CHECKPOINT").unwrap();
-    let shimbin = PathBuf::from(std::env::var_os("MORTAR_TEST_SHIMBIN").unwrap());
-    let path = std::env::join_paths(std::iter::once(shimbin).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap();
     let mut mortar = command(&root, &request);
-    mortar.args(["--actor", "harness", "restore", &checkpoint, REQUEST, SNAP]).env("PATH", path)
-        .env("MORTAR_TEST_WORKER_PID", std::process::id().to_string())
-        .env("MORTAR_TEST_CRASH", std::env::var_os("MORTAR_TEST_CRASH").unwrap());
-    for name in ["MORTAR_TEST_GIT_PATH", "MORTAR_TEST_GIT_SHIM", "TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {
+    mortar.args(["--actor", "harness", "restore", &checkpoint, REQUEST, SNAP])
+        .env("PATH", std::env::var_os("MORTAR_TEST_PATH").unwrap());
+    for name in ["TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {
         mortar.env(name, std::env::var_os(name).unwrap());
     }
+    pass_testkit_real_git(&mut mortar);
     panic!("exec mortar: {}", mortar.exec());
 }

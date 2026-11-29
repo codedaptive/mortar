@@ -3,11 +3,11 @@
 //! expected folder_tree is built by raw Git from literal resolved contents, not Join's composition code.
 //! Real post-undo faults and SIGKILL occur after the selected ref transaction, without clocks or fake kit answers.
 use super::fixture::{assert_one_undo, done, index_at, observe, ours, World};
-use crate::{json::Report, support::{actual_git, raw, script, shim_path, REQUEST, ZONE}};
+use crate::{json::Report, support::{pass_testkit_real_git, raw, REQUEST, ZONE}};
 use gitio::Oid;
 use oplog::{JsonValue, KillPidProbe, LockName, OpPhase, PidProbe, ValuedRecord};
-use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf, process::{Command, Stdio}};
-use testkit::{run_with_kill_gate, write_git_kill_shim};
+use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
+use testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, write_git_path_shim, KillPoint};
 
 const CHOSEN: &[u8] = b"chosen resolution\n";
 const OUTSIDE: &[u8] = b"owner's unrelated edit\n";
@@ -178,20 +178,19 @@ fn binary_log_json_exposes_the_real_resolves_exact_recorded_join_state_on_intent
 fn a_real_post_undo_restore_refusal_names_both_ops_exits_one_and_a_repeat_finishes_without_undoing_twice() {
     let s = Resolved::new(); let dir = s.w.s.f.common.join("restore-race-bin"); fs::create_dir(&dir).unwrap();
     let marker = s.w.s.f.common.join("restore-race-injected");
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${3-}" = update-ref ] && grep -q '"kind":"undo"' "$MORTAR_VALIDATION_LOG"; then
-  "$MORTAR_VALIDATION_REAL_GIT" "$@"
+    write_git_path_shim(&dir, br#"if [ "${3-}" = update-ref ] && grep -q '"kind":"undo"' "$MORTAR_VALIDATION_LOG"; then
+  "$real_git" "$@"
   printf 'not a paused join\n' >"$MORTAR_VALIDATION_STATE"
   printf 'after undo ref transaction\n' >"$MORTAR_VALIDATION_MARKER"
   exit 0
 fi
-exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
-"#);
+exec "$real_git" "$@"
+"#).unwrap();
     let files = s.w.folder_state(&s.w.s.f.request).1; let index = index_bytes(&s.w);
     let mut command = s.w.s.f.command(&s.w.s.f.request, &["--json", "undo"]);
-    command.env("PATH", shim_path(&dir)).env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&s.w.s.f.common))
-        .env("MORTAR_VALIDATION_REAL_GIT", actual_git()).env("MORTAR_VALIDATION_STATE", state(&s.w)).env("MORTAR_VALIDATION_MARKER", &marker);
+    command.env("PATH", path_with_first(&dir)).env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&s.w.s.f.common))
+        .env("MORTAR_VALIDATION_STATE", state(&s.w)).env("MORTAR_VALIDATION_MARKER", &marker);
+    pass_testkit_real_git(&mut command);
     let r = crate::json::check(command.output().unwrap(), "undo", 3, "refused");
     assert_eq!(fs::read(marker).unwrap(), b"after undo ref transaction\n");
     let undo = assert_one_undo(&s.w, &s.target.record, &s.new, &s.old);
@@ -210,23 +209,13 @@ exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
 
 #[test]
 fn a_cli_killed_after_its_actual_undo_transaction_recovers_and_repeats_the_restore_once() {
-    let s = Resolved::new(); let shim = s.w.s.f.common.join("restore-undo-kill.sh"); write_git_kill_shim(&shim).unwrap();
-    let dir = s.w.s.f.common.join("restore-undo-kill-bin"); fs::create_dir(&dir).unwrap();
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${3-}" = update-ref ] && grep -q '"kind":"undo"' "$MORTAR_VALIDATION_LOG"; then
-  PATH="$MORTAR_VALIDATION_REAL_PATH" exec "$MORTAR_VALIDATION_SHIM" "$@"
-fi
-exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
-"#);
-    let template = s.w.s.f.command(&s.w.s.f.request, &["--json", "undo"]);
-    let mut command = Command::new("/bin/sh");
-    command.current_dir(&s.w.s.f.request).env_clear()
-        .envs(template.get_envs().filter_map(|(key, value)| value.map(|value| (key, value))))
-        .args(["-c", "export MORTAR_TEST_WORKER_PID=$$; exec \"$@\"", "undo-restore-worker", env!("CARGO_BIN_EXE_mortar"), "--json", "undo"])
-        .env("PATH", shim_path(&dir)).env("MORTAR_VALIDATION_REAL_PATH", std::env::var_os("PATH").unwrap())
-        .env("MORTAR_VALIDATION_SHIM", shim).env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&s.w.s.f.common))
-        .env("MORTAR_VALIDATION_REAL_GIT", actual_git()).env("MORTAR_TEST_CRASH", "after").stdin(Stdio::null());
+    let s = Resolved::new(); let dir = s.w.s.f.common.join("restore-undo-kill-bin"); fs::create_dir(&dir).unwrap();
+    // The folder's tree equals resolve's last snapshot, so undo's snapshot writes nothing and its first update-ref
+    // is the undo transaction; the CLI, git's parent, dies after it.
+    write_git_path_kill_shim(&dir, 1, KillPoint::After).unwrap();
+    let mut command = s.w.s.f.command(&s.w.s.f.request, &["--json", "undo"]);
+    command.env("PATH", path_with_first(&dir));
+    pass_testkit_real_git(&mut command);
     let files = s.w.folder_state(&s.w.s.f.request).1;
     let output = run_with_kill_gate(&mut command, &s.w.s.f.common).unwrap(); assert_eq!(output.status.signal(), Some(9), "{output:?}");
     let holder = oplog::decode_lock_record(&fs::read_to_string(s.w.s.f.lock_path()).unwrap()).unwrap();

@@ -1,10 +1,11 @@
 //! Reuses after_publish's and snapshot_overlap_disk_sweep's owned repositories and full folder/ref/log observation,
 //! not a second whole-kit fake.
 pub use crate::snapshot_overlap_disk_sweep::fixture::{observe, ref_at, World};
-use crate::{json::{check, Report}, support::{raw, actual_git, script, shim_path, REQUEST}};
+use crate::{json::{check, Report}, support::{raw, script, REQUEST}};
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord};
 use std::{fs, os::unix::process::ExitStatusExt, path::Path};
+use testkit::{path_with_first, real_git};
 
 pub fn agent(w: &World, path: &Path, words: &[&str], exit: i32, outcome: &str) -> Report {
     let mut c = w.s.f.command(path, &["--json"]); c.args(words);
@@ -48,9 +49,9 @@ fi
 exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
 "#);
     let mut c = w.s.f.command(&w.s.f.request, &["--json", verb]);
-    c.env("PATH", shim_path(&dir)).env("MORTAR_VALIDATION_FOLDER", &w.s.f.request).env("MORTAR_VALIDATION_FLAG", flag)
+    c.env("PATH", path_with_first(&dir)).env("MORTAR_VALIDATION_FOLDER", &w.s.f.request).env("MORTAR_VALIDATION_FLAG", flag)
         .env("MORTAR_VALIDATION_KIND", kind).env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&w.s.f.common))
-        .env("MORTAR_VALIDATION_MARKER", &marker).env("MORTAR_VALIDATION_REAL_GIT", actual_git());
+        .env("MORTAR_VALIDATION_MARKER", &marker).env("MORTAR_VALIDATION_REAL_GIT", real_git());
     let child = c.spawn().unwrap(); let pid = child.id(); let output = child.wait_with_output().unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     assert_eq!(fs::read(marker).unwrap(), b"killed before real folder step\n");

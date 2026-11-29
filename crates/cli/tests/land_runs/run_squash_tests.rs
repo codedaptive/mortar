@@ -16,9 +16,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, write_hook, CHILD_ENV, git_output, set_identity, stdout_ok};
+use crate::support::{Config, ZoneConfig, write_fixture_config, write_hook, CHILD_ENV};
 use crate::json::check;
-use testkit::TestRepo;
+use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
 const USAGE: &str = "mr squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]";
 const SQUASH_A: &str = "refs/mortar/squash/a";
@@ -31,7 +31,6 @@ const X_MAIN: &str = "main edit of x1\nx2\nx3\nx4\nx5\nx6\n";
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
     let root = repo.path.canonicalize().unwrap();
-    set_identity(&root);
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([
@@ -58,12 +57,12 @@ fn write(root: &Path, path: &str, text: &str) {
 
 /// A setup git command in `dir`, asserted to succeed; its stdout, trimmed.
 fn git(dir: &Path, args: &[&str]) -> String {
-    String::from_utf8(stdout_ok(git_output(dir, args, None, None))).unwrap().trim_end().to_string()
+    String::from_utf8(raw_git(dir, args, &RawGitOpts::default()).stdout).unwrap().trim_end().to_string()
 }
 
 /// The commit at `refname`, or None when the ref does not exist.
 fn tip(root: &Path, refname: &str) -> Option<String> {
-    let output = git_output(root, &["rev-parse", "-q", "--verify", refname], None, None);
+    let output = raw_git_output(root, &["rev-parse", "-q", "--verify", refname], &RawGitOpts::default());
     output.status.success().then(|| String::from_utf8(output.stdout).unwrap().trim_end().to_string())
 }
 

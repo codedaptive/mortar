@@ -1,4 +1,4 @@
-use crate::{json, support::{fixture_partners::{partners, text, Partners}, actual_git, raw, script, CHILD_ENV, shim_path, REQUEST, ZONE}};
+use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, script, CHILD_ENV, REQUEST, ZONE}};
 use std::{fs, os::unix::process::ExitStatusExt, process::{Command, Stdio}};
 
 #[test]
@@ -41,10 +41,10 @@ exec "$MORTAR_TEST_REAL_GIT" "$@"
 "#);
     let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
         .current_dir(&f.request).env_clear().envs(CHILD_ENV)
-        .env("PATH", shim_path(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
+        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
         .env("CODETEAM_SESSION", "harness").env("MORTAR_TEST_FOLDER", &f.request)
         .env("MORTAR_TEST_LOG", oplog::oplog_path(&common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", actual_git()).stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
+        .env("MORTAR_TEST_REAL_GIT", testkit::real_git()).stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
     assert_eq!(fs::read(marker).unwrap(), b"killed");
     let tip = f.zone();
@@ -84,10 +84,10 @@ exec "$MORTAR_TEST_REAL_GIT" "$@"
 "#);
     let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
         .current_dir(&f.request).env_clear().envs(CHILD_ENV)
-        .env("PATH", shim_path(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
+        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
         .env("CODETEAM_SESSION", "harness").env("MORTAR_TEST_FOLDER", &f.request)
         .env("MORTAR_TEST_LOG", oplog::oplog_path(&common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", actual_git()).stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
+        .env("MORTAR_TEST_REAL_GIT", testkit::real_git()).stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
     assert_eq!(fs::read(marker).unwrap(), b"killed");
     assert_ne!(f.zone(), old); assert_eq!(f.tip(REQUEST), f.zone());
@@ -122,10 +122,10 @@ exec "$MORTAR_TEST_REAL_GIT" "$@"
 "#);
     let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
         .current_dir(&f.request).env_clear().envs(CHILD_ENV)
-        .env("PATH", shim_path(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
+        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
         .env("CODETEAM_SESSION", "harness").env("MORTAR_TEST_FOLDER", &f.request)
         .env("MORTAR_TEST_LOG", oplog::oplog_path(&common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", actual_git()).stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
+        .env("MORTAR_TEST_REAL_GIT", testkit::real_git()).stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}"); assert_eq!(fs::read(marker).unwrap(), b"killed");
     let tip = f.tip(REQUEST); let parents = f.git.commit_info(&tip).unwrap().parents;
     assert_eq!(parents.len(), 1); let merge = &parents[0];
