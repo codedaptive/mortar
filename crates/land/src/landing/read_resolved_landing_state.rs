@@ -1,6 +1,6 @@
 //! read_resolved_landing_state: the landing state under `common` with a pending commit_files_with_hooks commit folded
 //! in or dropped, as publish and the landing status read it.
-//! No unit test: it reads a file and a ref (S-5); resolve_landing_state_tests covers the resolving. Covered by the
+//! No unit test: it reads a file and a ref; resolve_landing_state_tests covers the resolving. Covered by the
 //! publish_zit tests through publish, the commit_files_zit tests
 //! committing::named_commit_is_published_without_the_unnamed_edit and
 //! kills::killed_after_update_ref_recovers_done_repeats_same_and_publishes (a pending commit), and publish_zit's

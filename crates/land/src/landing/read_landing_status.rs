@@ -1,5 +1,5 @@
 //! read_landing_status: the landing in flight and whether its publish push intent is open, for status.
-//! No unit test: it reads a file, a ref and the op log (S-5). Covered by publish_zit's
+//! No unit test: it reads a file, a ref and the op log. Covered by publish_zit's
 //! status::killed_inside_the_push_the_landing_status_names_the_open_intent and
 //! status::with_no_publish_in_progress_the_landing_status_carries_no_intent.
 

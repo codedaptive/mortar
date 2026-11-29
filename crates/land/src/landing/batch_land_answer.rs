@@ -1,4 +1,4 @@
-//! BatchLandAnswer: what land_batch did. A bare type with no sibling test (S-7); the landing_zit tests exercise
+//! BatchLandAnswer: what land_batch did. A bare type with no sibling test; the landing_zit tests exercise
 //! each variant through land_batch: Landed, Conflicted and Busy, and
 //! batch::duplicate_zone_reports_its_member_and_changes_nothing ZoneInBatch.
 
