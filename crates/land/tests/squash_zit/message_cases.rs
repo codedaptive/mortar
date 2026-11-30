@@ -1,6 +1,6 @@
 //! squash_with_hooks with a caller message and no hooks installed: the caller's text, trimmed, comes before Mortar's
-//! request lines and trailers and reads back with read_squash; the same message again answers Same and writes
-//! nothing; a new message on an unchanged zone is a new commit with the same tree, parent and change ID.
+//! request lines and trailers and reads back with read_squash; the same message again answers Same and moves
+//! no ref and no op; a new message on an unchanged zone is a new commit with the same tree, parent and change ID.
 
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
 use land::{read_squash, squash_with_hooks, SquashAnswer};
@@ -31,7 +31,7 @@ fn a_caller_message_comes_before_the_request_lines_and_reads_back() {
 }
 
 #[test]
-fn the_same_message_again_answers_same_and_writes_nothing() {
+fn the_same_message_again_answers_same_and_moves_no_ref() {
     let fx = Fixture::new();
     let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
     fx.set_branch("zone/land", &z);

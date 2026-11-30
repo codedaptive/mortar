@@ -1,4 +1,4 @@
-//! A re-squash keeps the change ID; a repeat answers Same and writes nothing; once the prior squash is in
+//! A re-squash keeps the change ID; a repeat answers Same and moves no ref and no op; once the prior squash is in
 //! origin, the next squash draws a new change ID.
 
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
@@ -22,7 +22,7 @@ fn a_resquash_keeps_the_change_id() {
 }
 
 #[test]
-fn a_repeated_squash_answers_same_and_writes_nothing() {
+fn a_repeated_squash_answers_same_and_moves_no_ref() {
     let fx = Fixture::new();
     let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
     fx.set_branch("zone/land", &z);

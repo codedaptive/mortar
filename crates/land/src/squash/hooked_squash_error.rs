@@ -13,6 +13,6 @@ pub enum HookedSquashError {
     /// The message the hooks left does not read back as this squash: `part` is Mortar-Change-Id when any
     /// Mortar-Change-Id value in the hooked message's trailers is malformed; else the first written Mortar trailer
     /// (in written order: Mortar-Change-Id, Mortar-Zone, Mortar-Squash-Of) whose last value there is missing or
-    /// differs; else "requests". `message` is the hooked text. Nothing written, no op.
+    /// differs; else "requests". `message` is the hooked text. No commit written, no ref, no op.
     Unreadable { part: String, message: String },
 }
