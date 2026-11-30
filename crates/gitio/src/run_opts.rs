@@ -12,7 +12,7 @@ pub struct RunOpts {
     pub env: Vec<(OsString, OsString)>,
     /// Directory passed as `-C` in place of the Git value's repo.
     pub cwd: Option<PathBuf>,
-    /// Non-zero exit codes that are answers rather than errors (merge-tree's 1 is a conflict answer).
+    /// Non-zero exit codes that are answers rather than errors (config --get's 1 for an unset key is an answer).
     pub answer_codes: Vec<i32>,
     /// A read command: git takes no optional locks (such as status's index refresh) and `git diff` does not refresh
     /// the index's stat data; those are the index writes these settings stop.

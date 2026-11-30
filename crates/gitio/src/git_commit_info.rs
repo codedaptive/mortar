@@ -1,15 +1,16 @@
-//! Git::commit_info: one commit's tree, parents, author and message. It only runs git, so it has no unit tests;
-//! tests/typed/commit_info.rs covers a root, a one-parent and a merge commit, and an empty author date passed
-//! through; tests/typed/author_round_trip.rs covers its author passed to commit_tree rebuilding the same commit id.
+//! Git::commit_info: one commit's tree, parents, author and message. It asks ccvcslib's question 39 (`commit_details`)
+//! in the repository and converts the answer with commit_info_from_details (commit_info_from_details_tests.rs).
 
-use crate::commit_info_request::commit_info_request;
-use crate::read_commit_info::read_commit_info;
+use crate::commit_info_from_details::commit_info_from_details;
 use crate::{CommitInfo, Git, GitError, Oid};
+use ccvcslib::{GitVcs, Revision, Vcs};
 
 impl Git {
-    /// The tree, parents, author and message of `commit`. An id that names no commit (such as a tree) is refused.
+    /// The tree, parents, author and message of `commit`, as CommitInfo says: what the object stores, the author as
+    /// git reads it and the message re-encoded under a non-UTF-8 `encoding` header. An id that names no commit (such
+    /// as a tree or a tag), an unknown id, a commit with no author or committer line or with unterminated headers, and
+    /// an author, committer or message that is not UTF-8 are errors with no code.
     pub fn commit_info(&self, commit: &Oid) -> Result<CommitInfo, GitError> {
-        let (args, opts) = commit_info_request(commit);
-        read_commit_info(&self.run(&args, &opts)?.stdout, commit)
+        commit_info_from_details(GitVcs::default().commit_details(&self.repo, &Revision(commit.as_str().to_string()))?)
     }
 }

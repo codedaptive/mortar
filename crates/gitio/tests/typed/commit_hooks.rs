@@ -1,7 +1,7 @@
 use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::GitRepo;
 use gitio::{CommitHooksOutcome, Git, HookRefusal, Oid, RunOpts};
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
+use std::{collections::BTreeMap, fs, os::unix::fs::PermissionsExt, path::{Path, PathBuf}};
 use testkit::write_git_shim;
 
 fn hook(r: &GitRepo, name: &str, script: &[u8]) {
@@ -181,22 +181,49 @@ fn bare_repository_hooks_run_in_the_git_dir() {
         bare.canonicalize().unwrap().to_str().unwrap());
 }
 
-fn absent_or_non_executable_hooks_pass(non_executable: bool) {
+/// Hooks are skipped as git skips a hook that fails access(X_OK): `mode` None writes no hook; 0o644 has no execute
+/// bit, which skips it for every user, root included. The answer is the unchanged message unless a hook runs.
+fn hooks_with_mode(mode: Option<u32>) -> CommitHooksOutcome {
     let r = repo();
     let contents = tree(&r.git, &[("file", b"contents\n")]);
-    if non_executable {
+    if let Some(mode) = mode {
         for name in ["pre-commit", "commit-msg"] {
-            fs::write(r.path.join(".git/hooks").join(name), b"#!/bin/sh\nexit 1\n").unwrap();
+            let path = r.path.join(".git/hooks").join(name);
+            fs::write(&path, b"#!/bin/sh\nexit 1\n").unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
         }
     }
-    assert_eq!(r.git.commit_hooks(&contents, "unchanged message\n").unwrap(),
-        CommitHooksOutcome::Message("unchanged message\n".into()));
+    r.git.commit_hooks(&contents, "unchanged message\n").unwrap()
+}
+
+/// Whether this process bypasses file permission bits (root): it can read a file it just made with mode 0o000.
+fn bypasses_permission_bits() -> bool {
+    let r = repo();
+    let probe = r.path.join("mode-000");
+    fs::write(&probe, b"probe").unwrap();
+    fs::set_permissions(&probe, fs::Permissions::from_mode(0o000)).unwrap();
+    fs::read(&probe).is_ok()
 }
 
 #[test]
-fn missing_hooks_pass() { absent_or_non_executable_hooks_pass(false); }
+fn missing_hooks_pass() {
+    assert_eq!(hooks_with_mode(None), CommitHooksOutcome::Message("unchanged message\n".into()));
+}
 #[test]
-fn non_executable_hooks_pass() { absent_or_non_executable_hooks_pass(true); }
+fn non_executable_hooks_pass() {
+    assert_eq!(hooks_with_mode(Some(0o644)), CommitHooksOutcome::Message("unchanged message\n".into()));
+}
+/// 0o645 is executable by others only. access(X_OK) fails for the owner, so git skips it; root passes access with
+/// any execute bit set, so under root git runs pre-commit, which exits 1 and refuses.
+#[test]
+fn hooks_executable_by_others_only_pass_unless_root() {
+    let expected = if bypasses_permission_bits() {
+        refused("pre-commit", b"", b"")
+    } else {
+        CommitHooksOutcome::Message("unchanged message\n".into())
+    };
+    assert_eq!(hooks_with_mode(Some(0o645)), expected);
+}
 
 fn temporary_files_are_removed(refusal: Option<&'static str>) {
     let r = repo();

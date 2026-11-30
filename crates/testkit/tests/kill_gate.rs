@@ -2,34 +2,8 @@
 
 use std::fs;
 use std::io::Write;
-use std::os::unix::process::ExitStatusExt;
-use std::process::{Command, Stdio};
-use testkit::{run_with_kill_gate, test_child, write_git_kill_shim, write_git_shim, TestRepo};
-
-#[test]
-fn before_git_boundary_requires_reaped_worker() {
-    assert_boundary("before");
-}
-
-#[test]
-fn after_git_boundary_requires_reaped_worker() {
-    assert_boundary("after");
-}
-
-fn assert_boundary(stage: &str) {
-    // Joins write_git_kill_shim -> real git update-ref -> wait/release -> kernel-observed ack.
-    // A prematurely released live worker or zombie answers kill -0, so the helper refuses it.
-    let repo = TestRepo::new().unwrap();
-    write_git_kill_shim(&repo.path.join("git-kill.sh")).unwrap();
-    let mut command = test_child("git_worker").unwrap();
-    command.env("TESTKIT_WORKER_REPO", &repo.path).env("MORTAR_TEST_CRASH", stage)
-        .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null");
-    let output = run_with_kill_gate(&mut command, &repo.path).unwrap();
-    assert_eq!(output.status.signal(), Some(9), "{stage}: {output:?}");
-    assert!(!repo.path.join("worker-returned-from-wrapper").exists(), "{stage}: worker resumed after wrapper exit");
-    assert!(!fs::read_dir(&repo.path).unwrap().any(|entry|
-        entry.unwrap().file_name().to_string_lossy().starts_with("kill-gate-")));
-}
+use std::process::Command;
+use testkit::{run_with_kill_gate, test_child, write_git_shim, TestRepo};
 
 #[test]
 fn early_normal_exit_returns_its_output_without_waiting_for_an_unentered_gate() {
@@ -79,25 +53,6 @@ fn unarmed_worker() {
     // No descendant stays alive holding a FIFO or its parent's output pipes.
     let error = Command::new("sh").args(["-c", "kill -KILL $$"]).exec();
     panic!("could not replace worker with self-kill: {error}");
-}
-
-#[test]
-#[ignore = "subprocess entry point; real git wrapper is held until the parent has reaped this process"]
-fn git_worker() {
-    let repo = std::path::PathBuf::from(std::env::var_os("TESTKIT_WORKER_REPO").unwrap());
-    let mut command = Command::new(repo.join("git-kill.sh"));
-    command.arg("-C").arg(&repo).args(["update-ref", "--stdin", "-z"])
-        .env("MORTAR_TEST_WORKER_PID", std::process::id().to_string())
-        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX",
-        "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"] {
-        command.env_remove(name);
-    }
-    let mut wrapper = command.spawn().unwrap();
-    wrapper.stdin.take().unwrap().write_all(b"start\0prepare\0commit\0").unwrap();
-    wrapper.wait_with_output().unwrap();
-    // This is forbidden by the gate's contract, not something the parent waits to see.
-    fs::write(repo.join("worker-returned-from-wrapper"), b"incorrectly resumed\n").unwrap();
 }
 
 #[test]

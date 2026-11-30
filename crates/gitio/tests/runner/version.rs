@@ -1,22 +1,34 @@
-//! The shim tests fix `git version`'s output, so Git::version's run-parse-floor wiring is checked whatever the
-//! installed git's release. Every assertion holds on any host whose git can init the test repository: git 2.28 or
-//! newer (GitRepo::new calls testkit's TestRepo::new, which runs `init -b main --object-format=sha1`; 2.28.0
-//! accepts it, 2.27.0 refuses `-b`).
+//! Git::version through a PATH shim in a fresh process and through the installed git.
 
 use crate::support::GitRepo;
-use gitio::{Git, GitError, RunOpts, Version};
+use gitio::{Git, RunOpts, Version};
+use std::{fs, path::PathBuf};
+use testkit::{path_with_first, test_child, write_git_path_shim};
 
-/// Git::version run through a shim that prints exactly `line` when called as `-C <dir> version`, and for any
-/// other call names the arguments on stderr and exits 97, so a wrong subcommand fails the test.
-fn shim_version(repo: &GitRepo, line: &str) -> Result<Version, GitError> {
+fn shim_version(repo: &GitRepo, line: &str) -> String {
     let shim = repo.path.join(".git/version-shim");
+    fs::create_dir(&shim).unwrap();
     let script = format!(
-        "#!/bin/sh\n\
-         if [ \"$#\" -eq 3 ] && [ \"$1\" = -C ] && [ \"$3\" = version ]; then printf '%s\\n' '{line}'; exit 0; fi\n\
-         printf 'shim: not a git version call: %s\\n' \"$*\" >&2; exit 97\n"
+        "if has_arg version \"$@\" || has_arg --version \"$@\"; then printf '%s\\n' '{line}'; exit 0; fi\nexec \"$real_git\" \"$@\"\n"
     );
-    testkit::write_git_shim(&shim, script.as_bytes()).unwrap();
-    Git { program: shim, ..repo.git.clone() }.version()
+    write_git_path_shim(&shim, script.as_bytes()).unwrap();
+    let output = test_child("version::worker").unwrap()
+        .env("PATH", path_with_first(&shim)).env("REPO", &repo.path).output().unwrap();
+    assert!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr));
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    stdout.lines().find_map(|line| line.strip_prefix("VERSION_RESULT="))
+        .unwrap_or_else(|| panic!("missing version result: {stdout}")).to_string()
+}
+
+#[test]
+#[ignore = "subprocess worker"]
+fn worker() {
+    let repo = PathBuf::from(std::env::var_os("REPO").unwrap());
+    match Git::new(&repo).version() {
+        Ok(v) => println!("VERSION_RESULT=ok {}.{}.{}", v.major, v.minor, v.patch),
+        Err(e) => println!("VERSION_RESULT=error {:?} {:?} {}", e.args, e.code, e.stderr),
+    }
 }
 
 /// The release `git version` output names, read by the rule Version::parse documents: the first word after
@@ -39,27 +51,19 @@ fn installed_version_stdout(repo: &GitRepo) -> String {
 }
 
 #[test]
-fn git_version_refuses_git_2_45_4_naming_the_release() {
-    let err = shim_version(&GitRepo::new(), "git version 2.45.4").unwrap_err();
-    assert!(err.args.is_empty(), "{err:?}");
-    assert_eq!(err.code, None);
-    assert!(err.stderr.contains("2.45.4"), "{err:?}");
-}
-
-#[test]
-fn git_version_returns_2_46_0_for_git_2_46_0() {
-    assert_eq!(
-        shim_version(&GitRepo::new(), "git version 2.46.0"),
-        Ok(Version { major: 2, minor: 46, patch: 0 })
-    );
-}
-
-#[test]
-fn git_version_returns_2_46_0_for_apple_git_2_46_0() {
-    assert_eq!(
-        shim_version(&GitRepo::new(), "git version 2.46.0 (Apple Git-150)"),
-        Ok(Version { major: 2, minor: 46, patch: 0 })
-    );
+fn git_version_reports_shimmed_release() {
+    let mut failures = Vec::new();
+    for (line, expected) in [
+        ("git version 2.45.4", "error [] None git 2.45.4 found; mortar needs git 2.46 or newer"),
+        ("git version 2.46.0", "ok 2.46.0"),
+        ("git version 2.46.0 (Apple Git-150)", "ok 2.46.0"),
+    ] {
+        let actual = shim_version(&GitRepo::new(), line);
+        if actual != expected {
+            failures.push(format!("{line:?}: expected {expected:?}, got {actual:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]

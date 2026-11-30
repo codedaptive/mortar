@@ -1,16 +1,15 @@
-//! Git::sparse_list: the folders a sparse folder holds. It only runs git, so it has no unit tests; no gitio test
-//! calls it, and cli's tests of `mortar need` read the cone back with it.
+//! Git::sparse_list: the folders a sparse folder holds. It asks ccvcslib's question 37 (`partial_paths`) in the
+//! folder and returns its answer unchanged.
 
-use crate::read_sparse_list::read_sparse_list;
-use crate::sparse_list_request::sparse_list_request;
 use crate::{Git, GitError};
+use ccvcslib::{GitVcs, Vcs};
 use std::path::{Path, PathBuf};
 
 impl Git {
     /// The cone folders of `folder`, a sparse worktree of this repository, in git's (sorted) order; an empty cone is
-    /// no paths. A folder that is not sparse is git's error; one whose patterns are not cone mode is refused.
+    /// no paths. A folder that is not sparse is git's error (code 128); one whose patterns are not cone mode is an
+    /// error with no code ("not cone mode").
     pub fn sparse_list(&self, folder: &Path) -> Result<Vec<PathBuf>, GitError> {
-        let (args, opts) = sparse_list_request(folder)?;
-        read_sparse_list(&self.run(&args, &opts)?)
+        Ok(GitVcs::default().partial_paths(folder)?)
     }
 }

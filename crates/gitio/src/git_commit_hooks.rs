@@ -4,7 +4,7 @@
 use crate::next_temp_index::next_temp_index;
 use crate::next_temp_message::next_temp_message;
 use crate::run_hook::run_hook;
-use crate::set_index_request::set_index_request;
+use crate::set_hook_index::set_hook_index;
 use crate::{CommitHooksOutcome, Git, GitError, Oid};
 
 impl Git {
@@ -13,13 +13,14 @@ impl Git {
     ///
     /// The hooks are found in the folder Git::hooks_path names (core.hooksPath, else the common dir's `hooks`) and
     /// started directly, not through `git hook run`, which merges a hook's stdout into its stderr. A hook that is
-    /// missing, not a regular file or not executable is skipped, as git skips it. Each hook runs in the top of the
-    /// worktree `repo` is in (a bare repository: its git dir), with a null stdin and, after gitio removes the
-    /// variables git sets for its own hooks, GIT_TERMINAL_PROMPT=0, this Git value's env, GIT_EDITOR=":" and
-    /// GIT_INDEX_FILE naming a temporary index that holds `tree` as Git::set_index sets it in a worktree: read-tree,
-    /// then in a sparse folder (core.sparseCheckout true) sparse-checkout reapply, so out-of-cone paths absent from
-    /// disk are skip-worktree, as in the folder's own index, and a hook's `git status` shows none of them deleted. A
-    /// bare repository gets the read-tree only, whatever core.sparseCheckout says: it has no work tree to be sparse.
+    /// missing, not a regular file or not executable by this process is skipped, as git skips it. Each hook runs in
+    /// the top of the worktree `repo` is in (a bare repository: its git dir), with a null stdin and, after gitio
+    /// removes the variables git sets for its own hooks, GIT_TERMINAL_PROMPT=0, this Git value's env, GIT_EDITOR=":"
+    /// and GIT_INDEX_FILE naming a temporary index that holds `tree` as set_hook_index sets it in a worktree:
+    /// read-tree, then in a sparse folder (core.sparseCheckout true) sparse-checkout reapply, so out-of-cone paths
+    /// absent from disk are skip-worktree, as in the folder's own index, and a hook's `git status` shows none of them
+    /// deleted. A bare repository gets the read-tree only, whatever core.sparseCheckout says: it has no work tree to
+    /// be sparse.
     /// Neither the folder's index nor any working file is written. pre-commit takes no argument. commit-msg takes
     /// one: a temporary file holding `message`, and the answer is that file's text after the hook.
     ///
@@ -35,12 +36,7 @@ impl Git {
         let index = next_temp_index();
         let mut temp = self.clone();
         temp.env.push(("GIT_INDEX_FILE".into(), index.0.clone().into()));
-        if bare {
-            let (args, opts) = set_index_request(&folder, tree)?;
-            temp.run(&args, &opts)?;
-        } else {
-            temp.set_index(&folder, tree)?;
-        }
+        set_hook_index(&temp, &folder, tree, bare)?;
         if let Some(refusal) = run_hook(self, &hooks, "pre-commit", &[], &folder, &index.0)? {
             return Ok(CommitHooksOutcome::Refused(refusal));
         }

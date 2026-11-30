@@ -1,13 +1,14 @@
 //! EntryKind: the type of a tree entry that is not a blob.
 
-/// The type ls-tree names for an entry that is not a blob: `commit` for a gitlink (a submodule), `tree` for a folder,
-/// and any other type kept as found (lossy UTF-8).
+/// The git type of an entry that is not a blob: `commit` for a gitlink (a submodule), `tree` for a folder, and Other
+/// for any other type name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EntryKind {
-    /// A gitlink: ls-tree's `commit`.
+    /// A gitlink: git's `commit`.
     Commit,
-    /// A folder: ls-tree's `tree`.
+    /// A folder: git's `tree`.
     Tree,
-    /// Any other type, as ls-tree named it.
+    /// Any other type name. Git::tree_entry_typed never answers it: ccvcslib's kinds are files, folders and nested
+    /// repositories.
     Other(String),
 }

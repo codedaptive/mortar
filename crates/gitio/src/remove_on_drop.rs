@@ -1,7 +1,7 @@
 //! RemoveOnDrop: a temporary index or message file that is removed when it goes out of scope. It only touches the
 //! file system, so it has no unit tests; the zone's integration tests that check no temp file is left behind cover it:
-//! those of snapshot_tree and tree_with_paths (tests/typed/snapshot.rs, tree_with_paths.rs), of index_tree
-//! (tests/index_tree/untouched.rs) and of commit_hooks (tests/typed/commit_hooks.rs).
+//! those of snapshot_tree and tree_with_paths (tests/typed/snapshot.rs, tree_with_paths.rs) and of commit_hooks
+//! (tests/typed/commit_hooks.rs).
 
 use std::path::PathBuf;
 

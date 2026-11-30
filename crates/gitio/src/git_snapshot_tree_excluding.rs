@@ -3,6 +3,7 @@
 //! excludes_for_vcs_tests.rs.
 
 use crate::excludes_for_vcs::excludes_for_vcs;
+use crate::oid_from_revision::oid_from_revision;
 use crate::{Exclude, Git, GitError, Oid};
 use ccvcslib::{GitVcs, Revision, Vcs};
 
@@ -15,10 +16,10 @@ impl Git {
     /// errors with no code, before anything is written: the exclude refusal names its text, the base and not-top
     /// refusals carry ccvcslib's message ("not a revision id", "not the top of a working copy").
     pub fn snapshot_tree_excluding(&self, base: &Oid, excludes: &[Exclude]) -> Result<Oid, GitError> {
-        Oid::parse(&GitVcs::default().files_as_tree(
+        oid_from_revision(GitVcs::default().files_as_tree(
             &self.repo,
             &Revision(base.as_str().to_string()),
             &excludes_for_vcs(excludes),
-        )?.0)
+        )?)
     }
 }

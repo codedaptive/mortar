@@ -12,7 +12,7 @@ impl fmt::Display for TreeEntryError {
     }
 }
 
-/// The type as ls-tree names it.
+/// The type as git names it.
 fn name(kind: &EntryKind) -> &str {
     match kind {
         EntryKind::Commit => "commit",

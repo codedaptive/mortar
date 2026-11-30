@@ -1,13 +1,12 @@
-//! Git::range_diff_ranges: what changed between two commit ranges. It only runs git, so it has no unit tests; its
-//! zone integration tests are in tests/range_diff_ranges.rs.
+//! Git::range_diff_ranges: what changed between two commit ranges. It asks ccvcslib's question 45
+//! (`series_comparison`) in the repository; the text needs no conversion. No gitio test calls it.
 
-use crate::range_diff_ranges_request::range_diff_ranges_request;
 use crate::{Git, GitError, Oid};
+use ccvcslib::{GitVcs, Revision, SeriesRange, Vcs};
 
 impl Git {
     /// git's range-diff of `base1..tip1` against `base2..tip2`, for comparing a series remade on a moved base with
-    /// the reviewed one, as text for a reviewer: bytes that are not UTF-8 show as U+FFFD. Every argument is an Oid,
-    /// so none can start with `-` or carry an extra `..`.
+    /// the reviewed one, with no colour, as text for a reviewer: bytes that are not UTF-8 show as U+FFFD.
     pub fn range_diff_ranges(
         &self,
         base1: &Oid,
@@ -15,7 +14,10 @@ impl Git {
         base2: &Oid,
         tip2: &Oid,
     ) -> Result<String, GitError> {
-        let (args, opts) = range_diff_ranges_request(base1, tip1, base2, tip2);
-        Ok(String::from_utf8_lossy(&self.run(&args, &opts)?.stdout).into_owned())
+        let range = |base: &Oid, tip: &Oid| SeriesRange {
+            base: Revision(base.as_str().to_string()),
+            tip: Revision(tip.as_str().to_string()),
+        };
+        Ok(GitVcs::default().series_comparison(&self.repo, range(base1, tip1), range(base2, tip2))?)
     }
 }

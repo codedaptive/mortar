@@ -1,13 +1,17 @@
-//! Git::commit_tree: write a commit object. It only runs git, so it has no unit tests; tests/typed/commits_and_refs.rs
-//! and tests/typed/author_round_trip.rs cover it.
+//! Git::commit_tree: write a commit object. It asks ccvcslib's question 54 (`commit_tree`) in the repository and
+//! converts the id; vcs_person_tests cover the identity conversion.
 
-use crate::commit_tree_request::commit_tree_request;
-use crate::oid_line::oid_line;
+use crate::oid_from_revision::oid_from_revision;
+use crate::vcs_person::vcs_person;
 use crate::{Git, GitError, Oid, Person};
+use ccvcslib::{GitVcs, Revision, Vcs};
+use std::time::SystemTime;
 
 impl Git {
     /// Writes a commit of `tree` with `parents` in order and `message` as given, and returns its id. A None author
-    /// or committer leaves that identity to git's own settings. No ref moves.
+    /// or committer leaves that identity to git's own settings; a person with no date is recorded at the current
+    /// time. No ref moves and no hook runs. Refused before git runs: a message holding NUL, and a name or email
+    /// holding `<`, `>`, a line break or NUL, or a date holding a line break or NUL.
     pub fn commit_tree(
         &self,
         tree: &Oid,
@@ -16,7 +20,14 @@ impl Git {
         author: Option<&Person>,
         committer: Option<&Person>,
     ) -> Result<Oid, GitError> {
-        let (args, opts) = commit_tree_request(tree, parents, message, author, committer)?;
-        oid_line(&self.run(&args, &opts)?.stdout)
+        let now = SystemTime::now();
+        oid_from_revision(GitVcs::default().commit_tree(
+            &self.repo,
+            &Revision(tree.as_str().to_string()),
+            &parents.iter().map(|parent| Revision(parent.as_str().to_string())).collect::<Vec<_>>(),
+            message,
+            author.map(|person| vcs_person(person, now)),
+            committer.map(|person| vcs_person(person, now)),
+        )?)
     }
 }

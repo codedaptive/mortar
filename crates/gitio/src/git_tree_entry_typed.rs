@@ -1,19 +1,22 @@
-//! Git::tree_entry_typed: the blob a path names in a tree, with a typed refusal. It only runs git, so it has no unit
-//! tests; the zone's integration test tests/typed_refusals/tree_entry.rs covers it: "tree_entry finding a blob, None
-//! for a missing path, a folder path refused as NotABlob { kind: Tree }, a gitlink as NotABlob { kind: Commit }". A
-//! symlink and a name starting with ':' are not covered yet.
+//! Git::tree_entry_typed: the blob a path names in a tree, with a typed refusal. It asks ccvcslib's question 46
+//! (`tree_entry`) in the repository with the path as given, and converts the entry with tree_entry_blob
+//! (tree_entry_blob_tests.rs).
 
-use crate::read_tree_entry::read_tree_entry;
-use crate::tree_entry_request::tree_entry_request;
-use crate::{Git, Oid, TreeEntryError};
+use crate::tree_entry_blob::tree_entry_blob;
+use crate::{Git, GitError, Oid, TreeEntryError};
+use ccvcslib::{GitVcs, Revision, Vcs};
 use std::path::Path;
 
 impl Git {
     /// The id of the blob (a file or a symlink) at `path`, taken from the root of `tree` (a tree or commit id), or
-    /// None when the tree has no such path. A path naming a folder, a submodule or another non-blob entry is refused
-    /// as NotABlob, carrying the path and the kind; every other refusal is Git.
+    /// None when the tree has no such path. The path is asked as its bytes on macOS and Linux, so a name that is not
+    /// UTF-8 or starts with `-` is found as stored. A path naming a folder or a submodule is refused as NotABlob,
+    /// carrying the path and the kind; every other refusal is Git, among them a path that is empty, ends with `/` or
+    /// holds a NUL, refused before git runs.
     pub fn tree_entry_typed(&self, tree: &Oid, path: &Path) -> Result<Option<Oid>, TreeEntryError> {
-        let (args, opts) = tree_entry_request(tree, path).map_err(TreeEntryError::Git)?;
-        read_tree_entry(&self.run(&args, &opts).map_err(TreeEntryError::Git)?.stdout, path)
+        let entry = GitVcs::default()
+            .tree_entry(&self.repo, &Revision(tree.as_str().to_string()), path)
+            .map_err(|error| TreeEntryError::Git(GitError::from(error)))?;
+        tree_entry_blob(entry, path)
     }
 }

@@ -1,21 +1,14 @@
-//! Git::toplevel: the top folder of the worktree. It only runs git, so it has no unit tests; tests/typed/worktrees.rs
-//! `worktree_lifecycle_sparse_paths_and_discovery_share_the_real_common_store` covers it: a linked worktree's top
-//! from a subfolder, and the main worktree's top.
+//! Git::toplevel: the top folder of the worktree. It asks ccvcslib's question 8 (`working_copy_root`) in the
+//! repository; the answer needs no conversion. tests/typed/commit_hooks.rs covers it through Git::commit_hooks:
+//! index_is_tree_from_root and index_is_tree_from_subfolder run the hook in the worktree's top.
 
-use crate::path_line::path_line;
-use crate::{Git, GitError, RunOpts};
+use crate::{Git, GitError};
+use ccvcslib::{GitVcs, Vcs};
 use std::path::PathBuf;
 
 impl Git {
     /// The absolute path of the top of the worktree `repo` is in.
     pub fn toplevel(&self) -> Result<PathBuf, GitError> {
-        let output = self.run(
-            &["rev-parse", "--show-toplevel"],
-            &RunOpts {
-                read_only: true,
-                ..RunOpts::default()
-            },
-        )?;
-        path_line(&output.stdout)
+        Ok(GitVcs::default().working_copy_root(&self.repo)?)
     }
 }

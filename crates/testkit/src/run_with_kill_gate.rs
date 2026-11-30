@@ -1,4 +1,5 @@
-//! Actual child reaping before releasing a git crash wrapper; tests/kill_gate.rs covers the join.
+//! Actual child reaping before releasing a git crash wrapper; tests/path_kill_shim.rs and
+//! tests/path_first_call_kill_shim.rs cover the reaping, tests/kill_gate.rs a normal exit and an unarmed boundary.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
@@ -6,7 +7,7 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-/// Runs a test child whose git is write_git_kill_shim, write_git_path_kill_shim, write_git_path_verb_kill_shim or
+/// Runs a test child whose git is write_git_path_kill_shim, write_git_path_verb_kill_shim or
 /// write_git_path_first_call_kill_shim. A private FIFO keeps its git wrapper alive after sending SIGKILL, until
 /// wait() has actually reaped the worker. No timers or polling.
 /// The worker must capture the git wrapper's output through pipes of its own, not inherit this child's

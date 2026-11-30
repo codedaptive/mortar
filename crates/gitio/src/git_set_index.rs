@@ -1,35 +1,23 @@
 //! Git::set_index: set a folder's own index to a tree, leaving its files and HEAD untouched, and keep a sparse
-//! folder's skip-worktree bits. It only runs git, so it has no unit tests of its own; the zone integration tests in
-//! crates/gitio/tests/typed/set_index.rs cover it.
+//! folder's skip-worktree bits. It peels the id to its tree (ccvcslib's question 59, `tree_with_paths`, with no
+//! paths, read by peeled_tree) and asks ccvcslib's question 61 (`set_index`) in the folder.
 
-use crate::read_sparse_flag::read_sparse_flag;
-use crate::set_index_request::set_index_request;
-use crate::sparse_reapply_requests::sparse_reapply_requests;
+use crate::peeled_tree::peeled_tree;
 use crate::{Git, GitError, Oid};
+use ccvcslib::{GitVcs, Revision, Vcs};
 use std::path::Path;
 
 impl Git {
     /// Replaces the index of `folder`, a worktree of this repository, with `tree`; files and HEAD are not touched, and
-    /// the same tree again changes nothing. The folder's sparse setting is read first. After the read-tree, a sparse
-    /// folder (core.sparseCheckout true) gets `sparse-checkout reapply`, which marks every tracked path outside the
-    /// sparse patterns skip-worktree without writing any file; an out-of-cone tracked file present on disk is left
-    /// with no bit and its bytes. A folder with no core.sparseCheckout runs read-tree only; a folder with the setting
-    /// on but no patterns runs reapply too, which changes no bit or file. A failing run is the runner's GitError
-    /// carrying git's exit and stderr: the read-tree on an unknown object or one that is not a tree, the config read
-    /// on an exit other than 0 or 1, the reapply on any non-zero exit; a config answer that is not a bool is a refusal
-    /// with no exit. If the reapply fails, the index is already the tree, with the out-of-cone bits as read-tree left
-    /// them (dropped), files and HEAD untouched, and calling set_index again finishes it. All the runs take this Git
-    /// value's env after gitio removes GIT_INDEX_FILE, so a GIT_INDEX_FILE set there reaches every run: read-tree and
-    /// reapply set that index instead of the folder's own, and reapply, right after the read-tree with no stat info,
-    /// writes no working file. Git::commit_hooks relies on it in a worktree; tests/typed/commit_hooks.rs covers it.
+    /// the same tree again changes nothing. `tree` may be any tree-ish git's read-tree takes (a commit, an annotated
+    /// tag, a tree), and its tree is used; an id that names none is git's read-tree failure, before anything is
+    /// written. ccvcslib runs `read-tree --reset`, so local edits to the
+    /// files never stop it, and an unmerged index is set to `tree` too. A sparse folder (core.sparseCheckout true)
+    /// keeps every tracked path outside its cone skip-worktree. The run takes none of this Git value's env, so a
+    /// GIT_INDEX_FILE there does not reach it: Git::commit_hooks sets its temporary index with set_hook_index instead.
     pub fn set_index(&self, folder: &Path, tree: &Oid) -> Result<(), GitError> {
-        let [flag, reapply] = sparse_reapply_requests(folder)?;
-        let (args, opts) = set_index_request(folder, tree)?;
-        let sparse = read_sparse_flag(&self.run(&flag.0, &flag.1)?)?;
-        self.run(&args, &opts)?;
-        if sparse {
-            self.run(&reapply.0, &reapply.1)?;
-        }
-        Ok(())
+        let vcs = GitVcs::default();
+        let id = Revision(tree.as_str().to_string());
+        Ok(vcs.set_index(folder, &peeled_tree(vcs.tree_with_paths(folder, &id, &id, &[]))?)?)
     }
 }
