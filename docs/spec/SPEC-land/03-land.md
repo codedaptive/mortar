@@ -64,7 +64,7 @@
 - Hooks: its commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"): pre-commit and commit-msg
   run as git runs them. The committed message is the one commit-msg leaves.
 - Same runs no hooks and moves nothing: no commit, no ref, no op, no landing-state write (snapshot may store blobs).
-- A refusing hook: Refused(HookRefusal) with the hook's name, exit code and output; no commit, no landing-state
+- A refusing hook: Refused(HookedCommitRefusal) with the hook's name, exit code and output; no commit, no landing-state
   write, no op, integration unmoved, the folder's index untouched.
 - Every other refusal: the commit_files steps' own and snapshot's Paths, inside CommitFiles.
 

@@ -11,12 +11,22 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   each question below; this spec does not repeat it.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
-  named in the table and converts the answer. gitio builds no git argument list and parses no git output. The
-  runner (WO-gitio-1), the request builders (`*_request.rs`, `*_requests.rs`) and the parsers (`read_*.rs`) go. The
+  named in the table and converts the answer, except the four in the next bullet until their ccvcslib tag. gitio
+  builds no git argument list and parses no git output. The runner (WO-gitio-1), the request builders
+  (`*_request.rs`, `*_requests.rs`) and the parsers (`read_*.rs`) go, those four's last. The
   rules ccvcslib's spec gives every question are ccvcslib's, and gitio
   drops its own copy of each: full ids and full ref names, nothing caller-given read as an option, reads that
   write no index, stored objects only, the time limits, the clearing of inherited git variables, and the cap of
   min(CPUs, 8) git processes per user (its section 6).
+- **Four operations wait on a ccvcslib tag** (ADR 0007, ADR 0008). `set_index`, `tree_with_paths`,
+  `write_blob_paths` and `folder_move` keep gitio's own git runs (WO-gitio-2's `set_index` row, SPEC-gitio-3's
+  rows) until ccvcslib answers q59 and q63 for a path starting with `-`, q62 with Wuji's check, and q61 whatever
+  the folder's files hold (asked of ccvcslib on 2026-11-29). v0.4.0's q59 and q63 refuse a path starting with `-`,
+  which git stores, so a join or a commit-files in a repository holding a file named `-x` would stop. Its q62 runs
+  the move alone, so in a partial folder it writes over an untracked file in the way, which `folder_move` refuses
+  after a refresh and a dry run with sparse checkout off. Its q61 sets the index with a one-tree merge, which git
+  refuses while the folder has unstaged edits, and a folder move after a resolve sets the index under the
+  resolved edits. Once that tag is pinned, the four ask their questions and the runner goes.
 - **`Git` is the repository folder only.** `program` and `env` go. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
@@ -28,7 +38,23 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   remote's expected id (`At(id)`); `changed_files` (q2) answers a path that is not UTF-8 with U+FFFD in place of
   each byte that is not. Such a path names no file in the folder, so the size cap and the formatter pass over that
   file (it is saved whatever its size), and an overlap report names it with U+FFFD. A hook refusal (q74) carries
-  one output and the hook's exit code (below).
+  one output and the hook's exit code (below). Also known (ADR 0007):
+  - `replay` takes the tip as a full ref name (q56's `tip_ref`). `replay_available` (q56 `can_replay`) is true for
+    any git with a `replay` command, whose moves ccvcslib reads with or without `--ref-action`, and every git at or
+    above the 2.46.0 floor has one.
+  - `commit_info` (q39) re-encodes the message of a commit that names another encoding to UTF-8, and reads its
+    person lines as git's reader does, so a line with no date gives an empty date.
+  - A path that is not UTF-8 fails as a Git failure, with no ref moved: in `worktree_list` (q38), `merge_tree`
+    (q55), `index_tree` (q58), `tree_with_paths` (q59), `write_blob_paths` (q63), `worktree_add` (q64) and
+    `worktree_remove` (q67), and a `core.hooksPath` that is not UTF-8 in `hooks_path` (q47). Only a Linux repository
+    can hold one: file names on macOS (APFS) and Windows are Unicode.
+  - `worktree_add` (q64) refuses a folder whose parent does not exist, where git makes it. gitio's `worktree_add`
+    makes the missing parent folders first, then asks q64, so its callers see git's behaviour (ADR 0008).
+  - A name starting with `-` is refused by `worktree_add` (q64) and `sparse_set`, `sparse_add` (q66). q64's branch
+    is a full ref Mortar names and its folder an absolute path, so Mortar never meets it; q66's folders come from
+    the team's config, and one starting with `-` is a Git failure naming it.
+  - `update_refs` (q52) refuses, before git runs, a delete that expects the ref absent (a move that changes
+    nothing) as a Git failure. Undo and restore leave such a move out.
 - **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `MORTAR_OP=<op id>` on
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
   with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
@@ -49,9 +75,10 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   commits keep their shape: built from a tree with chosen parents (outside any working copy for a squash), their
   refs moved through the op log with the intent written first, a zone or integration folder's other staged entries
   kept.
-- **`snapshot_tree` asks q57 `files_as_tree`** (ADR 0006). q57 leaves its excludes out while adding, so nothing
-  under an excluded path is read or hashed, and every entry the base holds under one stays as the base has it.
-  gitio's `snapshot_tree(base, excludes: &[Exclude])` takes gitio's own `Exclude`, converted to q57's:
+- **`snapshot_tree_excluding` asks q57 `files_as_tree`** (ADR 0006; the name as built, ADR 0007). q57 leaves its
+  excludes out while adding, so nothing under an excluded path is read or hashed, and every entry the base holds
+  under one stays as the base has it. gitio's `snapshot_tree_excluding(base, excludes: &[Exclude])`, run with the
+  `Git` of the folder's top, takes gitio's own `Exclude`, converted to q57's; today's `snapshot_tree` form goes:
   - `Folder(name)`: a folder of that name (one or more path parts, such as `build/out`), at the top and at any
     depth, with everything under it;
   - `Path(path)`: one exact path from the top, never the files under a folder of that name, so a refused file that
@@ -90,9 +117,9 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | sparse_list; sparse_set, sparse_add | 37 `partial_paths`; 66 `choose_paths`, `add_paths` |
 | worktree_list | 38 `sibling_working_copies`, with bare, prunable and detached derived (above) |
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
-| index_tree, tree_with_paths | 58 `index_as_tree`, 59 `tree_with_paths` |
-| snapshot_tree | 57 `files_as_tree` |
-| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from` |
+| index_tree, tree_with_paths | 58 `index_as_tree`, 59 `tree_with_paths` (tree_with_paths waits, above) |
+| snapshot_tree_excluding | 57 `files_as_tree` |
+| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from` (all three wait, above) |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
 | hooks_path | 47 `hooks_folder` |
@@ -155,9 +182,10 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 - gitio never decides policy: no ref names, no expected-value choices of its own.
 
 ## Commit hooks (Wuji step 1; on ccvcslib q74 since step 2, ADR 0006)
-- `Git::commit_with_hooks(tree, parents, message, author, committer) -> Result<HookedCommit, GitError>`;
-  `HookedCommit::{Committed{commit, message} | Refused(HookRefusal{hook, code, output})}`. author and committer as
-  commit_tree takes them.
+- `Git::commit_with_hooks(tree, parents, message, author, committer) -> Result<HookedCommitOutcome, GitError>`;
+  `HookedCommitOutcome::{Committed{commit, message} | Refused(HookedCommitRefusal{hook, code, output})}` (the names
+  as built, ADR 0007). author and committer as commit_tree takes them. gitio's step-1 `commit_hooks`, its
+  `HookRefusal` and the runner pieces they use go.
   - `Committed`: the commit of `tree` and `parents` with the message as commit-msg left it, and that message, so
     the caller can read its trailers. No ref moved.
   - `Refused`: `hook` is pre-commit or commit-msg; `code` is the hook's exit code (`i32`; 128 plus the signal for a
