@@ -54,7 +54,7 @@
   own arguments (SPEC-land 06-guard.md; the hook script execs `mortar guard-hook <name>`), so it takes no
   `--actor` and records no op: it acts as git.
 
-- Hooks (Wuji step 1): `mr squash` and `mr commit-files` (zone and integration folders) run pre-commit and commit-msg (SPEC-gitio "Commit hooks"); refused: exit 3, nothing moved, the hook's output shown. One refusing-hook test per verb per hook.
+- Hooks (Wuji step 1): `mr squash` and `mr commit-files` (zone and integration folders) run pre-commit and commit-msg (SPEC-gitio "Commit hooks"); refused: exit 3, nothing moved, the hook's output shown (01 "Output"). One refusing-hook test per verb per hook.
 
 ## Tests
 RIT (Nagatha, cli_rit; S-136): the Done-1 flow end to end through these verbs and the six, on two zones with a bare remote.

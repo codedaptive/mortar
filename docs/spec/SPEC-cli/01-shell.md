@@ -46,6 +46,11 @@
 - Plain text: what happened, then where things stand; the last line is always `next: <one step>`.
 - `--json`: one object {verb, ok, outcome, next, ...} with full commit ids and change IDs; nothing else on stdout.
 - A refusal says why, who owns the thing, and what to do (`next:`), in both forms.
+- A commit hook's refusal (gitio's `HookedCommitRefusal`: save, the save `mr join` makes, squash, commit-files) is
+  exit 3. The text names the hook, its exit code and what did not move, then gives one `output: <line>` per line the
+  hook wrote. `--json` adds `hook` (`pre-commit` or `commit-msg`), `code` (the hook's exit code, or 128 plus the
+  signal that killed it: always a number) and `output` (its stdout then its stderr as one text, as gitio gives them).
+  The owner is whoever maintains that hook; next: fix what it reports, then run the verb again.
 - One exception: `mortar guard-hook` allows silently (exit 0, nothing on stdout or stderr, also with `--json`);
   it prints only a refusal or a failure (S-111).
 

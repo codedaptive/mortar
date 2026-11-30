@@ -61,6 +61,14 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     the team's config, and one starting with `-` is a Git failure naming it.
   - `update_refs` (q52) refuses, before git runs, a delete that expects the ref absent (a move that changes
     nothing) as a Git failure. Undo and restore leave such a move out.
+  - `set_index` (q61), `folder_move` (q62), `write_blob_paths` (q63) and `commit_with_hooks` (q74) take any id
+    git's read-tree takes: a commit, an annotated tag or a tree. Those four questions refuse an id that is not a
+    tree's, so gitio first peels the id to its tree with q59 (the id as base and from, no paths), then asks. An id
+    that names no object, or a blob's, is a Git failure (ADR 0013).
+  - `hooks_path_configured` (q47's `configured`, which land's guard check reads) answers `Some("")` for an empty
+    `core.hooksPath`. q47 fails there, as git does ("The empty string is not a valid path"), and gitio reads that
+    failure as the empty value, so the guard check refuses it as it refuses every value it does not pass (SPEC-land
+    06) (ADR 0013).
 - **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `MORTAR_OP=<op id>` on
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
   with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
@@ -125,17 +133,17 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
 | index_tree, tree_with_paths_answered | 58 `index_as_tree`, 59 `tree_with_paths` |
 | snapshot_tree_excluding | 57 `files_as_tree` |
-| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from` |
+| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from`, each after 59 `tree_with_paths` with no paths (the peel, above) |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
-| hooks_path | 47 `hooks_folder` |
+| hooks_path, hooks_path_configured | 47 `hooks_folder` (its `folder`, its `configured`) |
 | ls_remote, remote_push_urls | 49 `remote_refs`, `remote_push_urls` |
 | fetch_ref, push | 68 `fetch_ref`, 69 `push_refs` |
 | disk_usage_only, output_chars | 50 `bytes_only_reached_by`, 51 `listing_size` |
 | maintenance | 70 `pack_store` |
 | version | 71 `system_version` |
 | folders' attach_head | 53 `put_on_branch` |
-| commit_with_hooks | 74 `commit_with_hooks` |
+| commit_with_hooks | 74 `commit_with_hooks`, after 59 `tree_with_paths` with no paths (the peel, above) |
 
 - **Tests for step 2.** ZUTs of gitio's conversions, on ccvcslib answers built in the test. gitio's ZITs that
   prove git's behaviour go when the operation moves: ccvcslib's own tests (`tests/vcs`) now prove it. The callers'
