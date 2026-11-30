@@ -6,9 +6,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Writes a write_git_path_shim `git` and its private call counter into `folder`; returns the
-/// shim's path. The caller puts `folder` first on the worker's PATH (path_with_first). A call's
-/// verb is its first non-option argument: `-C`, `-c`, `--git-dir` and `--work-tree` take the next
+/// Writes a write_git_path_shim `git` and its call counter into `folder` (read_git_path_verb_kill_count
+/// reads it); returns the shim's path. The caller puts `folder` first on the worker's PATH
+/// (path_with_first). A call's verb is its first non-option argument: `-C`, `-c`, `--git-dir` and `--work-tree` take the next
 /// word as their value, and any other word starting with `-` is a flag on its own. Every call
 /// whose verb is `verb` is counted; the nth kills the shim's parent (the worker) before or after
 /// running that call, then holds the kill gate until run_with_kill_gate has reaped the worker.

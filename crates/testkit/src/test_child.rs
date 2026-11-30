@@ -1,5 +1,5 @@
-//! Shared libtest subprocess selection; tests/support.rs, tests/kill_gate.rs, tests/path_kill_shim.rs
-//! and tests/raw_git.rs each launch a real ignored worker through it.
+//! Shared libtest subprocess selection; tests/support.rs, tests/kill_gate.rs, tests/path_kill_shim.rs,
+//! tests/path_first_call_kill_shim.rs and tests/raw_git.rs each launch a real ignored worker through it.
 
 use std::io;
 use std::process::Command;

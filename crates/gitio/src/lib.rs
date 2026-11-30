@@ -16,6 +16,8 @@ mod count_chars;
 mod count_stream;
 mod disk_usage_only_request;
 mod entry_kind;
+mod exclude;
+mod excludes_for_vcs;
 mod fetch_ref_outcome;
 mod fetch_ref_request;
 mod first_parent_list_request;
@@ -28,6 +30,7 @@ mod git_command;
 mod git_commit_hooks;
 mod git_commit_info;
 mod git_commit_tree;
+mod git_commit_with_hooks;
 mod git_common_dir;
 mod git_dir_request;
 mod git_disk_usage_only;
@@ -35,6 +38,7 @@ mod git_error;
 mod git_error_display;
 mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_error;
+mod git_error_from_vcs_error;
 mod git_error_refusal;
 mod git_fetch_ref;
 mod git_first_parent_list;
@@ -69,10 +73,12 @@ mod git_rev_parse;
 mod git_run;
 mod git_set_index;
 mod git_snapshot_tree;
+mod git_snapshot_tree_excluding;
 mod git_sparse_add;
 mod git_sparse_list;
 mod git_sparse_set;
 mod git_status_paths;
+mod git_system_version;
 mod git_toplevel;
 mod git_trailers;
 mod git_tree_entry;
@@ -92,6 +98,9 @@ mod head_requests;
 mod hook_command;
 mod hook_folder_request;
 mod hook_refusal;
+mod hooked_commit_outcome;
+mod hooked_commit_outcome_from_vcs;
+mod hooked_commit_refusal;
 mod hooks_path_configured_request;
 mod hooks_path_request;
 mod index_info_stdin;
@@ -189,6 +198,7 @@ mod sparse_set_requests;
 mod spawn_refusal;
 mod status_paths;
 mod status_paths_request;
+mod system_version;
 mod temp_index_path;
 mod temp_message_path;
 mod text_refusal;
@@ -211,6 +221,7 @@ mod usable_ref_arg;
 mod usable_remote;
 mod usable_sparse_path;
 mod usable_worktree_path;
+mod vcs_person;
 mod version;
 mod version_floor;
 mod version_parse;
@@ -225,11 +236,14 @@ pub use baseline_query::BaselineQuery;
 pub use commit_hooks_outcome::CommitHooksOutcome;
 pub use commit_info::CommitInfo;
 pub use entry_kind::EntryKind;
+pub use exclude::Exclude;
 pub use fetch_ref_outcome::FetchRefOutcome;
 pub use folder_move_outcome::FolderMoveOutcome;
 pub use git::Git;
 pub use git_error::GitError;
 pub use hook_refusal::HookRefusal;
+pub use hooked_commit_outcome::HookedCommitOutcome;
+pub use hooked_commit_refusal::HookedCommitRefusal;
 pub use index_tree_error::IndexTreeError;
 pub use merge_tree_outcome::MergeTreeOutcome;
 pub use oid::Oid;
@@ -246,6 +260,7 @@ pub use ref_update::RefUpdate;
 pub use replay_outcome::ReplayOutcome;
 pub use run_opts::RunOpts;
 pub use status_paths::StatusPaths;
+pub use system_version::SystemVersion;
 pub use tree_entry_error::TreeEntryError;
 pub use tree_with_paths_error::TreeWithPathsError;
 pub use tree_with_paths_refusal::TreeWithPathsRefusal;
@@ -278,6 +293,8 @@ mod disk_usage_only_request_tests;
 #[cfg(test)]
 mod entry_kind_tests;
 #[cfg(test)]
+mod excludes_for_vcs_tests;
+#[cfg(test)]
 mod fetch_ref_request_tests;
 #[cfg(test)]
 mod first_parent_list_request_tests;
@@ -296,6 +313,8 @@ mod git_error_from_tree_entry_error_tests;
 #[cfg(test)]
 mod git_error_from_tree_with_paths_error_tests;
 #[cfg(test)]
+mod git_error_from_vcs_error_tests;
+#[cfg(test)]
 mod git_error_refusal_tests;
 #[cfg(test)]
 mod git_error_tests;
@@ -313,6 +332,8 @@ mod head_requests_tests;
 mod hook_command_tests;
 #[cfg(test)]
 mod hook_folder_request_tests;
+#[cfg(test)]
+mod hooked_commit_outcome_from_vcs_tests;
 #[cfg(test)]
 mod hooks_path_configured_request_tests;
 #[cfg(test)]
@@ -525,6 +546,8 @@ mod usable_remote_tests;
 mod usable_sparse_path_tests;
 #[cfg(test)]
 mod usable_worktree_path_tests;
+#[cfg(test)]
+mod vcs_person_tests;
 #[cfg(test)]
 mod version_floor_tests;
 #[cfg(test)]
