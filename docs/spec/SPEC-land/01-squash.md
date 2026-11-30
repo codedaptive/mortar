@@ -1,7 +1,7 @@
 # WO-land-1: squash and would-it-merge
 
 ## squash_with_hooks(git, refs, zone, actor, message) -> Result<SquashAnswer, HookedSquashError> (hooks Wuji step 1, Orc #5466, xtkxrpzy; the hookless squash and squash_with_message removed, land uynvrklr)
-- `HookedSquashError::{Squash(SquashError) | Refused(HookRefusal) | Unreadable{part, message}}`.
+- `HookedSquashError::{Squash(SquashError) | Refused(HookedCommitRefusal) | Unreadable{part, message}}`.
 - SquashAnswer: Made(Squash) | Same(Squash) | Nothing{source} | Conflicted{files}, where Squash is
   {commit, change_id, source, requests}. Made: a new commit; Same: the repeat below; the other two as below.
 - origin = tip of `refs.origin_branch`; source = tip of `zone/<zone>`; base = merge_base(origin, source).
