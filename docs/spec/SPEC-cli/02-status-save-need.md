@@ -39,7 +39,7 @@ S-81(c)): keep carries only the attempt's commits, not needed paths.
 - `next: mr join`.
 - The derived op key is the verb and the folder, with no moves (S-84).
 
-Hooks (Wuji step 1): the save commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"), which runs pre-commit and commit-msg first; a refusal is exit 3, no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands, the hook's output shown. Test: one refusing pre-commit, one refusing commit-msg.
+Hooks (Wuji step 1): the save commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"), which runs pre-commit and commit-msg first; a refusal is exit 3, no commit, no branch move, no save op, the index as it was; the safety snapshot taken before it stands, the hook's output shown (01 "Output"). Test: one refusing pre-commit, one refusing commit-msg.
 
 ## mr need <path>
 - oplog recover under `join-<zone>`, then folders need, which takes the folders lock itself; the cli does not
