@@ -5,7 +5,7 @@ use crate::{json::{check, Report}, support::{raw, REQUEST}};
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord};
 use std::{fs, os::unix::process::ExitStatusExt, path::Path};
-use testkit::{path_with_first, run_with_kill_gate, write_git_path_verb_kill_shim, KillPoint};
+use testkit::{path_with_first, read_git_path_verb_kill_count, run_with_kill_gate, write_git_path_verb_kill_shim, KillPoint};
 
 pub fn agent(w: &World, path: &Path, words: &[&str], exit: i32, outcome: &str) -> Report {
     let mut c = w.s.f.command(path, &["--json"]); c.args(words);
@@ -42,7 +42,7 @@ pub fn kill_before_step(w: &World, verb: &str, kind: &str, nth: usize) {
     let mut c = w.s.f.command(&w.s.f.request, &["--json", verb]); c.env("PATH", path_with_first(&dir));
     let output = run_with_kill_gate(&mut c, &w.s.f.common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
-    assert_eq!(fs::read_to_string(dir.join("git-path-verb-kill-shim.count")).unwrap().lines().count(), nth);
+    assert_eq!(read_git_path_verb_kill_count(&dir).unwrap(), nth);
     let holder = fs::read_to_string(w.s.f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(&holder).unwrap().pid;
     assert!(!oplog::PidProbe::pid_alive(&oplog::KillPidProbe, pid), "the killed lock holder must be reaped");

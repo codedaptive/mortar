@@ -12,9 +12,10 @@ fn output(root: &Path, args: &[&str]) -> Output {
     let binary = Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap();
     let bin = binary.parent().unwrap();
     assert_eq!(bin.join("mortar").canonicalize().unwrap(), binary);
+    let tmp = crate::support::OwnDir::new();
     // Clear MORTAR_OP and all inherited Git overrides on every command, including commands made after install.
     Command::new("git").arg("-C").arg(root).args(args).env_clear().envs(CHILD_ENV).env("LC_ALL", "C")
-        .env("PATH", path_with_first(bin)).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", path_with_first(bin)).env("HOME", root).env("TMPDIR", &tmp.0)
         .stdin(Stdio::null()).output().unwrap()
 }
 

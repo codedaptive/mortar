@@ -16,8 +16,9 @@ use crate::json::check;
 use crate::support::CHILD_ENV;
 
 fn mortar(cwd: &Path, args: &[&str]) -> Output {
+    let tmp = crate::support::OwnDir::new();
     Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear()
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("TMPDIR", cwd).envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("TMPDIR", &tmp.0).envs(CHILD_ENV)
         .args(args).stdin(Stdio::null()).output().unwrap()
 }
 

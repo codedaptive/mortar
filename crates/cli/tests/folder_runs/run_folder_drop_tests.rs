@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
@@ -26,6 +26,8 @@ const TRYSNAP_PREFIX: &str = "refs/mortar/trysnap/core/task/";
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     request: PathBuf,
@@ -38,6 +40,7 @@ impl Fixture {
     /// and Cargo.toml, saved with nothing changed. No attempts yet.
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
+        let tmp = OwnDir::new();
         let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
@@ -58,10 +61,10 @@ impl Fixture {
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&git, &request), "core", "task", &paths()).unwrap();
-        save(&repo.path, &request, "Start the task");
+        save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         let dir = repo.path.join("tries");
-        Self { repo, git, common, request, dir, request_tip }
+        Self { repo, tmp, git, common, request, dir, request_tip }
     }
 
     /// Attempts 1 and 2 at <repo>/tries, attempt k with src/a/a.txt changed and saved by `mortar save` in its folder;
@@ -73,7 +76,7 @@ impl Fixture {
             .map(|k| {
                 let folder = self.dir.join(format!("try-{k}"));
                 fs::write(folder.join("src/a/a.txt"), format!("attempt {k}\n")).unwrap();
-                save(&self.repo.path, &folder, &format!("Attempt {k}"));
+                save(&self.repo.path, &self.tmp.0, &folder, &format!("Attempt {k}"));
                 self.git.read_ref(&format!("{TRYSNAP_PREFIX}{k}")).unwrap().unwrap()
             })
             .collect()
@@ -87,7 +90,7 @@ impl Fixture {
 
     /// `mortar --actor harness --json folder drop`, run in the request folder.
     fn drop_attempts(&self) -> Output {
-        command(&self.repo.path, &self.request)
+        command(&self.repo.path, &self.tmp.0, &self.request)
             .args(["--actor", ACTOR, "--json", "folder", "drop"]).output().unwrap()
     }
 
@@ -102,8 +105,8 @@ fn paths() -> Vec<String> {
     vec!["src/a".into(), "Cargo.toml".into()]
 }
 
-fn save(root: &Path, folder: &Path, sentence: &str) {
-    let saved = command(root, folder).args(["save", sentence]).output().unwrap();
+fn save(root: &Path, tmp: &Path, folder: &Path, sentence: &str) {
+    let saved = command(root, tmp, folder).args(["save", sentence]).output().unwrap();
     assert!(saved.status.success(), "fixture save in {}: {}", folder.display(), text(&saved));
 }
 
@@ -114,10 +117,10 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     }
 }
 
-fn command(root: &Path, cwd: &Path) -> Command {
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-drop-test").stdin(Stdio::null());
     command
 }

@@ -85,8 +85,9 @@ fn zone_a_ahead(root: &Path) -> String {
 
 /// `mortar <args>` run in `root`, git's config isolated.
 fn mortar(root: &Path, args: &[&str]) -> Output {
+    let tmp = crate::support::OwnDir::new();
     Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", &tmp.0)
         .env("CODETEAM_SESSION", "squash-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
 

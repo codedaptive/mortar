@@ -22,7 +22,7 @@ fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_
     command.env("PATH", testkit::path_with_first(&dir));
     let killed = testkit::run_with_kill_gate(&mut command, &f.common).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
-    assert_eq!(fs::read_to_string(dir.join("git-path-verb-kill-shim.count")).unwrap().lines().count(), 4,
+    assert_eq!(testkit::read_git_path_verb_kill_count(&dir).unwrap(), 4,
         "the kill is at the actual folder-move check, not a synthetic intent");
     // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
     let holder = oplog::decode_lock_record(&fs::read_to_string(f.lock_path()).unwrap()).unwrap();

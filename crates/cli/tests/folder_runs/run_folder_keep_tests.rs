@@ -15,7 +15,7 @@ use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, pass_testkit_real_git, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, OwnDir, ZoneConfig, pass_testkit_real_git, write_fixture_config, CHILD_ENV};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
@@ -28,6 +28,8 @@ const TRYSNAP_PREFIX: &str = "refs/mortar/trysnap/core/task/";
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     request: PathBuf,
@@ -44,6 +46,7 @@ impl Fixture {
     /// ref).
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
+        let tmp = OwnDir::new();
         let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
@@ -66,7 +69,7 @@ impl Fixture {
         let paths: Vec<String> = vec!["src/a".into(), "Cargo.toml".into()];
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&git, &request), "core", "task", &paths).unwrap();
-        save(&repo.path, &request, "Start the task");
+        save(&repo.path, &tmp.0, &request, "Start the task");
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         oplog::recover(&git, &common).unwrap();
         folders::make_attempts(&setup(&git, &dir), "core", "task", &paths, 2).unwrap();
@@ -75,18 +78,18 @@ impl Fixture {
         for (k, content) in [(1, "one\n"), (2, "two\n")] {
             let folder = dir.join(format!("try-{k}"));
             fs::write(folder.join("src/a/a.txt"), content).unwrap();
-            save(&repo.path, &folder, &format!("Attempt {k}"));
+            save(&repo.path, &tmp.0, &folder, &format!("Attempt {k}"));
             let tip = git.read_ref(&format!("{TRY_PREFIX}{k}")).unwrap().unwrap();
             assert_ne!(tip, request_tip, "attempt {k}'s save commits on its try branch");
             tips.push(tip);
             trysnaps.push(git.read_ref(&format!("{TRYSNAP_PREFIX}{k}")).unwrap().unwrap());
         }
-        Self { repo, git, common, request, dir, request_tip, tips, trysnaps }
+        Self { repo, tmp, git, common, request, dir, request_tip, tips, trysnaps }
     }
 
     /// `mortar --actor harness --json folder keep <k>`, run in the request folder.
     fn keep(&self, k: u32) -> Output {
-        command(&self.repo.path, &self.request)
+        command(&self.repo.path, &self.tmp.0, &self.request)
             .args(["--actor", ACTOR, "--json", "folder", "keep", &k.to_string()]).output().unwrap()
     }
 
@@ -121,8 +124,8 @@ impl Fixture {
     }
 }
 
-fn save(root: &Path, folder: &Path, sentence: &str) {
-    let saved = command(root, folder).args(["save", sentence]).output().unwrap();
+fn save(root: &Path, tmp: &Path, folder: &Path, sentence: &str) {
+    let saved = command(root, tmp, folder).args(["save", sentence]).output().unwrap();
     assert!(saved.status.success(), "fixture save in {}: {}", folder.display(), text(&saved));
 }
 
@@ -133,10 +136,10 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     }
 }
 
-fn command(root: &Path, cwd: &Path) -> Command {
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-keep-test").stdin(Stdio::null());
     command
 }
@@ -259,7 +262,8 @@ fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repea
     write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let before = ops(&fx.common).len();
     let mut worker = test_child("run_folder_keep_tests::keep_worker").unwrap();
-    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_REQUEST", &fx.request)
+    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_TMP", &fx.tmp.0)
+        .env("MORTAR_TEST_REQUEST", &fx.request)
         .env("MORTAR_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     let out = text(&killed);
@@ -284,8 +288,9 @@ fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repea
 #[ignore = "worker execs mortar under the kill gate"]
 fn keep_worker() {
     let root = PathBuf::from(std::env::var_os("MORTAR_TEST_ROOT").unwrap());
+    let tmp = PathBuf::from(std::env::var_os("MORTAR_TEST_TMP").unwrap());
     let request = PathBuf::from(std::env::var_os("MORTAR_TEST_REQUEST").unwrap());
-    let mut mortar = command(&root, &request);
+    let mut mortar = command(&root, &tmp, &request);
     mortar.args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).env("PATH", std::env::var_os("MORTAR_TEST_PATH").unwrap());
     for name in ["TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {
         mortar.env(name, std::env::var_os(name).unwrap());

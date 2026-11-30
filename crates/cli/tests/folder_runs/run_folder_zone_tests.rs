@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{oid, stdin, Config, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{oid, stdin, Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::make::read_folder_record;
 use folders::{FolderKind, FolderRecord};
 use gitio::{Git, Oid};
@@ -27,6 +27,8 @@ const USAGE: &str = "mr folder (zone <zone> <path> [--start <commit>] | request 
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     base: Oid,
@@ -58,12 +60,12 @@ impl Fixture {
             floor_bytes: 0, formatter: None,
         }).unwrap();
         let path = repo.path.join("zone-folder");
-        Self { repo, git, common, base, path }
+        Self { repo, tmp: OwnDir::new(), git, common, base, path }
     }
 
     /// `mortar --json [--actor harness] folder <words>`, run in the repository's main checkout.
     fn folder(&self, actor: bool, words: &[&str]) -> Output {
-        let mut command = command(&self.repo.path, &self.repo.path);
+        let mut command = command(&self.repo.path, &self.tmp.0, &self.repo.path);
         if actor {
             command.args(["--actor", ACTOR]);
         }
@@ -83,10 +85,10 @@ impl Fixture {
     }
 }
 
-fn command(root: &Path, cwd: &Path) -> Command {
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-zone-test").stdin(Stdio::null());
     command
 }

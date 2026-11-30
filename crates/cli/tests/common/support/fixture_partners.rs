@@ -1,4 +1,4 @@
-use super::{oid, raw, stdin, write, write_fixture_config, Config, ZoneConfig, CHILD_ENV, REQUEST, ZONE};
+use super::{oid, raw, stdin, write, write_fixture_config, Config, OwnDir, ZoneConfig, CHILD_ENV, REQUEST, ZONE};
 use gitio::{Git, Oid};
 use std::{collections::BTreeMap, path::Path, process::{Command, Output, Stdio}};
 use testkit::{raw_git, RawGitOpts, TestRepo};
@@ -9,6 +9,8 @@ pub struct Partners {
     pub base: Oid,
     pub web: Oid,
     pub request: std::path::PathBuf,
+    /// The children's TMPDIR: a throwaway folder outside `repo`, so what they leave there never shows in its status.
+    pub tmp: OwnDir,
 }
 
 impl Partners {
@@ -31,13 +33,13 @@ impl Partners {
             cap_bytes: snapshot::DEFAULT_SIZE_CAP, floor_bytes: 0, formatter: None,
         }).unwrap();
         let request = repo.path.join("request");
-        let mut f = Self { repo, git, base: base.clone(), web: base, request };
+        let mut f = Self { repo, git, base: base.clone(), web: base, request, tmp: OwnDir::new() };
         f.web = f.advance("refs/heads/zone/web", &[("web/w.txt", b"web partner\n")]);
         f
     }
     pub fn command(&self, cwd: &Path, args: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear().envs(CHILD_ENV)
-            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path).env("TMPDIR", &self.repo.path)
+            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path).env("TMPDIR", &self.tmp.0)
             .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(args).output().unwrap()
     }
     pub fn cut(&self, extra: &[&str]) -> Output {

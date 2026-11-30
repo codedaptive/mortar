@@ -15,7 +15,7 @@ fn git(fixture: &Fixture, cwd: &Path, args: &[&str]) -> Output {
         // In particular, no inherited MORTAR_OP may authorize the attempted protected move.
         .env_clear().envs(CHILD_ENV)
         .env("LC_ALL", "C").env("PATH", path_with_first(binary.parent().unwrap()))
-        .env("HOME", &fixture.root).env("TMPDIR", &fixture.root)
+        .env("HOME", &fixture.root).env("TMPDIR", &fixture.tmp.0)
         .stdin(Stdio::null()).output().unwrap()
 }
 

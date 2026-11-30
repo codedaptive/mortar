@@ -71,7 +71,7 @@ fn landed() -> (Fixture, Squash) {
 /// `mr <args>` run in the main repository, git's config isolated.
 fn mr(f: &Fixture, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_mr")).current_dir(&f.git.repo).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &f.root).env("TMPDIR", &f.root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &f.root).env("TMPDIR", &f.tmp.0)
         .env("CODETEAM_SESSION", "publish-no-push-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
 

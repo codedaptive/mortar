@@ -1,6 +1,6 @@
 //! Config setup through Cargo's actual mortar binary, shared by the test fixtures. No private cli API or codec.
 use std::{path::Path, process::{Command, Stdio}};
-use super::Config;
+use super::{Config, OwnDir};
 use crate::json::check;
 
 /// Supplies every fixture option through `init --replace`; accepts its three successful write/repeat outcomes.
@@ -23,8 +23,11 @@ pub fn write_fixture_config(root: &Path, config: &Config) -> Result<(), String> 
         for word in &formatter.command { words.extend(["--formatter".into(), word.clone()]); }
         words.extend(["--formatter-timeout".into(), formatter.timeout_seconds.to_string()]);
     }
+    // TMPDIR is a throwaway folder outside `root`, a repository: what the child leaves under TMPDIR would show
+    // there as untracked. It lives until output() has waited for the child.
+    let tmp = OwnDir::new();
     let output = Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear()
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", &tmp.0)
         .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(&words).output()
         .map_err(|error| format!("init fixture: {error}"))?;

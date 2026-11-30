@@ -14,13 +14,15 @@ use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpPhase};
 use testkit::{path_with_first, raw_git, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint, RawGitOpts, TestRepo};
-use crate::support::{pass_testkit_real_git, CHILD_ENV};
+use crate::support::{pass_testkit_real_git, OwnDir, CHILD_ENV};
 
 const REQUEST: &str = "refs/heads/req/core/task";
 const SNAP: &str = "refs/mortar/snap/core/task";
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     request: PathBuf,
@@ -35,6 +37,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
+        let tmp = OwnDir::new();
         let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src")).unwrap();
         fs::write(repo.path.join("src/file"), b"base\n").unwrap();
@@ -54,38 +57,38 @@ impl Fixture {
         folders::make_zone_folder(&setup(&zone), "core", &paths, Some(&base)).unwrap();
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&request), "core", "task", &paths).unwrap();
-        let output = command(&repo.path, &repo.path).args([
+        let output = command(&repo.path, &tmp.0, &repo.path).args([
             "--actor", "harness", "init", "--origin", "main", "--integration", "integration", "--remote", "origin",
             "--zone", "core=src", "--floor-bytes", "0",
         ]).output().unwrap();
         assert!(output.status.success(), "init: {output:?}");
         fs::write(request.join("src/file"), b"checkpoint\n").unwrap();
-        let output = command(&repo.path, &request).args(["save", "Checkpoint"]).output().unwrap();
+        let output = command(&repo.path, &tmp.0, &request).args(["save", "Checkpoint"]).output().unwrap();
         assert!(output.status.success(), "checkpoint save: {output:?}");
         let checkpoint = oplog::read_op_log(&common).unwrap().records.last().unwrap().op_id.clone();
         let branch_at_checkpoint = git.read_ref(REQUEST).unwrap().unwrap();
         let snap_at_checkpoint = git.read_ref(SNAP).unwrap().unwrap();
         fs::write(request.join("src/file"), b"saved later\n").unwrap();
-        let output = command(&repo.path, &request).args(["save", "Later work"]).output().unwrap();
+        let output = command(&repo.path, &tmp.0, &request).args(["save", "Later work"]).output().unwrap();
         assert!(output.status.success(), "later save: {output:?}");
         let later = oplog::read_op_log(&common).unwrap().records.last().unwrap().op_id.clone();
         let branch_saved = git.read_ref(REQUEST).unwrap().unwrap();
         let snap_saved = git.read_ref(SNAP).unwrap().unwrap();
         assert_ne!(branch_at_checkpoint, branch_saved);
         assert_ne!(snap_at_checkpoint, snap_saved);
-        Self { repo, git, common, request, checkpoint, later, branch_at_checkpoint, snap_at_checkpoint, branch_saved, snap_saved }
+        Self { repo, tmp, git, common, request, checkpoint, later, branch_at_checkpoint, snap_at_checkpoint, branch_saved, snap_saved }
     }
 
     fn restore(&self) -> Output {
-        command(&self.repo.path, &self.request)
+        command(&self.repo.path, &self.tmp.0, &self.request)
             .args(["--actor", "harness", "restore", &self.checkpoint, REQUEST, SNAP]).output().unwrap()
     }
 }
 
-fn command(root: &Path, cwd: &Path) -> Command {
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "restore-test").stdin(Stdio::null());
     command
 }
@@ -98,7 +101,8 @@ fn repeat_after_ref_transaction_finishes_the_folder_move_once() {
     // Restore's first update-ref is its own ref transaction; the worker dies after it, before the folder move.
     write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let mut worker = test_child("run_restore_repeat_tests::restore_worker").unwrap();
-    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_REQUEST", &fx.request)
+    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_TMP", &fx.tmp.0)
+        .env("MORTAR_TEST_REQUEST", &fx.request)
         .env("MORTAR_TEST_CHECKPOINT", &fx.checkpoint).env("MORTAR_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "worker: {killed:?}");
@@ -128,7 +132,8 @@ fn crash_repeat_with_work_added_after_the_kill_refuses_and_moves_nothing() {
     // Restore's first update-ref is its own ref transaction; the worker dies after it, before the folder move.
     write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let mut worker = test_child("run_restore_repeat_tests::restore_worker").unwrap();
-    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_REQUEST", &fx.request)
+    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_TMP", &fx.tmp.0)
+        .env("MORTAR_TEST_REQUEST", &fx.request)
         .env("MORTAR_TEST_CHECKPOINT", &fx.checkpoint).env("MORTAR_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "worker: {killed:?}");
@@ -171,7 +176,7 @@ fn repeat_after_a_later_restore_leaves_the_folder_and_its_ref() {
     assert_eq!(first.status.code(), Some(0), "R1: {}", text(&first));
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"checkpoint\n");
-    let later = command(&fx.repo.path, &fx.request)
+    let later = command(&fx.repo.path, &fx.tmp.0, &fx.request)
         .args(["--actor", "harness", "restore", &fx.later, REQUEST, SNAP]).output().unwrap();
     assert_eq!(later.status.code(), Some(0), "R2: {}", text(&later));
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_saved.clone()));
@@ -208,9 +213,10 @@ fn first_restore_refuses_unsaved_work_without_moving_refs() {
 #[ignore = "worker execs mortar under the crash gate"]
 fn restore_worker() {
     let root = PathBuf::from(std::env::var_os("MORTAR_TEST_ROOT").unwrap());
+    let tmp = PathBuf::from(std::env::var_os("MORTAR_TEST_TMP").unwrap());
     let request = PathBuf::from(std::env::var_os("MORTAR_TEST_REQUEST").unwrap());
     let checkpoint = std::env::var("MORTAR_TEST_CHECKPOINT").unwrap();
-    let mut mortar = command(&root, &request);
+    let mut mortar = command(&root, &tmp, &request);
     mortar.args(["--actor", "harness", "restore", &checkpoint, REQUEST, SNAP])
         .env("PATH", std::env::var_os("MORTAR_TEST_PATH").unwrap());
     for name in ["TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {

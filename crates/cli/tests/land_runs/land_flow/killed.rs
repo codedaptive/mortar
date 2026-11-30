@@ -4,7 +4,7 @@
 use super::fixture::Landing;
 use oplog::OpPhase;
 use std::{fs, os::unix::process::ExitStatusExt};
-use testkit::{path_with_first, run_with_kill_gate, write_git_path_verb_kill_shim, KillPoint};
+use testkit::{path_with_first, read_git_path_verb_kill_count, run_with_kill_gate, write_git_path_verb_kill_shim, KillPoint};
 
 #[test]
 fn a_killed_landing_is_finished_once_by_the_plain_repeat() { killed_verb_is_finished_once_by_the_plain_repeat("land"); }
@@ -32,7 +32,7 @@ fn killed_verb_is_finished_once_by_the_plain_repeat(verb: &str) {
     command.env("PATH", path_with_first(&shim));
     let output = run_with_kill_gate(&mut command, &s.f.common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{verb}: {output:?}");
-    assert_eq!(fs::read_to_string(shim.join("git-path-verb-kill-shim.count")).unwrap().lines().count(), 1, "{verb}");
+    assert_eq!(read_git_path_verb_kill_count(&shim).unwrap(), 1, "{verb}");
     assert_eq!(s.tip(), tip); assert_eq!(s.index(), before_index); assert_eq!(s.bytes(), before_bytes);
     let records = s.f.records();
     let moves: Vec<_> = records.iter().filter(|r| r.kind == kind && r.phase == OpPhase::Done).collect();
