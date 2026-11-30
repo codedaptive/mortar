@@ -13,7 +13,10 @@ use std::path::PathBuf;
 ///   there);
 /// - NotAsStored or Unusable is ConflictedPathRefused naming its path;
 /// - Git with no exit code and no `args` is gitio's refusal of an answer of the wrong shape (an ls-tree listing, or
-///   write-tree's id line), which has no typed variant: ConflictedPathRefused naming no path, its stderr as the reason;
+///   write-tree's id line), which has no typed variant: ConflictedPathRefused naming no path, its stderr as the reason.
+///   That holds while tree_with_paths_typed runs on gitio's own runs, whose argv is never empty. Once it asks ccvcslib,
+///   a killed or unrunnable git and ccvcslib's refusal of an unusable answer also arrive with no code and no `args`
+///   (gitio's From<VcsError>), so gitio must give that case a typed variant first;
 /// - any other Git (a git run that failed, was killed or did not start) is Git, unchanged.
 ///
 /// Each ConflictedPathRefused from a typed refusal keeps the refusal's Display text as its reason.

@@ -1,5 +1,6 @@
 //! tree_refusal: a folder refusal is ConflictedPathIsFolder naming its path as given; a Git failure with an exit
-//! code or args passes through equal; a wrong-shape refusal (no code, no args) is refused naming no path.
+//! code or args passes through equal; a wrong-shape refusal (no code, no args) is refused naming no path, which
+//! holds only while gitio's own runs give that shape (a ccvcslib failure would need its own typed variant first).
 //! The typed refusals whose reason is gitio's Display are tested in tests/join_rit/tree_refusals.rs,
 //! except an overlap with neither path in files, which resolve cannot reach.
 
