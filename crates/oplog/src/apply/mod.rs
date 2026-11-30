@@ -17,7 +17,6 @@ mod guard_removal_ops;
 mod held_lock_error;
 mod mortar_op_env;
 mod new_op_id;
-mod op_git;
 mod op_id_from_parts;
 mod op_label;
 mod open_remote_intent;
@@ -42,8 +41,6 @@ mod guard_removal_op_tests;
 #[cfg(test)]
 mod guard_removal_ops_tests;
 #[cfg(test)]
-mod op_git_tests;
-#[cfg(test)]
 mod op_id_from_parts_tests;
 #[cfg(test)]
 mod op_label_tests;
@@ -61,7 +58,6 @@ pub use find_done_record::find_done_record;
 pub use held_lock_error::HeldLockError;
 pub use mortar_op_env::MORTAR_OP_ENV;
 pub use new_op_id::new_op_id;
-pub use op_git::op_git;
 pub use op_label::op_label;
 pub use open_remote_intent::open_remote_intent;
 pub use remote_intent_outcome::RemoteIntentOutcome;

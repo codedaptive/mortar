@@ -11,7 +11,7 @@ pub mod trailers;
 pub mod undo;
 
 pub use apply::{
-    apply, apply_with_values, find_done_record, new_op_id, op_git, op_label, open_remote_intent, takeover_op, with_lock,
+    apply, apply_with_values, find_done_record, new_op_id, op_label, open_remote_intent, takeover_op, with_lock,
     ApplyOutcome, HeldLockError, RemoteIntentOutcome, ValuedOutcome, MORTAR_OP_ENV,
 };
 pub use change_id::{new_change_id, ChangeId, ChangeIdError};
