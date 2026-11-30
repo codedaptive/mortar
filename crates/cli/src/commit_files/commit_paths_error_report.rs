@@ -1,4 +1,4 @@
-//! The report of a CommitPathsError, from snapshot's commit_paths_with_hooks (a zone folder) or from land's
+//! The report of a CommitPathsError, from snapshot's commit_paths (a zone folder) or from land's
 //! commit_files_with_hooks (the integration folder), in the cli's own words: snapshot's and gitio's
 //! Display texts are never printed, only the paths and commit an error carries.
 //! commit_paths_error_report_tests covers it.

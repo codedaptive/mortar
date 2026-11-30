@@ -1,6 +1,6 @@
 //! Actual mortar resolve SIGKILL after durable final op/state removal -> next mortar join, through
 //! CLI read_pending_move/finish_pending_move, Oplog, Snapshot, Join and Folders/Gitio, killed by the Testkit kill
-//! gate at the folder move's read-tree. No timing oracle.
+//! gate at the first git call after the resolve's join-rebase Done record. No timing oracle.
 use crate::{objects::{assert_one_rebase, tree}, paused::Paused, support::*};
 use oplog::{KillPidProbe, OpPhase, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt};
@@ -15,15 +15,15 @@ fn killed_resolve_after_final_done_op_and_removed_state_is_finished_from_folder_
     let state_before = fs::read_to_string(&r.state).unwrap();
     let state_before = state_before.strip_suffix('\n').expect("state file's trailing newline").to_string();
     let dir = f.common.join("resolve-git-shim"); fs::create_dir(&dir).unwrap();
-    // The resolve run issues three other read-trees first; the fourth is the folder move's
-    // `read-tree --no-sparse-checkout -n`, issued after the final Done op and the state file's removal.
-    testkit::write_git_path_verb_kill_shim(&dir, "read-tree", 4, KillPoint::Before).unwrap();
+    // Killed at the first git call, of any verb, once the resolve's join-rebase Done line is in the op log. Join removes
+    // the state file right after that line with no git call between, so the kill comes after the removal and before
+    // the folder record's rewrite and the folder move.
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
+        r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut command = f.command(&f.request, &["--json", "resolve"]);
     command.env("PATH", testkit::path_with_first(&dir));
     let killed = testkit::run_with_kill_gate(&mut command, &f.common).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
-    assert_eq!(testkit::read_git_path_verb_kill_count(&dir).unwrap(), 4,
-        "the kill is at the actual folder-move check, not a synthetic intent");
     // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
     let holder = oplog::decode_lock_record(&fs::read_to_string(f.lock_path()).unwrap()).unwrap();
     assert!(!KillPidProbe.pid_alive(holder.pid), "shared gate acknowledged kernel reaping before wrapper release");

@@ -2,7 +2,7 @@
 //! which a repeat leaves because their ref has moved on since its done record (ref_moved_on), and which
 //! of those needing a move hold work that is not saved, on a repeat checked against the snapshot
 //! ref's value before the restore (snapshot_value_to_check).
-//! No unit test: it runs git and snapshot's saved_state; ref_moved_on_tests cover the moved-on decision,
+//! No unit test: it runs git and snapshot's folder_saved_state; ref_moved_on_tests cover the moved-on decision,
 //! snapshot_value_to_check_tests the snapshot value a check compares against, restore_refusal_tests the refusal
 //! decided from its answer, run_restore_tests restore's usage refusals, before any lock, and the integration test
 //! crates/cli/tests/log_restore_runs/run_restore_repeat_tests.rs an unsaved request folder refusing exit 3 with nothing
@@ -15,7 +15,7 @@ use std::path::PathBuf;
 use folders::FolderKind;
 use gitio::Git;
 use oplog::RefMove;
-use snapshot::{saved_state, snapshot_ref_name};
+use snapshot::{folder_saved_state, snapshot_ref_name};
 
 use super::{ref_moved_on, snapshot_value_to_check, FolderOnRef};
 use crate::config::SnapshotSettings;
@@ -76,10 +76,10 @@ pub fn folders_to_move<'a>(
 }
 
 /// The saved check for one folder: unsaved when its work is not saved or the cap refused a file. Saved means
-/// the folder's tree from saved_state, with the config's excludes and cap, equals the tree of the snapshot to check:
-/// on a repeat whose moves include the folder's snapshot ref, that ref's old value from the done record (none there
-/// means no snapshot before the restore, so unsaved; snapshot_value_to_check); else saved_state's own
-/// answer against the ref's present value. The tree equality is the rule snapshot's decide_snapshot applies. A folder
+/// the folder's tree from folder_saved_state, with the config's build_dirs as folder names and its cap, equals the
+/// tree of the snapshot to check: on a repeat whose moves include the folder's snapshot ref, that ref's old value
+/// from the done record (none there means no snapshot before the restore, so unsaved; snapshot_value_to_check); else
+/// folder_saved_state's own answer against the ref's present value. The tree equality is the rule snapshot's decide_snapshot applies. A folder
 /// record naming no request, or a git or snapshot failure, is failure_report.
 fn is_unsaved(
     git: &Git,
@@ -93,7 +93,7 @@ fn is_unsaved(
     let Some(target) = snapshot_target_for(&folder.record, actor) else {
         return Err(fail(format!("the folder record of {} names no request", folder.path.display())));
     };
-    let state = saved_state(git, &folder.path, &target, &settings.excludes, settings.cap_bytes)
+    let state = folder_saved_state(&folder.path, &target, &settings.excludes, settings.cap_bytes)
         .map_err(|error| fail(error.to_string()))?;
     let saved = match snapshot_value_to_check(
         repeated,

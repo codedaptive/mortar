@@ -37,7 +37,7 @@
 //! step the next save, join or resolve moves no folder files.
 
 use folders::move_folder;
-use snapshot::{snapshot, SnapshotError};
+use snapshot::{snapshot_folder, SnapshotError};
 
 use super::{move_refusal_report, moved_before, read_pending_move, rewrite_record_to, PendingMove, RequestRun};
 use crate::report::{failure_report, Report};
@@ -67,7 +67,7 @@ pub fn finish_pending_move(
     };
     rewrite_record_to(run, verb, base, None, None)?;
     let (excludes, cap) = (&run.settings.excludes, run.settings.cap_bytes);
-    let taken = snapshot(&run.git, &run.folder.toplevel, &run.target, excludes, cap).map_err(on_snapshot_error)?;
+    let taken = snapshot_folder(&run.folder.toplevel, &run.target, excludes, cap).map_err(on_snapshot_error)?;
     move_folder(
         &run.git,
         &run.folder.toplevel,

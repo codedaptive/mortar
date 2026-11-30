@@ -3,7 +3,7 @@
 //! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a file the snapshot cap refuses counts as unsaved: exit 3, the cli's facts naming the file and the cap
-//!   (cli with snapshot's saved_state);
+//!   (cli with snapshot's folder_saved_state);
 //! - a request not joined (NotJoined) and a snapshot ref moved under the op (RemovedRefsLeft): the cli's why and
 //!   next, never folders' FolderError Display text;
 //! - a join-<zone> lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks).

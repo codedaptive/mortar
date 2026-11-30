@@ -24,7 +24,7 @@
 use folders::plan::snap_ref;
 use folders::move_folder;
 use oplog::KillPidProbe;
-use snapshot::snapshot;
+use snapshot::snapshot_folder;
 
 use super::{left_set_report, resolve_move_refusal_report, resolve_refusal_report, resolve_report, ResolveOutcome};
 use crate::join::{finish_pending_move, moved_before, request_run_for, rewrite_record_to, RequestRun};
@@ -80,7 +80,7 @@ fn act(run: &RequestRun, snapshot_ref: &str) -> Result<Report, Report> {
         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
     })?;
     let (folder, actor) = (&run.folder.toplevel, &run.target.actor);
-    let taken = snapshot(&run.git, folder, &run.target, &run.settings.excludes, run.settings.cap_bytes)
+    let taken = snapshot_folder(folder, &run.target, &run.settings.excludes, run.settings.cap_bytes)
         .map_err(|error| {
             snapshot_step_failure(VERB, &error, moved_before(false, finish_written, &run.request_ref).as_deref())
         })?;

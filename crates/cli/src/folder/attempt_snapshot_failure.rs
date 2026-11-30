@@ -14,7 +14,7 @@ const NEXT: &str = "repeat the same command";
 
 /// An unborn HEAD is head_refusal for `verb`, its lines the error's Display and that `branch` (without refs/heads/)
 /// no longer exists. A detached HEAD is head_refusal with the error's Display alone; attempts_saved does not reach
-/// it, since snapshot's saved_state returns UnbornHead and never DetachedHead. Each has next "repeat the same
+/// it, since snapshot's folder_saved_state returns UnbornHead and never DetachedHead. Each has next "repeat the same
 /// command": an unborn HEAD's repeat passes once remake_orphans re-makes the orphan from its trysnap ref; a detached
 /// HEAD's would not, as it is no orphan. Every other error is snapshot_failure's report.
 pub(crate) fn attempt_snapshot_failure(verb: &str, branch: &str, error: SnapshotError) -> Report {

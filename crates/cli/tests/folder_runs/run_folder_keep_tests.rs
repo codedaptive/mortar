@@ -6,7 +6,7 @@
 //! - a request branch moved on after the attempts were cut (RequestMovedOn) and a try branch moved under the op
 //!   (AttemptRefsLeft): the cli's why and next, never folders' FolderError Display text;
 //! - an orphan with no trysnap ref (OrphanWithoutSnapshot): exit 3 naming the folder, nothing changed;
-//! - a file the snapshot cap refuses in an attempt counts as unsaved (cli with snapshot's saved_state);
+//! - a file the snapshot cap refuses in an attempt counts as unsaved (cli with snapshot's folder_saved_state);
 //! - a join-<zone> lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks).
 
 use std::collections::BTreeMap;

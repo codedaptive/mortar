@@ -8,15 +8,15 @@ use std::fs;
 fn undo_killed_before_set_index_or_reverse_folder_move_repeats_once_without_redo() {
     for step in ["save", "rebase"] {
         let w = World::new();
-        // The nth read-tree of the undo run, counted by a trace of the run: after save, 2 is set_index (1 is the
-        // snapshot); after rebase, 6 is the reverse move's `--no-sparse-checkout -n` check.
-        let (old, new, target, nth) = if step == "save" {
-            let saved = w.s.f.save_topic(); (w.s.f.base.clone(), saved, done(&w, "save").pop().unwrap(), 2)
+        // The kill lands after the undo's Done record and before its folder step: after save, before set_index;
+        // after rebase, before the reverse folder move (the folder record rewrite included).
+        let (old, new, target) = if step == "save" {
+            let saved = w.s.f.save_topic(); (w.s.f.base.clone(), saved, done(&w, "save").pop().unwrap())
         } else {
-            let (old, new, _) = rebase(&w); (old, new, done(&w, "join-rebase").pop().unwrap(), 6)
+            let (old, new, _) = rebase(&w); (old, new, done(&w, "join-rebase").pop().unwrap())
         };
         let before_index = clean_index_bytes(&w); let before_files = w.folder_state(&w.s.f.request).1;
-        kill_before_step(&w, "undo", "undo", nth);
+        kill_before_step(&w, "undo", "undo");
         let undo = assert_one_undo(&w, &target, &new, &old);
         assert_eq!(w.s.f.head(), old); assert_eq!(clean_index_bytes(&w), before_index);
         assert_eq!(w.folder_state(&w.s.f.request).1, before_files);
@@ -48,8 +48,8 @@ fn undo_killed_before_set_index_or_reverse_folder_move_repeats_once_without_redo
 #[test]
 fn save_after_a_real_killed_join_finishes_the_forward_move_before_saving_any_stale_bytes() {
     let w = World::new(); let old = w.s.f.save_topic(); let zone = w.s.f.advance_zone(false);
-    // The join run's 3rd read-tree is the forward move's check (1 the snapshot, 2 an `--end-of-options` index read).
-    let saves = done(&w, "save").len(); kill_before_step(&w, "join", "join-rebase", 3);
+    // The kill lands after the join-rebase Done record and before the folder record rewrite and the forward move.
+    let saves = done(&w, "save").len(); kill_before_step(&w, "join", "join-rebase");
     let new = w.s.f.head(); assert_ne!(new, old); index_at(&w, &w.s.f.request, &old);
     assert!(!w.s.f.request.join("src/upstream").exists());
     let report = ours(&w, &["save", "Do not commit the stale folder"], 0, "unchanged");

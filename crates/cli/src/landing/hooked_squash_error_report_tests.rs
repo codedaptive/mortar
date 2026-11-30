@@ -1,7 +1,7 @@
-//! hooked_squash_error_report: each HookedSquashError arm's report.
+//! hooked_squash_error_report: each HookedCommitSquashError arm's report.
 
-use gitio::{HookRefusal, Oid};
-use land::{HookedSquashError, SquashError};
+use gitio::{HookedCommitRefusal, Oid};
+use land::{HookedCommitSquashError, SquashError};
 
 use super::{hooked_squash_error_report, squash_error_report};
 use crate::report::{ExitCode, OutValue, Report};
@@ -24,42 +24,40 @@ fn refused(lines: &[&str], owner: &str, next: &str, fields: Vec<(String, OutValu
 fn each_hooked_squash_error_has_its_report() {
     let squash = || SquashError::AttrSourceMissing { commit: Oid::parse(A).unwrap() };
     let rows = [
-        ("Squash", HookedSquashError::Squash(squash()), squash_error_report("squash", &squash())),
+        ("Squash", HookedCommitSquashError::Squash(squash()), squash_error_report("squash", &squash())),
         (
             "Refused",
-            HookedSquashError::Refused(HookRefusal {
+            HookedCommitSquashError::Refused(HookedCommitRefusal {
                 hook: "pre-commit",
-                code: Some(7),
-                stdout: b"out\n".to_vec(),
-                stderr: b"err\n".to_vec(),
+                code: 7,
+                output: "out\nerr\n".to_string(),
             }),
             refused(
                 &[
                     "the pre-commit hook refused the commit, exit 7",
                     "no squash commit was written and no ref moved",
-                    "stdout: out",
-                    "stderr: err",
+                    "output: out",
+                    "output: err",
                 ],
                 "whoever maintains the pre-commit hook",
                 "fix what the pre-commit hook reports, then mr squash again",
                 vec![
                     ("hook".to_string(), OutValue::Text("pre-commit".to_string())),
                     ("code".to_string(), OutValue::Number(7)),
-                    ("stdout".to_string(), OutValue::Text("out\n".to_string())),
-                    ("stderr".to_string(), OutValue::Text("err\n".to_string())),
+                    ("output".to_string(), OutValue::Text("out\nerr\n".to_string())),
                 ],
             ),
         ),
         (
             "Unreadable",
-            HookedSquashError::Unreadable {
+            HookedCommitSquashError::Unreadable {
                 part: "Mortar-Zone".to_string(),
                 message: "a long hooked message".to_string(),
             },
             refused(
                 &[
                     "the commit hooks left a squash message whose Mortar-Zone does not read back",
-                    "no squash commit was written and no ref moved",
+                    "no ref moved",
                 ],
                 "whoever maintains the commit-msg hook",
                 "repeat mr squash; if it fails again, the commit message part named is unreadable",

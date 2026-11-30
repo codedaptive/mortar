@@ -23,15 +23,16 @@ use std::path::Path;
 
 use gitio::Git;
 use snapshot::{
-    save_from_snapshot_with_hooks, snapshot_formatted, Formatter, FormatterRun, SaveHooksError, SavedWithSnapshot,
-    SnapshotError, SnapshotTarget,
+    save_from_snapshot, snapshot_folder_formatted, Formatter, FormatterRun, SaveError, SavedWithSnapshot, SnapshotError,
+    SnapshotTarget,
 };
 
-/// Runs `formatter` (None runs none) with a snapshot (snapshot_formatted), reads HEAD, then saves from that snapshot
-/// (save_from_snapshot_with_hooks, which takes no second one and runs the pre-commit and commit-msg hooks before it
-/// writes the commit) with `sentence`, `excludes` and `cap`. HEAD is read after the formatter because the formatter
-/// may move the branch and snapshot_formatted builds its tree on HEAD as the formatter left it; the caller holds the
-/// lock, so nothing runs between the snapshot and the read.
+/// Runs `formatter` (None runs none) with a snapshot (snapshot_folder_formatted, leaving out each folder named in
+/// `excludes` at any depth and each new file over `cap`), reads HEAD through `git`, then saves from that snapshot
+/// (save_from_snapshot, which takes no second one and runs the pre-commit and commit-msg hooks before it writes the
+/// commit) with `sentence`. HEAD is read after the formatter because the formatter may move the branch and
+/// snapshot_folder_formatted builds its tree on HEAD as the formatter left it; the caller holds the lock, so nothing
+/// runs between the snapshot and the read.
 ///
 /// Answers the save, the formatter's run (None when nothing ran) and whether the snapshot moved the snapshot ref.
 /// An error carries that same flag for the steps before it: false when the snapshot itself fails. A hook's refusal is
@@ -45,17 +46,17 @@ pub(crate) fn save_from_formatted(
     excludes: &[String],
     cap: u64,
     formatter: Option<&Formatter>,
-) -> Result<(SavedWithSnapshot, Option<FormatterRun>, bool), (SaveHooksError, bool)> {
-    let mut taken = snapshot_formatted(git, folder, target, excludes, cap, formatter)
-        .map_err(|error| (SaveHooksError::Snapshot(error), false))?;
+) -> Result<(SavedWithSnapshot, Option<FormatterRun>, bool), (SaveError, bool)> {
+    let mut taken = snapshot_folder_formatted(folder, target, excludes, cap, formatter)
+        .map_err(|error| (SaveError::Snapshot(error), false))?;
     let written = taken.written;
     let formatted = taken.formatted.take();
-    let (_, head) = git.head(folder).map_err(|error| (SaveHooksError::Snapshot(SnapshotError::Git(error)), written))?;
+    let (_, head) = git.head(folder).map_err(|error| (SaveError::Snapshot(SnapshotError::Git(error)), written))?;
     let Some(built_on) = head else {
         let unborn = SnapshotError::UnbornHead { folder: folder.to_path_buf() };
-        return Err((SaveHooksError::Snapshot(unborn), written));
+        return Err((SaveError::Snapshot(unborn), written));
     };
-    let saved = save_from_snapshot_with_hooks(git, folder, target, sentence, &built_on, taken)
+    let saved = save_from_snapshot(folder, target, sentence, &built_on, taken)
         .map_err(|error| (error, written))?;
     Ok((saved, formatted, written))
 }

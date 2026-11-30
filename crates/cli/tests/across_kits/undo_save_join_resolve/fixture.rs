@@ -5,7 +5,7 @@ use crate::{json::{check, Report}, support::{raw, REQUEST}};
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord};
 use std::{fs, os::unix::process::ExitStatusExt, path::Path};
-use testkit::{path_with_first, read_git_path_verb_kill_count, run_with_kill_gate, write_git_path_verb_kill_shim, KillPoint};
+use testkit::{path_with_first, run_with_kill_gate, write_git_path_first_call_kill_shim, KillPoint};
 
 pub fn agent(w: &World, path: &Path, words: &[&str], exit: i32, outcome: &str) -> Report {
     let mut c = w.s.f.command(path, &["--json"]); c.args(words);
@@ -33,16 +33,17 @@ pub fn assert_one_undo(w: &World, target: &OpRecord, old: &Oid, new: &Oid) -> Op
     assert_eq!(r.moves.len(), 1); assert_eq!(r.moves[0].refname, REQUEST);
     assert_eq!(r.moves[0].old, Some(old.clone())); assert_eq!(r.moves[0].new, *new); r
 }
-/// Kills the actual CLI just before its nth `read-tree` call of the run (testkit's verb kill shim counts every one,
-/// any folder or flags), then checks the kill landed there: the shim counted exactly `nth` calls, the worker died of
-/// SIGKILL holding join-core.lock and was reaped, and `kind` already has its one Done record.
-pub fn kill_before_step(w: &World, verb: &str, kind: &str, nth: usize) {
+/// Kills the actual CLI `verb` run at its first git call, of any verb, once the op log holds a Done record of `kind`
+/// (testkit's first-call kill shim gated on that line), so the kill lands after the op is durably Done and before
+/// the folder step that follows it. The caller's op log must hold no Done record of `kind` before the run. Then
+/// checks the worker died of SIGKILL holding join-core.lock and was reaped, and `kind` has its one Done record.
+pub fn kill_before_step(w: &World, verb: &str, kind: &str) {
     let dir = w.s.f.common.join(format!("undo-save-join-resolve-{verb}-shim")); fs::create_dir(&dir).unwrap();
-    write_git_path_verb_kill_shim(&dir, "read-tree", nth, KillPoint::Before).unwrap();
+    write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&w.s.f.common),
+        &format!(r#""kind":"{kind}".*"phase":"done""#), KillPoint::Before).unwrap();
     let mut c = w.s.f.command(&w.s.f.request, &["--json", verb]); c.env("PATH", path_with_first(&dir));
     let output = run_with_kill_gate(&mut c, &w.s.f.common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
-    assert_eq!(read_git_path_verb_kill_count(&dir).unwrap(), nth);
     let holder = fs::read_to_string(w.s.f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(&holder).unwrap().pid;
     assert!(!oplog::PidProbe::pid_alive(&oplog::KillPidProbe, pid), "the killed lock holder must be reaped");

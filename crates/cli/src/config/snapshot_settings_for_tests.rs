@@ -60,15 +60,15 @@ fn an_empty_command_gives_no_formatter() {
 }
 
 #[test]
-fn a_build_dir_gives_its_top_level_and_nested_pathspecs() {
-    assert_eq!(snapshot_settings_for(&config(&["target"], None)).excludes, vec!["target/", "*/target/*"]);
+fn a_build_dir_gives_its_folder_name() {
+    assert_eq!(snapshot_settings_for(&config(&["target"], None)).excludes, vec!["target"]);
 }
 
 #[test]
 fn trailing_slashes_are_trimmed_and_repeats_skipped() {
     assert_eq!(
         snapshot_settings_for(&config(&["target/", "build", "target"], None)).excludes,
-        vec!["target/", "*/target/*", "build/", "*/build/*"]
+        vec!["target", "build"]
     );
 }
 

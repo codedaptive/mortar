@@ -21,7 +21,8 @@ fn commit_files_hook_refusals_leave_zone_unmoved() {
             assert!(raw(&zone_git, &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: refused index");
             let report = commit_files(&f, &f.zone, 3, "refused");
             assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
-            assert!(report.text("stdout").contains("hook-out-token")); assert!(report.text("stderr").contains("hook-err-token"));
+            let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
+            assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
             assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then mr commit-files again")));
             assert_eq!(f.git.read_ref(ZONE).unwrap(), before); assert!(!f.lock_path().exists());
             assert!(raw(&zone_git, &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: refused index");

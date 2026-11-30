@@ -187,28 +187,28 @@ fn a_conflicted_path_that_is_a_folder_needs_a_file() {
 }
 
 #[test]
-fn a_refused_conflicted_path_needs_a_file() {
-    let error =
-        JoinRunError::ConflictedPathRefused { path: Some(PathBuf::from("src/x.rs")), reason: "bad mode".to_string() };
-    assert_eq!(
-        resolve_refusal_report(&error, None),
-        refused(
-            &["conflicted path src/x.rs was refused: bad mode; join moved no ref"],
+fn a_refused_conflicted_path_names_its_next_step_by_whether_it_has_a_path() {
+    for (label, path, line, next) in [
+        (
+            "with path",
+            Some(PathBuf::from("src/x.rs")),
+            "conflicted path src/x.rs was refused: bad mode; join moved no ref",
             "put a file at that path, then mr resolve",
-        )
-    );
-}
-
-#[test]
-fn refused_conflicted_paths_with_no_path_named_need_a_file() {
-    let error = JoinRunError::ConflictedPathRefused { path: None, reason: "bad mode".to_string() };
-    assert_eq!(
-        resolve_refusal_report(&error, None),
-        refused(
-            &["the conflicted paths were refused: bad mode; join moved no ref"],
-            "put a file at that path, then mr resolve",
-        )
-    );
+        ),
+        (
+            "without path",
+            None,
+            "the conflicted paths were refused: bad mode; join moved no ref",
+            "fix what the reason says, then mr resolve",
+        ),
+    ] {
+        let error = JoinRunError::ConflictedPathRefused { path, reason: "bad mode".to_string() };
+        assert_eq!(
+            resolve_refusal_report(&error, Some("the snapshot ref moved as the work was saved first")),
+            refused(&["the snapshot ref moved as the work was saved first", line], next),
+            "{label}",
+        );
+    }
 }
 
 #[test]

@@ -1,8 +1,8 @@
 //! run_save: `mr save "<sentence>"`, the agent verb that commits its folder's files on the folder's branch
 //! (the request's branch, or attempt k's try branch).
 //! No unit test: it takes the lock, runs git, the formatter and the op log; save_sentence, save_run_for,
-//! snapshot_target_for, save_report, save_step_failure, find_pending_move, snapshot_settings_for and op_key are its
-//! decisions and have their tests.
+//! snapshot_target_for, save_report, save_step_failure, hooked_commit_refusal_report, find_pending_move,
+//! snapshot_settings_for and op_key are its decisions and have their tests.
 //! The integration tests crates/cli/tests/save_join_runs/{saves,processes,recovery,joins}.rs and
 //! across_kits/undo_save_join_resolve/{rebases,killed}.rs cover, with the mortar binary as a child process in a
 //! request folder made by the landing verbs in a throwaway repository:
@@ -18,7 +18,7 @@
 //!   request branch does not move
 //!   (saves.rs::detached_head_save_with_formatter_preserves_edit_in_snapshot_without_moving_request_branch);
 //! - a refusing pre-commit or commit-msg hook, with and without a formatter, is exit 3 refused in text and --json
-//!   with the hook's name, exit code, stdout and stderr, and the branch does not move
+//!   with the hook's name, exit code and output (its stdout then stderr), and the branch does not move
 //!   (saves.rs::save_hook_refusals_with_and_without_formatter);
 //! - a commit-msg hook's rewrite of the subject is the saved commit's message
 //!   (saves.rs::save_hook_commit_message_edit_is_kept);
@@ -34,12 +34,12 @@
 //! - a pending move refused again (the edit still in the way) is exit 3 listing the paths, and nothing is saved.
 
 use oplog::KillPidProbe;
-use snapshot::{save_with_hooks, SaveHooksError};
+use snapshot::{save, SaveError};
 
 use super::{save_report, save_run_for, save_sentence, save_step_failure};
 use crate::join::{finish_pending_move, moved_before, save_from_formatted};
 use crate::lock::locked_act;
-use crate::report::{hook_refusal_report, with_moved_first, Report};
+use crate::report::{hooked_commit_refusal_report, with_moved_first, Report};
 use crate::shell::ShellContext;
 
 /// Checks the sentence before any lock, formatter or git; then reads the run (save_run_for: the folder's own
@@ -47,14 +47,15 @@ use crate::shell::ShellContext;
 /// `join-<zone>` with recover run first, it first finishes the folder's pending move, a join rebase's, a
 /// joined partner request's or an undo's (finish_pending_move, as join does; a refused move is that report and nothing
 /// is saved), then saves with the config's excludes and cap, running the folder's pre-commit and commit-msg hooks on
-/// the save's commit. With a formatter configured it runs snapshot_formatted then save_from_snapshot_with_hooks through
-/// join's save_from_formatted, so the folder is snapshotted once; without one it commits with snapshot::save_with_hooks,
-/// which takes its own snapshot. Every error of the pending move's snapshot and of the save's steps goes through
-/// save_step_failure, and a hook's refusal through hook_refusal_report (exit 3 refused), each with moved_before's line
-/// for the snapshot ref first when a step before the failed one moved it (none for the pending move's snapshot, the
-/// first step). It reports the finished move with the save, and moved_before's line when the pending move's snapshot
+/// the save's commit. With a formatter configured it runs snapshot_folder_formatted then save_from_snapshot through
+/// join's save_from_formatted, so the folder is snapshotted once; without one it commits with snapshot::save, which
+/// takes its own snapshot. Every error of the pending move's snapshot and of the save's steps goes through
+/// save_step_failure, and a hook's refusal through hooked_commit_refusal_report (exit 3 refused), each with
+/// moved_before's line for the snapshot ref first when a step before the failed one moved it (none for the pending
+/// move's snapshot, the first step). It reports the finished move with the save, and moved_before's line when the pending move's snapshot
 /// or the formatter's moved the snapshot ref. Without a formatter the line names the pending move's
-/// snapshot only: save_with_hooks does not say whether its own snapshot step wrote. The key (--key, else the verb and
+/// snapshot only: snapshot::save's SaveOutcome says whether it wrote the save commit, not whether its snapshot step
+/// moved the snapshot ref. The key (--key, else the verb and
 /// the folder with no moves) names the lock's holder only and is not passed to oplog's apply; a plain repeat
 /// is safe because save writes no commit and moves no branch when the folder equals HEAD, and a
 /// finished move is a no-op when repeated. The shell gives an agent verb its folder (actor_for refuses a zone
@@ -88,7 +89,7 @@ pub fn run_save(context: &ShellContext) -> Report {
                 (saved.outcome, formatted, moved)
             }
             None => {
-                let saved = save_with_hooks(git, toplevel, target, sentence, &settings.excludes, settings.cap_bytes)
+                let saved = save(toplevel, target, sentence, &settings.excludes, settings.cap_bytes)
                     .map_err(|error| save_hooks_failure(error, moved_line(finish_wrote).as_deref()))?;
                 (saved, None, finish_wrote)
             }
@@ -104,12 +105,12 @@ pub fn run_save(context: &ShellContext) -> Report {
 const SAVE_LINE: &str = "no save commit was written and the branch did not move; the snapshot ref may have moved";
 
 /// A save step's error with `moved` (moved_before's line, None when nothing before the failed step moved): Snapshot
-/// through save_step_failure, HookRefused through hook_refusal_report with `moved` first.
-fn save_hooks_failure(error: SaveHooksError, moved: Option<&str>) -> Report {
+/// through save_step_failure, HookRefused through hooked_commit_refusal_report with `moved` first.
+fn save_hooks_failure(error: SaveError, moved: Option<&str>) -> Report {
     match error {
-        SaveHooksError::Snapshot(error) => save_step_failure(&error, moved),
-        SaveHooksError::HookRefused(refusal) => {
-            let report = hook_refusal_report("save", &refusal, SAVE_LINE);
+        SaveError::Snapshot(error) => save_step_failure(&error, moved),
+        SaveError::HookRefused(refusal) => {
+            let report = hooked_commit_refusal_report("save", &refusal, SAVE_LINE);
             Report { lines: with_moved_first(moved, report.lines), ..report }
         }
     }

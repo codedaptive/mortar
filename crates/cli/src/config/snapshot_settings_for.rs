@@ -8,20 +8,15 @@ use snapshot::Formatter;
 
 use super::{Config, FormatterConfig, SnapshotSettings};
 
-/// Each build dir becomes the two pathspecs snapshot's built-in excludes use: "<d>/" for the top-level directory
-/// and "*/<d>/*" for nested ones. Trailing '/' is trimmed, an empty name is skipped, and a pathspec already in
-/// the list is not added again.
+/// Each build dir becomes one folder name, the form snapshot's folder forms take as `extra_folders` and leave out
+/// at any depth: trailing '/' is trimmed, an empty name is skipped, and a name already in the list is not added
+/// again.
 pub fn snapshot_settings_for(config: &Config) -> SnapshotSettings {
     let mut excludes: Vec<String> = Vec::new();
     for dir in &config.build_dirs {
         let name = dir.trim_end_matches('/');
-        if name.is_empty() {
-            continue;
-        }
-        for pathspec in [format!("{name}/"), format!("*/{name}/*")] {
-            if !excludes.contains(&pathspec) {
-                excludes.push(pathspec);
-            }
+        if !name.is_empty() && !excludes.iter().any(|listed| listed == name) {
+            excludes.push(name.to_string());
         }
     }
     SnapshotSettings {

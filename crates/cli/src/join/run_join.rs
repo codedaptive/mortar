@@ -21,7 +21,7 @@
 //! run; a held join lock is exit 4; a configured formatter runs over the changed files before the save.
 
 use oplog::KillPidProbe;
-use snapshot::{SaveHooksError, SaveOutcome};
+use snapshot::{SaveError, SaveOutcome};
 
 use super::follow_answer::follow_answer;
 use super::{
@@ -29,7 +29,7 @@ use super::{
     save_from_formatted, JoinOutcome, RequestRun,
 };
 use crate::lock::locked_act;
-use crate::report::{failure_report, hook_refusal_report, snapshot_step_failure, with_moved_first, Report};
+use crate::report::{failure_report, hooked_commit_refusal_report, snapshot_step_failure, with_moved_first, Report};
 use crate::request_base::{read_request_base, request_base_of};
 use crate::shell::ShellContext;
 
@@ -78,8 +78,8 @@ fn act(run: &RequestRun) -> Result<Report, Report> {
 /// Saves the folder through save_from_formatted (the formatter's one snapshot, then the save from it), returning the
 /// save and whether the snapshot ref moved by its end (`finish_written`: the finished move's snapshot moved it; or
 /// the formatter's snapshot). A failure of any step names what the steps before it moved: a snapshot or save error
-/// through snapshot_step_failure, a hook's refusal through hook_refusal_report with that line first. Always run: save
-/// writes no commit when the folder's tree equals HEAD's.
+/// through snapshot_step_failure, a hook's refusal through hooked_commit_refusal_report with that line first. Always
+/// run: save writes no commit when the folder's tree equals HEAD's.
 fn save_work(run: &RequestRun, finish_written: bool) -> Result<(SaveOutcome, bool), Report> {
     let (folder, excludes, cap) = (&run.folder.toplevel, &run.settings.excludes, run.settings.cap_bytes);
     let subject = join_save_subject(&run.target.request);
@@ -88,9 +88,9 @@ fn save_work(run: &RequestRun, finish_written: bool) -> Result<(SaveOutcome, boo
             .map_err(|(error, written)| {
                 let moved = moved_before(false, finish_written || written, &run.request_ref);
                 match error {
-                    SaveHooksError::Snapshot(error) => snapshot_step_failure(VERB, &error, moved.as_deref()),
-                    SaveHooksError::HookRefused(refusal) => {
-                        let report = hook_refusal_report(VERB, &refusal, JOIN_NOTHING_MOVED);
+                    SaveError::Snapshot(error) => snapshot_step_failure(VERB, &error, moved.as_deref()),
+                    SaveError::HookRefused(refusal) => {
+                        let report = hooked_commit_refusal_report(VERB, &refusal, JOIN_NOTHING_MOVED);
                         Report { lines: with_moved_first(moved.as_deref(), report.lines), ..report }
                     }
                 }
