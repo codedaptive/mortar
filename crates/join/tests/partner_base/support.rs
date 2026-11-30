@@ -1,7 +1,6 @@
 use gitio::{Git, Oid};
 use join::{BaseJoinAnswer, JoinRunError, Partner, PartnerMerge, RequestBase};
 use oplog::{with_lock, KillPidProbe, LockName};
-use std::ffi::OsString;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 pub const ZONE: &str = "zit-zone";
@@ -41,15 +40,6 @@ impl Fixture {
         self.commit_tree(&self.tree(files), &parents, message, &[("GIT_COMMITTER_NAME", "Committer"),
             ("GIT_COMMITTER_EMAIL", "committer@example.invalid"), ("GIT_COMMITTER_DATE", "1700000999 +0000")])
     }
-    /// `commit-tree` of `tree` on `parents` with `message` on stdin, by the fixture author and the `committer` variables.
-    pub fn commit_tree(&self, tree: &Oid, parents: &[Oid], message: &str, committer: &[(&str, &str)]) -> Oid {
-        let mut args = vec!["commit-tree", tree.as_str()];
-        for parent in parents { args.extend(["-p", parent.as_str()]); }
-        let author = [("GIT_AUTHOR_NAME", AUTHOR_NAME), ("GIT_AUTHOR_EMAIL", AUTHOR_EMAIL), ("GIT_AUTHOR_DATE", AUTHOR_DATE)];
-        let env = author.iter().chain(committer).map(|(name, value)| (OsString::from(name), OsString::from(value))).collect();
-        let out = raw_git(&self.repo.path, &args, &RawGitOpts { stdin: Some(message.as_bytes().to_vec()), env, cwd: None });
-        Oid::parse(std::str::from_utf8(&out.stdout).unwrap().trim_end()).unwrap()
-    }
     pub fn update(&self, name: &str, oid: &Oid) { self.run(&["update-ref", name, oid.as_str()], None, false); }
     pub fn checkout(&self, zone: &Oid, request: &Oid) {
         self.update(ZONE_REF, zone); self.update(REQUEST_REF, request);
@@ -74,12 +64,6 @@ impl Fixture {
     }
     pub fn state_exists(&self) -> bool { self.repo.path.join(".git/mortar-join.json").exists() }
 }
-
-// The author of every fixture commit. Its fixed date makes a partner merge, which takes the zone tip's author as
-// author and committer, the same commit in every run.
-pub const AUTHOR_NAME: &str = "Author";
-pub const AUTHOR_EMAIL: &str = "author@example.invalid";
-pub const AUTHOR_DATE: &str = "1700000000 +0530";
 
 pub fn partner(zone: &str, tip: &Oid) -> Partner { Partner { zone: zone.into(), tip: tip.clone() } }
 
