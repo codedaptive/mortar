@@ -3,12 +3,11 @@
 //! "requests".
 
 use super::hooked_message_reads_back;
-use crate::squash::HookedSquashError;
 
 const ID: &str = "c1a2b3c4";
 const SOURCE: &str = "4444444444444444444444444444444444444444";
 
-/// A row: its name, the hooked message's trailers, the hooked text, and the part Unreadable names (None: Ok).
+/// A row: its name, the hooked message's trailers, the hooked text, and the part that does not read back (None: Ok).
 type Row = (&'static str, Vec<(String, String)>, &'static str, Option<&'static str>);
 
 fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -76,12 +75,8 @@ fn a_hooked_message_reads_back_only_with_its_trailers_and_requests() {
     ];
     let mut failures = Vec::new();
     for (name, hooked_trailers, hooked, expected) in &rows {
-        let got = match hooked_message_reads_back(&written, hooked_trailers, &requests, hooked) {
-            Ok(()) => None,
-            Err(HookedSquashError::Unreadable { part, message }) => Some((part, message)),
-            Err(other) => panic!("{name}: expected Unreadable or Ok, got {other:?}"),
-        };
-        let want = expected.map(|part| (part.to_string(), hooked.to_string()));
+        let got = hooked_message_reads_back(&written, hooked_trailers, &requests, hooked).err();
+        let want = expected.map(str::to_string);
         if got != want {
             failures.push(format!("{name}: got {got:?}, want {want:?}"));
         }

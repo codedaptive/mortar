@@ -17,10 +17,11 @@ pub fn runner(fx: &Fixture, fallback: bool) -> Option<PathBuf> {
         return None;
     }
     // Only the capability probe is overridden; every other run, native replay included, is the real git.
+    // The probe answers as a git without replay does: that message on stderr and exit 1.
     let probe: &[u8] = if fallback {
         b"if has_arg replay \"$@\" && has_arg -h \"$@\"; then\n\
-          printf 'forced unavailable replay\\n' >&2\n\
-          exit 129\n\
+          printf \"git: 'replay' is not a git command. See 'git --help'.\\n\" >&2\n\
+          exit 1\n\
           fi\n"
     } else {
         b""
