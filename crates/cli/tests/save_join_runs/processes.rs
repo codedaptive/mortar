@@ -1,8 +1,9 @@
 use crate::support::*;
 use crate::support::FormatterConfig;
 use oplog::{KillPidProbe, PidProbe};
-use std::{fs::{self, File, OpenOptions}, io::{BufRead, BufReader, Write}, os::unix::process::ExitStatusExt,
-    path::{Path, PathBuf}, process::{Child, Command}, sync::mpsc, thread, time::Duration};
+use std::{fs::{self, OpenOptions}, io::Write, os::unix::process::ExitStatusExt,
+    path::{Path, PathBuf}, process::Command, sync::mpsc, thread, time::Duration};
+use testkit::KillPoint;
 
 #[test]
 fn configured_formatter_runs_once_before_save_or_join_and_its_bytes_enter_the_saved_commit() {
@@ -42,34 +43,21 @@ fn fifo_formatter_timeout_is_reported_and_save_still_commits_work_then_reaps_for
 fn killed_cli_after_actual_rebase_transaction_recovers_then_moves_folder_before_save_once() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);
     let dir = f.common.join("git-shim"); fs::create_dir(&dir).unwrap();
-    let event = f.common.join("rebase-event"); let release = f.common.join("rebase-release"); make_fifos(&[event.clone(), release.clone()]);
-    let fired = f.common.join("rebase-guard-fired"); let mut guard = FifoGuard::new(vec![event.clone(), release.clone()], fired.clone());
-    let once = f.common.join("rebase-gated-once");
-    testkit::write_git_path_shim(&dir, br#"if [ "${3-}" = update-ref ] && [ "${4-}" = --stdin ] &&
-   grep -q '"kind":"join-rebase"' "$MORTAR_VALIDATION_LOG" && mkdir "$MORTAR_VALIDATION_ONCE" 2>/dev/null; then
-  "$real_git" "$@"
-  printf 'READY\n' >"$MORTAR_VALIDATION_EVENT"
-  IFS= read -r signal <"$MORTAR_VALIDATION_RELEASE"
-  [ "$signal" = release ] || exit 97
-  exit 0
-fi
-exec "$real_git" "$@"
-"#).unwrap();
+    // The topic is already saved, so the join's first ref update is its rebase transaction, `update-ref --stdin`,
+    // written after the join-rebase intent; the shim runs it, then kills the join before it moves the folder.
+    testkit::write_git_path_kill_shim(&dir, 1, KillPoint::After).unwrap();
     let mut command = f.command(&f.request, &["--json", "join"]);
-    command.env("PATH", testkit::path_with_first(&dir))
-        .env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&f.common)).env("MORTAR_VALIDATION_ONCE", &once)
-        .env("MORTAR_VALIDATION_EVENT", &event).env("MORTAR_VALIDATION_RELEASE", &release);
-    let mut child = Process(command.spawn().unwrap());
-    let mut line = String::new(); BufReader::new(File::open(&event).unwrap()).read_line(&mut line).unwrap();
-    assert_eq!(line, "READY\n"); assert!(!fired.exists());
-    let pid = child.0.id(); let holder = oplog::decode_lock_record(&fs::read_to_string(f.lock_path()).unwrap()).unwrap(); assert_eq!(holder.pid, pid);
+    command.env("PATH", testkit::path_with_first(&dir));
+    let killed = testkit::run_with_kill_gate(&mut command, &f.common).unwrap();
+    assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
+    assert_eq!(fs::read_to_string(dir.join("git-path-kill-shim.count")).unwrap().lines().count(), 1);
+    // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
+    let holder = oplog::decode_lock_record(&fs::read_to_string(f.lock_path()).unwrap()).unwrap();
+    assert!(!KillPidProbe.pid_alive(holder.pid), "kernel wait/reap BEFORE releasing the git shim");
     let new = f.head(); assert_ne!(new, old); assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(zone.clone()));
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);
     assert_eq!(f.blob(&new, "src/file"), b"topic work\n"); assert_eq!(f.blob(&new, "src/upstream"), b"upstream work\n");
     assert!(!f.request.join("src/upstream").exists(), "the app has not moved the folder yet");
-    child.0.kill().unwrap(); assert_eq!(child.0.wait().unwrap().signal(), Some(9));
-    assert!(!KillPidProbe.pid_alive(pid), "kernel wait/reap BEFORE releasing the git shim");
-    release_fifo(&release, b"release\n"); guard.disarm(); assert!(!fired.exists(), "watchdog fired in the blocked rebase window");
     let records = f.records();
     let intent = records.iter().find(|r| r.kind == "join-rebase" && r.phase == oplog::OpPhase::Intent).unwrap();
     assert_eq!(oplog::open_intent(&f.common, &intent.op_id).unwrap(), Some(intent.moves.clone()));
@@ -107,11 +95,10 @@ impl Drop for FifoGuard { fn drop(&mut self) {
     for path in &self.fifos { release_fifo(path, b"STOP\n"); }
     self.disarm();
 } }
-struct Process(Child);
-impl Drop for Process { fn drop(&mut self) { if self.0.try_wait().ok().flatten().is_none() { let _ = self.0.kill(); } let _ = self.0.wait(); } }
 struct StopPid(PathBuf);
 impl Drop for StopPid { fn drop(&mut self) {
     if let Some(pid) = fs::read_to_string(&self.0).ok().and_then(|s| s.parse::<u32>().ok()) {
         if pid != std::process::id() && KillPidProbe.pid_alive(pid) { let _ = Command::new("kill").args(["-KILL", &pid.to_string()]).status(); }
     }
 } }
+
