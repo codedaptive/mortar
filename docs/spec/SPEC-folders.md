@@ -32,7 +32,7 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
 
 ## WO-folders-4: move a folder
 - `move_folder(git, folder, old, new, saved, actor)` (S-49): only when the caller passes `saved = true` (the caller
-  asks snapshot's `is_saved`; folders does not depend on snapshot, a sibling crate, as S-23); otherwise refused
+  asks snapshot's `folder_saved_state`; folders does not depend on snapshot, a sibling crate, as S-23); otherwise refused
   with the next step (`mr save`). The caller holds the lock (S-16, S-25).
 - gitio folder_move, then the branch: still at `old` -> moved to `new` as one oplog op; already at `new` (join's op
   moved it, S-47) -> no second op; anywhere else -> refused (BranchElsewhere).
@@ -48,7 +48,7 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
 ## WO-folders-5: remove, disk, sweeps
 - `remove(git, folder, saved, refused, cap, actor)`: only when its branch is contained in its zone (joined);
   worktree_remove, branch deleted, snapshot refs swept, as one op. Never removes a folder holding unsaved work: the
-  caller passes snapshot saved_state's `saved` and `refused` and the cap as they are, and remove applies the rule:
+  caller passes snapshot folder_saved_state's `saved` and `refused` and the cap as they are, and remove applies the rule:
   `saved` false or any refused file is NotRemovedUnsaved, naming the files and the cap (S-32).
 - `disk()`: per folder (files, build dir), the store (objects counted once), refs by namespace; what a sweep frees.
 - `sweep_build(idle_days)`: build dirs of folders untouched that long (newest mtime of any file in the folder, build
@@ -86,7 +86,7 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   snapshot`, carrying P's Mortar-Change-Id, Mortar-Request and Mortar-Zone when P names this request and zone,
   else no trailers (S-98); set_index to that tree; one op re-makes the try branch at R; files untouched. Answers
   the folders re-made; a repeat changes nothing. No trysnap ref or a parentless T: refused, naming the folder;
-  next step: copy out anything wanted, remove it by hand. The cli runs it first, then reads saved_state for every
+  next step: copy out anything wanted, remove it by hand. The cli runs it first, then reads folder_saved_state for every
   attempt, then calls keep or drop_attempts. A re-made attempt is ordinary and may be kept. keep and drop_attempts
   refuse an orphan they still meet (OrphanAttempt, naming it), before anything is touched.
 - `remove` of a request folder refuses while a try branch or attempt folder of that request remains

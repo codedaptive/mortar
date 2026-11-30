@@ -15,9 +15,8 @@ line 64 (throwaway repositories only; moot-sized runs only when Bob says). Featu
 - Every git the tests and the drive run gets `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`, so no
   global or system git config reaches it (land's finding: a global core.hooksPath leaks in): make exports both for
   every target, and the drive sets them again on the children it starts with a cleared environment.
-- Kills use the testkit crate's PATH kill shims (`write_git_path_kill_shim` at the nth ref update,
-  `write_git_path_verb_kill_shim` at the nth call of one git verb; first on the PATH of `mr` with `path_with_first`)
-  and `run_with_kill_gate`: a real SIGKILL of the Mortar process, reaped before the next command; no timers, no
+- Kills use the testkit crate's PATH kill shim (`write_git_path_kill_shim`, at a ref update; first on the PATH of
+  `mr` with `path_with_first`) and `run_with_kill_gate`: a real SIGKILL of the Mortar process, reaped before the next command; no timers, no
   product hook, no Mortar environment variable.
 - Each step asserts outcomes, never timing (rule 11).
 - The steps' commands are shorthand: the drive passes `--actor` wherever the cli requires it, and reads outcomes

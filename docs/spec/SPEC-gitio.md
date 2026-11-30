@@ -20,7 +20,13 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **The four that waited ask v0.4.1** (ADR 0009), which answers them as gitio's own runs did. `set_index` (q61)
   sets the index whatever the folder's files hold. `folder_move` (q62) refreshes, then checks with a dry run with
   sparse checkout off, then moves, so an untracked file in the way is refused in a partial folder too.
-  `tree_with_paths` (q59) and `write_blob_paths` (q63) take a path starting with `-`.
+  `tree_with_paths_answered` (q59) and `write_blob_paths` (q63) take a path starting with `-`.
+- **`tree_with_paths_answered` is q59's form** (ADR 0011). `tree_with_paths_answered(base, from, paths) ->
+  Result<Oid, TreeWithPathsAnswerError>`, where `TreeWithPathsAnswerError::{Refused(TreeWithPathsRefusal) |
+  Unreadable{message} | Git(GitError)}`: Refused is q59's refusal of the paths, Unreadable an answer from git that
+  ccvcslib cannot use, and Git every other failure, a git killed by a signal included. It answers the tree and the
+  refusals the Returns cell of `tree_with_paths` gives. `tree_with_paths` and `tree_with_paths_typed` go, and their
+  callers (join, snapshot, cli) move to it.
 - **`Git` is the repository folder only.** `program` and `env` go. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
@@ -28,22 +34,28 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   git) runs Wuji as a child process with the shim first on `PATH`.
   Removing the two fields makes every test that set them fail to compile, so none keeps passing without its shim.
 - **Where ccvcslib's answer differs** from a Returns cell below, ccvcslib's governs and the caller adapts. Known:
-  `write_blob_paths` (q63) refuses a path the tree lacks with nothing written; a deletion pushed (q69) names the
+  `write_blob_paths` (q63) refuses a path the tree lacks with nothing written, and with no paths writes nothing and
+  succeeds; a deletion pushed (q69) names the
   remote's expected id (`At(id)`); `changed_files` (q2) answers a path that is not UTF-8 with U+FFFD in place of
   each byte that is not. Such a path names no file in the folder, so the size cap and the formatter pass over that
   file (it is saved whatever its size), and an overlap report names it with U+FFFD. A hook refusal (q74) carries
   one output and the hook's exit code (below). Also known (ADR 0007):
   - `replay` takes the tip as a full ref name (q56's `tip_ref`). `replay_available` (q56 `can_replay`) is true for
     any git with a `replay` command, whose moves ccvcslib reads with or without `--ref-action`, and every git at or
-    above the 2.46.0 floor has one.
+    above the 2.46.0 floor has one. A git that exits 129 to `replay -h` without printing replay's usage has none:
+    q56 answers it as a failure with exit 129, and `replay_available` reads that as false.
   - `commit_info` (q39) re-encodes the message of a commit that names another encoding to UTF-8, and reads its
     person lines as git's reader does, so a line with no date gives an empty date.
-  - A path that is not UTF-8 fails as a Git failure, with no ref moved: in `worktree_list` (q38), `merge_tree`
-    (q55), `index_tree` (q58), `tree_with_paths` (q59), `write_blob_paths` (q63), `worktree_add` (q64) and
-    `worktree_remove` (q67), and a `core.hooksPath` that is not UTF-8 in `hooks_path` (q47). Only a Linux repository
-    can hold one: file names on macOS (APFS) and Windows are Unicode.
-  - `worktree_add` (q64) refuses a folder whose parent does not exist, where git makes it. gitio's `worktree_add`
-    makes the missing parent folders first, then asks q64, so its callers see git's behaviour (ADR 0008).
+  - A path that is not UTF-8 fails as a Git failure, with no ref moved: in `merge_tree` (q55), `index_tree` (q58),
+    `tree_with_paths_answered` (q59), `write_blob_paths` (q63), `worktree_add` (q64) and `worktree_remove` (q67),
+    and a `core.hooksPath` that is not UTF-8 in `hooks_path` (q47). Only a Linux repository can hold one: file names
+    on macOS (APFS) and Windows are Unicode.
+  - `worktree_list` (q38) reads a worktree path that is not UTF-8 with U+FFFD in place of each byte that is not,
+    and cuts a path holding a line break at the break (ADR 0011).
+  - `worktree_add` (q64) refuses a folder whose parent does not exist, where git makes it, and an existing empty
+    folder, which git uses. gitio's `worktree_add` makes the missing parent folders first and sets an existing empty
+    folder aside, putting it back empty when q64 fails, then asks q64, so its callers see git's behaviour (ADR 0008,
+    ADR 0011). It takes a relative folder from the repository folder, as `worktree_remove` (q67) does.
   - A name starting with `-` is refused by `worktree_add` (q64) and `sparse_set`, `sparse_add` (q66). q64's branch
     is a full ref Mortar names and its folder an absolute path, so Mortar never meets it; q66's folders come from
     the team's config, and one starting with `-` is a Git failure naming it.
@@ -111,7 +123,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | sparse_list; sparse_set, sparse_add | 37 `partial_paths`; 66 `choose_paths`, `add_paths` |
 | worktree_list | 38 `sibling_working_copies`, with bare, prunable and detached derived (above) |
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
-| index_tree, tree_with_paths | 58 `index_as_tree`, 59 `tree_with_paths` |
+| index_tree, tree_with_paths_answered | 58 `index_as_tree`, 59 `tree_with_paths` |
 | snapshot_tree_excluding | 57 `files_as_tree` |
 | set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from` |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |

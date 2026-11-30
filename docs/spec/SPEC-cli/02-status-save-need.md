@@ -4,8 +4,8 @@
 Prints: zone and request; changed and untracked paths (gitio status_paths; none: "no changed or untracked
 paths"; git's unmerged paths, which Mortar's flow never leaves, as "unmerged: <paths>" only when present; the word
 "conflicted" is kept for the paused join below, S-178); whether everything is
-saved, meaning kept as a commit: the folder's tree as snapshot builds it (snapshot saved_state's `tree`) equals the
-branch tip's tree, not the snapshot ref's (S-144), with saved_state's `refused`, the files the size cap refused
+saved, meaning kept as a commit: the folder's tree as snapshot builds it (snapshot folder_saved_state's `tree`) equals the
+branch tip's tree, not the snapshot ref's (S-144), with folder_saved_state's `refused`, the files the size cap refused
 (WO-snapshot-7, S-84); whether the
 zone has commits the request has not taken in (the zone tip is not an ancestor of the request tip, so a join would
 rebase; the folder record's base is not used, S-107); a paused join and its conflicted files (join
@@ -32,7 +32,8 @@ S-81(c)): keep carries only the attempt's commits, not needed paths.
 - First, a pending folder move (a join-rebase's or an undo's) is finished, as join does (S-86, S-143); a refused
   move refuses the save: exit 1, the paths in the way and the next step, nothing committed (the work is in the
   snapshot ref).
-- snapshot_formatted (the config's formatter and timeout; none configured: snapshot), then snapshot save.
+- With a formatter configured: snapshot_folder_formatted (the config's formatter and timeout), then
+  save_from_snapshot from that snapshot. With none: snapshot save, which takes its own snapshot.
 - The sentence is one non-blank line (S-41); otherwise exit 1 with the rule.
 - Nothing changed: exit 0, says so. Files the cap refused are listed with the cap, exit 0.
 - `next: mr join`.
