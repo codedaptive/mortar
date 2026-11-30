@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
@@ -25,6 +25,8 @@ const SNAP: &str = "refs/mortar/snap/core/task";
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     request: PathBuf,
@@ -37,6 +39,7 @@ impl Fixture {
     /// Cargo.toml, saved by `mortar save` with nothing changed, so its branch is still the zone's tip (joined).
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
+        let tmp = OwnDir::new();
         let git = Git::new(&repo.path);
         fs::create_dir_all(repo.path.join("src/a")).unwrap();
         fs::create_dir_all(repo.path.join("src/b")).unwrap();
@@ -57,17 +60,17 @@ impl Fixture {
         let request = repo.path.join("request-folder");
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&git, &request), "core", "task", &paths()).unwrap();
-        let saved = command(&repo.path, &request).args(["save", "Start the task"]).output().unwrap();
+        let saved = command(&repo.path, &tmp.0, &request).args(["save", "Start the task"]).output().unwrap();
         assert!(saved.status.success(), "fixture save: {}", text(&saved));
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         assert_eq!(request_tip, base, "a save with nothing changed keeps the request at the zone's tip");
         let snap = git.read_ref(SNAP).unwrap().unwrap();
-        Self { repo, git, common, request, request_tip, snap }
+        Self { repo, tmp, git, common, request, request_tip, snap }
     }
 
     /// `mortar --actor harness --json folder remove <path>`, run in the repository's main checkout.
     fn remove(&self, path: &Path) -> Output {
-        command(&self.repo.path, &self.repo.path)
+        command(&self.repo.path, &self.tmp.0, &self.repo.path)
             .args(["--actor", ACTOR, "--json", "folder", "remove", path.to_str().unwrap()]).output().unwrap()
     }
 
@@ -90,10 +93,10 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     }
 }
 
-fn command(root: &Path, cwd: &Path) -> Command {
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-remove-test").stdin(Stdio::null());
     command
 }

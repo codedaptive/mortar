@@ -29,7 +29,7 @@ impl Guard {
     pub fn command(&self, args: &[&str]) -> Command {
         let mut cmd = Command::new(real_git());
         cmd.arg("-C").arg(&self.f.git.repo).args(args).env_clear().envs(CHILD_ENV).envs(self.env.iter().cloned())
-            .env("HOME", &self.f.root).env("TMPDIR", &self.f.root).stdin(Stdio::null())
+            .env("HOME", &self.f.root).env("TMPDIR", &self.f.tmp.0).stdin(Stdio::null())
             .stdout(Stdio::piped()).stderr(Stdio::piped());
         cmd
     }
@@ -41,7 +41,7 @@ impl Guard {
     pub fn hook(&self, words: &[&str], input: &[u8]) -> Output {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_mortar"));
         cmd.current_dir(&self.f.git.repo).args(words).env_clear().envs(CHILD_ENV).envs(self.env.iter().cloned())
-            .env("HOME", &self.f.root).env("TMPDIR", &self.f.root).stdin(Stdio::piped())
+            .env("HOME", &self.f.root).env("TMPDIR", &self.f.tmp.0).stdin(Stdio::piped())
             .stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = cmd.spawn().unwrap(); child.stdin.take().unwrap().write_all(input).unwrap();
         child.wait_with_output().unwrap()

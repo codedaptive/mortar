@@ -38,6 +38,8 @@ pub const SNAP: &str = "refs/mortar/snap/core/task";
 pub struct Fixture {
     pub root: PathBuf, pub git: Git, pub common: PathBuf, pub request: PathBuf, pub zone: PathBuf,
     pub base: Oid, pub init_args: Config, _owned: OwnDir,
+    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    pub tmp: OwnDir,
 }
 impl Fixture {
     pub fn new() -> Self {
@@ -48,12 +50,12 @@ impl Fixture {
         oplog::recover(&git, &common).unwrap();
         folders::make_request_folder(&setup(&git, &request), "core", "task", &paths).unwrap();
         let init_args = configure_main(&git);
-        Self { root, git, common, request, zone, base, init_args, _owned: owned }
+        Self { root, git, common, request, zone, base, init_args, _owned: owned, tmp: OwnDir::new() }
     }
     pub fn command(&self, cwd: &Path, args: &[&str]) -> Command {
         let mut c = Command::new(env!("CARGO_BIN_EXE_mortar"));
         c.current_dir(cwd).env_clear().envs(CHILD_ENV)
-            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.root).env("TMPDIR", &self.root)
+            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.root).env("TMPDIR", &self.tmp.0)
             .env("CODETEAM_SESSION", "harness").args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         c
     }

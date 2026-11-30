@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, ZoneConfig, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::make::read_folder_record;
 use folders::{DfFreeDisk, FolderKind, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
@@ -28,6 +28,8 @@ const TRY_PREFIX: &str = "refs/heads/try/core/task/";
 
 struct Fixture {
     repo: TestRepo,
+    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    tmp: OwnDir,
     git: Git,
     common: PathBuf,
     request: PathBuf,
@@ -63,12 +65,13 @@ impl Fixture {
             .unwrap();
         let request_tip = git.read_ref("refs/heads/req/core/task").unwrap().unwrap();
         let dir = repo.path.join("tries");
-        Self { repo, git, common, request, request_tip, dir }
+        Self { repo, tmp: OwnDir::new(), git, common, request, request_tip, dir }
     }
 
     /// `mortar --actor harness --json folder <words>`, run in `cwd`.
     fn folder(&self, cwd: &Path, words: &[&str]) -> Output {
-        command(&self.repo.path, cwd).args(["--actor", ACTOR, "--json", "folder"]).args(words).output().unwrap()
+        command(&self.repo.path, &self.tmp.0, cwd)
+            .args(["--actor", ACTOR, "--json", "folder"]).args(words).output().unwrap()
     }
 
     fn dir_arg(&self) -> &str {
@@ -90,10 +93,10 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     }
 }
 
-fn command(root: &Path, cwd: &Path) -> Command {
+fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-attempts-test").stdin(Stdio::null());
     command
 }

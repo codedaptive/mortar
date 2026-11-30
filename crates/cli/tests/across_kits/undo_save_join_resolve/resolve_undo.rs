@@ -178,7 +178,7 @@ fn binary_log_json_exposes_the_real_resolves_exact_recorded_join_state_on_intent
 fn a_real_post_undo_restore_refusal_names_both_ops_exits_one_and_a_repeat_finishes_without_undoing_twice() {
     let s = Resolved::new(); let dir = s.w.s.f.common.join("restore-race-bin"); fs::create_dir(&dir).unwrap();
     let marker = s.w.s.f.common.join("restore-race-injected");
-    write_git_path_shim(&dir, br#"if [ "${3-}" = update-ref ] && grep -q '"kind":"undo"' "$MORTAR_VALIDATION_LOG"; then
+    write_git_path_shim(&dir, br#"if has_arg update-ref "$@" && grep -q '"kind":"undo"' "$MORTAR_VALIDATION_LOG"; then
   "$real_git" "$@"
   printf 'not a paused join\n' >"$MORTAR_VALIDATION_STATE"
   printf 'after undo ref transaction\n' >"$MORTAR_VALIDATION_MARKER"

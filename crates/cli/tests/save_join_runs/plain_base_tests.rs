@@ -22,24 +22,13 @@ fn plain_base_fast_forward() {
 fn plain_base_recovers_killed_rebase() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);
     let dir = f.common.join("plain-base-shim"); fs::create_dir(&dir).unwrap();
-    let marker = f.common.join("plain-base-killed");
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${2-}" = "$MORTAR_TEST_FOLDER" ] && [ "${3-}" = rev-parse ] &&
-   [ "${4-}" = --path-format=absolute ] && [ "${5-}" = --git-dir ] &&
-   grep -q '"kind":"join-rebase"' "$MORTAR_TEST_LOG"; then
-  printf killed >"$MORTAR_TEST_MARKER"
-  kill -KILL "$PPID"
-  exit 97
-fi
-exec "$MORTAR_TEST_REAL_GIT" "$@"
-"#);
+    // The first git call after the rebase's op is done is the pending-move check's first read.
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
+        r#""kind":"join-rebase".*"phase":"done""#, testkit::KillPoint::Before).unwrap();
     let mut cmd = f.command(&f.request, &["--json", "join"]);
-    cmd.env("PATH", testkit::path_with_first(&dir)).env("MORTAR_TEST_FOLDER", &f.request)
-        .env("MORTAR_TEST_LOG", oplog::oplog_path(&f.common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", testkit::real_git());
-    let out = cmd.output().unwrap(); assert_eq!(out.status.signal(), Some(9), "{out:?}");
-    assert_eq!(fs::read(marker).unwrap(), b"killed"); assert_ne!(f.head(), old);
+    cmd.env("PATH", testkit::path_with_first(&dir));
+    let out = testkit::run_with_kill_gate(&mut cmd, &f.common).unwrap(); assert_eq!(out.status.signal(), Some(9), "{out:?}");
+    assert_ne!(f.head(), old);
     let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.base, f.base); assert!(record.partners.is_empty());
     f.report(&["--json", "join"], "join", 0, "joined");

@@ -9,6 +9,8 @@ use testkit::{path_with_first, write_git_path_shim};
 fn mr_with_git_version(version: &str, words: &[&str]) -> Output {
     let temp = OwnDir::new();
     let root = &temp.0;
+    // The child's TMPDIR, outside `root` so ccvcslib's git-slots folder never lands in it.
+    let tmp = OwnDir::new();
     let bin = root.join("bin");
     let work = root.join("work");
     fs::create_dir(&bin).unwrap();
@@ -27,7 +29,7 @@ fn mr_with_git_version(version: &str, words: &[&str]) -> Output {
         .env_clear()
         .env("PATH", path_with_first(&bin))
         .env("HOME", root)
-        .env("TMPDIR", root)
+        .env("TMPDIR", &tmp.0)
         .env("GIT_CEILING_DIRECTORIES", root)
         .output()
         .expect("could not run the built mr binary")

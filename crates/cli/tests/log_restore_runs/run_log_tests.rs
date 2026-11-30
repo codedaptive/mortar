@@ -25,8 +25,9 @@ const OP_1: &str = r#"{"op_id":"op-1","key":"k","kind":"save","actor":"core/fix-
 const MARKED_OP: &str = r#"{"op_id":"op-2","key":"publish-k","kind":"push","actor":"core/fix-1","reason":"mortar publish","at":6,"phase":"done","moves":[{"ref":"refs/heads/main","old":"cccccccccccccccccccccccccccccccccccccccc","new":"dddddddddddddddddddddddddddddddddddddddd"}],"result":{"outcome":"moved"},"values":[{"name":"folder_tree","value":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}],"remote":"origin"}"#;
 
 fn mortar(cwd: &Path, args: &[&str]) -> Output {
+    let tmp = crate::support::OwnDir::new();
     Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear()
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("TMPDIR", cwd)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("TMPDIR", &tmp.0)
         .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
         .args(args).stdin(Stdio::null()).output().unwrap()
 }

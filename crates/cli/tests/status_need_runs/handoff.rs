@@ -23,7 +23,7 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     command.env("PATH", testkit::path_with_first(&dir));
     let killed = testkit::run_with_kill_gate(&mut command, &f.common).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
-    assert_eq!(fs::read_to_string(dir.join("git-path-verb-kill-shim.count")).unwrap().lines().count(), 3);
+    assert_eq!(testkit::read_git_path_verb_kill_count(&dir).unwrap(), 3);
     // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
     let holder = fs::read(f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(std::str::from_utf8(&holder).unwrap()).unwrap().pid;

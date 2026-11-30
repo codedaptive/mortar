@@ -9,7 +9,9 @@ use super::Scratch;
 /// Under `root`: `work`, the working repository (main and integration at `base`, remote `origin`); `origin.git`, the
 /// bare remote holding `main`; `other`, a second clone of the remote, for "someone else". All are removed with the
 /// scratch folder. `path` is every child's PATH: cargo's own build output folder, holding the `mr` and `mortar` it
-/// built, then the drive's own PATH (world_bin_path).
+/// built, then the drive's own PATH (world_bin_path). `tmp` is every child's TMPDIR, a throwaway folder of its own
+/// outside `root`: what a child leaves there (ccvcslib's `ccvcslib-git-slots-<uid>/`) never shows in the
+/// repositories; World::close removes it with the scratch folder.
 pub struct World {
     pub root: PathBuf,
     pub work: PathBuf,
@@ -17,5 +19,6 @@ pub struct World {
     pub other: PathBuf,
     pub base: String,
     pub path: OsString,
+    pub tmp: Scratch,
     pub(super) scratch: Scratch,
 }

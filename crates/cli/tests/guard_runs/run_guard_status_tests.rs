@@ -45,8 +45,9 @@ fn repo() -> (TestRepo, PathBuf) {
 
 /// `mortar --actor harness --json guard <sub>` run in `root`, git's config isolated.
 fn guard(root: &Path, sub: &str) -> Output {
+    let tmp = crate::support::OwnDir::new();
     Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", &tmp.0)
         .env("CODETEAM_SESSION", "guard-status-test").stdin(Stdio::null())
         .args(["--actor", "harness", "--json", "guard", sub]).output().unwrap()
 }
@@ -120,8 +121,9 @@ fn guard_status_of_a_bad_guard_config_is_usage_naming_the_file() {
     let config = root.join(".git/mortar/guard.json");
     fs::write(&config, "{").unwrap();
     let report = check(guard(&root, "status"), "guard", 2, "bad-config");
+    let tmp = crate::support::OwnDir::new();
     let plain = Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(&root).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &root).env("TMPDIR", &root)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &root).env("TMPDIR", &tmp.0)
         .env("CODETEAM_SESSION", "guard-status-test").stdin(Stdio::null())
         .args(["--actor", "harness", "guard", "status"]).output().unwrap();
     assert_eq!(plain.status.code(), Some(2), "{plain:?}");

@@ -15,20 +15,30 @@ fn zone_moved_sideways_reports_the_protected_join_refused() {
     fs::create_dir(&dir).unwrap();
     let marker = common.join("sideways-fired");
     let target = common.join("sideways-target");
-    testkit::write_git_path_shim(&dir, br##"if [ "${3-}" = merge-base ] && [ "${4-}" = --is-ancestor ] && [ "${6-}" = "$RACE_REQUEST" ] && [ "${7-}" = "$RACE_BASE" ] && [ ! -e "$RACE_MARKER" ]; then
+    // The join's ancestor check of the request against its base moves the zone sideways first, once. A later
+    // merge-base against that sideways tip records the commit join proposes to move the zone to: its last argument
+    // that is neither an option nor the sideways tip.
+    testkit::write_git_path_shim(&dir, br##"if has_arg merge-base "$@" && has_arg --is-ancestor "$@" && has_arg "$RACE_REQUEST" "$@" && has_arg "$RACE_BASE" "$@" && [ ! -e "$RACE_MARKER" ]; then
   : > "$RACE_MARKER"
-  "$real_git" -C "$2" update-ref refs/heads/zone/core "$RACE_TIP"
+  "$real_git" -C "$RACE_REPO" update-ref refs/heads/zone/core "$RACE_TIP"
 fi
-if [ "${3-}" = merge-base ] && [ "${5-}" = "$RACE_TIP" ]; then
-  printf '%s' "$6" > "$RACE_TARGET"
+if has_arg merge-base "$@" && has_arg "$RACE_TIP" "$@"; then
+  proposed=
+  for arg in "$@"; do
+    case $arg in
+      -*|"$RACE_TIP") ;;
+      *) proposed=$arg ;;
+    esac
+  done
+  printf '%s' "$proposed" > "$RACE_TARGET"
 fi
 exec "$real_git" "$@"
 "##).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
         .current_dir(&f.request).env_clear().envs(CHILD_ENV)
-        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
+        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness")
-        .env("RACE_REQUEST", request.as_str()).env("RACE_BASE", f.base.as_str())
+        .env("RACE_REPO", &f.repo.path).env("RACE_REQUEST", request.as_str()).env("RACE_BASE", f.base.as_str())
         .env("RACE_TIP", sideways.as_str()).env("RACE_MARKER", &marker).env("RACE_TARGET", &target)
         .stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
     let r = json::check(out, "join", 3, "refused");

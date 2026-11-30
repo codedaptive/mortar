@@ -22,7 +22,7 @@ fn overlap_savings_counts_each_open_request_range() {
         let out = std::process::Command::new("git").arg("-C").arg(&w.s.f.git.repo)
             .args(["--no-pager", "-c", "color.ui=never", "log", "-p", "--no-color", "--no-ext-diff", &range, "--"])
             .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
-            .env("HOME", &w.s.f.root).env("TMPDIR", &w.s.f.root).env("LC_ALL", "C")
+            .env("HOME", &w.s.f.root).env("TMPDIR", &w.s.f.tmp.0).env("LC_ALL", "C")
             .env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0").output().unwrap();
         assert!(out.status.success(), "{out:?}");
         b += out.stdout.iter().filter(|byte| **byte & 0xc0 != 0x80).count();

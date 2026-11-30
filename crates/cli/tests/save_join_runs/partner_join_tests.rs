@@ -1,4 +1,4 @@
-use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, script, CHILD_ENV, REQUEST, ZONE}};
+use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, CHILD_ENV, REQUEST, ZONE}};
 use std::{fs, os::unix::process::ExitStatusExt, process::{Command, Stdio}};
 use testkit::KillPoint;
 
@@ -34,11 +34,11 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     testkit::write_git_path_verb_kill_shim(&dir, "read-tree", 3, KillPoint::Before).unwrap();
     let mut mortar = Command::new(env!("CARGO_BIN_EXE_mortar"));
     mortar.current_dir(&f.request).env_clear().envs(CHILD_ENV)
-        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
+        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
     let out = testkit::run_with_kill_gate(&mut mortar, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
-    assert_eq!(fs::read_to_string(dir.join("git-path-verb-kill-shim.count")).unwrap().lines().count(), 3);
+    assert_eq!(testkit::read_git_path_verb_kill_count(&dir).unwrap(), 3);
     // The op log proves the kill point: join's op that moves both refs had finished before the folder move began.
     assert_eq!(oplog::read_op_log(&common).unwrap().records.iter()
         .filter(|r| r.kind == "join-zone-request" && r.phase == oplog::OpPhase::Done).count(), 1);
@@ -65,26 +65,15 @@ fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
     let old = f.tip(REQUEST);
     let common = f.git.common_dir().unwrap();
     let dir = common.join("partner-rewrite-git-shim"); fs::create_dir(&dir).unwrap();
-    let marker = common.join("partner-rewrite-killed");
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${2-}" = "$MORTAR_TEST_FOLDER" ] && [ "${3-}" = rev-parse ] &&
-   [ "${4-}" = --path-format=absolute ] && [ "${5-}" = --git-dir ] &&
-   grep -q '"kind":"join-zone-request"' "$MORTAR_TEST_LOG"; then
-  printf killed >"$MORTAR_TEST_MARKER"
-  kill -KILL "$PPID"
-  exit 97
-fi
-exec "$MORTAR_TEST_REAL_GIT" "$@"
-"#);
-    let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
-        .current_dir(&f.request).env_clear().envs(CHILD_ENV)
-        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
-        .env("CODETEAM_SESSION", "harness").env("MORTAR_TEST_FOLDER", &f.request)
-        .env("MORTAR_TEST_LOG", oplog::oplog_path(&common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", testkit::real_git()).stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
+    // The first git call after join's op that moves both refs is done is the record rewrite's first read.
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&common),
+        r#""kind":"join-zone-request".*"phase":"done""#, KillPoint::Before).unwrap();
+    let mut mortar = Command::new(env!("CARGO_BIN_EXE_mortar"));
+    mortar.current_dir(&f.request).env_clear().envs(CHILD_ENV)
+        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.tmp.0)
+        .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
+    let out = testkit::run_with_kill_gate(&mut mortar, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
-    assert_eq!(fs::read(marker).unwrap(), b"killed");
     assert_ne!(f.zone(), old); assert_eq!(f.tip(REQUEST), f.zone());
     let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
     assert_eq!(record.partners.len(), 1);
@@ -98,33 +87,26 @@ exec "$MORTAR_TEST_REAL_GIT" "$@"
 
 #[test]
 fn partner_base_recovers_killed_rebase() {
-    let f = Partners::new(); f.set();
+    let f = Partners::new(); let cut_merge = f.set();
     let web = f.advance("refs/heads/zone/web", &[("web/w.txt", b"web moved\n")]);
     f.commit_request("src/core/c.txt", b"request work\n");
     let common = f.git.common_dir().unwrap();
     let dir = common.join("partner-rebase-shim"); fs::create_dir(&dir).unwrap();
-    let marker = common.join("partner-rebase-killed");
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${2-}" = "$MORTAR_TEST_FOLDER" ] && [ "${3-}" = rev-parse ] &&
-   [ "${4-}" = --path-format=absolute ] && [ "${5-}" = --git-dir ] &&
-   grep -q '"kind":"join-rebase"' "$MORTAR_TEST_LOG"; then
-  printf killed >"$MORTAR_TEST_MARKER"
-  kill -KILL "$PPID"
-  exit 97
-fi
-exec "$MORTAR_TEST_REAL_GIT" "$@"
-"#);
-    let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
-        .current_dir(&f.request).env_clear().envs(CHILD_ENV)
-        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
-        .env("CODETEAM_SESSION", "harness").env("MORTAR_TEST_FOLDER", &f.request)
-        .env("MORTAR_TEST_LOG", oplog::oplog_path(&common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", testkit::real_git()).stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
-    assert_eq!(out.status.signal(), Some(9), "{out:?}"); assert_eq!(fs::read(marker).unwrap(), b"killed");
+    // The first git call after the rebase's op is done is the record rewrite's first read.
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&common),
+        r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
+    let mut mortar = Command::new(env!("CARGO_BIN_EXE_mortar"));
+    mortar.current_dir(&f.request).env_clear().envs(CHILD_ENV)
+        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.tmp.0)
+        .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
+    let out = testkit::run_with_kill_gate(&mut mortar, &common).unwrap();
+    assert_eq!(out.status.signal(), Some(9), "{out:?}");
     let tip = f.tip(REQUEST); let parents = f.git.commit_info(&tip).unwrap().parents;
     assert_eq!(parents.len(), 1); let merge = &parents[0];
     assert_eq!(f.git.commit_info(merge).unwrap().parents, vec![f.base.clone(), web.clone()]);
+    // The kill came before the record rewrite: the record still holds the cut's merge and its web partner.
+    let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();
+    assert_eq!((record.base, record.partners.len()), (cut_merge, 1));
     // mr save runs the pending-move finisher and joins nothing, so the record it leaves is the finisher's alone.
     json::read(f.command(&f.request, &["--json", "save", "Finish the killed join."]), "save", 0);
     let out = f.app("status"); let body = text(&out); let status = json::read(out, "status", 0);

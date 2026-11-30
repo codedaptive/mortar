@@ -1,6 +1,7 @@
 //! A plain resolve records the zone tip; a killed or failed record rewrite is finished by the next save.
-use crate::{paused::Paused, support::{raw, script, REQUEST}};
+use crate::{paused::Paused, support::{raw, REQUEST}};
 use std::{fs, os::unix::process::ExitStatusExt};
+use testkit::KillPoint;
 
 #[test]
 fn resolve_base_plain_rebase() {
@@ -15,24 +16,14 @@ fn resolve_base_recovers_kill_before_record_rewrite() {
     let r = Paused::new(false); r.first(); let f = &r.f;
     f.write("src/file", b"chosen resolution\n");
     let dir = f.common.join("resolve-base-shim"); fs::create_dir(&dir).unwrap();
-    let marker = f.common.join("resolve-base-killed");
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${2-}" = "$MORTAR_TEST_FOLDER" ] && [ "${3-}" = rev-parse ] &&
-   [ "${4-}" = --path-format=absolute ] && [ "${5-}" = --git-dir ] &&
-   grep -q '"kind":"join-rebase"' "$MORTAR_TEST_LOG"; then
-  printf killed >"$MORTAR_TEST_MARKER"
-  kill -KILL "$PPID"
-  exit 97
-fi
-exec "$MORTAR_TEST_REAL_GIT" "$@"
-"#);
+    // Killed at the first git call, of any verb, once the resolve's join-rebase Done line is in the op log: the
+    // request ref has moved and the folder record is not yet rewritten.
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
+        r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut cmd = f.command(&f.request, &["--json", "resolve"]);
-    cmd.env("PATH", testkit::path_with_first(&dir)).env("MORTAR_TEST_FOLDER", &f.request)
-        .env("MORTAR_TEST_LOG", oplog::oplog_path(&f.common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", testkit::real_git());
-    let out = cmd.output().unwrap(); assert_eq!(out.status.signal(), Some(9), "{out:?}");
-    assert_eq!(fs::read(marker).unwrap(), b"killed");
+    cmd.env("PATH", testkit::path_with_first(&dir));
+    let out = testkit::run_with_kill_gate(&mut cmd, &f.common).unwrap();
+    assert_eq!(out.status.signal(), Some(9), "{out:?}");
     assert_eq!(f.last_move().record.kind, "join-rebase");
     assert_eq!(f.git.commit_info(&f.head()).unwrap().parents, vec![r.zone.clone()]);
     let record = folders::make::read_recorded_base(&f.git.git_dir(&f.request).unwrap()).unwrap().unwrap();

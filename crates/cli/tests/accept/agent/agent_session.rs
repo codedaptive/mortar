@@ -38,7 +38,7 @@ fn session(
         .arg("-c")
         .arg(command)
         .current_dir(cwd)
-        .envs(world_env(&world.root, &world.path).into_iter().filter(|(key, _)| key != "HOME"))
+        .envs(world_env(&world.root, world.tmp.path(), &world.path).into_iter().filter(|(key, _)| key != "HOME"))
         .envs(env.iter().cloned())
         .env_remove("ACCEPT_DRIVE")
         .stdin(Stdio::piped())
