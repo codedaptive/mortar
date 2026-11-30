@@ -7,26 +7,20 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.4.0" }`. Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the contract for
-  each question below; this spec does not repeat it.
+  "v0.4.1" }` (ADR 0009). Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the
+  contract for each question below; this spec does not repeat it.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
-  named in the table and converts the answer, except the four in the next bullet until their ccvcslib tag. gitio
-  builds no git argument list and parses no git output. The runner (WO-gitio-1), the request builders
-  (`*_request.rs`, `*_requests.rs`) and the parsers (`read_*.rs`) go, those four's last. The
-  rules ccvcslib's spec gives every question are ccvcslib's, and gitio
-  drops its own copy of each: full ids and full ref names, nothing caller-given read as an option, reads that
-  write no index, stored objects only, the time limits, the clearing of inherited git variables, and the cap of
-  min(CPUs, 8) git processes per user (its section 6).
-- **Four operations wait on a ccvcslib tag** (ADR 0007, ADR 0008). `set_index`, `tree_with_paths`,
-  `write_blob_paths` and `folder_move` keep gitio's own git runs (WO-gitio-2's `set_index` row, SPEC-gitio-3's
-  rows) until ccvcslib answers q59 and q63 for a path starting with `-`, q62 with Wuji's check, and q61 whatever
-  the folder's files hold (asked of ccvcslib on 2026-11-29). v0.4.0's q59 and q63 refuse a path starting with `-`,
-  which git stores, so a join or a commit-files in a repository holding a file named `-x` would stop. Its q62 runs
-  the move alone, so in a partial folder it writes over an untracked file in the way, which `folder_move` refuses
-  after a refresh and a dry run with sparse checkout off. Its q61 sets the index with a one-tree merge, which git
-  refuses while the folder has unstaged edits, and a folder move after a resolve sets the index under the
-  resolved edits. Once that tag is pinned, the four ask their questions and the runner goes.
+  named in the table and converts the answer. gitio builds no git argument list and parses no git output. The
+  request builders (`*_request.rs`, `*_requests.rs`), the parsers (`read_*.rs`) and the runner (WO-gitio-1) go.
+  The rules ccvcslib's spec gives every question are ccvcslib's, and gitio drops its own copy of each: full ids
+  and full ref names, nothing caller-given read as an option, reads that write no index, stored objects only, the
+  time limits, the clearing of inherited git variables, and the cap of min(CPUs, 8) git processes per user (its
+  section 6).
+- **The four that waited ask v0.4.1** (ADR 0009), which answers them as gitio's own runs did. `set_index` (q61)
+  sets the index whatever the folder's files hold. `folder_move` (q62) refreshes, then checks with a dry run with
+  sparse checkout off, then moves, so an untracked file in the way is refused in a partial folder too.
+  `tree_with_paths` (q59) and `write_blob_paths` (q63) take a path starting with `-`.
 - **`Git` is the repository folder only.** `program` and `env` go. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
@@ -117,9 +111,9 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | sparse_list; sparse_set, sparse_add | 37 `partial_paths`; 66 `choose_paths`, `add_paths` |
 | worktree_list | 38 `sibling_working_copies`, with bare, prunable and detached derived (above) |
 | worktree_add, worktree_fill, worktree_remove | 64 `make_empty_working_copy`, 65 `fill_working_copy`, 67 `remove_working_copy` |
-| index_tree, tree_with_paths | 58 `index_as_tree`, 59 `tree_with_paths` (tree_with_paths waits, above) |
+| index_tree, tree_with_paths | 58 `index_as_tree`, 59 `tree_with_paths` |
 | snapshot_tree_excluding | 57 `files_as_tree` |
-| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from` (all three wait, above) |
+| set_index, folder_move, write_blob_paths | 61 `set_index`, 62 `move_working_copy`, 63 `write_paths_from` |
 | replay, replay_available | 56 `replay_onto`, `can_replay` |
 | trailers, with_trailers | 48 `message_trailers`, 60 `message_with_trailers` |
 | hooks_path | 47 `hooks_folder` |
