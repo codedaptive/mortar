@@ -8,13 +8,15 @@ use std::fs;
 fn undo_killed_before_set_index_or_reverse_folder_move_repeats_once_without_redo() {
     for step in ["save", "rebase"] {
         let w = World::new();
-        let (old, new, target, flag) = if step == "save" {
-            let saved = w.s.f.save_topic(); (w.s.f.base.clone(), saved, done(&w, "save").pop().unwrap(), "--end-of-options")
+        // The nth read-tree of the undo run, counted by a trace of the run: after save, 2 is set_index (1 is the
+        // snapshot); after rebase, 6 is the reverse move's `--no-sparse-checkout -n` check.
+        let (old, new, target, nth) = if step == "save" {
+            let saved = w.s.f.save_topic(); (w.s.f.base.clone(), saved, done(&w, "save").pop().unwrap(), 2)
         } else {
-            let (old, new, _) = rebase(&w); (old, new, done(&w, "join-rebase").pop().unwrap(), "--no-sparse-checkout")
+            let (old, new, _) = rebase(&w); (old, new, done(&w, "join-rebase").pop().unwrap(), 6)
         };
         let before_index = clean_index_bytes(&w); let before_files = w.folder_state(&w.s.f.request).1;
-        kill_before_step(&w, "undo", "undo", flag);
+        kill_before_step(&w, "undo", "undo", nth);
         let undo = assert_one_undo(&w, &target, &new, &old);
         assert_eq!(w.s.f.head(), old); assert_eq!(clean_index_bytes(&w), before_index);
         assert_eq!(w.folder_state(&w.s.f.request).1, before_files);
@@ -46,7 +48,8 @@ fn undo_killed_before_set_index_or_reverse_folder_move_repeats_once_without_redo
 #[test]
 fn save_after_a_real_killed_join_finishes_the_forward_move_before_saving_any_stale_bytes() {
     let w = World::new(); let old = w.s.f.save_topic(); let zone = w.s.f.advance_zone(false);
-    let saves = done(&w, "save").len(); kill_before_step(&w, "join", "join-rebase", "--no-sparse-checkout");
+    // The join run's 3rd read-tree is the forward move's check (1 the snapshot, 2 an `--end-of-options` index read).
+    let saves = done(&w, "save").len(); kill_before_step(&w, "join", "join-rebase", 3);
     let new = w.s.f.head(); assert_ne!(new, old); index_at(&w, &w.s.f.request, &old);
     assert!(!w.s.f.request.join("src/upstream").exists());
     let report = ours(&w, &["save", "Do not commit the stale folder"], 0, "unchanged");

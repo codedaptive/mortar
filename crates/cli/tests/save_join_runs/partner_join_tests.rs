@@ -1,5 +1,6 @@
 use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, script, CHILD_ENV, REQUEST, ZONE}};
 use std::{fs, os::unix::process::ExitStatusExt, process::{Command, Stdio}};
+use testkit::KillPoint;
 
 #[test]
 fn partner_join_unmoved_replays_only_request_and_repeats() {
@@ -28,25 +29,19 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     let old = f.tip(REQUEST);
     let common = f.git.common_dir().unwrap();
     let dir = common.join("partner-join-git-shim"); fs::create_dir(&dir).unwrap();
-    let marker = common.join("partner-join-killed");
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${2-}" = "$MORTAR_TEST_FOLDER" ] && [ "${3-}" = read-tree ] && [ "${4-}" = --no-sparse-checkout ] &&
-   grep -q '"kind":"join-zone-request"' "$MORTAR_TEST_LOG"; then
-  printf killed >"$MORTAR_TEST_MARKER"
-  kill -KILL "$PPID"
-  exit 97
-fi
-exec "$MORTAR_TEST_REAL_GIT" "$@"
-"#);
-    let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
-        .current_dir(&f.request).env_clear().envs(CHILD_ENV)
+    // The run's third read-tree is the folder move's first, its `--no-sparse-checkout -n` check, after join's op is
+    // done: join's save before it issues two, its snapshot tree's and its index set's.
+    testkit::write_git_path_verb_kill_shim(&dir, "read-tree", 3, KillPoint::Before).unwrap();
+    let mut mortar = Command::new(env!("CARGO_BIN_EXE_mortar"));
+    mortar.current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.repo.path)
-        .env("CODETEAM_SESSION", "harness").env("MORTAR_TEST_FOLDER", &f.request)
-        .env("MORTAR_TEST_LOG", oplog::oplog_path(&common)).env("MORTAR_TEST_MARKER", &marker)
-        .env("MORTAR_TEST_REAL_GIT", testkit::real_git()).stdin(Stdio::null()).args(["--json", "join"]).output().unwrap();
+        .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
+    let out = testkit::run_with_kill_gate(&mut mortar, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
-    assert_eq!(fs::read(marker).unwrap(), b"killed");
+    assert_eq!(fs::read_to_string(dir.join("git-path-verb-kill-shim.count")).unwrap().lines().count(), 3);
+    // The op log proves the kill point: join's op that moves both refs had finished before the folder move began.
+    assert_eq!(oplog::read_op_log(&common).unwrap().records.iter()
+        .filter(|r| r.kind == "join-zone-request" && r.phase == oplog::OpPhase::Done).count(), 1);
     let tip = f.zone();
     assert_ne!(tip, old); assert_eq!(f.tip(REQUEST), tip);
     assert_eq!(f.git.index_tree(&f.request).unwrap(), f.git.commit_info(&old).unwrap().tree);

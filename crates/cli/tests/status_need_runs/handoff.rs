@@ -4,7 +4,7 @@ use crate::{observe::*, support::*};
 use gitio::IndexTreeError;
 use oplog::{KillPidProbe, OpPhase, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt};
-use testkit::raw_git;
+use testkit::{raw_git, KillPoint};
 
 #[test]
 fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the_folder() {
@@ -15,38 +15,19 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     let old_index = raw(&f.local(), &["ls-files", "--stage", "-z"]);
     let old_tree = f.git.commit_info(&old).unwrap().tree;
     let dir = f.common.join("status-kill-git"); fs::create_dir(&dir).unwrap();
-    let pid_file = f.common.join("status-killed-pid");
-    // Initial snapshot's index reads are not the boundary: the real rebase op must exist first.
-    // The shared gate waits/reaps the ACTUAL mortar child before releasing this shim; no polling or timer.
-    testkit::write_git_shim(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${3-}" = read-tree ] && [ "${4-}" = --no-sparse-checkout ] &&
-   grep -q '"kind":"join-rebase"' "$MORTAR_VALIDATION_LOG" && mkdir "$MORTAR_VALIDATION_ONCE" 2>/dev/null; then
-  worker=$PPID
-  printf '%s' "$worker" > "$MORTAR_VALIDATION_PID"
-  printf 'armed\n' > "$TESTKIT_GATE_ARMED"
-  kill -KILL "$worker"
-  IFS= read -r release < "$TESTKIT_GATE_RELEASE"
-  [ "$release" = release ] || exit 97
-  if kill -0 "$worker" 2>/dev/null; then
-    printf 'not-reaped\n' > "$TESTKIT_GATE_ACK"
-  else
-    printf 'reaped\n' > "$TESTKIT_GATE_ACK"
-  fi
-  exit 0
-fi
-exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
-"#).unwrap();
+    // The join's save issues two read-trees first, its snapshot's and its index set's; the third is the folder move's
+    // `read-tree --no-sparse-checkout -n`, issued after the join-rebase record. The gate reaps the actual mortar child
+    // before releasing the shim.
+    testkit::write_git_path_verb_kill_shim(&dir, "read-tree", 3, KillPoint::Before).unwrap();
     let mut command = f.command(&f.request, &["--json", "join"]);
-    command.env("PATH", testkit::path_with_first(&dir)).env("MORTAR_VALIDATION_REAL_GIT", testkit::real_git())
-        .env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&f.common)).env("MORTAR_VALIDATION_ONCE", f.common.join("status-kill-once"))
-        .env("MORTAR_VALIDATION_PID", &pid_file);
+    command.env("PATH", testkit::path_with_first(&dir));
     let killed = testkit::run_with_kill_gate(&mut command, &f.common).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
-    let pid: u32 = fs::read_to_string(pid_file).unwrap().parse().unwrap();
-    assert!(!KillPidProbe.pid_alive(pid), "shared gate acknowledged kernel reaping before wrapper release");
+    assert_eq!(fs::read_to_string(dir.join("git-path-verb-kill-shim.count")).unwrap().lines().count(), 3);
+    // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
     let holder = fs::read(f.lock_path()).unwrap();
-    assert_eq!(oplog::decode_lock_record(std::str::from_utf8(&holder).unwrap()).unwrap().pid, pid);
+    let pid = oplog::decode_lock_record(std::str::from_utf8(&holder).unwrap()).unwrap().pid;
+    assert!(!KillPidProbe.pid_alive(pid), "shared gate acknowledged kernel reaping before wrapper release");
     let new = f.head(); assert_ne!(new, old);
     assert_eq!(f.git.commit_info(&new).unwrap().parents, vec![zone]);
     assert_eq!(raw(&f.local(), &["ls-files", "--stage", "-z"]), old_index);

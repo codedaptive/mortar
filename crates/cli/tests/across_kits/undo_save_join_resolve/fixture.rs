@@ -1,11 +1,11 @@
 //! Reuses after_publish's and snapshot_overlap_disk_sweep's owned repositories and full folder/ref/log observation,
 //! not a second whole-kit fake.
 pub use crate::snapshot_overlap_disk_sweep::fixture::{observe, ref_at, World};
-use crate::{json::{check, Report}, support::{raw, script, REQUEST}};
+use crate::{json::{check, Report}, support::{raw, REQUEST}};
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord};
 use std::{fs, os::unix::process::ExitStatusExt, path::Path};
-use testkit::{path_with_first, real_git};
+use testkit::{path_with_first, run_with_kill_gate, write_git_path_verb_kill_shim, KillPoint};
 
 pub fn agent(w: &World, path: &Path, words: &[&str], exit: i32, outcome: &str) -> Report {
     let mut c = w.s.f.command(path, &["--json"]); c.args(words);
@@ -33,28 +33,18 @@ pub fn assert_one_undo(w: &World, target: &OpRecord, old: &Oid, new: &Oid) -> Op
     assert_eq!(r.moves.len(), 1); assert_eq!(r.moves[0].refname, REQUEST);
     assert_eq!(r.moves[0].old, Some(old.clone())); assert_eq!(r.moves[0].new, *new); r
 }
-/// Kills the actual CLI at its real index/folder boundary, only after the chosen operation has reached Git.
-/// All earlier Git calls execute normally; no clock, synthetic answer or live OS service is the oracle.
-pub fn kill_before_step(w: &World, verb: &str, kind: &str, flag: &str) {
+/// Kills the actual CLI just before its nth `read-tree` call of the run (testkit's verb kill shim counts every one,
+/// any folder or flags), then checks the kill landed there: the shim counted exactly `nth` calls, the worker died of
+/// SIGKILL holding join-core.lock and was reaped, and `kind` already has its one Done record.
+pub fn kill_before_step(w: &World, verb: &str, kind: &str, nth: usize) {
     let dir = w.s.f.common.join(format!("undo-save-join-resolve-{verb}-shim")); fs::create_dir(&dir).unwrap();
-    let marker = w.s.f.common.join(format!("undo-save-join-resolve-{verb}-killed"));
-    script(&dir.join("git"), br#"#!/bin/sh
-set -eu
-if [ "${2-}" = "$MORTAR_VALIDATION_FOLDER" ] && [ "${3-}" = read-tree ] && [ "${4-}" = "$MORTAR_VALIDATION_FLAG" ] &&
-   grep -q "\"kind\":\"$MORTAR_VALIDATION_KIND\"" "$MORTAR_VALIDATION_LOG"; then
-  printf 'killed before real folder step\n' >"$MORTAR_VALIDATION_MARKER"
-  kill -KILL "$PPID"
-  exit 97
-fi
-exec "$MORTAR_VALIDATION_REAL_GIT" "$@"
-"#);
-    let mut c = w.s.f.command(&w.s.f.request, &["--json", verb]);
-    c.env("PATH", path_with_first(&dir)).env("MORTAR_VALIDATION_FOLDER", &w.s.f.request).env("MORTAR_VALIDATION_FLAG", flag)
-        .env("MORTAR_VALIDATION_KIND", kind).env("MORTAR_VALIDATION_LOG", oplog::oplog_path(&w.s.f.common))
-        .env("MORTAR_VALIDATION_MARKER", &marker).env("MORTAR_VALIDATION_REAL_GIT", real_git());
-    let child = c.spawn().unwrap(); let pid = child.id(); let output = child.wait_with_output().unwrap();
+    write_git_path_verb_kill_shim(&dir, "read-tree", nth, KillPoint::Before).unwrap();
+    let mut c = w.s.f.command(&w.s.f.request, &["--json", verb]); c.env("PATH", path_with_first(&dir));
+    let output = run_with_kill_gate(&mut c, &w.s.f.common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
-    assert_eq!(fs::read(marker).unwrap(), b"killed before real folder step\n");
+    assert_eq!(fs::read_to_string(dir.join("git-path-verb-kill-shim.count")).unwrap().lines().count(), nth);
+    let holder = fs::read_to_string(w.s.f.lock_path()).unwrap();
+    let pid = oplog::decode_lock_record(&holder).unwrap().pid;
     assert!(!oplog::PidProbe::pid_alive(&oplog::KillPidProbe, pid), "the killed lock holder must be reaped");
     assert_eq!(done(w, kind).len(), 1, "the real op must be durably Done before the missing folder step");
 }
