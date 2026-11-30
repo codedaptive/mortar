@@ -3,10 +3,8 @@
 //! commits, squashes and the other clone's push are made with plain git and a fixed identity and date, never with
 //! land's own code; land's commits take the identity set in the local repository's config when the environment names
 //! none. A push intent left open is opened by hand through oplog's open_remote_intent, and the push it stands for made with plain git.
-//! The plain git is plain_git's; git_env is named here for status.rs, which imports it from the fixture.
 
 use crate::plain_git::{commit, plain, set_identity, tree};
-pub use crate::plain_git::git_env;
 use gitio::{Git, Oid};
 use land::{land_batch, BatchLandAnswer, LandRefs, Squash};
 use oplog::{

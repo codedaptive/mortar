@@ -10,7 +10,7 @@
 use crate::backup::{backup_answer, backup_op, backup_prefix, list_backed_up_refs, plan_backup, Backup, BackupError};
 use crate::squash::LandRefs;
 use gitio::{Git, PushRef};
-use oplog::{append_op_record, close_record, host_name, intent_record, new_op_id, op_git, unix_now, OpPhase, OpResult};
+use oplog::{append_op_record, close_record, host_name, intent_record, new_op_id, op_label, unix_now, OpPhase, OpResult};
 
 /// Pushes every local ref under BACKUP_PREFIXES to its backup ref under `refs/mortar-backup/<host>/` on
 /// `refs.remote`, `host` being this machine's name (Host when it cannot be read, BadHost when it cannot name a
@@ -34,7 +34,7 @@ pub fn backup(git: &Git, refs: &LandRefs, actor: &str) -> Result<Backup, BackupE
     let intent = intent_record(&op);
     append_op_record(&common, &intent).map_err(BackupError::Oplog)?;
     let push_refs: Vec<PushRef> = plan.push.iter().map(|(_, push_ref)| push_ref.clone()).collect();
-    match op_git(git, &op.op_id).push(&refs.remote, &push_refs) {
+    match git.push_labelled(&refs.remote, &push_refs, Some(&op_label(&op.op_id))) {
         Ok(outcomes) => {
             let done = close_record(&intent, OpPhase::Done, OpResult::Moved, unix_now());
             append_op_record(&common, &done).map_err(BackupError::Oplog)?;

@@ -1,4 +1,5 @@
-//! Fixtures: public Land producers joined to real Gitio/Oplog and a disposable bare origin.
+//! Fixtures: public Land producers joined to real Gitio/Oplog and a disposable bare origin; publish children run
+//! with the push kill shim first on PATH, whose counter counts their pushes.
 //! Existing support owns/removes the whole repository, including this fixture's nested remote and shims.
 use crate::{owed_ops::{locked, raw, refs}, support::Fixture};
 use gitio::{Git, Oid};
@@ -6,10 +7,17 @@ use land::{BatchLandAnswer, PublishAnswer, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName, MarkedRecord};
 use std::{fmt::Debug, path::PathBuf};
 
+mod child;
+mod kill_shim;
+mod publish_in_child;
+mod push_count;
+
 pub const ACTOR: &str = "land-rit-3";
 pub const MAIN: &str = "refs/heads/main";
 pub const ZONE: &str = "refs/heads/zone/core";
 pub const SQUASH: &str = "refs/mortar/squash/core";
+/// The prefix of the stdout line on which rit_publish_worker prints its answer.
+pub const ANSWER: &str = "rit3-publish-answer: ";
 pub struct Prepared { pub f: Fixture, pub base: Oid, pub new: Oid, pub squash: Squash, pub remote: Git }
 impl Prepared {
     pub fn new() -> Self {
@@ -52,30 +60,20 @@ impl Prepared {
         let next = self.f.git.commit_tree(&tree, std::slice::from_ref(parent), "external actor\n", None, None).unwrap();
         raw(&self.f, &["push", "--quiet", "origin", &format!("{next}:{MAIN}")]); next
     }
-    pub fn traced_git(&self) -> Git {
-        let mut git = self.f.git.clone(); git.program = self.f.git.repo.join("rit3-push-git");
-        git.env.push(("RIT_PUSH_TRACE".into(), self.trace().into_os_string()));
-        git.env.push(("RIT_REAL_GIT".into(), self.f.git.program.clone().into_os_string())); git
-    }
-    pub fn trace(&self) -> PathBuf { self.f.git.repo.join("rit3-push-trace") }
-    pub fn trace_bytes(&self) -> Vec<u8> { std::fs::read(self.trace()).unwrap_or_else(|e| {
-        assert_eq!(e.kind(), std::io::ErrorKind::NotFound); vec![]
-    }) }
     pub fn assert_finished(&self, remote: &Oid) {
         assert_eq!(self.f.git.read_ref(MAIN).unwrap(), Some(self.new.clone()));
         assert_eq!(self.f.git.read_ref("refs/heads/integration").unwrap(), Some(self.new.clone()));
         assert_eq!(self.remote_tip(), Some(remote.clone()));
         assert!(!self.state().exists()); assert_eq!(self.f.git.read_ref(SQUASH).unwrap(), None);
     }
-    pub fn assert_inert_repeat(&self, git: &Git) {
+    pub fn assert_inert_repeat(&self) {
         let log = oplog::read_marked_log(&self.f.common).unwrap().records;
-        let trace = self.trace_bytes(); let remote = self.remote_tip();
-        let local_refs = || self.f.git.run(&["for-each-ref"], &gitio::RunOpts::default()).unwrap().stdout;
-        let before_refs = local_refs();
-        assert_eq!(self.publish(git), PublishAnswer::NothingToPublish);
-        assert_eq!(local_refs(), before_refs); assert!(!self.state().exists());
+        let pushes = self.push_count(); let remote = self.remote_tip();
+        let before_refs = self.f.git.list_refs("").unwrap();
+        self.publish_in_child(Ok(PublishAnswer::NothingToPublish));
+        assert_eq!(self.f.git.list_refs("").unwrap(), before_refs); assert!(!self.state().exists());
         assert_eq!(oplog::read_marked_log(&self.f.common).unwrap().records, log);
-        assert_eq!(self.trace_bytes(), trace); assert_eq!(self.remote_tip(), remote);
+        assert_eq!(self.push_count(), pushes); assert_eq!(self.remote_tip(), remote);
     }
 }
 pub fn with_lock<T, E: Debug>(p: &Prepared, work: impl FnOnce() -> Result<T, E>) -> T {

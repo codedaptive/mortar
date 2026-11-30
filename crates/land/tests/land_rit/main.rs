@@ -2,7 +2,8 @@
 //! Real Gitio/Oplog Display/JSON/trailers through public Land APIs; every parent owns a disposable TestRepo.
 //! after_publish -> Gitio/Oplog metadata, and actual interrupted publish -> recover/repeat.
 //! after_publish's consumed replay record and zone tip recovered by public Oplog undo/restore.
-//! push_kill's ignored entry is a subprocess only; its parents prove actual SIGKILL and kernel reap.
+//! push_kill's ignored entries are subprocesses only; the kill case's parent proves actual SIGKILL and kernel reap,
+//! the other two's parents check their answers.
 mod support;
 mod trailers;
 mod guard_codec;

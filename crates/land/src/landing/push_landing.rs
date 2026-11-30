@@ -15,12 +15,13 @@ use crate::landing::{
 };
 use crate::squash::LandRefs;
 use gitio::{Git, Oid, PushLease, PushRef};
-use oplog::{close_intent, new_op_id, op_git, open_remote_intent, unix_now, RemoteIntentOutcome};
+use oplog::{close_intent, new_op_id, op_label, open_remote_intent, unix_now, RemoteIntentOutcome};
 use std::path::Path;
 
 /// Opens the intent publish_push_op builds from the state (expected = origin_at_start, new = the newest member's
 /// integration) with oplog's open_remote_intent, marked with `refs.remote`, then pushes new onto the remote's
-/// `refs/heads/<origin_branch>` leased at expected, with op_git's git. An intent for this move already open or done
+/// `refs/heads/<origin_branch>` leased at expected, through push_labelled with the op label `MORTAR_OP=<op id>`
+/// (op_label). An intent for this move already open or done
 /// (publish settles open ones first, and a done push is followed by step 2, so neither is expected) is PushIntent
 /// naming that record, and nothing is pushed. Pushed or up to date: the answer is Pushed. Any refusal (push_refusal
 /// picks the first), or a git error (a guard's pre-push refusal arrives as one): the remote is read again, and
@@ -48,7 +49,7 @@ pub(crate) fn push_landing(
         }
     }
     let push_ref = PushRef { refname: refname.clone(), new: Some(new.clone()), lease: PushLease::At(expected.clone()) };
-    let (remote, landed, decided) = match op_git(git, &op.op_id).push(&refs.remote, &[push_ref]) {
+    let (remote, landed, decided) = match git.push_labelled(&refs.remote, &[push_ref], Some(&op_label(&op.op_id))) {
         Ok(outcomes) => match push_refusal(outcomes) {
             None => (Some(new.clone()), true, Ok(PushResult::Pushed)),
             Some(refusal) => {
