@@ -1,7 +1,6 @@
 //! squash: a zone's changes squashed onto origin as one commit at `refs/mortar/squash/<zone>` with the commit hooks
-//! run (squash_with_commit_hooks through Git::commit_with_hooks; squash_with_hooks through Git::commit_hooks then
-//! commit_tree), with its message, trailers, change-ID choice and repeat decision, whether that squash merges into
-//! integration, and a squash commit read back as a Squash.
+//! run (squash_with_commit_hooks, through Git::commit_with_hooks), with its message, trailers, change-ID choice and
+//! repeat decision, whether that squash merges into integration, and a squash commit read back as a Squash.
 
 mod check_attr_source;
 mod choose_change_id;
@@ -9,8 +8,6 @@ mod commit_subject;
 mod hooked_commit_squash_error;
 mod hooked_commit_squash_error_from;
 mod hooked_message_reads_back;
-mod hooked_squash_error;
-mod hooked_squash_error_from;
 mod land_refs;
 mod last_trailer_value;
 mod prior_squash;
@@ -36,7 +33,6 @@ mod squash_steps;
 mod squash_trailer_pairs;
 mod squash_type;
 mod squash_with_commit_hooks;
-mod squash_with_hooks;
 mod would_merge;
 mod would_merge_answer;
 mod would_merge_from;
@@ -49,8 +45,6 @@ mod commit_subject_tests;
 mod hooked_commit_squash_error_from_tests;
 #[cfg(test)]
 mod hooked_message_reads_back_tests;
-#[cfg(test)]
-mod hooked_squash_error_from_tests;
 #[cfg(test)]
 mod last_trailer_value_tests;
 #[cfg(test)]
@@ -75,14 +69,12 @@ mod squash_requests_tests;
 mod would_merge_from_tests;
 
 pub use hooked_commit_squash_error::HookedCommitSquashError;
-pub use hooked_squash_error::HookedSquashError;
 pub use land_refs::LandRefs;
 pub use read_squash::read_squash;
 pub use squash_answer::SquashAnswer;
 pub use squash_error::SquashError;
 pub use squash_type::Squash;
 pub use squash_with_commit_hooks::squash_with_commit_hooks;
-pub use squash_with_hooks::squash_with_hooks;
 pub use would_merge::would_merge;
 pub use would_merge_answer::WouldMerge;
 

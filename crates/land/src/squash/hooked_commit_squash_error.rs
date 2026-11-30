@@ -1,7 +1,6 @@
 //! HookedCommitSquashError: why squash_with_commit_hooks was refused. A declaration only, with no behaviour of its
-//! own to test, so no sibling test; tests/squash_zit/commit_hook_cases.rs exercises Refused,
-//! hooked_commit_squash_error_from_tests the Squash arm. No test makes squash_with_commit_hooks answer Unreadable;
-//! hooked_message_reads_back_tests covers the comparison that names its part.
+//! own to test, so no sibling test; tests/squash_zit/commit_hook_cases.rs exercises Refused and Unreadable,
+//! hooked_commit_squash_error_from_tests the Squash arm.
 
 use crate::squash::SquashError;
 

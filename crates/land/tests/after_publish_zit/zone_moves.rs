@@ -1,4 +1,4 @@
-//! After land's own squash_with_hooks, land_batch and publish of zone `land`, another zone is replayed onto the new
+//! After land's own squash_with_commit_hooks, land_batch and publish of zone `land`, another zone is replayed onto the new
 //! origin with its open requests listed to rebase; the publishing zone with no join since its squash is put on
 //! origin, and one with a later join has only that join replayed onto origin; the replayed zone's op also writes the
 //! replay record of each commit it replayed; a zone whose commit conflicts with the published squash is left in place

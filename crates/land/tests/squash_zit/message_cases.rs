@@ -1,9 +1,9 @@
-//! squash_with_hooks with a caller message and no hooks installed: the caller's text, trimmed, comes before Mortar's
-//! request lines and trailers and reads back with read_squash; the same message again answers Same and moves
+//! squash_with_commit_hooks with a caller message and no hooks installed: the caller's text, trimmed, comes before
+//! Mortar's request lines and trailers and reads back with read_squash; the same message again answers Same and moves
 //! no ref and no op; a new message on an unchanged zone is a new commit with the same tree, parent and change ID.
 
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
-use land::{read_squash, squash_with_hooks, SquashAnswer};
+use land::{read_squash, squash_with_commit_hooks, SquashAnswer};
 
 #[test]
 fn a_caller_message_comes_before_the_request_lines_and_reads_back() {
@@ -14,7 +14,7 @@ fn a_caller_message_comes_before_the_request_lines_and_reads_back() {
     fx.set_branch("zone/land", &z3);
 
     let made_squash = made(
-        squash_with_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Fix the guard\n\nWhy it was wrong.\n"))
+        squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Fix the guard\n\nWhy it was wrong.\n"))
             .unwrap(),
     );
 
@@ -35,10 +35,10 @@ fn the_same_message_again_answers_same_and_moves_no_ref() {
     let fx = Fixture::new();
     let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
     fx.set_branch("zone/land", &z);
-    let first = made(squash_with_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Fix the guard")).unwrap());
+    let first = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Fix the guard")).unwrap());
     let log = fx.oplog();
 
-    let again = squash_with_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Fix the guard")).unwrap();
+    let again = squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Fix the guard")).unwrap();
 
     assert_eq!(again, SquashAnswer::Same(first.clone()));
     assert_eq!(fx.ref_of(SQUASH_REF), Some(first.commit.to_string()));
@@ -51,9 +51,10 @@ fn a_new_message_on_an_unchanged_squash_is_a_new_commit_with_the_same_change_id(
     let fx = Fixture::new();
     let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
     fx.set_branch("zone/land", &z);
-    let first = made(squash_with_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let first = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
 
-    let relabelled = made(squash_with_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Relabel the squash")).unwrap());
+    let relabelled =
+        made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Relabel the squash")).unwrap());
 
     let (old, new) = (first.commit.to_string(), relabelled.commit.to_string());
     assert_ne!(new, old);

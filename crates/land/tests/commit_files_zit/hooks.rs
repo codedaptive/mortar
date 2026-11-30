@@ -5,7 +5,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-fn install_hook(fx: &Fixture, name: &str, script: &str) {
+pub(crate) fn install_hook(fx: &Fixture, name: &str, script: &str) {
     let hooks = fx.common.join("hooks");
     fs::create_dir_all(&hooks).unwrap();
     let path = hooks.join(name);

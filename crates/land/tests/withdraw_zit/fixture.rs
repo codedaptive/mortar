@@ -1,9 +1,9 @@
 //! The withdraw ZITs' throwaway repository: base B (file `base`) on `main` and `integration`, and helpers. The
 //! zone's commits and refs are built, and refs and the op log read, with plain git and the file system, never with
-//! land's own readers; the squash itself is land::squash_with_hooks's, with no hooks installed.
+//! land's own readers; the squash itself is land::squash_with_commit_hooks's, with no hooks installed.
 
 use gitio::Git;
-use land::{squash_with_hooks, LandRefs, Squash, SquashAnswer};
+use land::{squash_with_commit_hooks, LandRefs, Squash, SquashAnswer};
 use std::path::Path;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
@@ -84,11 +84,11 @@ impl Fixture {
         self.git(&["update-ref", &format!("refs/heads/{name}"), commit]);
     }
 
-    /// One zone commit on B at `refs/heads/zone/land`, squashed with land::squash_with_hooks: the Made squash.
+    /// One zone commit on B at `refs/heads/zone/land`, squashed with land::squash_with_commit_hooks: the Made squash.
     pub fn squashed(&self) -> Squash {
         let zone_tip = self.commit_on(&self.base, &[("z", "zone\n")], "add z", "r1");
         self.set_branch("zone/land", &zone_tip);
-        made(squash_with_hooks(&self.land_git(), &refs(), ZONE, ACTOR, None).unwrap())
+        made(squash_with_commit_hooks(&self.land_git(), &refs(), ZONE, ACTOR, None).unwrap())
     }
 
     /// The commit `refname` names, or None when it is absent.

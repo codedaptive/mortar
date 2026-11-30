@@ -3,7 +3,7 @@
 //! state names is refused with nothing moved and no op; a squash after a withdraw draws a new change ID.
 
 use crate::fixture::{made, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
-use land::{land_batch, squash_with_hooks, withdraw, BatchLandAnswer, WithdrawAnswer, WithdrawError};
+use land::{land_batch, squash_with_commit_hooks, withdraw, BatchLandAnswer, WithdrawAnswer, WithdrawError};
 
 #[test]
 fn a_withdraw_deletes_the_squash_ref_and_answers_its_commit_and_change_id() {
@@ -114,7 +114,7 @@ fn squash_withdraw_squash_draws_a_new_change_id() {
     let first = fx.squashed();
     withdraw(&fx.land_git(), &refs(), ZONE, ACTOR).unwrap();
 
-    let second = made(squash_with_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
+    let second = made(squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, None).unwrap());
 
     assert_ne!(second.change_id, first.change_id);
     assert_eq!(fx.ref_of(SQUASH_REF), Some(second.commit.to_string()));

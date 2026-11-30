@@ -1,6 +1,7 @@
 //! squash_op: the op that moves a zone's squash ref to a new squash commit.
 //! No sibling unit test: every test of it runs gitio's Oid Display. Covered by tests/squash_zit through
-//! squash_with_hooks (a_squash_keeps_origins_newer_change_and_adds_only_the_zones, a_resquash_keeps_the_change_id);
+//! squash_with_commit_hooks
+//! (a_squash_keeps_origins_newer_change_and_adds_only_the_zones, a_resquash_keeps_the_change_id);
 //! its unit cases are repo integration tests (RITs): tests/land_rit/owed_ops.rs covers them.
 
 use gitio::Oid;

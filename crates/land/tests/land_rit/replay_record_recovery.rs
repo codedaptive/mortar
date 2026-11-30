@@ -22,7 +22,7 @@ struct Consumed {
 }
 
 fn made(f: &Fixture, zone: &str) -> Squash {
-    let answer = locked(f, || land::squash_with_hooks(&f.git, &refs(), zone, ACTOR, None));
+    let answer = locked(f, || land::squash_with_commit_hooks(&f.git, &refs(), zone, ACTOR, None));
     let SquashAnswer::Made(squash) = answer else { panic!("fixture must squash {zone}: {answer:?}") };
     squash
 }

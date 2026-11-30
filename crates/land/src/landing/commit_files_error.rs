@@ -1,12 +1,12 @@
-//! CommitFilesError: why commit_files_with_hooks was refused, short of its hooks. A bare type;
-//! commit_files_error_display_tests exercises its texts, commit_files_error_source_tests its source,
+//! CommitFilesError: why commit_files_with_hooks or commit_files_with_commit_hooks was refused, short of its hooks.
+//! A bare type; commit_files_error_display_tests exercises its texts, commit_files_error_source_tests its source,
 //! decide_commit_files_tests the refusals decided before anything runs.
 
 use crate::landing::LandError;
 use gitio::Oid;
 
-/// A commit_files_with_hooks refusal other than a hook's. Debug only: CommitPathsError and LandError are neither Clone
-/// nor Eq.
+/// A commit_files_with_hooks or commit_files_with_commit_hooks refusal other than a hook's. Debug only:
+/// CommitPathsError and LandError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum CommitFilesError {
     /// No landing state: nothing has landed since the last publish, so there is no landing to add the paths to.
