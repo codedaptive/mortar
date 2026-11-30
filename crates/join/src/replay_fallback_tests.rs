@@ -32,7 +32,7 @@ fn author() -> Person {
 /// and the running tips ONTO, NEW_A and NEW_B with tree RUNNING_TREE, which no merge gives, so no commit drops.
 fn fake(merges: [(&str, MergeTreeOutcome); 3], new_commits: &[&str]) -> ReplayGitFake {
     let mut git = ReplayGitFake {
-        rev_list: Some(vec![oid(A), oid(B), oid(C)]),
+        rev_list: [((oid(BASE), oid(TIP)), vec![oid(A), oid(B), oid(C)])].into(),
         new_commits: RefCell::new(new_commits.iter().map(|hex| oid(hex)).collect()),
         ..ReplayGitFake::default()
     };
@@ -66,7 +66,7 @@ fn commit(tree: &str, parent: &str, message: &str) -> FakeCall {
 
 #[test]
 fn empty_range_is_clean_at_onto() {
-    let git = ReplayGitFake { rev_list: Some(Vec::new()), ..ReplayGitFake::default() };
+    let git = ReplayGitFake { rev_list: [((oid(BASE), oid(TIP)), Vec::new())].into(), ..ReplayGitFake::default() };
     assert_eq!(
         replay_fallback(&git, &oid(BASE), &oid(TIP), &oid(ONTO)),
         Ok(MappedReplay { result: ReplayResult::Clean(oid(ONTO)), mapped: Vec::new() })

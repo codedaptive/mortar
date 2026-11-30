@@ -19,7 +19,7 @@ fn fake() -> ReplayGitFake {
     let mut git = ReplayGitFake {
         available: Some(true),
         rev_parse: Some(Ok(Some(oid(ONTO)))),
-        rev_list: Some(Vec::new()),
+        rev_list: [((oid(BASE), oid(TIP_OID)), Vec::new())].into(),
         ..ReplayGitFake::default()
     };
     git.refs.insert(TIP.to_string(), oid(TIP_OID));

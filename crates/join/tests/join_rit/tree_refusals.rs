@@ -21,7 +21,7 @@ fn rit_a_an_overlap_outside_current_files_names_the_all_files_path() {
 
 #[test]
 fn rit_a_an_empty_unusable_path_is_refused_naming_it_through_resolve() {
-    // resolve -> continue_replay -> Git::tree_with_paths_typed -> tree_refusal -> real refusal Display.
+    // resolve -> continue_replay -> Git::tree_with_paths_answered -> tree_refusal -> real refusal Display.
     let f = Fixture::new();
     f.state(r#"[""]"#, r#"[""]"#, true);
     let before = f.snapshot();

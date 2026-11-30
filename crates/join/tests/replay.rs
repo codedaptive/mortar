@@ -1,5 +1,5 @@
 //! Public join::replay with real git on both execution paths.
-use gitio::{Git, Oid, Person};
+use gitio::{Git, Oid, Person, ReplayOutcome};
 use join::{replay, JoinError, ReplayResult};
 use std::{ffi::OsString, fs, path::PathBuf, process::Command};
 use testkit::{path_with_first, raw_git, test_child, write_git_path_shim, RawGitOpts, TestRepo};
@@ -143,7 +143,8 @@ fn missing_onto_is_typed_refusal_before_any_merge_replay_or_commit_on_both_paths
 
 #[test]
 fn emptied_commit_drops_and_already_empty_source_commit_is_kept_on_both_paths() {
-    // Joins replay -> native replay or merge_tree/commit_tree -> one chain: C1 dropped, C2 kept empty, C3 on top.
+    // Joins replay -> native replay (unless it kept C1) or merge_tree/commit_tree -> one chain: C1 dropped, C2 kept
+    // empty, C3 on top.
     for fallback in [false, true] {
         let f = Fixture::new();
         let base_tree = f.tree(&[("file", b"base\n")]);
@@ -155,8 +156,9 @@ fn emptied_commit_drops_and_already_empty_source_commit_is_kept_on_both_paths() 
         let third_tree = f.tree(&[("file", b"base\n"), ("u", b"shared\n"), ("t", b"topic\n")]);
         let third = f.commit(&third_tree, &[empty_source], "real third\n", &author("Third", "1700000300 +0000"));
         f.anchor(&onto, &third);
-        let before = f.state();
         let Some((runner, trace)) = f.runner(fallback) else { continue };
+        let extra = !fallback && native_kept_extra(&f, &base, &onto, 2);
+        let before = f.state();
         let tip = match runner.replay(&base, "refs/heads/topic", &onto).unwrap() {
             ReplayResult::Clean(id) => id,
             other => panic!("expected clean replay, fallback={fallback}: {other:?}"),
@@ -172,13 +174,14 @@ fn emptied_commit_drops_and_already_empty_source_commit_is_kept_on_both_paths() 
         assert_eq!(kept.tree, f.tree(&[("file", b"base\n"), ("u", b"shared\n")]), "fallback={fallback}");
         assert_eq!(kept.parents, vec![onto.clone()], "emptied commit must be dropped, fallback={fallback}");
         f.assert_state(&before);
-        assert_path(&trace, fallback, false);
+        assert_emptied_route(&trace, fallback, true, extra);
     }
 }
 
 #[test]
 fn range_of_only_an_emptied_commit_replays_to_onto_on_both_paths() {
-    // Joins replay -> native replay's update to onto, or the fallback's drop of the one emptied commit.
+    // Joins replay -> native replay's update to onto (the fallback when native kept the emptied commit), or the
+    // fallback's drop of the one emptied commit.
     for fallback in [false, true] {
         let f = Fixture::new();
         let base_tree = f.tree(&[("file", b"base\n")]);
@@ -187,17 +190,19 @@ fn range_of_only_an_emptied_commit_replays_to_onto_on_both_paths() {
         let onto = f.commit(&onto_tree, std::slice::from_ref(&base), "onto\n", &author("Upstream", "1700000400 +0000"));
         let emptied = f.commit(&onto_tree, std::slice::from_ref(&base), "emptied by onto\n", &author("First", "1700000100 +0000"));
         f.anchor(&onto, &emptied);
-        let before = f.state();
         let Some((runner, trace)) = f.runner(fallback) else { continue };
+        let extra = !fallback && native_kept_extra(&f, &base, &onto, 0);
+        let before = f.state();
         assert_eq!(runner.replay(&base, "refs/heads/topic", &onto).unwrap(), ReplayResult::Clean(onto.clone()), "fallback={fallback}");
         f.assert_state(&before);
-        assert_route(&trace, fallback);
+        assert_emptied_route(&trace, fallback, false, extra);
     }
 }
 
 #[test]
 fn emptied_last_commit_leaves_the_replayed_previous_commit_as_tip_on_both_paths() {
-    // Joins replay -> native or fallback: a final commit onto already holds adds nothing to the chain.
+    // Joins replay -> native (the fallback when native kept the emptied commit) or fallback: a final commit onto
+    // already holds adds nothing to the chain.
     for fallback in [false, true] {
         let f = Fixture::new();
         let base_tree = f.tree(&[("file", b"base\n")]);
@@ -209,8 +214,9 @@ fn emptied_last_commit_leaves_the_replayed_previous_commit_as_tip_on_both_paths(
         let last_tree = f.tree(&[("file", b"base\n"), ("t", b"topic\n"), ("u", b"shared\n")]);
         let last = f.commit(&last_tree, &[first], "emptied last\n", &author("Second", "1700000200 +0000"));
         f.anchor(&onto, &last);
-        let before = f.state();
         let Some((runner, trace)) = f.runner(fallback) else { continue };
+        let extra = !fallback && native_kept_extra(&f, &base, &onto, 1);
+        let before = f.state();
         let tip = match runner.replay(&base, "refs/heads/topic", &onto).unwrap() {
             ReplayResult::Clean(id) => id,
             other => panic!("expected clean replay, fallback={fallback}: {other:?}"),
@@ -221,7 +227,7 @@ fn emptied_last_commit_leaves_the_replayed_previous_commit_as_tip_on_both_paths(
         assert_eq!(info.parents, vec![onto.clone()], "fallback={fallback}");
         assert_eq!(info.tree, f.tree(&[("file", b"base\n"), ("t", b"topic\n"), ("u", b"shared\n")]), "fallback={fallback}");
         f.assert_state(&before);
-        assert_path(&trace, fallback, false);
+        assert_emptied_route(&trace, fallback, true, extra);
     }
 }
 
@@ -230,6 +236,29 @@ fn assert_route(trace: &PathBuf, fallback: bool) {
     let calls = fs::read_to_string(trace).unwrap();
     assert_eq!(calls.lines().any(|line| line == "replay"), !fallback, "{calls}");
     assert_eq!(calls.lines().any(|line| line == "merge-tree"), fallback, "{calls}");
+}
+
+/// SPEC-join's empty-commit rule requires fallback when native replay retains an emptied commit. In native mode,
+/// merge-tree appears, and only after replay, exactly when `extra` (native kept one); fallback mode checks its path.
+fn assert_emptied_route(trace: &PathBuf, fallback: bool, creates_commit: bool, extra: bool) {
+    if fallback {
+        if creates_commit { assert_path(trace, true, false); } else { assert_route(trace, true); }
+        return;
+    }
+    let calls = fs::read_to_string(trace).unwrap();
+    let replay = calls.lines().position(|line| line == "replay").expect("native replay must run");
+    assert_eq!(calls.lines().any(|line| line == "merge-tree"), extra, "{calls}");
+    assert!(calls.lines().take(replay).all(|line| line != "merge-tree"), "{calls}");
+}
+
+/// True when the commits real git's replay puts on `onto` outnumber the `kept` commits this fixture must keep.
+fn native_kept_extra(f: &Fixture, base: &Oid, onto: &Oid, kept: usize) -> bool {
+    let ReplayOutcome::Replayed(updates) = f.git.replay(onto, onto, base, "refs/heads/topic").unwrap() else {
+        panic!("fixture's native replay must be clean");
+    };
+    let tip = updates.into_iter().find(|update| update.refname == "refs/heads/topic")
+        .map(|update| update.new).unwrap_or_else(|| onto.clone());
+    f.git.rev_list(onto, &tip).unwrap().len() > kept
 }
 
 struct Fixture { repo: TestRepo, git: Git }

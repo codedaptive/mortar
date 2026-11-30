@@ -26,7 +26,7 @@ fn fake(available: bool, merge: MergeTreeOutcome) -> ReplayGitFake {
     let mut git = ReplayGitFake {
         available: Some(available),
         rev_parse: Some(Ok(Some(oid(ONTO)))),
-        rev_list: Some(vec![oid(A)]),
+        rev_list: [((oid(BASE), oid(TIP_OID)), vec![oid(A)])].into(),
         new_commits: RefCell::new(VecDeque::from([oid(NEW)])),
         ..ReplayGitFake::default()
     };
@@ -69,23 +69,44 @@ fn missing_tip_is_refused_before_any_replay_or_merge() {
     );
 }
 
-#[test]
-fn available_and_clean_gives_git_replays_tip_without_merging() {
-    let update = RefUpdate { refname: TIP.to_string(), new: oid(NEW), old: Some(oid(TIP_OID)) };
-    let git = ReplayGitFake {
-        replay: Some(ReplayOutcome::Replayed(vec![update])),
-        ..fake(true, MergeTreeOutcome::Clean(oid(TREE_A)))
+macro_rules! clean_replay_cases {
+    ($( $name:ident: ($result_tree:expr, $base_tree:expr, $expected:expr, $native:expr) ),+ $(,)?) => {
+        $(#[test]
+        fn $name() {
+            let update = RefUpdate { refname: TIP.to_string(), new: oid(NEW), old: Some(oid(TIP_OID)) };
+            let mut git = ReplayGitFake {
+                replay: Some(ReplayOutcome::Replayed(vec![update])),
+                new_commits: RefCell::new(VecDeque::from([oid("4444444444444444444444444444444444444444")])),
+                ..fake(true, MergeTreeOutcome::Clean(oid(TREE_A)))
+            };
+            git.rev_list.insert((oid(ONTO), oid(NEW)), vec![oid(NEW)]);
+            let author = Person { name: "Bo".into(), email: "bo@example.com".into(), date: None };
+            git.commits.insert(oid(NEW), CommitInfo { tree: oid($result_tree), parents: vec![oid(ONTO)], author: author.clone(), message: "new\n".into() });
+            git.commits.insert(oid(BASE), CommitInfo { tree: oid($base_tree), parents: Vec::new(), author, message: "base\n".into() });
+            let result = replay_in(&git, &oid(BASE), TIP, &oid(ONTO));
+            assert_eq!(result, Ok(ReplayResult::Clean(oid($expected))));
+            if $native {
+                assert_eq!(calls(&git), vec![
+                    FakeCall::RevParse(ONTO.to_string()),
+                    FakeCall::ReadRef(TIP.to_string()),
+                    FakeCall::ReplayAvailable,
+                    FakeCall::Replay { onto: oid(ONTO), base: oid(BASE), tip_ref: TIP.to_string() },
+                    FakeCall::RevList { base: oid(ONTO), tip: oid(NEW) },
+                    FakeCall::CommitInfo(oid(NEW)),
+                    FakeCall::CommitInfo(oid(ONTO)),
+                    FakeCall::RevList { base: oid(BASE), tip: oid(TIP_OID) },
+                    FakeCall::CommitInfo(oid(A)),
+                    FakeCall::CommitInfo(oid(BASE)),
+                ]);
+            }
+        })+
     };
-    assert_eq!(replay_in(&git, &oid(BASE), TIP, &oid(ONTO)), Ok(ReplayResult::Clean(oid(NEW))));
-    assert_eq!(
-        calls(&git),
-        vec![
-            FakeCall::RevParse(ONTO.to_string()),
-            FakeCall::ReadRef("refs/heads/topic".to_string()),
-            FakeCall::ReplayAvailable,
-            FakeCall::Replay { onto: oid(ONTO), base: oid(BASE), tip_ref: "refs/heads/topic".to_string() },
-        ]
-    );
+}
+
+clean_replay_cases! {
+    clean_replay_no_empty_commits: (TREE_A, TREE_A, NEW, true),
+    clean_replay_extra_empty_falls_back: (ONTO_TREE, TREE_A, "4444444444444444444444444444444444444444", false),
+    clean_replay_keeps_already_empty: (ONTO_TREE, TIP_OID, NEW, true),
 }
 
 #[test]

@@ -1,81 +1,84 @@
-//! tree_refusal: a folder refusal is ConflictedPathIsFolder naming its path as given; a Git failure with an exit
-//! code or args passes through equal; a wrong-shape refusal (no code, no args) is refused naming no path, which
-//! holds only while gitio's own runs give that shape (a ccvcslib failure would need its own typed variant first).
-//! The typed refusals whose reason is gitio's Display are tested in tests/join_rit/tree_refusals.rs,
-//! except an overlap with neither path in files, which resolve cannot reach.
+//! tree_refusal: a folder refusal is ConflictedPathIsFolder naming its path as given; the other refusals are
+//! ConflictedPathRefused naming their path (an overlap the one first in files, or none) with the refusal's Display
+//! as reason; Unreadable is refused naming no path with its message; every Git passes through equal.
 
 use crate::tree_refusal::tree_refusal;
 use crate::JoinRunError;
-use gitio::{GitError, TreeWithPathsError, TreeWithPathsRefusal};
+use gitio::{GitError, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use std::path::PathBuf;
 
 fn p(path: &str) -> PathBuf {
     PathBuf::from(path)
 }
 
+/// `lib/x` comes before `lib`, so an overlap of the two must name `lib/x`.
 fn files() -> Vec<PathBuf> {
-    vec![p("src/a.rs"), p("my \"odd\" file.txt"), p("lib"), p("lib/x")]
-}
-
-fn refused(refusal: TreeWithPathsRefusal, files: &[PathBuf]) -> JoinRunError {
-    tree_refusal(TreeWithPathsError::Refused(refusal), files)
-}
-
-fn is_folder(mapped: JoinRunError) -> PathBuf {
-    let JoinRunError::ConflictedPathIsFolder { path } = mapped else { panic!("want ConflictedPathIsFolder: {mapped:?}") };
-    path
-}
-
-fn path_refused(mapped: JoinRunError) -> (Option<PathBuf>, String) {
-    let JoinRunError::ConflictedPathRefused { path, reason } = mapped else {
-        panic!("want ConflictedPathRefused: {mapped:?}")
-    };
-    (path, reason)
+    vec![p("src/a.rs"), p("my \"odd\" file.txt"), p("lib/x"), p("lib")]
 }
 
 #[test]
-fn a_folder_in_from_is_conflicted_path_is_folder_naming_it() {
-    assert_eq!(is_folder(refused(TreeWithPathsRefusal::FolderInFrom { path: p("src/a.rs") }, &files())), p("src/a.rs"));
+fn a_folder_refusal_is_conflicted_path_is_folder_naming_its_path() {
+    let rows = [
+        (TreeWithPathsRefusal::FolderInFrom { path: p("src/a.rs") }, p("src/a.rs")),
+        (TreeWithPathsRefusal::FolderInBase { path: p("lib") }, p("lib")),
+        (TreeWithPathsRefusal::FolderInFrom { path: p("my \"odd\" file.txt") }, p("my \"odd\" file.txt")),
+    ];
+    for (refusal, want) in rows {
+        let mapped = tree_refusal(TreeWithPathsAnswerError::Refused(refusal), &files());
+        let JoinRunError::ConflictedPathIsFolder { path } = mapped else { panic!("want ConflictedPathIsFolder: {mapped:?}") };
+        assert_eq!(path, want);
+    }
 }
 
 #[test]
-fn a_folder_in_base_is_conflicted_path_is_folder_naming_it() {
-    assert_eq!(is_folder(refused(TreeWithPathsRefusal::FolderInBase { path: p("lib") }, &files())), p("lib"));
+fn a_path_refusal_or_unreadable_answer_is_conflicted_path_refused() {
+    let rows = [
+        (
+            TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Overlap { folder: p("lib"), inner: p("lib/x") }),
+            Some(p("lib/x")),
+            "not usable paths (one is a folder holding the other): \"lib\" and \"lib/x\"",
+        ),
+        (
+            TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Overlap { folder: p("doc"), inner: p("doc/y") }),
+            None,
+            "not usable paths (one is a folder holding the other): \"doc\" and \"doc/y\"",
+        ),
+        (
+            TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::NotAsStored { path: p("/abs") }),
+            Some(p("/abs")),
+            "not a usable path (not as git stores it: a leading '/', or an empty, '.' or '..' part): \"/abs\"",
+        ),
+        (
+            TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Unusable { path: p("") }),
+            Some(p("")),
+            "not a usable path (empty): \"\"",
+        ),
+        (
+            TreeWithPathsAnswerError::Unreadable { message: "write-tree answered no tree id".to_string() },
+            None,
+            "write-tree answered no tree id",
+        ),
+    ];
+    for (error, path, reason) in rows {
+        let mapped = tree_refusal(error, &files());
+        let JoinRunError::ConflictedPathRefused { path: got, reason: why } = mapped else {
+            panic!("want ConflictedPathRefused: {mapped:?}")
+        };
+        assert_eq!((got, why), (path, reason.to_string()));
+    }
 }
 
 #[test]
-fn a_quoted_and_spaced_path_is_carried_through_unchanged() {
-    let path = p("my \"odd\" file.txt");
-    assert_eq!(is_folder(refused(TreeWithPathsRefusal::FolderInFrom { path }, &files())), p("my \"odd\" file.txt"));
-}
-
-#[test]
-fn a_git_run_with_an_exit_code_passes_through_equal() {
-    let error = GitError { args: vec!["ls-tree".to_string()], code: Some(128), stderr: "fatal: bad tree\n".to_string() };
-    let JoinRunError::Git(passed) = tree_refusal(TreeWithPathsError::Git(error), &files()) else {
-        panic!("a failed git run must stay Git")
-    };
-    assert_eq!(
-        passed,
-        GitError { args: vec!["ls-tree".to_string()], code: Some(128), stderr: "fatal: bad tree\n".to_string() }
-    );
-}
-
-#[test]
-fn a_killed_run_with_args_and_no_exit_code_passes_through_equal() {
-    let error = GitError { args: vec!["update-index".to_string()], code: None, stderr: "killed".to_string() };
-    let JoinRunError::Git(passed) = tree_refusal(TreeWithPathsError::Git(error), &files()) else {
-        panic!("a killed git run must stay Git")
-    };
-    assert_eq!(passed, GitError { args: vec!["update-index".to_string()], code: None, stderr: "killed".to_string() });
-}
-
-#[test]
-fn a_wrong_shape_refusal_with_no_code_and_no_args_is_refused_naming_no_path() {
-    let stderr = "not ls-tree records for the paths asked (no final NUL): \"100644 blob\"";
-    let error = GitError { args: Vec::new(), code: None, stderr: stderr.to_string() };
-    assert_eq!(
-        path_refused(tree_refusal(TreeWithPathsError::Git(error), &files())),
-        (None, "not ls-tree records for the paths asked (no final NUL): \"100644 blob\"".to_string())
-    );
+fn every_git_failure_passes_through_equal_even_with_no_code_and_no_args() {
+    let rows = [
+        (vec!["ls-tree".to_string()], Some(128), "fatal: bad tree\n"),
+        (vec!["update-index".to_string()], None, "killed"),
+        (Vec::new(), None, "git could not be run"),
+    ];
+    for (args, code, stderr) in rows {
+        let error = GitError { args: args.clone(), code, stderr: stderr.to_string() };
+        let mapped = tree_refusal(TreeWithPathsAnswerError::Git(error), &files());
+        let JoinRunError::Git(passed) = mapped else { panic!("a git failure must stay Git: {mapped:?}") };
+        assert_eq!(passed, GitError { args, code, stderr: stderr.to_string() });
+    }
 }

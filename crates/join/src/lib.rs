@@ -16,6 +16,7 @@ mod check_restore_join_state;
 mod classify_conflicted;
 mod conflicted_entry;
 mod continue_replay;
+mod count_empty;
 mod decide_base_join;
 mod decide_join;
 mod decide_resolve;

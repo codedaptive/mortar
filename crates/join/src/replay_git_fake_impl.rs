@@ -1,11 +1,11 @@
 //! ReplayGit for ReplayGitFake: answers each call from the fake's scripted fields and logs it with its arguments.
 //! Test support, declared test-only. A call with no scripted answer panics naming it (read_ref alone answers None),
-//! so a test sees a call it did not expect.
+//! so a test sees a call it did not expect. An unscripted rev_list range names both endpoints.
 
 use crate::fake_call::FakeCall;
 use crate::replay_git::ReplayGit;
 use crate::replay_git_fake::ReplayGitFake;
-use gitio::{CommitInfo, GitError, MergeTreeOutcome, Oid, Person, ReplayOutcome, TreeWithPathsError};
+use gitio::{CommitInfo, GitError, MergeTreeOutcome, Oid, Person, ReplayOutcome, TreeWithPathsAnswerError};
 use std::path::PathBuf;
 
 impl ReplayGit for ReplayGitFake {
@@ -35,7 +35,7 @@ impl ReplayGit for ReplayGitFake {
 
     fn rev_list(&self, base: &Oid, tip: &Oid) -> Result<Vec<Oid>, GitError> {
         self.calls.borrow_mut().push(FakeCall::RevList { base: base.clone(), tip: tip.clone() });
-        Ok(self.rev_list.clone().expect("unscripted rev_list"))
+        Ok(self.rev_list.get(&(base.clone(), tip.clone())).unwrap_or_else(|| panic!("unscripted rev_list {base:?}..{tip:?}")).clone())
     }
 
     fn commit_info(&self, commit: &Oid) -> Result<CommitInfo, GitError> {
@@ -77,12 +77,12 @@ impl ReplayGit for ReplayGitFake {
         Ok(self.new_commits.borrow_mut().pop_front().expect("unscripted commit_tree"))
     }
 
-    fn tree_with_paths_typed(&self, base: &Oid, from: &Oid, paths: &[PathBuf]) -> Result<Oid, TreeWithPathsError> {
+    fn tree_with_paths_answered(&self, base: &Oid, from: &Oid, paths: &[PathBuf]) -> Result<Oid, TreeWithPathsAnswerError> {
         self.calls.borrow_mut().push(FakeCall::TreeWithPaths {
             base: base.clone(),
             from: from.clone(),
             paths: paths.to_vec(),
         });
-        self.tree_with_paths.clone().expect("unscripted tree_with_paths_typed")
+        self.tree_with_paths.clone().expect("unscripted tree_with_paths_answered")
     }
 }
