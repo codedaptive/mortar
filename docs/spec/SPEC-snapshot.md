@@ -60,9 +60,10 @@ gitio, oplog. Ref form: S-19.
   them (S-35).
 
 ## WO-snapshot-5: commit named paths (G8's shared step; S-227, S-229; added 2026-11-23, Orc #4833)
-- `commit_paths(folder, parent, paths, message) -> Committed{commit, tree} | Same`, `folder` the folder's top as for
-  save. The shared step under `mr commit-files`: land's commit_files_with_hooks wraps it for the integration folder, cli
-  for a zone folder (S-229). Objects only: snapshot moves no ref and writes no op; the caller holds the lock and its
+- `commit_paths(folder, parent, paths, message) -> Result<CommitPathsOutcome::{Committed{commit, tree} | Same}, CommitPathsFailure::{Paths(CommitPathsError) | HookRefused(HookedCommitRefusal)}>`
+  (the failure as "Commit hooks" below), `folder` the folder's top as for save. The shared step under
+  `mr commit-files`: land's commit_files_with_commit_hooks wraps it for the integration folder, cli for a zone
+  folder (S-229). Objects only: snapshot moves no ref and writes no op; the caller holds the lock and its
   op moves the branch (S-25, S-16).
 - The tree is `parent`'s tree with the named paths taken as the folder has them on disk: added, changed, or removed
   when gone. Every other path keeps the parent's content, whatever else is changed in the folder. The commit has

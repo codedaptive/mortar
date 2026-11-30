@@ -19,7 +19,8 @@
   there: no ref and no op written, that one returned (repeat-safe); the commit made to compare is left unreachable.
 - The zone branch is not moved and no zone commit is rewritten.
 
-Hooks (Wuji step 1): `squash_with_commit_hooks` makes its commit through gitio commit_with_hooks (SPEC-gitio "Commit
+Hooks (Wuji step 1): `squash_with_commit_hooks`, land's only squash form (the step-1 `squash_with_hooks` and
+`HookedSquashError` are gone, ADR 0020), makes its commit through gitio commit_with_hooks (SPEC-gitio "Commit
 hooks"), which runs pre-commit then commit-msg on the composed message (with trailers), on every squash that has a commit to make; Nothing and
 Conflicted run none. The hooked message is the one compared for Same and the one committed: a commit-msg hook that
 rewrites the same way every time still answers Same on a repeat; one that is not deterministic makes every repeat

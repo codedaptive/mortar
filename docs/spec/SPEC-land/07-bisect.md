@@ -2,7 +2,7 @@
 
 ## bisect(git, refs, last_pass, failed, test_command, timeout) -> Culprit {commit, change_id: Option, zone: Option} | NotFound
 - Candidates: `rev-list --first-parent last_pass..failed` on the origin branch, oldest first: each landing, and each
-  commit-files commit on it (03, commit_files_with_hooks), probed like any other commit (S-234).
+  commit-files commit on it (03, commit_files_with_commit_hooks), probed like any other commit (S-234).
 - Mortar's own binary search (S-61): for each probe, a detached throwaway worktree at that commit (gitio
   worktree_add --detach, under the system temp dir), the caller's command run in it with the timeout and in its own
   process group (as S-37), exit 0 = pass. The worktree is removed after each probe, also on failure.

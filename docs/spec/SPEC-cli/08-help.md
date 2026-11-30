@@ -14,7 +14,7 @@ Models: `tm help` (each command's usage line); tessera's program help (one line 
 - **Changes nothing:** the shell answers help before anything else (config, folder context, lock, recover, snapshot).
   It reads no repository and writes nothing, so it works in any directory, inside a repository or not.
   `mr save --help` in a folder with unsaved work saves nothing.
-- Exit 0. `mr help <unknown>` is exit 4 with the verbs listed (01:15). `mr help` with more than one argument is exit 4.
+- Exit 0. `mr help <unknown>` is exit 2 with the verbs listed (01:15). `mr help` with more than one argument is exit 2.
 - `--json`: one object {verb: "help", ok, outcome: "help", next, verbs: [{name, group, line, usage}]}, holding one
   verb's entry for a verb's help.
 
@@ -79,9 +79,9 @@ as they are. `--json` help carries no notes. The last line is `next: mr status`.
 the code had them before the spec.)
 
 ## Tests (global rule 11, S-158)
-- **ZUT:** argv to the help decision (which forms are help, which are exit 4); the program help's text and each verb's
+- **ZUT:** argv to the help decision (which forms are help, which are exit 2); the program help's text and each verb's
   help text as data; the `--json` object.
 - **RIT (Nagatha, cli_rit; S-136):** with the built binary:
   - `mr help`, `mr --help` and `mr resolve --help` outside any repository: exit 0;
   - `mr save --help` in a request folder with unsaved work: exit 0, nothing saved, no op written;
-  - `mr help nosuch`: exit 4.
+  - `mr help nosuch`: exit 2.

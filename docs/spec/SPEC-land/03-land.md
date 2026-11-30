@@ -3,8 +3,8 @@
 ## land_batch(git, refs, squash, actor) -> BatchLandAnswer::{Landed {integration} | Conflicted {files} | Busy {change_id} | ZoneInBatch {zone, change_id}}
 - **A landing is a batch** (M9 G9, S-241; Bob 2026-11-23 #5021; v5.5 §8, rule 13): one or more squashes merged
   onto integration in turn, then one test run and one publish. The landing state holds the batch in landing order
-  (below). The batch's tip is its newest member's `integration`, resolved as below, so a commit_files_with_hooks commit on it
-  counts.
+  (below). The batch's tip is its newest member's `integration`, resolved as below, so a commit_files_with_commit_hooks commit on
+  it counts.
 - **land_batch is the only landing entry** (land uynvrklr, Orc #5626): a single landing is a batch of one. `mr land`
   calls it and `mr back-out` calls back_out_batch (SPEC-cli 06).
 - land_batch decides in this order:
@@ -32,12 +32,12 @@
   next step: back to the zone. The batch goes on: the next land appends to the same tip (v5.5 §8 step 1).
 - One op moves integration (expected old = the tip it was decided on: origin, or the batch tip), with the squash's
   change ID. The landing state `<common>/mortar/landing.json` {origin_at_start, landings: [{change_id, zone,
-  squash, integration}...], pending?} is written before the op and read by back_out, publish, commit_files_with_hooks,
-  status and recovery (S-59). A state in the one-landing form ({change_id, zone, squash, origin_at_start,
+  squash, integration}...], pending?} is written before the op and read by back_out, publish,
+  commit_files_with_commit_hooks, status and recovery (S-59). A state in the one-landing form ({change_id, zone, squash, origin_at_start,
   integration, pending?}, as written before G9) is read as a batch of one, so a landing in flight across the
   upgrade finishes. A batch of one is still written in the one-landing form (Orc #5114), so older readers and pins
   see no change. The batch form is written from the second member on. Its readers that name one landing (status's fields, the ops of back_out and publish) take the
-  newest member. `pending` is optional and written only while commit_files_with_hooks has one in
+  newest member. `pending` is optional and written only while commit_files_with_commit_hooks has one in
   flight (below); each reader resolves it against integration's tip first (resolve_landing_state): at the tip, it is
   the newest member's integration; elsewhere it is dropped. The caller puts the integration folder on the new commit
   (folders move_folder).
@@ -47,7 +47,10 @@
   after-publish is named for, since publish removes the state). It answers LandingStateError::Git (the repository's
   path and the git error) when the common dir cannot be found; reading the state answers Read or Corrupt.
 
-## commit_files_with_hooks(git, refs, paths, message, actor) -> Result<CommitFilesAnswer, HookedCommitFilesError::{CommitFiles | Refused}> (M9 G8; S-227, S-229, S-234; hooks Wuji step 1, Orc #5538, land tyvxoqur; the hookless commit_files removed, uynvrklr)
+## commit_files_with_commit_hooks(git, refs, paths, message, actor) -> Result<CommitFilesAnswer, HookedCommitFilesCommitError> (M9 G8; S-227, S-229, S-234; hooks Wuji step 1, Orc #5538; the hookless commit_files removed, uynvrklr; on q74 since Wuji-2 round 3, ADR 0020)
+- `HookedCommitFilesCommitError::{CommitFiles(CommitFilesError) | Refused(gitio::HookedCommitRefusal)}`.
+- The step-1 form, `commit_files_with_hooks` (HookedCommitFilesError, refusing with gitio's step-1 HookRefusal), stays
+  only until cli's `mr commit-files` moves to this one; then it goes, as SPEC-gitio's step-1 `commit_hooks` does.
 - `git` is rooted at the integration folder; the caller holds lock `land` and has run recover. Refused, nothing
   written: no landing state (NotLanding); the state, resolved, names another commit than integration's tip (NotLanded);
   the folder's HEAD is not at the tip (FolderOffTip).
@@ -64,9 +67,10 @@
 - Hooks: its commit is made through gitio commit_with_hooks (SPEC-gitio "Commit hooks"): pre-commit and commit-msg
   run as git runs them. The committed message is the one commit-msg leaves.
 - Same runs no hooks and moves nothing: no commit, no ref, no op, no landing-state write (snapshot may store blobs).
-- A refusing hook: Refused(HookedCommitRefusal) with the hook's name, exit code and output; no commit, no landing-state
-  write, no op, integration unmoved, the folder's index untouched.
-- Every other refusal: the commit_files steps' own and snapshot's Paths, inside CommitFiles.
+- A refusing hook: Refused(HookedCommitRefusal) with the hook's name, exit code (128 plus the signal for a hook
+  killed by one) and output; no commit, no landing-state write, no op, integration unmoved, the folder's index
+  untouched.
+- Every other refusal: the commit_files steps' own, and snapshot's Paths(e) as CommitFiles(CommitFilesError::Paths(e)).
 
 ## back_out_batch(git, refs, actor) -> BatchBackOutAnswer::{BackedOut {change_id, change_ids} | NothingToBackOut}
 - `back_out(git, refs, actor) -> BackedOut {change_id} | NothingToBackOut` keeps its pre-G9 answer type (Orc
@@ -86,7 +90,7 @@ ZUT: fast-forward or merge decision; the repeat, resume, append (none onto a tip
 Busy decisions; state encode/decode, the one-landing form included, and a batch of one written in it.
 ZIT: land_batch of another zone's squash while integration is at a landing's tip appends it (three_zones_append_in_order); a squash off the batch tip with integration off origin is Busy and writes nothing (off_tip_is_busy_with_newest_member).
 ZIT (G9): three squashes from three zones land as one batch (each a merge onto the one before); a conflicting
-middle one moves nothing and the third still appends; a commit_files_with_hooks commit on the batch tip, then the next append
+middle one moves nothing and the third still appends; a commit_files_with_commit_hooks commit on the batch tip, then the next append
 merges onto it; back_out drops all of them; a kill between the state write and the op of the second member, then
 recover and repeat, lands it once.
 RIT (Nagatha; S-135): fast-forward landing; merge landing after origin moved; conflict moves nothing; a second landing is
