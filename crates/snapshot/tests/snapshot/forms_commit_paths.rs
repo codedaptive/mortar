@@ -1,0 +1,85 @@
+use crate::support::{blob, hook_script, run, tree_names, write, Fixture};
+use snapshot::{commit_paths, CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
+use std::{fs, path::PathBuf};
+
+fn commits(f: &Fixture) -> usize {
+    let objects = run(&f.git, &["cat-file", "--batch-all-objects", "--batch-check=%(objecttype)"]);
+    std::str::from_utf8(&objects).unwrap().lines().filter(|line| *line == "commit").count()
+}
+
+#[test]
+fn commit_paths_added_and_changed_paths_set_index() {
+    let f = Fixture::new(&[("changed.txt", b"old\n")]);
+    write(&f.repo.path, "added.txt", b"added\n");
+    write(&f.repo.path, "changed.txt", b"changed\n");
+    let paths: Vec<PathBuf> = ["added.txt", "changed.txt"].into_iter().map(PathBuf::from).collect();
+    let (commit, tree) = match commit_paths(&f.repo.path, &f.head, &paths, "Named paths\n").unwrap() {
+        CommitPathsOutcome::Committed { commit, tree } => (commit, tree),
+        CommitPathsOutcome::Same => panic!("changed paths must produce a commit"),
+    };
+    let info = f.git.commit_info(&commit).unwrap();
+    assert_eq!(info.parents, vec![f.head.clone()]);
+    assert_eq!(info.message, "Named paths\n");
+    assert_eq!(info.tree, tree);
+    assert_eq!(tree_names(&f.git, &tree), ["added.txt", "changed.txt", "root.txt"]);
+    assert_eq!(blob(&f.git, &tree, "added.txt"), b"added\n");
+    assert_eq!(blob(&f.git, &tree, "changed.txt"), b"changed\n");
+    assert_eq!(run(&f.git, &["show", ":added.txt"]), b"added\n");
+    assert_eq!(run(&f.git, &["show", ":changed.txt"]), b"changed\n");
+}
+
+#[test]
+fn commit_paths_uses_commit_msg_rewrite() {
+    let f = Fixture::new(&[]);
+    write(&f.repo.path, "root.txt", b"changed\n");
+    hook_script(&f, "commit-msg", b"printf 'hooked message\\n' > \"$1\"\n");
+    let commit = match commit_paths(&f.repo.path, &f.head, &["root.txt".into()], "Original\n").unwrap() {
+        CommitPathsOutcome::Committed { commit, .. } => commit,
+        CommitPathsOutcome::Same => panic!("changed path must produce a commit"),
+    };
+    assert_eq!(f.git.commit_info(&commit).unwrap().message, "hooked message\n");
+}
+
+macro_rules! refusing_paths_case {
+    ($name:ident, $script:expr, $code:expr, $output:expr) => {
+        #[test]
+        fn $name() {
+            let f = Fixture::new(&[]);
+            write(&f.repo.path, "root.txt", b"refused\n");
+            hook_script(&f, "pre-commit", $script);
+            let index = fs::read(f.common.join("index")).unwrap();
+            let before_commits = commits(&f);
+            match commit_paths(&f.repo.path, &f.head, &["root.txt".into()], "Refused\n") {
+                Err(CommitPathsFailure::HookRefused(r)) => {
+                    assert_eq!((r.hook, r.code), ("pre-commit", $code));
+                    // None: git adds its own line for a killed hook, in git's words, which the test does not pin.
+                    if let Some(output) = $output {
+                        assert_eq!(r.output, output);
+                    }
+                }
+                other => panic!("expected hook refusal, got {other:?}"),
+            }
+            assert_eq!(fs::read(f.common.join("index")).unwrap(), index);
+            assert_eq!(commits(&f), before_commits);
+        }
+    };
+}
+refusing_paths_case!(commit_paths_refusing_pre_commit, b"printf 'out-text\\n'\nprintf 'err-text\\n' >&2\nexit 3\n", 3, Some("out-text\nerr-text\n"));
+refusing_paths_case!(commit_paths_pre_commit_killed_by_signal, b"kill -9 $$\n", 137, None::<&str>);
+
+#[test]
+fn commit_paths_same_runs_no_hook() {
+    let f = Fixture::new(&[]);
+    hook_script(&f, "pre-commit", b"exit 3\n");
+    assert!(matches!(commit_paths(&f.repo.path, &f.head, &["root.txt".into()], "Unchanged\n"), Ok(CommitPathsOutcome::Same)));
+}
+
+#[test]
+fn commit_paths_refuses_absolute_path() {
+    let f = Fixture::new(&[]);
+    let path = f.repo.path.join("root.txt");
+    match commit_paths(&f.repo.path, &f.head, std::slice::from_ref(&path), "Absolute\n") {
+        Err(CommitPathsFailure::Paths(CommitPathsError::Absolute { path: actual })) => assert_eq!(actual, path),
+        other => panic!("expected absolute path refusal, got {other:?}"),
+    }
+}

@@ -1,12 +1,12 @@
-//! save_snapshot_onto: everything a save does after its snapshot is in hand: build the message, run the caller's hook
-//! step on it, commit the snapshot's tree onto the commit it was built on, move the branch through the op log and set
-//! the folder's index. save_through and save_from_snapshot_through both end here, and save_with_hooks and
-//! save_from_snapshot_with_hooks pass run_save_hooks as the step.
+//! save_snapshot_onto: everything a save does after its snapshot is in hand: build the message, have the caller's
+//! hook step commit the snapshot's tree onto the commit it was built on, move the branch through the op log and set
+//! the folder's index. save_through and save_from_snapshot_through both end here; save_with_hooks and
+//! save_from_snapshot_with_hooks pass run_save_hooks as the step, save and save_from_snapshot hooked_save_commit.
 //! No unit test: it runs git and appends to the op log, and holds no decision of its own; save_unchanged,
 //! save_change_id, save_trailers, save_op, save_from_apply, saved_with_snapshot_from are its
 //! decisions and have their tests. The integration cases are listed in save_with_hooks.rs
-//! (tests/snapshot/save_cases.rs and others) and save_from_snapshot_with_hooks.rs
-//! (tests/snapshot/save_from_snapshot_cases.rs).
+//! (tests/snapshot/save_cases.rs and others), save_from_snapshot_with_hooks.rs
+//! (tests/snapshot/save_from_snapshot_cases.rs) and save.rs and save_from_snapshot.rs (tests/snapshot/forms_save.rs).
 
 use crate::save_change_id::save_change_id;
 use crate::save_from_apply::save_from_apply;
@@ -25,11 +25,11 @@ use oplog::{apply, new_change_id, new_op_id, read_mortar_trailers, unix_now};
 /// written and the branch moves from `built_on` through one op log entry, which refuses with BranchMoved when the
 /// branch is not at `built_on`, and the index is set to the saved tree.
 ///
-/// `hooks` runs on the written shape only, after the message (`subject` with the Mortar trailers) is built and
-/// before the commit is written: it gets the snapshot's tree, that message and the trailer pairs, and answers the
-/// message to commit. Its error is returned as it is, with no commit written, no branch moved, no save op logged
-/// and the index as it was. The unchanged shape calls it not at all. Errors are the Snapshot errors save_with_hooks
-/// names from after its snapshot step, then `hooks`' own.
+/// `hooks` runs on the written shape only, after the message (`subject` with the Mortar trailers) is built: it gets
+/// the snapshot's tree, `built_on` as the parent, that message and the trailer pairs, and answers the commit it
+/// wrote with that tree and parent. Its error is returned as it is, with no branch moved, no save op logged and the
+/// index as it was. The unchanged shape calls it not at all. Errors are the Snapshot errors save_with_hooks names
+/// from after its snapshot step, then `hooks`' own.
 pub(crate) fn save_snapshot_onto<E: From<SnapshotError>>(
     git: &Git,
     target: &SnapshotTarget,
@@ -37,7 +37,7 @@ pub(crate) fn save_snapshot_onto<E: From<SnapshotError>>(
     head: (String, Oid),
     built_on: Oid,
     snap: SnapshotOutcome,
-    hooks: impl FnOnce(&Git, &Oid, String, &[(String, String)]) -> Result<String, E>,
+    hooks: impl FnOnce(&Git, &Oid, &Oid, String, &[(String, String)]) -> Result<Oid, E>,
 ) -> Result<SavedWithSnapshot, E> {
     let folder = &git.repo;
     let (branch, head_now) = head;
@@ -54,10 +54,7 @@ pub(crate) fn save_snapshot_onto<E: From<SnapshotError>>(
     };
     let pairs = save_trailers(&change_id, target);
     let message = git.with_trailers(subject, &pairs).map_err(SnapshotError::Git)?;
-    let message = hooks(git, &snap.tree, message, &pairs)?;
-    let commit = git
-        .commit_tree(&snap.tree, std::slice::from_ref(&built_on), &message, None, None)
-        .map_err(SnapshotError::Git)?;
+    let commit = hooks(git, &snap.tree, &built_on, message, &pairs)?;
     let common = git.common_dir().map_err(SnapshotError::Git)?;
     let op = save_op(&branch, &built_on, &commit, &target.actor, new_op_id(), unix_now());
     save_from_apply(apply(git, &common, &op).map_err(SnapshotError::Oplog)?)?;

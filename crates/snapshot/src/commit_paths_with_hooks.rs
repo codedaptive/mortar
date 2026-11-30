@@ -1,7 +1,7 @@
 //! commit_paths_with_hooks: one commit of a parent's tree with some named paths set as the folder has them, with the
 //! folder's commit hooks run as `git commit` would, and the folder's index set for those paths. Called by land's
 //! commit_files_with_hooks (the integration folder) and cli's `mr commit-files` (a zone folder, run_commit_files_zone).
-//! Its body is commit_paths_through with a hook step that runs Git::commit_hooks.
+//! Its body is commit_paths_through with a hook step that runs Git::commit_hooks, then Git::commit_tree.
 //! No unit test: it runs git and the hooks and reads the file system; outside_path is its pure decision and has its
 //! tests. The integration tests in tests/snapshot/commit_paths_cases.rs cover it, in a throwaway repository:
 //! - an added, a changed and a deleted path, a path under target/ and a file over the default size cap in one commit
@@ -58,10 +58,11 @@ pub fn commit_paths_with_hooks(
     paths: &[PathBuf],
     message: &str,
 ) -> Result<CommitPathsOutcome, CommitPathsHooksError> {
-    commit_paths_through(git, folder, parent, paths, message, |git, tree, message| {
-        match git.commit_hooks(tree, message).map_err(CommitPathsError::Git)? {
-            CommitHooksOutcome::Message(text) => Ok(text),
-            CommitHooksOutcome::Refused(refusal) => Err(CommitPathsHooksError::HookRefused(refusal)),
-        }
+    commit_paths_through(git, folder, parent, paths, message, |git, tree, parent, message| {
+        let text = match git.commit_hooks(tree, message).map_err(CommitPathsError::Git)? {
+            CommitHooksOutcome::Message(text) => text,
+            CommitHooksOutcome::Refused(refusal) => return Err(CommitPathsHooksError::HookRefused(refusal)),
+        };
+        Ok(git.commit_tree(tree, std::slice::from_ref(parent), &text, None, None).map_err(CommitPathsError::Git)?)
     })
 }
