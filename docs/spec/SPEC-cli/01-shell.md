@@ -9,8 +9,10 @@
   names (a second `[[bin]]` or an equivalent, the lane's choice; WO-mr-rename). `mr guard install`, when the first
   `mr` on PATH is not Mortar, says so and names `mortar` as the way in (exit 0, installed). It is Mortar when its
   canonical path is this binary's, or else its bytes contain Mortar's marker, a fixed byte string every Mortar binary
-  carries; the candidate is read, never run (S-147). No `mr` on PATH, or PATH unset: the same, it says no `mr` is
-  on PATH and names `mortar` as the way in (exit 0, installed), since every printed `next:` names `mr`. `mortar` stays where it names the product, a file (mortar-join.json), a ref (refs/mortar/*) or a directory
+  carries; the candidate is read, never run (S-147). No `mr` on PATH: the same, it says no `mr` is on PATH and
+  names `mortar` as the way in (exit 0, installed), since every printed `next:` names `mr`. A PATH with no git on an
+  absolute entry, an unset or empty PATH included, never reaches this check: the git floor refuses first (Folder
+  context; ADR 0016). `mortar` stays where it names the product, a file (mortar-join.json), a ref (refs/mortar/*) or a directory
   (`<common>/mortar/`).
 - Unknown verb or bad arguments: exit 2, with the verbs listed.
 - Help: `mr help [<verb>]`, `--help` and `-h` are answered before anything else and change nothing (08-help.md,
@@ -34,6 +36,10 @@
 - The git floor (S-192, 2026-11-19): once per run, before any verb that runs git, the version is checked against
   gitio's floor (2.46.0); under it, exit 3 naming the git found and the floor. Exempt: help, `--version`, install,
   uninstall and `mortar guard-hook`.
+- No git to run is refused by the same check, exit 3. Mortar runs only the first `git` file on an absolute entry of
+  PATH (SPEC-gitio), so an unset or empty PATH, or one whose only git is reached through a relative or empty entry,
+  has none. The text says no git could be run from an absolute PATH entry; next: install git 2.46 or newer, or put
+  the folder that holds it on PATH as an absolute path, then repeat the command (ADR 0016).
 - Agent verbs take no folder, zone or request argument: the folder is the worktree holding the current directory
   (gitio toplevel), its record read through folders (S-18). Not in a Mortar folder: refused, saying so.
 - Actor: for agent verbs, `<zone>/<request>` from the record; for other verbs `--actor`, required, except
