@@ -31,10 +31,9 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   one output and the hook's exit code (below).
 - **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `MORTAR_OP=<op id>` on
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
-  with no label), in place of the env entry oplog's `op_git` adds today. A folder's branch attach (q53) carries no
-  label: the guard checks only the origin and integration branches, never HEAD. The guard hook reads the label as
-  before. The guard hook's own git calls take no slot, since ccvcslib marks the git it starts
-  (`CCVCSLIB_IN_GIT`), so a guarded write cannot deadlock on the cap.
+  with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
+  branches, never HEAD. The guard hook reads the label as before. The guard hook's own git calls take no slot,
+  since ccvcslib marks the git it starts (`CCVCSLIB_IN_GIT`), so a guarded write cannot deadlock on the cap.
 - **The version.** `version()` becomes q71 `system_version`, and its `meets_write_floor` is the floor check. cli
   still checks once per run as SPEC-cli 01 says: before any verb that runs git, and exit 3 under 2.46.0.
 - **The two runs outside gitio move in.** folders' `make/attach_head.rs` asks q53 `put_on_branch`, and land's
