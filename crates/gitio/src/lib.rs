@@ -27,8 +27,10 @@ mod git_disk_usage_only;
 mod git_error;
 mod git_error_display;
 mod git_error_from_tree_entry_error;
+mod git_error_from_tree_with_paths_answer_error;
 mod git_error_from_tree_with_paths_error;
 mod git_error_from_vcs_error;
+mod git_error_is_unavailable;
 mod git_error_refusal;
 mod git_fetch_ref;
 mod git_first_parent_list;
@@ -164,6 +166,7 @@ mod tree_with_paths_list_request;
 mod tree_with_paths_refusal;
 mod tree_with_paths_refusal_display;
 mod tree_with_paths_requests;
+mod unavailable_stderr;
 mod update_refs_outcome;
 mod update_refs_outcome_from_move;
 mod usable_path;
@@ -237,9 +240,13 @@ mod git_error_display_tests;
 #[cfg(test)]
 mod git_error_from_tree_entry_error_tests;
 #[cfg(test)]
+mod git_error_from_tree_with_paths_answer_error_tests;
+#[cfg(test)]
 mod git_error_from_tree_with_paths_error_tests;
 #[cfg(test)]
 mod git_error_from_vcs_error_tests;
+#[cfg(test)]
+mod git_error_is_unavailable_tests;
 #[cfg(test)]
 mod git_error_refusal_tests;
 #[cfg(test)]

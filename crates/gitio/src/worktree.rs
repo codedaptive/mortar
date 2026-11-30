@@ -5,7 +5,7 @@ use crate::Oid;
 use std::path::PathBuf;
 
 /// A worktree of a repository, as Git::worktree_list describes it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Worktree {
     /// The worktree's folder, as git printed it.
     pub path: PathBuf,
