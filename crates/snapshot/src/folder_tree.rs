@@ -14,7 +14,8 @@
 //!   sparse_excludes.rs::sparse_snapshot_keeps_out_of_cone_tree_and_preserves_staged_index_and_all_files;
 //! - the folder's index and files are unchanged afterwards: both sparse_excludes.rs tests;
 //! - a new 6 MiB file is refused and listed, and is absent from the tree; a 6 MiB file already in HEAD and changed is
-//!   kept with its new contents: tests/snapshot/caps.rs::new_six_mib_file_is_reported_but_large_changed_head_file_is_kept;
+//!   kept with its new contents:
+//!   tests/snapshot/caps.rs::new_six_mib_file_is_reported_but_large_changed_head_file_is_kept;
 //! - a new file of exactly the cap is kept; a refused name holding glob characters leaves out only itself:
 //!   caps.rs::caller_cap_is_inclusive_and_refused_glob_name_excludes_only_that_path;
 //! - a file new against HEAD that grows over the cap, and then is renamed, is refused and absent from the tree:
@@ -40,12 +41,12 @@ use gitio::{Git, Oid};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-/// (HEAD commit, tree, refused) of `folder`. `git` must run in the folder (its `repo` is the folder's top), since
-/// gitio's tree builds save the files of `git.repo`. The tree starts from HEAD so files outside a sparse cone
-/// are kept, and leaves out the built-in excludes, `excludes` (excludes_tree builds each tree) and each file not
-/// in HEAD whose size in bytes is over `size_cap`; those files are `refused`, in git's order. HEAD's paths are listed only when some changed
-/// file is over the cap. Writes tree objects; moves no ref. A capped tree that does not differ from the full tree
-/// by exactly the refused files gives CapMismatch.
+/// Answers `folder`'s HEAD commit, its tree and the files the size cap refused. `git` must run in the folder (its
+/// `repo` is the folder's top), since gitio's tree builds save the files of `git.repo`. The tree starts from HEAD so
+/// files outside a sparse cone are kept, and leaves out the built-in excludes, `excludes` (excludes_tree builds each
+/// tree) and each file not in HEAD whose size in bytes is over `size_cap`; those files are `refused`, in git's order.
+/// HEAD's paths are listed only when some changed file is over the cap. Writes tree objects; moves no ref. A capped
+/// tree that does not differ from the full tree by exactly the refused files gives CapMismatch.
 pub(crate) fn folder_tree(
     git: &Git,
     folder: &Path,

@@ -1,5 +1,5 @@
-//! SaveError: why save or save_from_snapshot did not save. A declaration and its From only, with no
-//! std::error::Error impl as SnapshotError has none: its Display is save_error_display, tested per variant in
+//! SaveError: why save or save_from_snapshot did not save. The declaration only: its From is save_error_from; it has
+//! no std::error::Error impl, as SnapshotError has none; its Display is save_error_display, tested per variant in
 //! save_error_display_tests.rs. The integration tests in tests/snapshot/forms_save.rs get HookRefused (listed in
 //! save.rs).
 
@@ -15,10 +15,4 @@ pub enum SaveError {
     /// its op. The refusal carries the hook's name, exit code (128 plus the signal for a hook killed by one) and its
     /// stdout then stderr as one text.
     HookRefused(gitio::HookedCommitRefusal),
-}
-
-impl From<SnapshotError> for SaveError {
-    fn from(error: SnapshotError) -> Self {
-        SaveError::Snapshot(error)
-    }
 }

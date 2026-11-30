@@ -11,6 +11,8 @@
 //!   pre-commit killed by a signal gives 128 plus the signal:
 //!   commit_paths_refusing_pre_commit, commit_paths_pre_commit_killed_by_signal;
 //! - Same runs no hook: commit_paths_same_runs_no_hook;
+//! - a path that is not UTF-8 is refused as Git with no commit, ref or index change:
+//!   commit_paths_refuses_non_utf8_path_as_git;
 //! - an absolute path is refused as Paths: commit_paths_refuses_absolute_path.
 
 use crate::commit_paths_through::commit_paths_through;
