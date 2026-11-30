@@ -97,7 +97,7 @@ fn no_formatter_skips_git_status_and_returns_none_while_saving_changed_files() {
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"no formatter configured\n");
     let marker = f.common.join("unexpected-status-call");
-    let outcome = shim_child(&f, b"if has_arg status \"$@\"; then printf 'called\\n' >\"$MORTAR_STATUS_MARKER\"; exit 71; fi\nexec \"$real_git\" \"$@\"\n",
+    let outcome = shim_child(&f, b"if [ \"$#\" -eq 7 ] && [ \"$1\" = -C ] && [ \"$2\" = \"$MORTAR_CHILD_REPO\" ] && [ \"$3\" = status ] && [ \"$4\" = --porcelain=v2 ] && [ \"$5\" = -z ] && [ \"$6\" = --untracked-files=all ] && [ \"$7\" = --no-renames ]; then printf 'called\\n' >\"$MORTAR_STATUS_MARKER\"; exit 71; fi\nexec \"$real_git\" \"$@\"\n",
         "formatter::no_formatter_snapshot_child", &[("MORTAR_STATUS_MARKER", marker.clone().into_os_string())]);
     let [written, commit, tree, formatted] = outcome.splitn(4, ' ').collect::<Vec<_>>()[..] else { panic!("outcome {outcome:?}") };
     assert_eq!(formatted, "None");

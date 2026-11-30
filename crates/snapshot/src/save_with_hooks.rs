@@ -1,7 +1,8 @@
 //! save_with_hooks: commit a folder's files on its branch, with the request's change ID and the folder's commit hooks
-//! run as `git commit` would, and set its index to them. Its body is save_through with run_save_hooks as the hook
-//! step: it reads the sentence and HEAD (save_message, save_head), takes the snapshot, and hands the rest to
-//! save_snapshot_onto with HEAD as the commit the snapshot was built on. The commit's parents are always [HEAD].
+//! run as `git commit` would, and set its index to them. Its body is save_through with its excludes as git pathspecs
+//! and run_save_hooks as the hook step: it reads the sentence and HEAD (save_message, save_head), takes the
+//! snapshot, and hands the rest to save_snapshot_onto with HEAD as the commit the snapshot was built on. The
+//! commit's parents are always [HEAD].
 //! No unit test: it runs git and the hooks and holds no decision of its own; save_message and save_head are its
 //! decisions, and save_snapshot_onto's (save_unchanged, save_change_id, save_trailers, save_op, save_from_apply,
 //! saved_with_snapshot_from) are its decisions through it; all have their tests.
@@ -34,6 +35,7 @@
 //!
 //! Not yet covered by an integration test: IndexNotSet from an unchanged save, OpRepeated and ChangeId.
 
+use crate::excludes::Excludes;
 use crate::run_save_hooks::run_save_hooks;
 use crate::save_through::save_through;
 use crate::{SaveHooksError, SaveOutcome, SnapshotTarget};
@@ -72,5 +74,6 @@ pub fn save_with_hooks(
     extra_excludes: &[String],
     size_cap: u64,
 ) -> Result<SaveOutcome, SaveHooksError> {
-    save_through(folder, target, sentence, extra_excludes, size_cap, run_save_hooks).map(|saved| saved.outcome)
+    save_through(folder, target, sentence, Excludes::Pathspecs(extra_excludes), size_cap, run_save_hooks)
+        .map(|saved| saved.outcome)
 }

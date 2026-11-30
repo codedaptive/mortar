@@ -10,8 +10,11 @@ mod cap_mismatch;
 mod cap_refusals;
 mod capped_excludes;
 mod child_exit;
+mod commit_paths;
 mod commit_paths_error;
 mod commit_paths_error_display;
+mod commit_paths_failure;
+mod commit_paths_failure_display;
 mod commit_paths_hooks_error;
 mod commit_paths_hooks_error_display;
 mod commit_paths_outcome;
@@ -25,7 +28,11 @@ mod decide_group_run_end;
 mod decide_snapshot;
 mod default_size_cap;
 mod empty_tree;
+mod excludes;
+mod excludes_tree;
 mod file_size;
+mod folder_excludes;
+mod folder_saved_state;
 mod folder_tree;
 mod formatter;
 mod formatter_argv;
@@ -38,6 +45,8 @@ mod formatter_wait;
 mod group_kill_target;
 mod group_run_end;
 mod hook_refusal_text;
+mod hooked_refusal_text;
+mod hooked_save_commit;
 mod keeps_save_trailers;
 mod kept_bytes;
 mod kill_process_group;
@@ -53,8 +62,12 @@ mod run_formatter;
 mod run_formatter_child;
 mod run_in_group;
 mod run_save_hooks;
+mod save;
 mod save_change_id;
+mod save_error;
+mod save_error_display;
 mod save_from_apply;
+mod save_from_snapshot;
 mod save_from_snapshot_through;
 mod save_from_snapshot_with_hooks;
 mod save_head;
@@ -69,6 +82,7 @@ mod save_trailers;
 mod save_unchanged;
 mod save_with_hooks;
 mod saved_state;
+mod saved_state_of;
 mod saved_state_type;
 mod saved_with_snapshot;
 mod saved_with_snapshot_from;
@@ -79,6 +93,8 @@ mod snapshot_decision;
 mod snapshot_error;
 mod snapshot_error_display;
 mod snapshot_excludes;
+mod snapshot_folder;
+mod snapshot_folder_formatted;
 mod snapshot_formatted;
 mod snapshot_from_apply;
 mod snapshot_op;
@@ -88,19 +104,26 @@ mod snapshot_ref_name;
 mod snapshot_target;
 mod snapshot_trailers;
 mod symlinked_ancestor;
+mod take_snapshot;
 mod waitid_args;
 
+pub use commit_paths::commit_paths;
 pub use commit_paths_error::CommitPathsError;
+pub use commit_paths_failure::CommitPathsFailure;
 pub use commit_paths_hooks_error::CommitPathsHooksError;
 pub use commit_paths_outcome::CommitPathsOutcome;
 pub use commit_paths_with_hooks::commit_paths_with_hooks;
 pub use default_size_cap::DEFAULT_SIZE_CAP;
+pub use folder_saved_state::folder_saved_state;
 pub use formatter::Formatter;
 pub use formatter_result::FormatterResult;
 pub use formatter_run::FormatterRun;
 pub use group_run_end::GroupRunEnd;
 pub use refused_file::RefusedFile;
 pub use run_in_group::run_in_group;
+pub use save::save;
+pub use save_error::SaveError;
+pub use save_from_snapshot::save_from_snapshot;
 pub use save_from_snapshot_with_hooks::save_from_snapshot_with_hooks;
 pub use save_hooks_error::SaveHooksError;
 pub use save_outcome::SaveOutcome;
@@ -111,6 +134,8 @@ pub use saved_with_snapshot::SavedWithSnapshot;
 pub use sentence_refusal::sentence_refusal;
 pub use snapshot::snapshot;
 pub use snapshot_error::SnapshotError;
+pub use snapshot_folder::snapshot_folder;
+pub use snapshot_folder_formatted::snapshot_folder_formatted;
 pub use snapshot_formatted::snapshot_formatted;
 pub use snapshot_outcome::SnapshotOutcome;
 pub use snapshot_ref_name::snapshot_ref_name;
@@ -129,6 +154,8 @@ mod capped_excludes_tests;
 #[cfg(test)]
 mod commit_paths_error_display_tests;
 #[cfg(test)]
+mod commit_paths_failure_display_tests;
+#[cfg(test)]
 mod commit_paths_hooks_error_display_tests;
 #[cfg(test)]
 mod decide_formatter_end_tests;
@@ -145,6 +172,8 @@ mod decide_snapshot_tests;
 #[cfg(test)]
 mod empty_tree_tests;
 #[cfg(test)]
+mod folder_excludes_tests;
+#[cfg(test)]
 mod formatter_argv_tests;
 #[cfg(test)]
 mod formatter_paths_tests;
@@ -152,6 +181,8 @@ mod formatter_paths_tests;
 mod group_kill_target_tests;
 #[cfg(test)]
 mod hook_refusal_text_tests;
+#[cfg(test)]
+mod hooked_refusal_text_tests;
 #[cfg(test)]
 mod keeps_save_trailers_tests;
 #[cfg(test)]
@@ -166,6 +197,8 @@ mod peek_exit_call_tests;
 mod read_capped_tests;
 #[cfg(test)]
 mod save_change_id_tests;
+#[cfg(test)]
+mod save_error_display_tests;
 #[cfg(test)]
 mod save_from_apply_tests;
 #[cfg(test)]

@@ -1,6 +1,6 @@
-//! commit_paths_through: the body of commit_paths_with_hooks, with the hook step as a parameter.
+//! commit_paths_through: the body of commit_paths_with_hooks and commit_paths, with the hook step as a parameter.
 //! No unit test: it runs git and reads the file system; outside_path is its pure decision and has its tests.
-//! commit_paths_with_hooks.rs has the behaviour and the integration cases.
+//! commit_paths_with_hooks.rs has the behaviour and the integration cases; commit_paths.rs lists its own.
 
 use crate::outside_path::outside_path;
 use crate::set_index_paths::set_index_paths;
@@ -9,9 +9,9 @@ use crate::{CommitPathsError, CommitPathsOutcome};
 use gitio::{Git, Oid, TreeEntryError, TreeWithPathsError};
 use std::path::{Path, PathBuf};
 
-/// Commits `paths` onto `parent` as commit_paths_with_hooks says, with `hooks` run after the Same check and before
-/// the commit is written: it gets the tree and `message` and answers the commit's message. Its error is returned as
-/// it is, with no commit written and the index untouched. Errors are the CommitPathsError ones
+/// Commits `paths` onto `parent` as commit_paths_with_hooks says, with `hooks` run after the Same check to write
+/// the commit: it gets the tree, `parent` and `message` and answers the commit it wrote of that tree on `parent`.
+/// Its error is returned as it is, with the index untouched. Errors are the CommitPathsError ones
 /// commit_paths_with_hooks names, then `hooks`' own.
 pub(crate) fn commit_paths_through<E: From<CommitPathsError>>(
     git: &Git,
@@ -19,7 +19,7 @@ pub(crate) fn commit_paths_through<E: From<CommitPathsError>>(
     parent: &Oid,
     paths: &[PathBuf],
     message: &str,
-    hooks: impl FnOnce(&Git, &Oid, &str) -> Result<String, E>,
+    hooks: impl FnOnce(&Git, &Oid, &Oid, &str) -> Result<Oid, E>,
 ) -> Result<CommitPathsOutcome, E> {
     for path in paths {
         if let Some(refusal) = outside_path(path) {
@@ -40,10 +40,7 @@ pub(crate) fn commit_paths_through<E: From<CommitPathsError>>(
     if tree == parent_tree {
         return Ok(CommitPathsOutcome::Same);
     }
-    let message = hooks(git, &tree, message)?;
-    let commit = git
-        .commit_tree(&tree, std::slice::from_ref(parent), &message, None, None)
-        .map_err(CommitPathsError::Git)?;
+    let commit = hooks(git, &tree, parent, message)?;
     set_index_paths(git, folder, &tree, paths)
         .map_err(|error| CommitPathsError::IndexNotSet { commit: commit.clone(), error })?;
     Ok(CommitPathsOutcome::Committed { commit, tree })
