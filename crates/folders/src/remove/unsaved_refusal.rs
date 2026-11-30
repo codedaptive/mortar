@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::make::FolderError;
 
 /// NotRemovedUnsaved for `folder` when `saved` is false or `refused` names any file; None otherwise. The caller
-/// passes snapshot's saved_state(..).saved as `saved` and the files it refused as `refused`; a refused list
+/// passes snapshot's folder_saved_state(..).saved as `saved` and the files it refused as `refused`; a refused list
 /// refuses on its own as well, since those files are in no snapshot. `cap` is the size cap in bytes, carried into
 /// the refusal's text.
 pub(crate) fn unsaved_refusal(folder: &Path, saved: bool, refused: &[PathBuf], cap: Option<u64>) -> Option<FolderError> {
