@@ -1,6 +1,6 @@
 //! Git::tree_with_paths_typed: a tree made of a base tree with some paths' entries taken from another tree, each
-//! refusal typed. It only runs git, so it has no unit tests (its refusal checks are tested where they live:
-//! tree_with_paths_list_request and read_path_entries); the zone's integration tests (tests/typed/tree_with_paths.rs,
+//! refusal typed. It only runs git, so it has no unit tests (its refusal checks and the arguments of its three index
+//! runs are tested where they live: tree_with_paths_list_request, read_path_entries and tree_with_paths_requests); the zone's integration tests (tests/typed/tree_with_paths.rs,
 //! tests/typed_refusals/tree_with_paths.rs) cover it: "tree_with_paths keeping base outside
 //! paths; a path changed, added and removed; a symlink and a gitlink taken; a path absent from both trees; a folder in from refused; a folder in base that from lacks refused; a folder and a path under it both
 //! named refused; a file replaced by a folder's entry and back; a ':'-leading and newline-holding name taken

@@ -373,6 +373,8 @@ mod tree_with_paths_refusal_display_tests;
 #[cfg(test)]
 mod tree_with_paths_refusal_tests;
 #[cfg(test)]
+mod tree_with_paths_requests_tests;
+#[cfg(test)]
 mod update_refs_outcome_from_move_tests;
 #[cfg(test)]
 mod usable_path_tests;
