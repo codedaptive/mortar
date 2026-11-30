@@ -46,7 +46,7 @@ pub fn run_folder_drop(context: &ShellContext, config: &Config, cwd: &Path) -> R
     let lock = LockName::Join(zone.clone());
     locked_act(&git, &folder.common, &lock, &key, &KillPidProbe, VERB, || {
         let refused = |error: FolderError| folder_error_report("drop", &error);
-        // remake_orphans first: an orphan has no branch for saved_state to read until it is re-made.
+        // remake_orphans first: an orphan has no branch for folder_saved_state to read until it is re-made.
         // It sets each orphan's index, re-applies its cone (which may write that attempt's files) and makes its try
         // branch; it drops nothing and a repeat finds them made. drop_attempts then refuses an unsaved attempt before
         // it removes any folder or branch.

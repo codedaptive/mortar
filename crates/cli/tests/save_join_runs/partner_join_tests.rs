@@ -29,16 +29,16 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     let old = f.tip(REQUEST);
     let common = f.git.common_dir().unwrap();
     let dir = common.join("partner-join-git-shim"); fs::create_dir(&dir).unwrap();
-    // The run's third read-tree is the folder move's first, its `--no-sparse-checkout -n` check, after join's op is
-    // done: join's save before it issues two, its snapshot tree's and its index set's.
-    testkit::write_git_path_verb_kill_shim(&dir, "read-tree", 3, KillPoint::Before).unwrap();
+    // Killed at the first git call, of any verb, once join's join-zone-request Done line is in the op log (the cut
+    // logs none): after both refs moved, before the folder record's rewrite and the folder move.
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&common),
+        r#""kind":"join-zone-request".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut mortar = Command::new(env!("CARGO_BIN_EXE_mortar"));
     mortar.current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
     let out = testkit::run_with_kill_gate(&mut mortar, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
-    assert_eq!(testkit::read_git_path_verb_kill_count(&dir).unwrap(), 3);
     // The op log proves the kill point: join's op that moves both refs had finished before the folder move began.
     assert_eq!(oplog::read_op_log(&common).unwrap().records.iter()
         .filter(|r| r.kind == "join-zone-request" && r.phase == oplog::OpPhase::Done).count(), 1);

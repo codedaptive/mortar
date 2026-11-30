@@ -39,7 +39,7 @@ impl Harness {
     pub fn squash(&self, zone_tip: &Oid) -> Squash {
         raw(&self.f.git, &["update-ref", ZONE, zone_tip.as_str()]);
         self.locked(|| {
-            let SquashAnswer::Made(squash) = land::squash_with_hooks(&self.f.git, &self.refs(), "core", "bisect-backup-setup", None).unwrap() else { panic!("expected squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&self.f.git, &self.refs(), "core", "bisect-backup-setup", None).unwrap() else { panic!("expected squash") };
             squash
         })
     }

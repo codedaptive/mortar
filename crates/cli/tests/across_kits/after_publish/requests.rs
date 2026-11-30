@@ -12,7 +12,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     write(&unsaved, "src/local", b"not saved on the request branch\n");
     let snapshot = oplog::with_lock(&w.s.f.git, &w.s.f.common, &LockName::Join("b".into()), "after-publish-snapshot", &KillPidProbe, || {
         oplog::recover(&w.s.f.git, &w.s.f.common).unwrap();
-        snapshot::snapshot(&w.s.f.git, &unsaved, &snapshot::SnapshotTarget { zone: "b".into(), request: "unsaved".into(), attempt: None, actor: "after-publish".into() }, &[], snapshot::DEFAULT_SIZE_CAP)
+        snapshot::snapshot_folder(&unsaved, &snapshot::SnapshotTarget { zone: "b".into(), request: "unsaved".into(), attempt: None, actor: "after-publish".into() }, &[], snapshot::DEFAULT_SIZE_CAP)
     }).unwrap();
     assert!(snapshot.written); assert_ne!(snapshot.commit, old);
     assert_eq!(w.s.f.git.read_ref("refs/heads/req/b/unsaved").unwrap(), Some(old.clone()));

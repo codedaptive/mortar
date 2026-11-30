@@ -16,8 +16,9 @@ const REQUEST: &str = "this request";
 /// which then says no other commit or ref moved. A request
 /// ref moved since the pause (StateStale), a conflicted path that is a folder or that gitio refused, and a state file
 /// join did not write (StateCorrupt, which is kept) are exit 3 "refused", owned by this request, with `moved` as the
-/// first line and then the error's text. Every other error is join_refusal_report's report, given `moved`, under
-/// the verb resolve.
+/// first line and then the error's text. A folder, or a refusal naming its path, has next "put a file at that path,
+/// then mr resolve"; a refusal naming no path has next "fix what the reason says, then mr resolve". Every other error
+/// is join_refusal_report's report, given `moved`, under the verb resolve.
 pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>) -> Report {
     let (lines, next) = match error {
         JoinRunError::NothingToResolve { .. } => {
@@ -57,6 +58,9 @@ pub fn resolve_refusal_report(error: &JoinRunError, moved: Option<&str>) -> Repo
         }
         JoinRunError::StateStale { request_ref, expected, .. } => {
             (vec![error.to_string()], format!("put {request_ref} back at {expected}, then mr resolve"))
+        }
+        JoinRunError::ConflictedPathRefused { path: None, .. } => {
+            (vec![error.to_string()], "fix what the reason says, then mr resolve".to_string())
         }
         JoinRunError::ConflictedPathIsFolder { .. } | JoinRunError::ConflictedPathRefused { .. } => {
             (vec![error.to_string()], "put a file at that path, then mr resolve".to_string())

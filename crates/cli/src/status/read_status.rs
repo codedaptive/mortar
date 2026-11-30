@@ -26,8 +26,8 @@ use crate::config::SnapshotSettings;
 use crate::context::FolderContext;
 use crate::report::{failure_report, Report};
 
-/// The state of `folder` for `actor`: read_progress's (the folder's branch and zone tips, saved_state with the config's
-/// excludes and cap as save snapshots it (`settings`), saved when the folder's tree equals the branch tip's,
+/// The state of `folder` for `actor`: read_progress's (the folder's branch and zone tips, folder_saved_state with the
+/// config's excludes and cap as save snapshots it (`settings`), saved when the folder's tree equals the branch tip's,
 /// zone_moved, joined when the branch tip is in the zone, the branch has commits of its own and the folder is
 /// saved, no_work_yet, the paused join and the stalled folder move); then the changed, untracked and conflicted paths; the overlaps (read_overlaps, against
 /// each request's fork point: its recorded base when cut with partners, else its merge base with the zone tip

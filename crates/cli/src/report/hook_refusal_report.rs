@@ -1,5 +1,5 @@
-//! hook_refusal_report: the report of a verb whose commit a pre-commit or commit-msg hook refused, shared by every
-//! verb that runs the commit hooks.
+//! hook_refusal_report: the report of a verb whose commit a pre-commit or commit-msg hook refused, as gitio's
+//! HookRefusal gives it; only mr commit-files in the integration folder uses it.
 
 use super::{ExitCode, OutValue, Report};
 

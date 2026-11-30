@@ -17,8 +17,8 @@ use crate::context::FolderContext;
 use crate::report::{failure_report, Report};
 
 /// The progress of `folder` for `actor`, with the zone tip it read. read_branch_reads gives the tips of the folder's
-/// own branch and of the zone, saved_state's answer with the config's excludes and cap (`settings`: the folder's
-/// tree and the files the cap `refused`), the branch tip's tree and whether the zone holds the branch tip. From
+/// own branch and of the zone, folder_saved_state's answer with the config's excludes and cap (`settings`: the
+/// folder's tree and the files the cap `refused`), the branch tip's tree and whether the zone holds the branch tip. From
 /// those: saved when the folder's tree equals the branch tip's tree (is_saved); zone_moved when the zone tip is not
 /// in the branch (the zone has commits the folder has not taken in); joined by joined_from_reads (is_joined:
 /// the branch tip is in the zone, the branch has commits of its own and the folder is saved); no_work_yet when the

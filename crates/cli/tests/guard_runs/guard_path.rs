@@ -2,7 +2,9 @@
 //! Gitio and Oplog locks. Each Fixture owns/removes its repository and candidates. Only child PATH changes.
 //! The 22-case inventory's directory/missing-path marker-reader cases cannot reach that reader through the binary:
 //! PATH lookup rejects them first. The marked-symlink case proves recognition after canonicalization, not that
-//! file_has_marker follows a symlink itself. Empty/unset PATH cases must install successfully, never skip.
+//! file_has_marker follows a symlink itself. An empty or unset PATH holds no absolute entry, so no git runs and the
+//! git floor refuses before guard install (SPEC-cli 01, Folder context): those rows assert the refusal and that nothing
+//! was written.
 use crate::support::{script, Fixture};
 use std::{ffi::{OsStr, OsString}, fs, os::unix::fs::{symlink, PermissionsExt}, path::{Path, PathBuf}};
 use testkit::real_git;
@@ -41,17 +43,21 @@ fn foreign(dir: &Path, executable: bool) -> PathBuf {
     file
 }
 
-fn install(f: &Fixture, child_path: Option<&OsStr>, expected: Warning<'_>) {
-    let program = Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap();
-    let before = f.observe();
-    let sentinel = f.root.join("candidate-ran");
+fn run_install(f: &Fixture, child_path: Option<&OsStr>, sentinel: &Path) -> std::process::Output {
     let mut command = f.command(&f.request, &["--actor", "guard-path-harness", "guard", "install"]);
-    command.env("GUARD_PATH_CANDIDATE_RAN", &sentinel);
+    command.env("GUARD_PATH_CANDIDATE_RAN", sentinel);
     match child_path {
         Some(value) => { command.env("PATH", value); }
         None => { command.env_remove("PATH"); }
     }
-    let output = command.output().unwrap();
+    command.output().unwrap()
+}
+
+fn install(f: &Fixture, child_path: Option<&OsStr>, expected: Warning<'_>) {
+    let program = Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap();
+    let before = f.observe();
+    let sentinel = f.root.join("candidate-ran");
+    let output = run_install(f, child_path, &sentinel);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
     let way_in = format!("run Mortar as mortar ({})", program.display());
@@ -75,6 +81,25 @@ fn install(f: &Fixture, child_path: Option<&OsStr>, expected: Warning<'_>) {
     }
     assert_eq!(f.observe(), before, "guard installation must preserve refs, index, work and op log");
     assert!(!sentinel.exists(), "foreign PATH candidates must never run, even if their failure is ignored");
+}
+
+// With no git on an absolute PATH entry the git floor refuses (exit 3) before guard install writes anything.
+fn refused_by_the_floor(f: &Fixture, child_path: Option<&OsStr>) {
+    let before = f.observe();
+    let sentinel = f.root.join("candidate-ran");
+    let output = run_install(f, child_path, &sentinel);
+    assert_eq!(output.status.code(), Some(3), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), concat!(
+        "no git could be run from an absolute PATH entry\n",
+        "owner: this machine's git\n",
+        "next: install git 2.46 or newer, or put the folder that holds it on PATH as an absolute path, then repeat the command\n"));
+    assert!(!f.common.join("mortar/guard.json").exists());
+    for name in ["reference-transaction", "pre-push"] {
+        assert!(!f.common.join("hooks").join(name).exists(), "{name}");
+    }
+    assert_eq!(f.observe(), before, "a refused install must preserve refs, index, work and op log");
+    assert!(!sentinel.exists(), "foreign PATH candidates must never run");
 }
 
 #[test]
@@ -154,16 +179,16 @@ fn a_trailing_empty_entry_finds_the_cwd_executable_when_no_dir_has_one() {
 
 #[test]
 fn a_relative_entry_is_looked_up_under_cwd() {
-    let f = Fixture::plain(); let sub = f.request.join("sub"); tools(&sub); let first = foreign(&sub, true);
-    install(&f, Some(OsStr::new("sub")), Warning::Foreign(&first));
+    // Git runs only from absolute entries, so the later tools entry supplies git and hostname, and no mr.
+    let f = Fixture::plain(); let tools = bin(&f, "tools"); let sub = f.request.join("sub"); let first = foreign(&sub, true);
+    install(&f, Some(&path(&[Path::new("sub"), &tools])), Warning::Foreign(&first));
 }
 
 #[test]
-fn an_empty_path_with_no_executable_in_cwd_gives_none() {
-    let f = Fixture::plain();
-    // An empty PATH must still reach real Git and hostname for the actual guard install to complete.
-    tools(&f.request);
-    install(&f, Some(OsStr::new("")), Warning::Missing);
+fn an_empty_path_is_refused_by_the_floor_with_nothing_written() {
+    // An empty PATH holds no absolute entry, so no git runs and the floor refuses before guard install (SPEC-cli 01,
+    // Folder context).
+    refused_by_the_floor(&Fixture::plain(), Some(OsStr::new("")));
 }
 
 #[test]
@@ -210,8 +235,9 @@ fn a_dir_that_does_not_exist_is_skipped() {
 }
 
 #[test]
-fn an_unset_path_gives_none_even_with_an_executable_in_cwd() {
+fn an_unset_path_is_refused_by_the_floor_with_nothing_written() {
+    // An unset PATH holds no absolute entry, so no git runs and the floor refuses before guard install (SPEC-cli 01,
+    // Folder context); the foreign mr in cwd is never run.
     let f = Fixture::plain(); foreign(&f.request, true);
-    // Unlike PATH="", an unset PATH must not search cwd for mr. Git/hostname use the platform's default lookup.
-    install(&f, None, Warning::Missing);
+    refused_by_the_floor(&f, None);
 }

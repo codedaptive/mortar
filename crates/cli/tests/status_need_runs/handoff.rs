@@ -15,15 +15,15 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     let old_index = raw(&f.local(), &["ls-files", "--stage", "-z"]);
     let old_tree = f.git.commit_info(&old).unwrap().tree;
     let dir = f.common.join("status-kill-git"); fs::create_dir(&dir).unwrap();
-    // The join's save issues two read-trees first, its snapshot's and its index set's; the third is the folder move's
-    // `read-tree --no-sparse-checkout -n`, issued after the join-rebase record. The gate reaps the actual mortar child
-    // before releasing the shim.
-    testkit::write_git_path_verb_kill_shim(&dir, "read-tree", 3, KillPoint::Before).unwrap();
+    // Killed at the first git call, of any verb, once the join-rebase Done line is in the op log (the fixture's save
+    // logs none): after the request ref moved, before the folder record's rewrite and the folder move. The gate reaps
+    // the actual mortar child before releasing the shim.
+    testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
+        r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut command = f.command(&f.request, &["--json", "join"]);
     command.env("PATH", testkit::path_with_first(&dir));
     let killed = testkit::run_with_kill_gate(&mut command, &f.common).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "{killed:?}");
-    assert_eq!(testkit::read_git_path_verb_kill_count(&dir).unwrap(), 3);
     // The killed child still holds the join lock: its record names the pid, which the gate saw reaped.
     let holder = fs::read(f.lock_path()).unwrap();
     let pid = oplog::decode_lock_record(std::str::from_utf8(&holder).unwrap()).unwrap().pid;

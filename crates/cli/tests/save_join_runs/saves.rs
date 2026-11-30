@@ -26,7 +26,8 @@ fn save_hook_refusals_with_and_without_formatter() {
             assert!(raw(&f.local(), &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: refused index");
             let report = f.report(&["--json", "save", "Save hook work"], "save", 3, "refused");
             assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
-            assert!(report.text("stdout").contains("hook-out-token")); assert!(report.text("stderr").contains("hook-err-token"));
+            let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
+            assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
             assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then mr save again")));
             assert_eq!(f.head(), before); assert!(!f.lock_path().exists());
             assert!(raw(&f.local(), &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: refused index");

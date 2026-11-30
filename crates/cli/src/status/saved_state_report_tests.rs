@@ -1,6 +1,6 @@
-//! saved_state_report: the cli's words for saved_state's Git, FileSize and BadTarget errors with none of the inner
-//! error's text, and UnbornHead as the HEAD refusal under the given verb: next a repeat, or for an attempt folder
-//! checking out its try branch.
+//! saved_state_report: the cli's words for folder_saved_state's Git, FileSize and BadTarget errors with none of the
+//! inner error's text, and UnbornHead as the HEAD refusal under the given verb: next a repeat, or for an attempt
+//! folder checking out its try branch.
 //! Unit tests: the errors are built as data; report::failure_report, report::head_refusal and
 //! report::repeat_head_refusal are pure.
 

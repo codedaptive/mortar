@@ -18,7 +18,7 @@ use std::path::Path;
 
 use gitio::Git;
 use oplog::KillPidProbe;
-use snapshot::snapshot_formatted;
+use snapshot::snapshot_folder_formatted;
 
 use super::{snapshot_error_report, snapshot_report, snapshot_target_for, zone_folder_refusal};
 use crate::args::no_arguments_report;
@@ -35,8 +35,9 @@ const VERB: &str = "snapshot";
 /// holding `cwd` (read_folder_context; context_report when it cannot be read). A zone folder has no snapshot ref:
 /// zone_folder_refusal, exit 3.
 /// Under `join-<zone>` (from the verb table through lock_name_for) after recover (locked_act), keyed by
-/// --key or op_key("snapshot", the folder) as the lock's holder only (snapshot_formatted draws its own op id),
-/// snapshot_formatted with the config's excludes, cap and formatter; reported by snapshot_report, or by
+/// --key or op_key("snapshot", the folder) as the lock's holder only (snapshot_folder_formatted draws its own op
+/// id), snapshot_folder_formatted with the config's build_dirs as folder names, cap and formatter; reported by
+/// snapshot_report, or by
 /// snapshot_error_report when it did not happen.
 pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
     let args = &context.args;
@@ -60,8 +61,7 @@ pub fn run_snapshot(context: &ShellContext, cwd: &Path) -> Report {
         return failure_report(VERB, "the verb table gives snapshot no lock; it moves a ref and needs join-<zone>");
     };
     locked_act(&git, &folder.common, &lock, &key, &KillPidProbe, VERB, || {
-        snapshot_formatted(
-            &git,
+        snapshot_folder_formatted(
             &folder.toplevel,
             &target,
             &settings.excludes,

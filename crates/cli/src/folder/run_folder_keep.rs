@@ -17,7 +17,7 @@ use folders::plan::{attempt_branch, request_branch};
 use folders::{keep, move_folder, remake_orphans, FolderError};
 use gitio::{Git, GitError};
 use oplog::{KillPidProbe, LockName};
-use snapshot::{saved_state, snapshot, SnapshotTarget};
+use snapshot::{folder_saved_state, snapshot_folder, SnapshotTarget};
 
 use super::{attempts_saved, folder_error_report, kept_report, pending_keep_move, request_folder_refusal};
 use crate::config::{snapshot_settings_for, Config};
@@ -83,17 +83,17 @@ fn keep_under_lock(
         if let Some((old, new)) = pending_keep_move(&records, &request_ref, &kept_branch, branch_at.as_ref()) {
             // The snapshot's refused list is not a refusal here: move_folder keeps untracked files, so a cap-refused
             // file stays in the folder untouched.
-            snapshot(git, &folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
+            snapshot_folder(&folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
             move_folder(git, &folder.toplevel, &old, &new, true, actor, None).map_err(refused)?;
             return Ok(kept_report(k, &old, &new, &[], true));
         }
     }
     let state =
-        saved_state(git, &folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
+        folder_saved_state(&folder.toplevel, target, excludes, cap).map_err(|error| snapshot_failure(VERB, error))?;
     if !state.saved || !state.refused.is_empty() {
         return Err(request_unsaved(&folder.toplevel));
     }
-    // remake_orphans first: an orphan has no branch for saved_state to read until it is re-made.
+    // remake_orphans first: an orphan has no branch for folder_saved_state to read until it is re-made.
     // It sets each orphan's index, re-applies its cone (which may write that attempt's files) and makes its try
     // branch; it drops nothing and a repeat finds them made. keep then refuses an unsaved attempt before it removes
     // any folder or moves any branch.

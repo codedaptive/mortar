@@ -7,7 +7,7 @@
 //! and reports `pushed` true; a doubled flag or an extra word is a usage error naming the word.
 //! Drives the mr binary against real git and the crates below cli; the cli lane owns it.
 //! Each case's repository is support's Fixture (zone core over src and sub) with a bare `origin` holding main beside
-//! it; the squash and the landing are made in setup through land::squash_with_hooks and land::land_batch under the land lock, the
+//! it; the squash and the landing are made in setup through land::squash_with_commit_hooks and land::land_batch under the land lock, the
 //! push intent opened through oplog's open_remote_intent, as land's publish_zit fixture.rs (open_push_intent) opens
 //! it for repeats.rs, and closed done through oplog's close_intent, as publish's own push closes it.
 
@@ -48,7 +48,7 @@ fn squashed() -> (Fixture, Squash) {
     let zone = f.commit(&f.base, &[("src/file", b"zone work\n")], "zone work\n");
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
     let squash = locked(&f, || {
-        let SquashAnswer::Made(squash) = land::squash_with_hooks(&f.git, &refs(), "core", SETUP_ACTOR, None).unwrap() else {
+        let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&f.git, &refs(), "core", SETUP_ACTOR, None).unwrap() else {
             panic!("setup squash was not made");
         };
         squash

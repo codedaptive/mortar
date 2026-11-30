@@ -30,7 +30,7 @@ impl Landing {
         raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
         let refs = LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() };
         let squash = locked(&f, || {
-            let SquashAnswer::Made(squash) = land::squash_with_hooks(&f.git, &refs, "core", "land-flow-setup", None).unwrap() else { panic!("expected squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&f.git, &refs, "core", "land-flow-setup", None).unwrap() else { panic!("expected squash") };
             squash
         });
         let folder = f.root.join("integration");
@@ -81,13 +81,13 @@ impl Landing {
         let core = s.f.commit(&s.f.base, &[("src/file", b"core\ntwo\nthree\nfour\nfive\nsix\nseven\n")], "core edit\n");
         raw(&s.f.git, &["update-ref", ZONE, core.as_str()]);
         s.squash = s.locked(|| {
-            let SquashAnswer::Made(squash) = land::squash_with_hooks(&s.f.git, &s.refs, "core", "land-flow-core", None).unwrap() else { panic!("expected core squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&s.f.git, &s.refs, "core", "land-flow-core", None).unwrap() else { panic!("expected core squash") };
             squash
         });
         let peer = s.f.commit(&s.f.base, &[("src/file", b"one\ntwo\nthree\nfour\nfive\nsix\npeer\n")], "peer edit\n");
         raw(&s.f.git, &["update-ref", "refs/heads/zone/peer", peer.as_str()]);
         let peer = s.locked(|| {
-            let SquashAnswer::Made(squash) = land::squash_with_hooks(&s.f.git, &s.refs, "peer", "land-flow-peer", None).unwrap() else { panic!("expected peer squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&s.f.git, &s.refs, "peer", "land-flow-peer", None).unwrap() else { panic!("expected peer squash") };
             squash
         });
         (s, peer)
@@ -96,7 +96,7 @@ impl Landing {
         let commit = self.f.commit(&self.f.base, &[("src/peer", b"peer work\n")], "peer work\n");
         raw(&self.f.git, &["update-ref", "refs/heads/zone/peer", commit.as_str()]);
         self.locked(|| {
-            let SquashAnswer::Made(squash) = land::squash_with_hooks(&self.f.git, &self.refs, "peer", "land-flow-peer", None).unwrap() else { panic!("expected peer squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&self.f.git, &self.refs, "peer", "land-flow-peer", None).unwrap() else { panic!("expected peer squash") };
             squash
         })
     }
@@ -105,7 +105,7 @@ impl Landing {
         let next = self.f.commit(&zone, &[("src/further", b"further work\n")], "further work\n");
         raw(&self.f.git, &["update-ref", ZONE, next.as_str()]);
         self.locked(|| {
-            let SquashAnswer::Made(squash) = land::squash_with_hooks(&self.f.git, &self.refs, "core", "land-flow-further", None).unwrap() else { panic!("expected further squash") };
+            let SquashAnswer::Made(squash) = land::squash_with_commit_hooks(&self.f.git, &self.refs, "core", "land-flow-further", None).unwrap() else { panic!("expected further squash") };
             squash
         })
     }

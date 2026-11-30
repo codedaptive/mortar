@@ -4,12 +4,12 @@
 //! refused) and run_folder_drop_tests.rs (a branch-only attempt saved by its trysnap tree, one with no trysnap ref refused)
 //! cover it through the binary.
 //! Integration tests to write (not written here): a file the snapshot cap refuses in an attempt folder
-//! counts as unsaved (cli with snapshot's saved_state).
+//! counts as unsaved (cli with snapshot's folder_saved_state).
 
 use folders::attempts::attempts_of;
 use folders::plan::TRYSNAP_REF_PREFIX;
 use gitio::{Git, GitError, Oid};
-use snapshot::{saved_state, SnapshotTarget};
+use snapshot::{folder_saved_state, SnapshotTarget};
 
 use super::{attempt_saved, attempt_snapshot_failure};
 use crate::config::SnapshotSettings;
@@ -19,8 +19,8 @@ const VERB: &str = "folder";
 
 /// (k, saved) for every attempt of `request` in `zone`, in k order: every branch under git's `refs/heads/` is listed
 /// and folders' attempts_of picks the request's try branches and their worktrees, so the cli holds no copy of
-/// folders' try-branch naming. An attempt with a folder is saved when snapshot's saved_state on that folder, against
-/// its trysnap ref (attempt Some(k)), says saved and no file was refused by the cap. An attempt with a branch and no
+/// folders' try-branch naming. An attempt with a folder is saved when snapshot's folder_saved_state on that folder,
+/// against its trysnap ref (attempt Some(k)), says saved and no file was refused by the cap. An attempt with a branch and no
 /// folder is attempt_saved of its trysnap commit's tree and its tip's tree. A git failure is failure_report; a
 /// snapshot error is attempt_snapshot_failure's report for the attempt's branch.
 pub fn attempts_saved(
@@ -44,7 +44,7 @@ pub fn attempts_saved(
                         attempt: Some(attempt.k),
                         actor: actor.to_string(),
                     };
-                    let state = saved_state(git, folder, &target, &settings.excludes, settings.cap_bytes)
+                    let state = folder_saved_state(folder, &target, &settings.excludes, settings.cap_bytes)
                         .map_err(|error| attempt_snapshot_failure(VERB, &attempt.branch, error))?;
                     state.saved && state.refused.is_empty()
                 }

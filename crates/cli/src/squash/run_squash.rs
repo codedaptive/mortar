@@ -28,7 +28,7 @@ const VERB: &str = "squash";
 
 /// The config's zone and the --message text read by parse_squash_args (an Err is squash's usage report, exit 2,
 /// before the verb runs git); then, under the land lock after recover (locked_act), keyed by --key or
-/// op_key("squash", the common dir), land's squash_with_hooks of that zone onto the config's origin branch as the
+/// op_key("squash", the common dir), land's squash_with_commit_hooks of that zone onto the config's origin branch as the
 /// context's actor with that text (none without --message), the commit hooks run on the squash commit; reported by
 /// squash_report or, when refused, hooked_squash_error_report: a refusing hook is exit 3 with the hook's name, exit
 /// code and output, and nothing written.
@@ -51,7 +51,7 @@ pub fn run_squash(context: &ShellContext, cwd: &Path) -> Report {
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
         let refs = guard_refs_for(config);
-        Ok(match land::squash_with_hooks(&git, &refs, &zone, &context.actor, message.as_deref()) {
+        Ok(match land::squash_with_commit_hooks(&git, &refs, &zone, &context.actor, message.as_deref()) {
             Ok(answer) => squash_report(&zone, &answer),
             Err(error) => hooked_squash_error_report(VERB, &error),
         })

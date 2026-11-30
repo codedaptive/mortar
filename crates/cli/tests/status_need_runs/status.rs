@@ -3,7 +3,7 @@ use std::fs;
 
 #[test]
 fn status_reads_clean_saved_unjoined_and_joined_tips_without_changing_the_repository() {
-    // mortar status -> read_tips/saved_state/ancestry -> literal next/fields, both branch states.
+    // mortar status -> read_tips/folder_saved_state/ancestry -> literal next/fields, both branch states.
     let f = Fixture::new(); f.save_topic();
     let saved = status(&f, "saved");
     assert!(saved.flag("saved")); assert!(!saved.flag("joined")); assert!(!saved.flag("zone_moved"));
@@ -17,7 +17,7 @@ fn status_reads_clean_saved_unjoined_and_joined_tips_without_changing_the_reposi
 
 #[test]
 fn status_unsaved_tracked_edit_and_new_cap_refusal_name_actual_bytes() {
-    // mortar status -> Snapshot saved_state/cap + Gitio paths, no snapshot/save operation.
+    // mortar status -> Snapshot folder_saved_state/cap + Gitio paths, no snapshot/save operation.
     let f = Fixture::new(); f.save_topic();
     let mut config = f.init_args.clone(); config.cap_bytes = 3; f.configure(&config);
     f.write("src/file", b"tracked work not yet saved\n"); f.write("src/large", b"1234567");

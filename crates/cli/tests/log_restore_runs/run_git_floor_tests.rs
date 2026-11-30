@@ -15,10 +15,25 @@ fn mr_with_git_version(version: &str, words: &[&str]) -> Output {
     let work = root.join("work");
     fs::create_dir(&bin).unwrap();
     fs::create_dir(&work).unwrap();
+    // The shim answers `version` or `--version` after leading `-c <name>=<value>` or `-C <dir>` pairs and
+    // one-word global options; ccvcslib asks `git -c diff.autoRefreshIndex=false version`. A global option
+    // with a separate value other than -c/-C (`--git-dir <path>`, `--work-tree <path>`) is not skipped, and
+    // such a call goes to real git.
     write_git_path_shim(
         &bin,
         format!(
-            "if {{ [ \"${{1-}}\" = -C ] && [ \"${{3-}}\" = version ]; }} || [ \"${{1-}}\" = --version ] || [ \"${{1-}}\" = version ]; then\n  printf 'git version {version}\\n'\n  exit 0\nfi\nexec \"$real_git\" \"$@\"\n"
+            r#"skip=
+for a in "$@"; do
+  if [ -n "$skip" ]; then skip=; continue; fi
+  case "$a" in
+    --version|version) printf 'git version {version}\n'; exit 0 ;;
+    -c|-C) skip=1 ;;
+    -*) ;;
+    *) break ;;
+  esac
+done
+exec "$real_git" "$@"
+"#
         )
         .as_bytes(),
     )

@@ -1,10 +1,11 @@
 //! run_commit_files_zone: `mr commit-files` in a zone folder, named paths committed onto zone/<zone>'s tip by
-//! snapshot's commit_paths_with_hooks and the zone branch moved to that commit by one op, under the join-<zone> lock.
+//! snapshot's commit_paths and the zone branch moved to that commit by one op, under the join-<zone> lock.
 //! The folder's pre-commit and commit-msg hooks run before the commit is written, as `git commit` runs them; a refusal
-//! is exit 3 through hook_refusal_report with no commit written and the zone branch unmoved; the pending marker is
-//! removed only when the index was at the tip, and kept when it still holds a stopped run's paths.
+//! is exit 3 through hooked_commit_refusal_report, with the hook's output as one text (its stdout then its stderr),
+//! no commit written and the zone branch unmoved; the pending marker is removed only when the index was at the tip,
+//! and kept when it still holds a stopped run's paths.
 //! The folder must stand on the tip, or differ from it only at the paths its own stopped run staged
-//! (read_pending_commit), before commit_paths_with_hooks runs, since it writes blobs and sets the folder's index; the
+//! (read_pending_commit), before commit_paths runs, since it writes blobs and sets the folder's index; the
 //! named paths are judged by snapshot alone, so a zone folder gets snapshot's refusals as the integration folder does.
 //! Before the commit, the pending marker (mortar-commit-files-pending in the folder's git dir) names the tip and the
 //! paths, so a repeat after a stop between the index write and the op can tell its own staged paths from a lagging
@@ -29,7 +30,7 @@ use std::path::PathBuf;
 
 use gitio::{Git, Oid};
 use oplog::{ApplyOutcome, KillPidProbe, LockName, RefMove};
-use snapshot::{CommitPathsError, CommitPathsHooksError, CommitPathsOutcome};
+use snapshot::{CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
 
 use super::tip_for_commit::tip_for_commit;
 use super::write_pending_commit::write_pending_commit;
@@ -40,7 +41,7 @@ use super::{
 use crate::context::FolderContext;
 use crate::lock::locked_act;
 use crate::opkey::op_key;
-use crate::report::{failure_report, hook_refusal_report, Report};
+use crate::report::{failure_report, hooked_commit_refusal_report, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "commit-files";
@@ -65,14 +66,14 @@ pub(super) fn run_commit_files_zone(
     .unwrap_or_else(|report| report)
 }
 
-/// The marker written (write_pending_commit), then snapshot's commit_paths_with_hooks onto `tip`, which runs the
-/// pre-commit and commit-msg hooks before the commit (a hook refused: hook_refusal_report; refused or failed
+/// The marker written (write_pending_commit), then snapshot's commit_paths onto `tip`, which runs the pre-commit and
+/// commit-msg hooks before the commit (a hook refused: hooked_commit_refusal_report; refused or failed
 /// otherwise: commit_paths_error_report; Same: nothing moved). Committed: zone_commit_op keyed by --key or
 /// op_key("commit-files", the folder, the move), applied with the protected refs. Done or Repeated is
 /// commit_files_report to the commit the record moved zone/<zone> to; Failed is moved_since_read_refusal; the op log
 /// failing is failure_report.
 /// The marker is removed after Same or a hook refusal with the index at the tip's tree (`index_at_tip`; a refusal
-/// comes before the commit and the index write, so the index is as it was), after a commit_paths_with_hooks error
+/// comes before the commit and the index write, so the index is as it was), after a commit_paths error
 /// other than IndexNotSet (no commit written) and after Done or Repeated. It is kept after Same with the index
 /// elsewhere (a stopped run's paths still staged, the files reverted), where the Same names the staged paths with next
 /// git restore --staged (same_staged_report) so the run after the restore finds the index at the tip and removes it;
@@ -94,25 +95,25 @@ fn commit_and_move(
     let zone_ref = format!("refs/heads/zone/{zone}");
     let next = format!("mr squash {zone} --actor <name> carries it in the zone's next squash");
     write_pending_commit(marker, &PendingCommit { tip: tip.clone(), paths: paths.to_vec() })?;
-    let commit = match snapshot::commit_paths_with_hooks(git, top, tip, paths, message) {
+    let commit = match snapshot::commit_paths(top, tip, paths, message) {
         Ok(CommitPathsOutcome::Committed { commit, .. }) => commit,
         Ok(CommitPathsOutcome::Same) if index_at_tip => {
             let _ = fs::remove_file(marker);
             return Ok(commit_files_report(&zone_ref, tip, None, paths, next));
         }
         Ok(CommitPathsOutcome::Same) => return Ok(same_staged_report(&zone_ref, tip, paths)),
-        Err(CommitPathsHooksError::Paths(error @ CommitPathsError::IndexNotSet { .. })) => {
+        Err(CommitPathsFailure::Paths(error @ CommitPathsError::IndexNotSet { .. })) => {
             return Err(commit_paths_error_report(VERB, &error))
         }
-        Err(CommitPathsHooksError::Paths(error)) => {
+        Err(CommitPathsFailure::Paths(error)) => {
             let _ = fs::remove_file(marker);
             return Err(commit_paths_error_report(VERB, &error));
         }
-        Err(CommitPathsHooksError::HookRefused(refusal)) => {
+        Err(CommitPathsFailure::HookRefused(refusal)) => {
             if index_at_tip {
                 let _ = fs::remove_file(marker);
             }
-            return Err(hook_refusal_report(
+            return Err(hooked_commit_refusal_report(
                 VERB,
                 &refusal,
                 &format!("no commit was written; {zone_ref} did not move and the folder's index is as it was"),

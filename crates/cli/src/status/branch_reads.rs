@@ -5,8 +5,8 @@ use gitio::Oid;
 use snapshot::SavedState;
 
 /// The folder's branch as a full ref (`branch_ref`) and its tip (`branch_tip`); the zone branch's tip (`zone_tip`);
-/// whether the zone holds the branch tip (`request_in_zone`); saved_state's answer for the folder (`saved`, whose
-/// tree is the folder's tree); and the branch tip's tree (`tip_tree`).
+/// whether the zone holds the branch tip (`request_in_zone`); folder_saved_state's answer for the folder (`saved`,
+/// whose tree is the folder's tree); and the branch tip's tree (`tip_tree`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BranchReads {
     pub branch_ref: String,
