@@ -75,7 +75,9 @@ gitio, oplog. Ref form: S-19.
   staged against HEAD, and a repeat of the verb redoes both. A commit written with the index step failed is
   IndexNotSet, naming the commit; the caller moves no ref on any error.
 - Refused before any git run, nothing written: an absolute path, a `..` part, a path through a symlink. Refused by
-  git: a path ignored by git (NotAdded), a path list gitio's tree_with_paths_answered refuses. Neither the size cap nor the
+  git: a path ignored by git (NotAdded), a path list gitio's tree_with_paths_answered refuses. Its Unreadable (an
+  answer from git that gitio cannot use), and a path that is not UTF-8, which it answers as a Git failure, are
+  CommitPathsError::Git, with no commit, ref or index change (ADR 0014). Neither the size cap nor the
   build-output excludes apply: the caller names its paths (WO-snapshot-1 and 2 are folder snapshots, not this).
 
 ## Commit hooks (Wuji step 1; Orc #5457, snapshot #5454, squash xyxvvokw; follows #5426; the names as built, ADR 0010)

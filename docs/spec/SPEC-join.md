@@ -15,6 +15,11 @@ stops after a rebase: S-20. Conflict state: S-21.
 - Empty commits, one rule for native replay, the fallback and resolve's continued replay (S-121 (1), WO-join-8): a
   commit that becomes empty (its merged tree equals the running tip's, its own tree differs from its parent's) is
   dropped; a commit already empty at its source is kept; a range wholly dropped is Clean(onto).
+- Native replay is used only where it keeps that rule (ADR 0015). git 2.46.0's replay keeps a commit the replay made
+  empty; git 2.56's drops it. So after a clean native replay, join counts the empty commits (tree equal to its
+  first parent's, as the fallback's `--merge-base=<parent>` reads it) in what replay made and in the source range. More in the result means replay kept one it made empty:
+  join leaves that result unused (replay moves no ref, so its commits are unreachable) and replays the range with
+  the fallback. A join then gives the same history on every git at or above the floor.
 - `replay_mapped(git, base, tip, onto) -> MappedReplay { result: ReplayResult, mapped: Vec<MappedCommit { source,
   replayed }> }` (S-121 (1), WO-join-8): always commit by commit (native replay prints only the tip and cannot map
   a drop; no guessed mapping, S-120). Oldest first; each commit maps to the running tip after it; a dropped commit
@@ -45,7 +50,9 @@ stops after a rebase: S-20. Conflict state: S-21.
   snapshot and passes it; join does not depend on snapshot; S-46). The resolved tree is gitio
   tree_with_paths_answered(conflicted tree, caller's tree, conflicted paths): only the conflicted paths come from the
   folder, and a path absent there is deleted (S-50). A conflicted path that became a folder is
-  tree_with_paths_answered's refusal: resolve refuses, naming the path, and commits nothing. Use it as the resolved commit and continue the replay from
+  tree_with_paths_answered's refusal: resolve refuses, naming the path, and commits nothing. Its Unreadable (an
+  answer from git that gitio cannot use) is refused too: resolve refuses naming no path, with gitio's message as the
+  reason, and commits nothing (ADR 0014). Use the resolved tree as the resolved commit and continue the replay from
   S-21's state.
 - While paused the folder stays at the request tip; the caller moves it only after the join completes (S-20, S-47).
   Edits outside the conflicted files are not part of the resolution.
