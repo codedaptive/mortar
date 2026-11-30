@@ -1,4 +1,4 @@
-//! FetchRefOutcome: what fetching one ref did. A declaration only; classify_fetch_ref_tests exercises it.
+//! FetchRefOutcome: what fetching one ref did. A declaration only; fetch_ref_outcome_from_fetch_tests exercises it.
 
 /// The ref was fetched, or the remote has no ref by the source name and nothing was written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,15 +1,15 @@
-//! Git::list_refs: the refs under a prefix with their ids. It only runs git, so it has no unit tests;
-//! tests/typed/commits_and_refs.rs covers it: the refs under a prefix, none under a missing one, every ref for an
-//! empty prefix, and an annotated tag left unpeeled.
+//! Git::list_refs: the refs under a prefix with their ids. It asks ccvcslib's question 32 (`refs_under`) in the
+//! repository and converts the answer with ref_list_from_values.
 
-use crate::list_refs_request::list_refs_request;
-use crate::read_ref_list::read_ref_list;
+use crate::ref_list_from_values::ref_list_from_values;
 use crate::{Git, GitError, Oid};
+use ccvcslib::{GitVcs, Vcs};
 
 impl Git {
-    /// Each ref matching `prefix` (every ref when it is empty) as (id, full refname), in git's order.
+    /// Each ref whose full name starts with `prefix` (every ref when it is empty) as (id, full refname), in git's
+    /// order; an annotated tag's id is the tag's own, unpeeled. A non-empty prefix not starting with `refs/` is an
+    /// error with no code, before git runs.
     pub fn list_refs(&self, prefix: &str) -> Result<Vec<(Oid, String)>, GitError> {
-        let (args, opts) = list_refs_request(prefix)?;
-        read_ref_list(&self.run(&args, &opts)?.stdout)
+        ref_list_from_values(GitVcs::default().refs_under(&self.repo, prefix)?)
     }
 }

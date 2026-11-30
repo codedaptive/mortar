@@ -1,15 +1,16 @@
-//! Git::with_trailers: a message with trailers added. It only runs git, so it has no unit tests;
-//! tests/typed/trailers.rs covers it: trailers added below a body divider that Git::trailers reads back.
+//! Git::with_trailers: a message with trailers added. It asks ccvcslib's question 60 (`message_with_trailers`) and
+//! returns its answer unchanged.
 
-use crate::read_message::read_message;
-use crate::trailers_add_request::trailers_add_request;
 use crate::{Git, GitError};
+use ccvcslib::{GitVcs, Vcs};
 
 impl Git {
-    /// `message` with `trailers` added in order under git's trailer rules (the repo's trailer.* config; by default a
-    /// trailer equal to its neighbour is not added), except that a `---` line does not end the message.
+    /// `message` with `trailers` added in order under git's default trailer rules (by default a trailer equal to its
+    /// neighbour is not added), except that a `---` line does not end the message. Run with no repository and no
+    /// configuration file, so no trailer.* setting changes the answer. A message holding a NUL, a key that is empty,
+    /// starts with '-' or holds ':', '=', a line break or a NUL, and a value holding a line break or a NUL are errors
+    /// with no code before git runs.
     pub fn with_trailers(&self, message: &str, trailers: &[(String, String)]) -> Result<String, GitError> {
-        let (args, opts) = trailers_add_request(message, trailers)?;
-        read_message(&self.run(&args, &opts)?.stdout)
+        Ok(GitVcs::default().message_with_trailers(&self.repo, message, trailers)?)
     }
 }

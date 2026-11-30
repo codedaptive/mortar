@@ -1,22 +1,17 @@
-//! Git::replay_available: whether this git has a replay that `replay` can use. It only runs git with a fixed argv,
-//! so it has no unit tests; read_replay_probe_tests cover the reading, and tests/typed/replay.rs and
-//! tests/typed/replay_attributes.rs cover the run: its answer matches whether the installed git's `replay -h` lists
-//! `--ref-action`.
+//! Git::replay_available: whether this git has a replay that `replay` can use. It asks ccvcslib's question 56
+//! (`can_replay`) in the repository and reads the answer with replay_available_from_vcs.
 
-use crate::read_replay_probe::read_replay_probe;
-use crate::{Git, GitError, RunOpts};
+use crate::replay_available_from_vcs::replay_available_from_vcs;
+use crate::{Git, GitError};
+use ccvcslib::{GitVcs, Vcs};
 
 impl Git {
-    /// True when `git replay` exists and can print its ref moves (`--ref-action`). Exit 129 is an answer: older gits
-    /// print the usage with it.
+    /// True for any git with a `replay` command, with or without `--ref-action` (a replay without it prints its ref
+    /// moves by default, which `replay` reads). False for a git without one, and for a git that exits 129 to
+    /// `replay -h` without printing replay's usage. ccvcslib keeps a found or missing replay with the git program path
+    /// it came from for the life of the process, so a later change to that program is not seen; the exit 129 answer
+    /// is not kept and is asked again on the next call.
     pub fn replay_available(&self) -> Result<bool, GitError> {
-        read_replay_probe(self.run(
-            &["replay", "-h"],
-            &RunOpts {
-                read_only: true,
-                answer_codes: vec![129],
-                ..RunOpts::default()
-            },
-        ))
+        replay_available_from_vcs(GitVcs::default().can_replay(&self.repo))
     }
 }

@@ -1,6 +1,6 @@
 //! PathKind: what a path names in a tree.
 
-/// The kind of entry a path names in a tree, as ls-tree types it.
+/// The kind of entry a path names in a tree, as git types it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PathKind {
     /// A blob: a regular or executable file, or a symlink (mode 120000). A symlink is File because git stores it as a

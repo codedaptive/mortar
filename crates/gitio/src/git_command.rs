@@ -36,8 +36,10 @@ pub(crate) fn git_command(git: &Git, args: &[OsString], opts: &RunOpts) -> Comma
     for key in SCRUBBED {
         command.env_remove(key);
     }
-    // The C locale keeps git's messages in English for the parsers that read them; a prompt would hang a run that
-    // has no terminal to answer it.
+    // The C locale keeps git's messages in English for the parsers that read them. GIT_TERMINAL_PROMPT=0 stops git's
+    // own prompts for a username or password, which git reads from /dev/tty, not stdin, so the null or fed stdin
+    // alone would not stop them and a run could wait on a person. It does not stop an askpass program the user has
+    // configured (GIT_ASKPASS, core.askPass, SSH_ASKPASS) or ssh's own prompts, which open the terminal themselves.
     command.env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0");
     if opts.read_only {
         // GIT_OPTIONAL_LOCKS=0 stops optional locks such as status's index refresh write, so a read does not hold up

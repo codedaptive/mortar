@@ -1,5 +1,5 @@
-//! RefUpdate: one ref move in an all-or-nothing update. A declaration only; update_refs_stdin_tests and
-//! classify_update_refs_tests exercise it.
+//! RefUpdate: one ref move in an all-or-nothing update. A declaration only; ref_moves_from_updates_tests exercises
+//! it.
 
 use crate::Oid;
 
@@ -8,8 +8,8 @@ use crate::Oid;
 pub struct RefUpdate {
     /// The full ref name the caller chose, such as `refs/heads/main`.
     pub refname: String,
-    /// The value to set. An all-zero value deletes the ref, which is git's meaning; gitio does not refuse it.
+    /// The value to set. An all-zero value deletes the ref, which is git's meaning.
     pub new: Oid,
-    /// The value the ref must hold now; None means the ref must not exist.
+    /// The value the ref must hold now; None, or an all-zero value, means the ref must not exist.
     pub old: Option<Oid>,
 }

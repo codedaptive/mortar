@@ -1,9 +1,9 @@
-//! Git::path_kind: what a path names in a tree. It only runs git, so it has no unit tests; the zone's integration
-//! tests in crates/gitio/tests/path_kind cover it.
+//! Git::path_kind: what a path names in a tree. It asks ccvcslib's question 46 (`tree_entry`) in the repository with
+//! the path as given, and converts the entry's kind with path_kind_from_entry_kind (path_kind_from_entry_kind_tests.rs).
 
-use crate::read_path_kind::read_path_kind;
-use crate::tree_entry_request::tree_entry_request;
+use crate::path_kind_from_entry_kind::path_kind_from_entry_kind;
 use crate::{Git, GitError, Oid, PathKind};
+use ccvcslib::{GitVcs, Revision, Vcs};
 use std::path::Path;
 
 impl Git {
@@ -12,13 +12,13 @@ impl Git {
     /// Gitlink for a commit entry (a submodule). Unlike tree_entry, a folder is an answer, not a refusal. It reads
     /// only and moves no ref.
     ///
-    /// An empty path, or one holding a NUL, is refused. The path is matched literally (GIT_LITERAL_PATHSPECS=1), never
-    /// as a pattern. A path not written as git stores it is answered as ls-tree answers it, not normalised: `file/`
-    /// and `missing/` give None; `./file` is refused as another path, because git lists `file`; `/file` is git's own
-    /// error; `dir/` lists the folder's children, so it is refused as another path, or gives None for an empty
-    /// listing. Callers pass paths as git stores them.
+    /// The path is asked as its bytes on macOS and Linux, so a name that is not UTF-8 or starts with `-` is found as
+    /// stored. A path that is empty, ends with `/` or holds a NUL is refused before git runs. The path is matched
+    /// literally, never as a pattern, and only as git stores it: a spelling git does not store, such as `./file`,
+    /// gives None.
     pub fn path_kind(&self, tree: &Oid, path: &Path) -> Result<Option<PathKind>, GitError> {
-        let (args, opts) = tree_entry_request(tree, path)?;
-        read_path_kind(&self.run(&args, &opts)?.stdout, path)
+        Ok(GitVcs::default()
+            .tree_entry(&self.repo, &Revision(tree.as_str().to_string()), path)?
+            .map(|entry| path_kind_from_entry_kind(entry.kind)))
     }
 }

@@ -7,8 +7,8 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 /// `-c core.precomposeunicode=false ls-tree -z --full-tree --end-of-options <from> -- <paths...>`, read-only, with
-/// GIT_LITERAL_PATHSPECS=1 so each path names an entry, never a pattern (see tree_entry_request); the paths go into
-/// argv as their bytes. None for no paths: ls-tree with no path would list the whole root. Each path names one entry,
+/// GIT_LITERAL_PATHSPECS=1 so each path names an entry, never a pattern (without it a name like ":x" is read as
+/// pathspec magic); the paths go into argv as their bytes. None for no paths: ls-tree with no path would list the whole root. Each path names one entry,
 /// matched as its bytes, because the paths that would not are refused and precomposition is off:
 /// - an empty path or one holding a NUL is Unusable (usable_path);
 /// - a path ending in '/' is NotAsStored: it names a folder's children rather than an entry;

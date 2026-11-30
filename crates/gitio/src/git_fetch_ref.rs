@@ -1,16 +1,16 @@
-//! Git::fetch_ref: copy one remote ref onto one local ref. It only runs git, so it has no unit tests;
-//! tests/land_ops/remote_reads.rs covers it (fetch_ref forcing dst onto the remote's src, MissingSource for an absent
-//! src, no tags fetched).
+//! Git::fetch_ref: copy one remote ref onto one local ref. It asks ccvcslib's question 68 (`fetch_ref`) in the
+//! repository and converts the answer; fetch_ref_outcome_from_fetch_tests covers the conversion.
 
-use crate::classify_fetch_ref::classify_fetch_ref;
-use crate::fetch_ref_request::fetch_ref_request;
+use crate::fetch_ref_outcome_from_fetch::fetch_ref_outcome_from_fetch;
 use crate::{FetchRefOutcome, Git, GitError};
+use ccvcslib::{GitVcs, Vcs};
 
 impl Git {
-    /// Sets local ref `dst` to the remote's ref `src`, forced even when that is not a fast-forward, and fetches no
-    /// tags. MissingSource when the remote has no `src`, leaving `dst` untouched; any other failure is git's error.
+    /// Sets local ref `dst` to the remote's ref `src`, forced even when that is not a fast-forward, writing no other
+    /// ref: no tags, no FETCH_HEAD, no remote-tracking ref. MissingSource when the remote has no `src`, leaving `dst`
+    /// untouched. Refused before git runs: an empty or option-like remote, and a `src` or `dst` not under `refs/` or
+    /// holding `:`, `*`, `^`, a NUL or a line break. Any other failure is git's error with its exit code.
     pub fn fetch_ref(&self, remote: &str, src: &str, dst: &str) -> Result<FetchRefOutcome, GitError> {
-        let (args, opts) = fetch_ref_request(remote, src, dst)?;
-        classify_fetch_ref(self.run(&args, &opts), src)
+        Ok(fetch_ref_outcome_from_fetch(GitVcs::default().fetch_ref(&self.repo, remote, src, dst)?))
     }
 }

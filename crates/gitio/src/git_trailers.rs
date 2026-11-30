@@ -1,15 +1,14 @@
-//! Git::trailers: a message's trailers. It only runs git, so it has no unit tests; tests/typed/trailers.rs covers
-//! it: trailers in order with folded values unfolded, and none read above a body divider.
+//! Git::trailers: a message's trailers. It asks ccvcslib's question 48 (`message_trailers`) and returns its answer
+//! unchanged.
 
-use crate::read_trailers::read_trailers;
-use crate::trailers_parse_request::trailers_parse_request;
 use crate::{Git, GitError};
+use ccvcslib::{GitVcs, Vcs};
 
 impl Git {
-    /// The trailers of `message` as (key, value) in order, by git's trailer rules, except that a `---` line does not
-    /// end the message.
+    /// The trailers of `message` as (key, value) in order, folded values unfolded, by git's trailer rules, except that
+    /// a `---` line does not end the message. Read with no repository and no configuration file, so no trailer.*
+    /// setting changes the answer.
     pub fn trailers(&self, message: &str) -> Result<Vec<(String, String)>, GitError> {
-        let (args, opts) = trailers_parse_request(message)?;
-        read_trailers(&self.run(&args, &opts)?.stdout)
+        Ok(GitVcs::default().message_trailers(&self.repo, message)?)
     }
 }

@@ -13,11 +13,6 @@ pub fn blob(git: &Git, bytes: &[u8]) -> Oid {
     oid(git, &["hash-object", "-w", "--stdin"], &RunOpts { stdin: Some(bytes.to_vec()), ..RunOpts::default() })
 }
 
-/// A commit of `tree` with no parents.
-pub fn commit(git: &Git, tree: &Oid) -> Oid {
-    oid(git, &["commit-tree", tree.as_str()], &RunOpts { stdin: Some(b"fixture\n".to_vec()), ..RunOpts::default() })
-}
-
 /// A tree of `(mode, path, object)` entries, built in a fixture-only index.
 pub fn tree(git: &Git, entries: &[(&str, &str, &Oid)]) -> Oid {
     let index = git.repo.join(".git/typed-refusals-fixture-index");

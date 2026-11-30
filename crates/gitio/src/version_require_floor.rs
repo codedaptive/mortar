@@ -9,16 +9,6 @@ impl Version {
         if self >= Version::FLOOR {
             return Ok(self);
         }
-        Err(GitError::refusal(
-            Vec::new(),
-            format!(
-                "git {}.{}.{} found; mortar needs git {}.{} or newer",
-                self.major,
-                self.minor,
-                self.patch,
-                Version::FLOOR.major,
-                Version::FLOOR.minor
-            ),
-        ))
+        Err(self.floor_refusal())
     }
 }

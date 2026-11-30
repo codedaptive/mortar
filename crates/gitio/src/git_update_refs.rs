@@ -1,6 +1,5 @@
-//! Git::update_refs: move several refs at once, all or none, with no operation label. It only runs git, so it has no
-//! unit tests; tests/update_refs.rs covers it: a clean move of several refs, and a stale expected value answering
-//! Stale naming the ref with nothing moved.
+//! Git::update_refs: move several refs at once, all or none, with no operation label. Its conversions are covered by
+//! ref_moves_from_updates_tests and update_refs_outcome_from_move_tests; ccvcslib's tests prove the transaction.
 
 use crate::{Git, GitError, RefUpdate, UpdateRefsOutcome};
 

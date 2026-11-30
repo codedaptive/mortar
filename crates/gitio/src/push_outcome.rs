@@ -1,4 +1,4 @@
-//! PushOutcome: what a push did to one requested ref. A declaration only; read_push_tests exercises it.
+//! PushOutcome: what a push did to one requested ref. A declaration only; push_outcome_from_vcs_tests exercises it.
 
 use crate::PushRefusal;
 

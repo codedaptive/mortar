@@ -1,5 +1,5 @@
-//! MergeTreeOutcome: what a merge of two commits into a tree gave. A declaration only; read_merge_tree_tests
-//! exercises it.
+//! MergeTreeOutcome: what a merge of two commits into a tree gave. A declaration only;
+//! merge_tree_outcome_from_merge_tests exercises it.
 
 use crate::Oid;
 use std::path::PathBuf;

@@ -1,5 +1,5 @@
-//! ReplayOutcome: what replaying a range of commits onto a new base gave. A declaration only; read_replay_tests
-//! exercises it.
+//! ReplayOutcome: what replaying a range of commits onto a new base gave. A declaration only;
+//! replay_outcome_from_vcs_tests exercises it.
 
 use crate::RefUpdate;
 

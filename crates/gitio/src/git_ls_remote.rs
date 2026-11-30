@@ -1,18 +1,18 @@
-//! Git::ls_remote: list a remote's refs. It only runs git, so it has no unit tests; tests/land_ops/remote_reads.rs
-//! covers it (ls_remote listing a pattern's refs, tail-matched, a tag with and without its peeled line, empty for no
-//! match).
+//! Git::ls_remote: list a remote's refs. It asks ccvcslib's question 49 (`remote_refs`) in the repository and converts
+//! the values with ref_list_from_values (ref_list_from_values_tests.rs).
 
-use crate::ls_remote_request::ls_remote_request;
-use crate::read_ls_remote::read_ls_remote;
+use crate::ref_list_from_values::ref_list_from_values;
 use crate::{Git, GitError, Oid};
+use ccvcslib::{GitVcs, Vcs};
 
 impl Git {
-    /// The remote's refs matching `patterns` as (oid, refname), in git's order; every ref, HEAD included, when
-    /// `patterns` is empty. Git matches a pattern against the tail of a refname by whole path parts (`main` lists
-    /// `refs/heads/main`); an annotated tag's peeled `<refname>^{}` line is listed when a pattern matches that name
-    /// too (no pattern, or a glob such as `tags/*`; the exact `v1` lists the tag alone). Empty when nothing matches.
+    /// The remote's refs matching `patterns` as (oid, refname), in git's order; every ref git lists for the remote,
+    /// HEAD included when git lists it, when `patterns` is empty. Git matches a pattern against the tail of a refname
+    /// by whole path parts (`main` lists `refs/heads/main`). An annotated tag is listed as its own (tag object) id;
+    /// git's peeled `<refname>^{}` lines are not listed. Empty when nothing matches. A remote that is empty, starts
+    /// with '-' or holds a NUL, and a pattern starting with '-', are errors with no code before git runs; an unknown
+    /// remote is git's error (code 128).
     pub fn ls_remote(&self, remote: &str, patterns: &[String]) -> Result<Vec<(Oid, String)>, GitError> {
-        let (args, opts) = ls_remote_request(remote, patterns)?;
-        read_ls_remote(&self.run(&args, &opts)?.stdout)
+        ref_list_from_values(GitVcs::default().remote_refs(&self.repo, remote, patterns)?)
     }
 }
