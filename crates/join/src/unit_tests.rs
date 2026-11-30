@@ -11,6 +11,8 @@ mod base_values_tests;
 mod check_onto_tests;
 #[path = "classify_conflicted_tests.rs"]
 mod classify_conflicted_tests;
+#[path = "count_empty_tests.rs"]
+mod count_empty_tests;
 #[path = "decide_base_join_tests.rs"]
 mod decide_base_join_tests;
 #[path = "decide_join_tests.rs"]
