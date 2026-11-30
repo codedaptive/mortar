@@ -5,6 +5,7 @@
 //! the attempt folder lifecycle; attempts_remake, attempts_remake_refusals and the orphan cases: remaking attempts.
 //! root_files: top-level files given as folder paths.
 //! zone_paths: set_zone_paths replacing a zone folder's sparse paths.
+//! shim_verbs: git shim argument word selection.
 //! Real gitio worktrees, oplog transactions/locks and OS disk queries in disposable TestRepo fixtures.
 #[path = "../support/mod.rs"]
 mod support;
@@ -33,3 +34,4 @@ mod attempts_remake;
 mod attempts_remake_refusals;
 mod root_files;
 mod zone_paths;
+mod shim_verbs;

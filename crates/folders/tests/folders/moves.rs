@@ -6,7 +6,7 @@ use folders::FolderError;
 use gitio::{Git, Oid};
 use oplog::{decode_lock_record, read_op_log, HeldLockError, KillPidProbe, OpPhase, OpResult, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
-use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_shim};
+use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_verb_kill_shim, KillPoint};
 
 #[test]
 fn unsaved_folder_is_refused_with_save_next_step_and_no_ref_index_file_or_log_change() {
@@ -147,39 +147,19 @@ fn killed_after_real_folder_move_before_branch_op_repeats_to_new_with_one_folder
     let before_records = read_op_log(&m.f.common).unwrap().records.len();
     let mut expected_refs = m.refs();
     expected_refs.insert(BRANCH.into(), m.new.to_string());
-    let marker = m.f.common.join("folder-move-boundary");
     let shim_dir = m.f.common.join("folder-move-shim");
     fs::create_dir(&shim_dir).unwrap();
-    // Shared run_with_kill_gate owns the FIFO/wait/reaped-ack protocol; this boundary is read-tree -m, not
-    // update-ref, so the shim is written here rather than by write_git_path_kill_shim. The worker's Git finds
-    // it first on its PATH. The boundary relies on gitio::folder_move running `read-tree -m -u`; if folder_move
-    // stops running it, this boundary must move to the call that then updates the index and files.
-    write_git_path_shim(&shim_dir, br#"# The worker is our parent; save it before anything can change it.
-worker=$PPID
-# The boundary is the move itself, `read-tree -m -u`; folder_move's `-n` dry run comes first and passes through.
-if ! has_arg read-tree "$@" || ! has_arg -m "$@" || has_arg -n "$@"; then exec "$real_git" "$@"; fi
-"$real_git" "$@"
-printf 'folder-moved-before-branch-op\n' > "$MORTAR_TEST_MOVE_MARKER"
-printf 'armed\n' > "$TESTKIT_GATE_ARMED"
-kill -KILL "$worker"
-# Keep our output pipes open until the outer test has observed and reaped worker death.
-IFS= read -r release < "$TESTKIT_GATE_RELEASE"
-[ "$release" = release ] || exit 97
-# A live worker or zombie still has a pid; only parent reaping removes it.
-if kill -0 "$worker" 2>/dev/null; then
-  printf 'not-reaped\n' > "$TESTKIT_GATE_ACK"
-else
-  printf 'reaped\n' > "$TESTKIT_GATE_ACK"
-fi
-"#).unwrap();
+    // Shared run_with_kill_gate owns the FIFO/wait/reaped-ack protocol; the worker's Git finds the shim first on its
+    // PATH. gitio::folder_move runs `read-tree -n` (the dry run) and then `read-tree -m -u` (the move), so the shim
+    // runs the second read-tree and then kills the worker. If folder_move changes its read-tree calls, the count must
+    // follow.
+    write_git_path_verb_kill_shim(&shim_dir, "read-tree", 2, KillPoint::After).unwrap();
     let mut command = test_child("moves::move_folder_crash_worker").unwrap();
     command.env("PATH", path_with_first(&shim_dir)).env("MORTAR_TEST_MOVE_REPO", &m.f.repo.path)
         .env("MORTAR_TEST_MOVE_FOLDER", &m.folder).env("MORTAR_TEST_MOVE_COMMON", &m.f.common)
-        .env("MORTAR_TEST_MOVE_OLD", m.f.head.as_str()).env("MORTAR_TEST_MOVE_NEW", m.new.as_str())
-        .env("MORTAR_TEST_MOVE_MARKER", &marker);
+        .env("MORTAR_TEST_MOVE_OLD", m.f.head.as_str()).env("MORTAR_TEST_MOVE_NEW", m.new.as_str());
     let output = run_with_kill_gate(&mut command, &m.f.common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
-    assert_eq!(fs::read(marker).unwrap(), b"folder-moved-before-branch-op\n");
     assert_eq!(m.f.git.read_ref(BRANCH).unwrap(), Some(m.f.head.clone()));
     assert_eq!(run(&m.local, &["write-tree"]), run(&m.f.git, &["rev-parse", &format!("{}^{{tree}}", m.new)]));
     assert_eq!(fs::read(m.folder.join("kit/zone/file")).unwrap(), b"moved new bytes\n");
