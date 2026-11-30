@@ -148,3 +148,21 @@ fn globals_before_the_verb() {
     assert_eq!(parsed.actor.as_deref(), Some("harness"));
     assert_eq!(parsed.rest, strings(&["--origin", "main"]));
 }
+
+#[test]
+fn folder_or_guard_naming_none_of_its_sub_verbs_is_a_usage_error_and_a_known_one_is_read() {
+    let usage = |verb: &str, reason: &str, json: bool| UsageError {
+        verb: Some(verb.to_string()),
+        reason: reason.to_string(),
+        json,
+    };
+    assert_eq!(err(&["guard", "--actor", "ops"]), usage("guard", "guard needs a sub-verb: install or status", false));
+    assert_eq!(err(&["--json", "guard", "bogus"]), usage("guard", "unknown guard sub-verb \"bogus\"", true));
+    assert_eq!(
+        err(&["folder"]),
+        usage("folder", "folder needs a sub-verb: zone, request, remove, refresh, attempts, keep or drop", false)
+    );
+    assert_eq!(err(&["folder", "move", "/w/a"]), usage("folder", "unknown folder sub-verb \"move\"", false));
+    assert_eq!(ok(&["guard", "install", "extra"]).rest, strings(&["install", "extra"]));
+    assert_eq!(ok(&["folder", "drop"]).rest, strings(&["drop"]));
+}

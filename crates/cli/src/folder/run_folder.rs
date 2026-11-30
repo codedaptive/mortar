@@ -25,8 +25,9 @@ use crate::shell::ShellContext;
 const VERB: &str = "folder";
 
 /// The words after the verb read by parse_folder_args (an Err is folder's usage report, exit 2, before the verb runs
-/// git). zone and request name a zone that must be in the config (else exit 3 "refused", nothing made), and so must
-/// each of request's --with partners, checked after the zone in the order given; zone's paths are
+/// git; a missing or unknown sub-verb never gets here, since parse_args answers it before the git floor). zone and
+/// request name a zone that must be in the config (else exit 3 "refused", nothing made), and so must each of
+/// request's --with partners, checked after the zone in the order given; zone's paths are
 /// zone_folder_paths', request's its --paths then the root files (request_folder_paths); refresh reads its zone from
 /// the folder's record. Then the sub-verb's runner.
 pub fn run_folder(context: &ShellContext, cwd: &Path) -> Report {

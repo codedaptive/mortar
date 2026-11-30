@@ -49,9 +49,9 @@ const VERB: &str = "guard";
 /// whether the guard was already in place for the config's branches (a guard_status that fails counts as not), then
 /// land's guard_install (refusing a foreign hook before writing anything), then guard_status read back for the report.
 /// The result goes through install_outcome: the installed report (either outcome) gets path_warning_for's line, over
-/// this binary's path, the first `mr` on PATH as the shell in `cwd` would find it (an unset PATH finds none), the
-/// file system's canonicalize and file_has_marker's read of the candidate for MORTAR_MARKER, as its last;
-/// refusals, failures and a busy lock do not.
+/// this binary's path, the first `mr` on PATH as the shell in `cwd` would find it (PATH is set here: with it unset no
+/// git runs, so the git floor refused before this verb ran), the file system's canonicalize and file_has_marker's
+/// read of the candidate for MORTAR_MARKER, as its last; refusals, failures and a busy lock do not.
 /// Records no op: it moves no ref.
 pub fn run_guard_install(context: &ShellContext, config: &Config, cwd: &Path) -> Report {
     let git = Git::new(cwd);

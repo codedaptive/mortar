@@ -16,7 +16,7 @@ macro_rules! exempt_verb_test {
                 Version { major: 2, minor: 45, patch: 2 }.require_floor()
             };
 
-            assert!(git_floor($verb, &read_version).is_ok());
+            assert!(git_floor($verb, $verb, &read_version).is_ok());
             assert_eq!(calls.get(), 0);
         }
     };
@@ -36,7 +36,7 @@ fn below_floor_is_refused_after_one_version_read() {
     };
     let error = Version { major: 2, minor: 45, patch: 2 }.require_floor().unwrap_err();
 
-    assert_eq!(git_floor("status", &read_version), Err(git_floor_report("status", &error)));
+    assert_eq!(git_floor("status", "status", &read_version), Err(git_floor_report("status", "status", &error)));
     assert_eq!(calls.get(), 1);
 }
 
@@ -48,7 +48,7 @@ fn floor_version_is_accepted() {
         Version { major: 2, minor: 46, patch: 0 }.require_floor()
     };
 
-    assert_eq!(git_floor("status", &read_version), Ok(()));
+    assert_eq!(git_floor("status", "status", &read_version), Ok(()));
     assert_eq!(calls.get(), 1);
 }
 
@@ -61,6 +61,6 @@ fn unreadable_version_is_refused() {
     };
     let error = Version::parse(b"not git\n").unwrap_err();
 
-    assert_eq!(git_floor("status", &read_version), Err(git_floor_report("status", &error)));
+    assert_eq!(git_floor("status", "status", &read_version), Err(git_floor_report("status", "status", &error)));
     assert_eq!(calls.get(), 1);
 }

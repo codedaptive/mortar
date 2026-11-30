@@ -20,11 +20,11 @@ use super::{failure_report, repeat_head_refusal, snapshot_error_detail, with_mov
 /// Every other error gets `moved` when given and its detail; with no `moved`, a variant whose detail is snapshot's
 /// Display (BadTarget, say) gives the text crate::join::snapshot_failure prints.
 ///
-/// Each "left" line follows the order of crates/snapshot/src/save_through.rs. Its snapshot step (the folder's
+/// Each "left" line follows the order in which snapshot's save runs its steps: the snapshot, then the commit info,
+/// the trailers read, the change ID, the hooked commit, apply, then set_index. Its snapshot step (the folder's
 /// snapshot with no formatter; a caller with a formatter runs snapshot_folder_formatted before it) is the first that
 /// writes (the snapshot_folder_formatted of join's save_from_formatted, which join and save with a formatter run, is
-/// that step; its save_from_snapshot takes none after it): it moves
-/// the snapshot ref before commit_info, the trailers read, the change ID, the commit and apply.
+/// that step; its save_from_snapshot takes none after it): it moves the snapshot ref before all the steps after it.
 /// So any of these errors may follow that move. Trailers, ChangeIdMissing and ChangeId come before the save
 /// commit is written. A Git error never follows the branch's move: apply's own git errors come back as Oplog, and
 /// set_index's after it as IndexNotSet. BranchMoved is the branch's apply refusing, so the branch did not move.

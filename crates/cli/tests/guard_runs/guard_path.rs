@@ -4,7 +4,7 @@
 //! PATH lookup rejects them first. The marked-symlink case proves recognition after canonicalization, not that
 //! file_has_marker follows a symlink itself. An empty or unset PATH holds no absolute entry, so no git runs and the
 //! git floor refuses before guard install (SPEC-cli 01, Folder context): those rows assert the refusal and that nothing
-//! was written.
+//! was written. With PATH unset, guard or folder with no sub-verb or an unknown one is a usage error before the floor.
 use crate::support::{script, Fixture};
 use std::{ffi::{OsStr, OsString}, fs, os::unix::fs::{symlink, PermissionsExt}, path::{Path, PathBuf}};
 use testkit::real_git;
@@ -12,6 +12,12 @@ use testkit::real_git;
 // The binary's actual 37-byte signature is protocol input, not an import of CLI's private marker implementation.
 const MARKER: &[u8] = b"\0mortar-binary-marker/5e3a9d7c1e4b9a\0";
 const FOREIGN: &[u8] = b"#!/bin/sh\nprintf 'candidate ran\\n' >\"$GUARD_PATH_CANDIDATE_RAN\"\nexit 97\n";
+
+/// The verb table's usage lines for guard and folder (args/verbs.rs, args/folder_spec.rs), each usage report's next.
+const GUARD_USAGE: &str = "mr guard (install | status) --actor <name> [--key <operation key>] [--json]";
+const FOLDER_USAGE: &str = "mr folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
+    <path>... [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone folder path>) \
+    --actor <name> [--key <operation key>] [--json]";
 
 enum Warning<'a> { Recognized, Missing, Foreign(&'a Path) }
 
@@ -91,9 +97,11 @@ fn refused_by_the_floor(f: &Fixture, child_path: Option<&OsStr>) {
     assert_eq!(output.status.code(), Some(3), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
     assert_eq!(String::from_utf8(output.stdout).unwrap(), concat!(
-        "no git could be run from an absolute PATH entry\n",
+        "git could not be run: Mortar runs only the first git on an absolute PATH entry, and none was there, or it ",
+        "did not start or did not answer in time\n",
         "owner: this machine's git\n",
-        "next: install git 2.46 or newer, or put the folder that holds it on PATH as an absolute path, then repeat the command\n"));
+        "next: put a working git 2.46 or newer first among PATH's absolute entries, ",
+        "then run mr guard install again\n"));
     assert!(!f.common.join("mortar/guard.json").exists());
     for name in ["reference-transaction", "pre-push"] {
         assert!(!f.common.join("hooks").join(name).exists(), "{name}");
@@ -240,4 +248,44 @@ fn an_unset_path_is_refused_by_the_floor_with_nothing_written() {
     // Folder context); the foreign mr in cwd is never run.
     let f = Fixture::plain(); foreign(&f.request, true);
     refused_by_the_floor(&f, None);
+}
+
+#[test]
+fn a_missing_or_unknown_sub_verb_is_usage_before_the_floor_with_no_git_on_path() {
+    // With PATH unset no git runs, yet guard or folder naming none of its sub-verbs is a usage error (exit 2, the
+    // verb's usage forms as next), answered before the floor (SPEC-cli 01, Folder context).
+    let f = Fixture::plain();
+    for (words, verb, reason, usage) in [
+        (&["guard"][..], "guard", "guard needs a sub-verb: install or status", GUARD_USAGE),
+        (&["guard", "bogus"][..], "guard", "unknown guard sub-verb \"bogus\"", GUARD_USAGE),
+        (
+            &["folder"][..],
+            "folder",
+            "folder needs a sub-verb: zone, request, remove, refresh, attempts, keep or drop",
+            FOLDER_USAGE,
+        ),
+    ] {
+        let before = f.observe();
+        let mut command = f.command(&f.request, &["--json", "--actor", "guard-path-harness"]);
+        command.args(words).env_remove("PATH");
+        let report = crate::json::check(command.output().unwrap(), verb, 2, "usage");
+        assert_eq!(report.strings("lines")[0], reason, "{words:?}");
+        assert_eq!(report.text("next"), usage, "{words:?}");
+        assert_eq!(f.observe(), before, "{words:?}: a usage error writes nothing");
+    }
+}
+
+#[test]
+fn an_unknown_sub_verb_is_answered_before_a_missing_actor_with_git_working() {
+    // A missing or unknown sub-verb is a usage error before the floor (SPEC-cli 01, Folder context), and
+    // run_in reads the actor and the config after the floor (shell_context), so `mr guard bogus` without --actor
+    // names the sub-verb, not the missing --actor.
+    let f = Fixture::plain(); let a = bin(&f, "a");
+    let before = f.observe();
+    let mut command = f.command(&f.request, &["--json", "guard", "bogus"]);
+    command.env("PATH", a.as_os_str());
+    let report = crate::json::check(command.output().unwrap(), "guard", 2, "usage");
+    assert_eq!(report.strings("lines")[0], "unknown guard sub-verb \"bogus\"");
+    assert_eq!(report.text("next"), GUARD_USAGE);
+    assert_eq!(f.observe(), before, "a usage error writes nothing");
 }

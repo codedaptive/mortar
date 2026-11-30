@@ -7,6 +7,10 @@ mod commit_files_spec;
 mod disk_spec;
 mod find_verb;
 mod folder_spec;
+mod folder_sub;
+mod folder_sub_verb;
+mod guard_sub;
+mod guard_sub_verb;
 mod help_spec;
 mod install_spec;
 mod lock_need;
@@ -16,6 +20,7 @@ mod parse_args;
 mod parsed_args;
 mod restore_backup_spec;
 mod snapshot_spec;
+mod sub_verb_reader;
 mod sweep_spec;
 mod undo_spec;
 mod uninstall_spec;
@@ -29,9 +34,15 @@ mod withdraw_spec;
 #[cfg(test)]
 mod find_verb_tests;
 #[cfg(test)]
+mod folder_sub_verb_tests;
+#[cfg(test)]
+mod guard_sub_verb_tests;
+#[cfg(test)]
 mod no_arguments_report_tests;
 #[cfg(test)]
 mod parse_args_tests;
+#[cfg(test)]
+mod sub_verb_reader_tests;
 #[cfg(test)]
 mod usage_report_tests;
 #[cfg(test)]
@@ -46,6 +57,10 @@ pub(crate) use commit_files_spec::COMMIT_FILES_SPEC;
 pub(crate) use disk_spec::DISK_SPEC;
 pub(crate) use find_verb::find_verb;
 pub(crate) use folder_spec::FOLDER_SPEC;
+pub(crate) use folder_sub::FolderSub;
+pub(crate) use folder_sub_verb::folder_sub_verb;
+pub(crate) use guard_sub::GuardSub;
+pub(crate) use guard_sub_verb::guard_sub_verb;
 pub(crate) use help_spec::HELP_SPEC;
 pub(crate) use install_spec::INSTALL_SPEC;
 pub(crate) use lock_need::LockNeed;
@@ -55,6 +70,7 @@ pub(crate) use parse_args::parse_args;
 pub(crate) use parsed_args::ParsedArgs;
 pub(crate) use restore_backup_spec::RESTORE_BACKUP_SPEC;
 pub(crate) use snapshot_spec::SNAPSHOT_SPEC;
+pub(crate) use sub_verb_reader::sub_verb_reader;
 pub(crate) use sweep_spec::SWEEP_SPEC;
 pub(crate) use undo_spec::UNDO_SPEC;
 pub(crate) use uninstall_spec::UNINSTALL_SPEC;

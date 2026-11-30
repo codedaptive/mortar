@@ -215,12 +215,3 @@ fn drop_takes_no_words() {
 fn an_empty_word_is_refused() {
     assert_eq!(parse(&["remove", ""]), Err("unknown folder remove argument \"\"".to_string()));
 }
-
-#[test]
-fn no_sub_verb_or_an_unknown_one_is_refused() {
-    assert_eq!(
-        parse(&[]),
-        Err("folder needs a sub-verb: zone, request, remove, refresh, attempts, keep or drop".to_string())
-    );
-    assert_eq!(parse(&["move", "/w/a"]), Err("unknown folder sub-verb \"move\"".to_string()));
-}

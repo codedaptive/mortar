@@ -28,7 +28,7 @@ fn below_floor_refuses_before_reading_folder() {
 
     let (report, json) = run_in(&["status".to_string()], cwd, &io);
 
-    assert_eq!(report, git_floor_report("status", &error));
+    assert_eq!(report, git_floor_report("status", "status", &error));
     assert!(!json);
     assert_eq!(version_calls.get(), 1);
     assert_eq!(folder_calls.get(), 0);
@@ -76,7 +76,7 @@ fn unreadable_version_refuses_before_reading_folder() {
 
     let (report, json) = run_in(&["status".to_string()], cwd, &io);
 
-    assert_eq!(report, git_floor_report("status", &error));
+    assert_eq!(report, git_floor_report("status", "status", &error));
     assert!(!json);
     assert_eq!(version_calls.get(), 1);
     assert_eq!(folder_calls.get(), 0);

@@ -1,8 +1,9 @@
 //! One command line, from the words to the report the binary prints: the line is parsed, the installed git is checked
 //! against gitio's floor, and the verb run. The body is shell/run_in.rs; run gives it the real reads: git's version
 //! from `cwd` and read_folder_context. Help and --version are never asked here: entry::main_entry answers every line
-//! that asks for them before run is called. The floor check comes first, before any folder or config read, for every
-//! verb but help, install, uninstall and guard-hook (shell/checks_git_floor.rs says why).
+//! that asks for them before run is called. The floor check comes before any folder or config read, for every verb
+//! but help, install, uninstall and guard-hook (shell/checks_git_floor.rs says why); a line parse_args cannot read,
+//! a folder or guard line naming none of its sub-verbs included, is answered before it.
 //! No unit test: run only wires real git into run_in. shell/run_in_tests and shell/git_floor_tests cover the floor
 //! check and its order before the folder read with both reads faked; the tests in src (context/context_report_tests,
 //! args/usage_report_tests, actor_for_tests, repository_report_tests, missing_config_report_tests,

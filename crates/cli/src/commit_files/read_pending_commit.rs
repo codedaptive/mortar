@@ -14,9 +14,10 @@ use gitio::{Git, Oid};
 use super::parse_pending_commit;
 
 /// The marker's tip when the marker at `marker` counts: its paths are the same set as `paths`, in any order, and the
-/// tip's tree with `paths` taken from `index_tree` (gitio's tree_with_paths_typed) is `index_tree`, so the index
-/// differs from that tip only at those paths. None when the marker is missing or unparsable, names other paths,
-/// does not account for the index, or git fails or refuses the paths while it is checked.
+/// tip's tree with `paths` taken from `index_tree` (gitio's tree_with_paths_answered) is `index_tree`, so the index
+/// differs from that tip only at those paths. None when the marker is missing or unparsable, names other paths or
+/// does not account for the index, and None for every error of the check: the paths refused (Refused), an answer
+/// ccvcslib cannot use (Unreadable), or git failing, not running or given a non-UTF-8 path (Git).
 pub fn read_pending_commit(git: &Git, marker: &Path, index_tree: &Oid, paths: &[PathBuf]) -> Option<Oid> {
     let pending = parse_pending_commit(&fs::read_to_string(marker).ok()?)?;
     let set = |paths: &[PathBuf]| paths.iter().cloned().collect::<BTreeSet<PathBuf>>();
@@ -24,6 +25,6 @@ pub fn read_pending_commit(git: &Git, marker: &Path, index_tree: &Oid, paths: &[
         return None;
     }
     let tip_tree = git.commit_info(&pending.tip).ok()?.tree;
-    let overlay = git.tree_with_paths_typed(&tip_tree, index_tree, paths).ok()?;
+    let overlay = git.tree_with_paths_answered(&tip_tree, index_tree, paths).ok()?;
     (overlay == *index_tree).then_some(pending.tip)
 }

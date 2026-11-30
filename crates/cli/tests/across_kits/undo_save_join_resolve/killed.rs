@@ -5,11 +5,11 @@ use crate::support::SNAP;
 use std::fs;
 
 #[test]
-fn undo_killed_before_set_index_or_reverse_folder_move_repeats_once_without_redo() {
+fn undo_killed_at_its_first_git_call_after_done_repeats_once_without_redo() {
     for step in ["save", "rebase"] {
         let w = World::new();
-        // The kill lands after the undo's Done record and before its folder step: after save, before set_index;
-        // after rebase, before the reverse folder move (the folder record rewrite included).
+        // The kill lands at undo's first git call once its Done record is written (the shim's gate); the index and
+        // the folder's files are as they were before the undo.
         let (old, new, target) = if step == "save" {
             let saved = w.s.f.save_topic(); (w.s.f.base.clone(), saved, done(&w, "save").pop().unwrap())
         } else {

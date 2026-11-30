@@ -1,20 +1,13 @@
 //! The words of `mr guard` after its globals, read into the sub-verb they ask for.
 
-use super::GuardCommand;
+use crate::args::{guard_sub_verb, GuardSub};
 
-/// The first word is the sub-verb, install or status, and nothing may follow it. The Err is the reason: no sub-verb
-/// at all, or, naming the word, an unknown sub-verb or a word after the sub-verb.
-pub fn parse_guard_args(rest: &[String]) -> Result<GuardCommand, String> {
-    let Some((sub, words)) = rest.split_first() else {
-        return Err("guard needs a sub-verb: install or status".to_string());
-    };
-    let command = match sub.as_str() {
-        "install" => GuardCommand::Install,
-        "status" => GuardCommand::Status,
-        other => return Err(format!("unknown guard sub-verb {other:?}")),
-    };
-    match words.first() {
-        Some(extra) => Err(format!("unexpected word {extra:?} in guard {sub}")),
+/// The first word is the sub-verb (guard_sub_verb), and nothing may follow it. The Err is the reason: guard_sub_verb's,
+/// or, naming the word, a word after the sub-verb.
+pub fn parse_guard_args(rest: &[String]) -> Result<GuardSub, String> {
+    let command = guard_sub_verb(rest)?;
+    match rest.get(1) {
+        Some(extra) => Err(format!("unexpected word {extra:?} in guard {}", rest[0])),
         None => Ok(command),
     }
 }

@@ -7,7 +7,7 @@ use std::path::Path;
 
 use gitio::Git;
 
-use super::{git_floor, load_config, ShellContext, ShellIo};
+use super::{floor_command, git_floor, load_config, ShellContext, ShellIo};
 use crate::after_publish::run_after_publish;
 use crate::args::{parse_args, usage_report, ParsedArgs, VerbKind};
 use crate::back_out::run_back_out;
@@ -41,17 +41,18 @@ use crate::withdraw::run_withdraw;
 use crate::would_merge::run_would_merge;
 
 /// The report of `argv` (without the program name) run in `cwd`, and whether to render it as JSON. The line is
-/// parsed; then git_floor calls `io.read_version` once (for every verb but the exempt ones) and stops with its
-/// report, before anything else runs. Agent verbs read their folder next through `io.read_folder`, and no other
-/// kind reads one (a setup verb, install or uninstall, reads no folder or config); every verb then gets its actor
-/// (a read-only or setup verb acts as nobody, ""); verbs that need the config load it and the protected list. The
-/// verb runs with the context built.
+/// parsed (a line parse_args cannot read, a folder or guard line naming none of its sub-verbs included, is its usage
+/// report, before the floor); then git_floor calls `io.read_version` once (for every verb but the exempt ones) and
+/// stops with its report, its next step naming floor_command's command, before anything else runs. Agent verbs read
+/// their folder next through `io.read_folder`, and no other kind reads one (a setup verb, install or uninstall, reads
+/// no folder or config); every verb then gets its actor (a read-only or setup verb acts as nobody, ""); verbs that
+/// need the config load it and the protected list. The verb runs with the context built.
 pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool) {
     match parse_args(argv) {
         Err(error) => (usage_report(&error), error.json),
         Ok(args) => {
             let json = args.json;
-            let report = git_floor(args.verb.name, io.read_version)
+            let report = git_floor(args.verb.name, &floor_command(&args), io.read_version)
                 .and_then(|()| shell_context(args, cwd, io.read_folder))
                 .map_or_else(|refusal| refusal, |context| dispatch(&context, cwd));
             (report, json)
