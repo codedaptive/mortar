@@ -1,7 +1,8 @@
 //! Real resolve ref transaction -> SIGKILL/reap -> Oplog recovery/undo -> Join restore.
 //! Uses the same after-transaction boundary as resolution/crashes.rs: recovery closes its durable open intent.
 
-use super::restore_support::{caller, Scenario, ACTOR, REQUEST};
+use super::caller::caller;
+use super::restore_support::{Scenario, ACTOR, REQUEST};
 use gitio::{Git, Oid};
 use join::JoinRunError;
 use oplog::{KillPidProbe, OpPhase, PidProbe};

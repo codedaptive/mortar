@@ -2,9 +2,16 @@
 #[path = "../common/mod.rs"]
 mod common;
 mod support;
+mod commit_tree;
+mod author_name;
+mod author_email;
+mod author_date;
 mod recorded_base;
 mod racing_zone_move;
 use support::*;
+use author_name::AUTHOR_NAME;
+use author_email::AUTHOR_EMAIL;
+use author_date::AUTHOR_DATE;
 use join::{BaseJoinAnswer, JoinAnswer, PartnerMerge, RequestBase};
 use oplog::{OpPhase, RefMove};
 use std::{fs, path::PathBuf};
