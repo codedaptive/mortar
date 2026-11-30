@@ -10,7 +10,7 @@
 //! - unnamed worktree and staged edits kept out of the commit and left in the worktree and the index:
 //!   commit_paths_preserves_unnamed_worktree_and_index_edits;
 //! - Same writes no commit, ref, index or op log entry, and in that test no object, as every file of the folder is
-//!   already stored (snapshot_tree writes a blob for each file the object store lacks, even on Same):
+//!   already stored (snapshot_tree_excluding writes a blob for each file the object store lacks, even on Same):
 //!   commit_paths_same_leaves_refs_head_index_and_objects_unchanged;
 //! - an absolute path, a `..` part and a symlinked ancestor refused with nothing written:
 //!   commit_paths_refuses_absolute, commit_paths_refuses_parent_part, commit_paths_refuses_symlink_ancestor;
@@ -37,10 +37,11 @@ use std::path::{Path, PathBuf};
 /// Every path is checked before git runs, and refused with nothing written when it is absolute (Absolute), has a
 /// `..` part (ParentPart), or has a symlinked folder on the way to it (ThroughSymlink, or Ancestor when that folder
 /// cannot be looked at); the path's own last part may be a symlink. The folder is then hashed by gitio's
-/// snapshot_tree, starting from `parent`, with no excludes: it hashes every non-ignored file of the folder and
-/// writes a blob for each the object store does not yet hold, even when the answer is Same, since gitio has no step
-/// that hashes only the named paths. A path list tree_with_paths_typed refuses is Paths. A named path on disk that
-/// the hashed tree lacks (git ignores it) is NotAdded, with no commit written.
+/// snapshot_tree_excluding, starting from `parent`, with no excludes: it hashes every non-ignored file of the folder
+/// and writes a blob for each the object store does not yet hold, even when the answer is Same, since gitio has no
+/// step that hashes only the named paths. A path list tree_with_paths_answered refuses is Paths; a path that is not
+/// UTF-8 is Git, refused before the commit. A named path on disk that the hashed tree lacks (git ignores it) is
+/// NotAdded, with no commit written.
 ///
 /// A tree equal to `parent`'s answers Same: no commit, no hook run, and the index is left as it was. Otherwise the
 /// pre-commit and commit-msg hooks run as `git commit` would, on the commit's tree and `message`; the commit's

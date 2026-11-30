@@ -74,6 +74,31 @@ fn commit_paths_same_runs_no_hook() {
     assert!(matches!(commit_paths(&f.repo.path, &f.head, &["root.txt".into()], "Unchanged\n"), Ok(CommitPathsOutcome::Same)));
 }
 
+#[cfg(unix)]
+#[test]
+fn commit_paths_refuses_non_utf8_path_as_git() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let f = Fixture::new(&[]);
+    let index = fs::read(f.common.join("index")).unwrap();
+    let head = run(&f.git, &["rev-parse", "HEAD"]);
+    let refs = run(&f.git, &["for-each-ref"]);
+    let before_commits = commits(&f);
+    let path = PathBuf::from(OsStr::from_bytes(b"bad\xff.txt"));
+    let result = commit_paths(&f.repo.path, &f.head, &[path], "Invalid path\n");
+
+    assert_eq!(run(&f.git, &["rev-parse", "HEAD"]), head);
+    assert_eq!(run(&f.git, &["for-each-ref"]), refs);
+    assert_eq!(fs::read(f.common.join("index")).unwrap(), index);
+    assert_eq!(commits(&f), before_commits);
+    assert!(
+        matches!(&result, Err(CommitPathsFailure::Paths(CommitPathsError::Git(error)))
+            if error.code.is_none() && error.stderr.starts_with("not a UTF-8 path")),
+        "expected non-UTF-8 path Git refusal, got {result:?}"
+    );
+}
+
 #[test]
 fn commit_paths_refuses_absolute_path() {
     let f = Fixture::new(&[]);

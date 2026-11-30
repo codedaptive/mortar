@@ -1,10 +1,10 @@
-//! CommitPathsError: why commit_paths_with_hooks (as Paths) wrote no commit, or wrote one and could not set the folder's index. A
-//! declaration only: its Display is commit_paths_error_display, tested per variant in
+//! CommitPathsError: why commit_paths_with_hooks (as Paths) wrote no commit, or wrote one and could not set the
+//! folder's index. A declaration only: its Display is commit_paths_error_display, tested per variant in
 //! commit_paths_error_display_tests.rs; outside_path_tests gives Absolute and ParentPart. The integration tests in
 //! tests/snapshot/commit_paths_cases.rs get Absolute (commit_paths_refuses_absolute), ParentPart
 //! (commit_paths_refuses_parent_part), ThroughSymlink (commit_paths_refuses_symlink_ancestor) and NotAdded
-//! (commit_paths_refuses_ignored_named_file_without_a_commit). Ancestor, Paths, Git and IndexNotSet have no
-//! integration test.
+//! (commit_paths_refuses_ignored_named_file_without_a_commit); tests/snapshot/forms_commit_paths.rs gets Git
+//! (commit_paths_refuses_non_utf8_path_as_git). Ancestor, Paths and IndexNotSet have no integration test.
 
 use gitio::Oid;
 use std::path::PathBuf;
@@ -25,9 +25,9 @@ pub enum CommitPathsError {
     Ancestor { path: PathBuf, error: std::io::Error },
     /// The path is on disk (any kind) but absent from the folder's tree as git built it: git ignores it.
     NotAdded { path: PathBuf },
-    /// gitio's tree_with_paths_typed refused the paths.
+    /// gitio's tree_with_paths_answered refused the paths.
     Paths(gitio::TreeWithPathsRefusal),
-    /// A git run failed before the commit was written.
+    /// A git run failed, git's answer could not be read, or a path was not UTF-8, before the commit was written.
     Git(gitio::GitError),
     /// The commit was written but the folder's index could not be set for the named paths. No ref moved and the
     /// files are untouched. The index is the old one, unless gitio's set_index failed at its sparse-checkout

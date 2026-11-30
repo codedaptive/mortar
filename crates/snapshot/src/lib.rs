@@ -15,6 +15,8 @@ mod commit_paths_error;
 mod commit_paths_error_display;
 mod commit_paths_failure;
 mod commit_paths_failure_display;
+mod commit_paths_failure_error;
+mod commit_paths_failure_from;
 mod commit_paths_hooks_error;
 mod commit_paths_hooks_error_display;
 mod commit_paths_outcome;
@@ -66,6 +68,7 @@ mod save;
 mod save_change_id;
 mod save_error;
 mod save_error_display;
+mod save_error_from;
 mod save_from_apply;
 mod save_from_snapshot;
 mod save_from_snapshot_through;
@@ -156,6 +159,10 @@ mod commit_paths_error_display_tests;
 #[cfg(test)]
 mod commit_paths_failure_display_tests;
 #[cfg(test)]
+mod commit_paths_failure_error_tests;
+#[cfg(test)]
+mod commit_paths_failure_from_tests;
+#[cfg(test)]
 mod commit_paths_hooks_error_display_tests;
 #[cfg(test)]
 mod decide_formatter_end_tests;
@@ -199,6 +206,8 @@ mod read_capped_tests;
 mod save_change_id_tests;
 #[cfg(test)]
 mod save_error_display_tests;
+#[cfg(test)]
+mod save_error_from_tests;
 #[cfg(test)]
 mod save_from_apply_tests;
 #[cfg(test)]
