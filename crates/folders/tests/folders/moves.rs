@@ -1,12 +1,35 @@
 //! move_folder's refusals, moves and repeats, including a crash between the folder move and the branch operation.
 //! Joins folders::move_folder -> gitio::folder_move -> real sparse index/files and oplog::apply.
 use super::move_support::{assert_move_op, caller_move, MoveFixture, BRANCH};
-use crate::support::{run, write};
+use crate::support::{run, shim_child, write};
 use folders::FolderError;
 use gitio::{Git, Oid};
 use oplog::{decode_lock_record, read_op_log, HeldLockError, KillPidProbe, OpPhase, OpResult, PidProbe};
 use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
-use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_verb_kill_shim, KillPoint};
+use testkit::run_with_kill_gate;
+
+/// The crash test's shim body: runs the real move (`read-tree -m -u` without `-n` or `--no-sparse-checkout`), then
+/// kills its parent, the worker, and holds run_with_kill_gate's gate until the worker is reaped. Every other git call
+/// execs real git. Flags are matched with has_arg because git_word skips flags after the verb.
+const KILL_AFTER_REAL_MOVE: &[u8] = br#"worker=$PPID
+if [ "$(git_word 1 "$@")" = read-tree ] && has_arg -m "$@" && has_arg -u "$@" \
+  && ! has_arg -n "$@" && ! has_arg --no-sparse-checkout "$@"; then
+  "$real_git" "$@"
+  printf 'armed\n' > "$TESTKIT_GATE_ARMED"
+  kill -KILL "$worker"
+  # Keep our output pipes open until the outer test has observed and reaped worker death.
+  IFS= read -r release < "$TESTKIT_GATE_RELEASE"
+  [ "$release" = release ] || exit 97
+  # A live worker or zombie still has a pid; only parent reaping removes it.
+  if kill -0 "$worker" 2>/dev/null; then
+    printf 'not-reaped\n' > "$TESTKIT_GATE_ACK"
+  else
+    printf 'reaped\n' > "$TESTKIT_GATE_ACK"
+  fi
+  exit 0
+fi
+exec "$real_git" "$@"
+"#;
 
 #[test]
 fn unsaved_folder_is_refused_with_save_next_step_and_no_ref_index_file_or_log_change() {
@@ -148,14 +171,12 @@ fn killed_after_real_folder_move_before_branch_op_repeats_to_new_with_one_folder
     let mut expected_refs = m.refs();
     expected_refs.insert(BRANCH.into(), m.new.to_string());
     let shim_dir = m.f.common.join("folder-move-shim");
-    fs::create_dir(&shim_dir).unwrap();
     // Shared run_with_kill_gate owns the FIFO/wait/reaped-ack protocol; the worker's Git finds the shim first on its
-    // PATH. gitio::folder_move runs `read-tree -n` (the dry run) and then `read-tree -m -u` (the move), so the shim
-    // runs the second read-tree and then kills the worker. If folder_move changes its read-tree calls, the count must
-    // follow.
-    write_git_path_verb_kill_shim(&shim_dir, "read-tree", 2, KillPoint::After).unwrap();
-    let mut command = test_child("moves::move_folder_crash_worker").unwrap();
-    command.env("PATH", path_with_first(&shim_dir)).env("MORTAR_TEST_MOVE_REPO", &m.f.repo.path)
+    // PATH. gitio::folder_move runs a `read-tree` to peel each of the old and new trees, then the dry run
+    // `read-tree --no-sparse-checkout -n -m -u`, then the real move `read-tree -m -u`. The shim keys on the real
+    // move's flags, not on how many read-trees come before it, and kills the worker after that call succeeds.
+    let mut command = shim_child("moves::move_folder_crash_worker", &shim_dir, KILL_AFTER_REAL_MOVE);
+    command.env("MORTAR_TEST_MOVE_REPO", &m.f.repo.path)
         .env("MORTAR_TEST_MOVE_FOLDER", &m.folder).env("MORTAR_TEST_MOVE_COMMON", &m.f.common)
         .env("MORTAR_TEST_MOVE_OLD", m.f.head.as_str()).env("MORTAR_TEST_MOVE_NEW", m.new.as_str());
     let output = run_with_kill_gate(&mut command, &m.f.common).unwrap();
