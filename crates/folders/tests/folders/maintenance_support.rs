@@ -83,23 +83,25 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<(PathBuf, Option<Vec<u8>>)>) {
 
 /// Observe real maintenance from a test child: `entry` runs with a `git` shim first on its PATH; the optional boundary
 /// action happens only after real worktree removal or at the CAS. Returns the child, the after-remove marker and the
-/// maintenance file; the child's env carries the repository and common dir (read back by `worker_git`).
+/// verbs log (one line per git call: its verb, empty when it has none); the child's env carries the repository and
+/// common dir (read back by `worker_git`).
 pub fn instrument(f: &Fixture, action: &str, name: &str, new: &Oid, entry: &str) -> (Command, PathBuf, PathBuf) {
     let marker = f.common.join(format!("maintenance-{action}.after-remove"));
-    let maintenance = f.common.join(format!("maintenance-{action}.maintenance"));
-    let mut child = shim_child(entry, &f.common.join(format!("maintenance-{action}")), br#"if [ "${3-}" = maintenance ]; then printf 'maintenance\n' >> "$MORTAR_TEST_MAINTENANCE"; fi
-if [ "$MORTAR_TEST_ACTION" = git-error ] && [ -f "$MORTAR_TEST_AFTER_REMOVE" ]; then
-  case " $* " in *' --git-common-dir '*) printf 'fixture common-dir error\n' >&2; exit 67;; esac
+    let verbs = f.common.join(format!("maintenance-{action}.verbs"));
+    let mut child = shim_child(entry, &f.common.join(format!("maintenance-{action}")), br#"verb=$(git_word 1 "$@")
+printf '%s\n' "$verb" >> "$MORTAR_TEST_VERBS"
+if [ "$MORTAR_TEST_ACTION" = git-error ] && [ -f "$MORTAR_TEST_AFTER_REMOVE" ] && [ "$verb" = rev-parse ] && has_arg --git-common-dir "$@"; then
+  printf 'fixture common-dir error\n' >&2; exit 67
 fi
-if [ "$MORTAR_TEST_ACTION" = sweep-race ] && [ "${3-}" = update-ref ] && [ "${4-}" = --stdin ] && [ ! -f "$MORTAR_TEST_AFTER_REMOVE" ]; then
-  "$real_git" -C "$2" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW"
+if [ "$MORTAR_TEST_ACTION" = sweep-race ] && [ "$verb" = update-ref ] && has_arg --stdin "$@" && [ ! -f "$MORTAR_TEST_AFTER_REMOVE" ]; then
+  "$real_git" -C "$MORTAR_TEST_REPO" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW"
   printf 'raced\n' > "$MORTAR_TEST_AFTER_REMOVE"
 fi
-if [ "${3-}" = worktree ] && [ "${4-}" = remove ]; then
+if [ "$verb" = worktree ] && [ "$(git_word 2 "$@")" = remove ]; then
   "$real_git" "$@"
   printf 'removed\n' > "$MORTAR_TEST_AFTER_REMOVE"
   case "$MORTAR_TEST_ACTION" in
-    move-ref) "$real_git" -C "$2" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW";;
+    move-ref) "$real_git" -C "$MORTAR_TEST_REPO" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW";;
     oplog-error) printf 'not-json\n' >> "$MORTAR_TEST_OPLOG";;
   esac
   exit 0
@@ -108,8 +110,8 @@ exec "$real_git" "$@"
 "#);
     child.env("MORTAR_TEST_ACTION", action).env("MORTAR_TEST_REF", name).env("MORTAR_TEST_NEW", new.as_str())
         .env("MORTAR_TEST_OPLOG", oplog::oplog_path(&f.common)).env("MORTAR_TEST_AFTER_REMOVE", &marker)
-        .env("MORTAR_TEST_MAINTENANCE", &maintenance).env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_COMMON", &f.common);
-    (child, marker, maintenance)
+        .env("MORTAR_TEST_VERBS", &verbs).env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_COMMON", &f.common);
+    (child, marker, verbs)
 }
 
 /// In an `instrument` child: the value its parent set for `name`.

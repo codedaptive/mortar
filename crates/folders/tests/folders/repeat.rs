@@ -15,7 +15,15 @@ fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops(
         if request { run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]); }
         let path = f.repo.path.join("folder");
         let marker = f.common.join("fill-interrupted");
-        let output = shim_child("repeat::interrupted_fill_child", &f.common.join("shim-interrupt-fill"), b"if [ \"$3\" = sparse-checkout ] && [ \"$4\" = set ]; then\n  test -s \"$MORTAR_TEST_FOLDER_LOCK\"\n  directory=$(\"$real_git\" -C \"$2\" rev-parse --absolute-git-dir)\n  test -s \"$directory/mortar-folder.json\"\n  printf 'record-before-fill\\n' >\"$MORTAR_TEST_FILL_MARKER\"\n  exit 75\nfi\nexec \"$real_git\" \"$@\"\n")
+        let output = shim_child("repeat::interrupted_fill_child", &f.common.join("shim-interrupt-fill"), br#"if [ "$(git_word 1 "$@")" = sparse-checkout ] && [ "$(git_word 2 "$@")" = set ]; then
+  test -s "$MORTAR_TEST_FOLDER_LOCK"
+  directory=$("$real_git" -C "$MORTAR_TEST_FOLDER" rev-parse --absolute-git-dir)
+  test -s "$directory/mortar-folder.json"
+  printf 'record-before-fill\n' >"$MORTAR_TEST_FILL_MARKER"
+  exit 75
+fi
+exec "$real_git" "$@"
+"#)
             .env("MORTAR_TEST_FOLDER_LOCK", f.common.join("mortar/locks/folders.lock"))
             .env("MORTAR_TEST_FILL_MARKER", &marker)
             .env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_FOLDER", &path)
