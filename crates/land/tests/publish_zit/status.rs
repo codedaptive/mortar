@@ -1,40 +1,22 @@
 //! Landing status after a publish is killed inside its push, and with no publish in progress, using throwaway
 //! local and remote repositories.
 
-use crate::fixture::{git_env, refs, Fixture, ACTOR, ID_A};
+use crate::fixture::{refs, Fixture, ACTOR, ID_A};
 use gitio::Git;
 use land::{publish, read_landing_status, LandingStatus, OpenPushIntent, PublishAnswer};
 use oplog::{recover, ChangeId, OpPhase};
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
-use testkit::{run_with_kill_gate, test_child, write_git_shim};
-
-const SHIM: &str = "git-push-crash.sh";
-// Testkit's shim fires only on update-ref, after the push intent is closed.
-const PUSH_KILL_SHIM: &[u8] = br#"#!/bin/sh
-set -eu
-if [ "${3-}" != push ]; then exec git "$@"; fi
-[ "$PPID" = "$MORTAR_TEST_WORKER_PID" ] || exit 98
-git "$@"
-printf 'armed\n' > "$TESTKIT_GATE_ARMED"
-kill -KILL "$MORTAR_TEST_WORKER_PID"
-# Keep our output pipes open until the outer test has observed and reaped worker death.
-IFS= read -r release < "$TESTKIT_GATE_RELEASE"
-[ "$release" = release ] || exit 97
-# A live worker or zombie still has a pid; only parent reaping removes it.
-if kill -0 "$MORTAR_TEST_WORKER_PID" 2>/dev/null; then
-  printf 'not-reaped\n' > "$TESTKIT_GATE_ACK"
-else
-  printf 'reaped\n' > "$TESTKIT_GATE_ACK"
-fi
-"#;
+use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_verb_kill_shim, KillPoint};
 
 #[test]
 fn killed_inside_the_push_the_landing_status_names_the_open_intent() {
     let (fx, squash) = Fixture::landed();
-    write_git_shim(&fx.repo.path.join(SHIM), PUSH_KILL_SHIM).unwrap();
+    let shim = fx.repo.path.join("kill-shim");
+    std::fs::create_dir(&shim).unwrap();
+    write_git_path_verb_kill_shim(&shim, "push", 1, KillPoint::After).unwrap();
     let mut command = test_child("status::push_worker").unwrap();
-    command.env("MORTAR_TEST_REPO", &fx.repo.path);
+    command.env("MORTAR_TEST_REPO", &fx.repo.path).env("PATH", path_with_first(&shim));
     let output = run_with_kill_gate(&mut command, &fx.repo.path).unwrap();
     assert_eq!(
         output.status.signal(),
@@ -92,11 +74,7 @@ fn with_no_publish_in_progress_the_landing_status_carries_no_intent() {
 #[test]
 #[ignore = "SIGKILL subprocess entry point; run by the push kill case through test_child"]
 fn push_worker() {
-    let path = PathBuf::from(std::env::var("MORTAR_TEST_REPO").unwrap());
-    let mut git = Git::new(&path);
-    git.program = path.join(SHIM);
-    git.env = git_env("2001-02-03T04:05:06+00:00");
-    git.env.push(("MORTAR_TEST_WORKER_PID".into(), std::process::id().to_string().into()));
+    let git = Git::new(PathBuf::from(std::env::var("MORTAR_TEST_REPO").unwrap()));
     let answer = publish(&git, &refs(), "worker@host");
     panic!("the crash shim returned without killing publish: {answer:?}");
 }
