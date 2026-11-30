@@ -2,7 +2,7 @@
 
 Governed by: feature list §1 (`join`, `resolve`), §2 (replay, conflicts as a list, early overlap, remembered
 resolutions, merge rules by path); mission Fixed inputs (replay fallback) and Done 1, 3; 6-TO-FORGE §2 (merge-tree,
-replay, `--attr-source`). Depends on gitio, oplog (and folders' move, snapshot's is_saved via the caller). Join
+replay, `--attr-source`). Depends on gitio, oplog (and folders' move, snapshot's folder_saved_state via the caller). Join
 stops after a rebase: S-20. Conflict state: S-21.
 
 ## WO-join-1: replay in the store
@@ -43,13 +43,13 @@ stops after a rebase: S-20. Conflict state: S-21.
   a repeat finishes once (S-62).
 - Next run: refuse while any marker remains in those files; else take the folder's tree from the caller (cli runs
   snapshot and passes it; join does not depend on snapshot; S-46). The resolved tree is gitio
-  tree_with_paths(conflicted tree, caller's tree, conflicted paths): only the conflicted paths come from the
-  folder, and a path absent there is deleted (S-50). A conflicted path that became a folder is tree_with_paths'
-  refusal: resolve refuses, naming the path, and commits nothing. Use it as the resolved commit and continue the replay from
+  tree_with_paths_answered(conflicted tree, caller's tree, conflicted paths): only the conflicted paths come from the
+  folder, and a path absent there is deleted (S-50). A conflicted path that became a folder is
+  tree_with_paths_answered's refusal: resolve refuses, naming the path, and commits nothing. Use it as the resolved commit and continue the replay from
   S-21's state.
 - While paused the folder stays at the request tip; the caller moves it only after the join completes (S-20, S-47).
   Edits outside the conflicted files are not part of the resolution.
-- When a resolve completes the replay (S-87): before its final op, folder_tree = gitio tree_with_paths(old request
+- When a resolve completes the replay (S-87): before its final op, folder_tree = gitio tree_with_paths_answered(old request
   tip's tree, caller's tree, every path resolved in this join, all rounds; the paused state keeps them). Rebased
   carries `folder_tree: Option<Oid>` (None from a plain join) and the final op records it in its `values` under the name
   `folder_tree` (SPEC-oplog WO-oplog-1, S-89; WO-join-3e, after WO-oplog-12), for the

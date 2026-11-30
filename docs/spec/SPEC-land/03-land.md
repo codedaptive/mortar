@@ -51,9 +51,9 @@
 - `git` is rooted at the integration folder; the caller holds lock `land` and has run recover. Refused, nothing
   written: no landing state (NotLanding); the state, resolved, names another commit than integration's tip (NotLanded);
   the folder's HEAD is not at the tip (FolderOffTip).
-- snapshot commit_paths_with_hooks (SPEC-snapshot WO-snapshot-5) writes one commit of the tip's tree with `paths` as the folder
-  has them, one parent (the tip), the caller's message, no Mortar trailers; its refusals pass through as Paths. Same:
-  no op, nothing moved.
+- snapshot commit_paths (SPEC-snapshot WO-snapshot-5) writes one commit of the tip's tree with `paths` as the folder
+  has them, one parent (the tip), the caller's message, no Mortar trailers; its Paths refusals pass through as Paths,
+  its HookRefused as Refused. Same: no op, nothing moved.
 - Committed: the state is written with `pending` = the commit; one `land-commit-files` op (the newest member's
   change ID, through apply, so the guard passes it) moves integration from the tip to the commit; the state is
   written again with the newest member's integration = the commit and no pending. A kill on either side of the op

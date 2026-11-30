@@ -1,7 +1,7 @@
 # WO-land-1: squash and would-it-merge
 
-## squash_with_hooks(git, refs, zone, actor, message) -> Result<SquashAnswer, HookedSquashError> (hooks Wuji step 1, Orc #5466, xtkxrpzy; the hookless squash and squash_with_message removed, land uynvrklr)
-- `HookedSquashError::{Squash(SquashError) | Refused(HookedCommitRefusal) | Unreadable{part, message}}`.
+## squash_with_commit_hooks(git, refs, zone, actor, message) -> Result<SquashAnswer, HookedCommitSquashError> (hooks Wuji step 1, Orc #5466, xtkxrpzy; the hookless squash and squash_with_message removed, land uynvrklr; the names as built, ADR 0010)
+- `HookedCommitSquashError::{Squash(SquashError) | Refused(HookedCommitRefusal) | Unreadable{part, message}}`.
 - SquashAnswer: Made(Squash) | Same(Squash) | Nothing{source} | Conflicted{files}, where Squash is
   {commit, change_id, source, requests}. Made: a new commit; Same: the repeat below; the other two as below.
 - origin = tip of `refs.origin_branch`; source = tip of `zone/<zone>`; base = merge_base(origin, source).
@@ -19,7 +19,7 @@
   there: no ref and no op written, that one returned (repeat-safe); the commit made to compare is left unreachable.
 - The zone branch is not moved and no zone commit is rewritten.
 
-Hooks (Wuji step 1): `squash_with_hooks` makes its commit through gitio commit_with_hooks (SPEC-gitio "Commit
+Hooks (Wuji step 1): `squash_with_commit_hooks` makes its commit through gitio commit_with_hooks (SPEC-gitio "Commit
 hooks"), which runs pre-commit then commit-msg on the composed message (with trailers), on every squash that has a commit to make; Nothing and
 Conflicted run none. The hooked message is the one compared for Same and the one committed: a commit-msg hook that
 rewrites the same way every time still answers Same on a repeat; one that is not deterministic makes every repeat
@@ -31,7 +31,7 @@ before any ref or op is written, the hooked commit left unreachable. The caller 
 Test: one refusing pre-commit, one refusing commit-msg.
 
 ## The caller's message (M9 G2, S-215)
-- squash_with_hooks takes an optional message. Given: the caller's text is the subject and body; then a blank line and the
+- squash_with_commit_hooks takes an optional message. Given: the caller's text is the subject and body; then a blank line and the
   `- <request>: ...` lines as above, so read_squash still reads the requests (S-134); then the trailers. Not given:
   the message above. An empty or blank message is refused before any write.
 - The change ID rule is unchanged. Same tree, parent and message as the commit at the ref: Same. A new message on an
