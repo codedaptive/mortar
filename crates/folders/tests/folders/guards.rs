@@ -1,8 +1,16 @@
 use crate::support::{run, setup, Fixture};
-use folders::{make_request_folder, make_zone_folder, FolderError};
+use folders::{make_request_folder, make_zone_folder, DfFreeDisk, FolderError, FreeDisk};
 use gitio::Git;
 use oplog::{acquire_lock, host_name, oplog_path, release_lock, KillPidProbe, LockError, LockName, LockRecord};
 use std::fs;
+
+#[test]
+fn free_bytes_on_a_throwaway_folder_answers_a_positive_figure() {
+    // The real OS probe (df on Unix, GetDiskFreeSpaceExW on Windows) on a volume that holds a repository.
+    let repo = testkit::TestRepo::new().unwrap();
+    let free = DfFreeDisk.free_bytes(&repo.path).unwrap();
+    assert!(free > 0, "{free}");
+}
 
 #[test]
 fn caller_floor_above_real_free_disk_refuses_before_branch_or_worktree_creation() {

@@ -6,7 +6,12 @@ pub fn assert_ordinary(git: &Git, folder: &Path, branch: &str, head: &Oid, cone:
     let local = Git { repo: folder.to_owned(), ..git.clone() };
     let list = run(git, &["worktree", "list", "--porcelain"]);
     let list = std::str::from_utf8(&list).unwrap();
-    let block = format!("worktree {}\nHEAD {head}\nbranch refs/heads/{branch}\n", fs::canonicalize(folder).unwrap().display());
+    let mut path = gitio::git_path(&fs::canonicalize(folder).unwrap()).display().to_string();
+    if cfg!(windows) {
+        // git for Windows prints worktree paths with forward slashes.
+        path = path.replace('\\', "/");
+    }
+    let block = format!("worktree {path}\nHEAD {head}\nbranch refs/heads/{branch}\n");
     assert!(list.contains(&block), "{list}");
     assert_eq!(run(&local, &["symbolic-ref", "HEAD"]), format!("refs/heads/{branch}\n").as_bytes());
     assert_eq!(run(&local, &["status", "--porcelain"]), b"");

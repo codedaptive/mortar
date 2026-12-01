@@ -8,7 +8,7 @@ mod shim_child;
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 mod git_words;
-// Unix only: read only by the git shim script tests.
+// Unix only: a git shim script (an exec bit); its only callers are gated with it.
 #[cfg(unix)]
 mod assert_child_passed;
 mod write;
@@ -25,7 +25,7 @@ pub use shim_child::shim_child;
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
 #[cfg(unix)]
 pub use git_words::GIT_WORDS;
-// Unix only: read only by the git shim script tests.
+// Unix only: a git shim script (an exec bit); its only callers are gated with it.
 #[cfg(unix)]
 pub use assert_child_passed::assert_child_passed;
 pub use write::write;
