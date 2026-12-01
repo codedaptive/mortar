@@ -1,7 +1,7 @@
 //! squash_with_commit_hooks: a zone's changes squashed onto origin as one commit at `refs/mortar/squash/<zone>`, its
-//! message led by the caller's text when there is one, committed through Git::commit_with_hooks before the repeat
-//! check. It takes no lock: the caller holds `land` and has run recover. It never moves the zone branch and never
-//! rewrites a zone commit.
+//! message led by the caller's text when there is one, committed through Git::commit_with_hooks (hooked_squash_commit)
+//! before the repeat check. It takes no lock: the caller holds `land` and has run recover. It never moves the zone
+//! branch and never rewrites a zone commit.
 //! No unit test: it runs git, the hooks and the op log; squash_requests_tests, squash_message_tests,
 //! choose_change_id_tests, same_squash_tests and squash_applied_tests cover its decisions, and
 //! hooked_message_reads_back_tests covers its trailer and request comparison. In a throwaway repository,
@@ -13,12 +13,12 @@
 //! read_squash_cases.rs, would_merge_cases.rs and would_merge_with_cases.rs call it with no hooks installed.
 
 use crate::squash::{
-    check_attr_source, choose_change_id, hooked_message_reads_back, read_prior_squash, read_tip, request_commits,
+    check_attr_source, choose_change_id, hooked_squash_commit, read_prior_squash, read_tip, request_commits,
     same_squash, squash_applied, squash_message, squash_op, squash_ref, squash_requests, squash_trailer_pairs,
     HookedCommitSquashError, LandRefs, Squash, SquashAnswer, SquashError,
 };
-use gitio::{Git, HookedCommitOutcome, MergeTreeOutcome};
-use oplog::{apply, new_change_id, new_op_id, pick_mortar_trailers, unix_now, MORTAR_CHANGE_ID_KEY};
+use gitio::{Git, MergeTreeOutcome};
+use oplog::{apply, new_change_id, new_op_id, unix_now};
 
 /// Squashes `refs/heads/zone/<zone>` onto the tip of `refs/heads/<origin_branch>`. The zone tip at its merge base
 /// with origin: Nothing. Otherwise the zone's changes since the merge base are merged onto origin, with origin as
@@ -28,13 +28,13 @@ use oplog::{apply, new_change_id, new_op_id, pick_mortar_trailers, unix_now, MOR
 /// empty, leads the message in place of Mortar's `<zone>: <n> requests` subject; the request lines and trailers
 /// follow it as without one. The change ID is the prior squash's while that one is not in origin, else a new one.
 ///
-/// The commit is made through Git::commit_with_hooks (pre-commit, then commit-msg; author and committer None, left
-/// to git's settings) before the repeat check, on every squash that has a commit to make: Nothing and Conflicted
-/// run no hooks. A refusing hook is Refused with nothing committed and no op, even on a repeat that would have
-/// answered Same. The message commit-msg leaves must read back as read_squash and read_prior_squash read it: every
-/// Mortar-Change-Id a change ID (else Unreadable naming Mortar-Change-Id), the last value of each Mortar trailer
-/// written unchanged, and the same requests; else Unreadable, before any ref or op, the hooked commit left
-/// unreachable. The commit already at the squash ref with the same tree, parent and hooked message answers Same:
+/// The commit is made through Git::commit_with_hooks by hooked_squash_commit (pre-commit, then commit-msg; author
+/// and committer None, left to git's settings) before the repeat check, on every squash that has a commit to make:
+/// Nothing and Conflicted run no hooks. A refusing hook is Refused with nothing committed and no op, even on a repeat
+/// that would have answered Same. The message commit-msg leaves must read back as read_squash and read_prior_squash
+/// read it: every Mortar-Change-Id a change ID (else Unreadable naming Mortar-Change-Id), the last value of each
+/// Mortar trailer written unchanged, and the same requests; else Unreadable, before any ref or op, the hooked commit
+/// left unreachable. The commit already at the squash ref with the same tree, parent and hooked message answers Same:
 /// that prior commit, no ref, no op, the hooked commit left unreachable; so a commit-msg hook that rewrites the
 /// same way each time still answers Same on a repeat. Otherwise one op moves the squash ref from the prior commit
 /// (or from absent) to the hooked commit: Made. So a new message on an unchanged squash is a new commit with the
@@ -70,19 +70,7 @@ pub fn squash_with_commit_hooks(
     let trailers = squash_trailer_pairs(&change_id, zone, &source);
     let composed = git.with_trailers(&squash_message(zone, &groups, message), &trailers).map_err(SquashError::Git)?;
     let requests: Vec<String> = groups.into_iter().map(|group| group.request).collect();
-    let outcome =
-        git.commit_with_hooks(&tree, std::slice::from_ref(&origin), &composed, None, None).map_err(SquashError::Git)?;
-    let (commit, hooked) = match outcome {
-        HookedCommitOutcome::Refused(refusal) => return Err(HookedCommitSquashError::Refused(refusal)),
-        HookedCommitOutcome::Committed { commit, message } => (commit, message),
-    };
-    let pairs = git.trailers(&hooked).map_err(SquashError::Git)?;
-    if pick_mortar_trailers(&pairs).is_err() {
-        return Err(HookedCommitSquashError::Unreadable { part: MORTAR_CHANGE_ID_KEY.to_string(), message: hooked });
-    }
-    if let Err(part) = hooked_message_reads_back(&trailers, &pairs, &requests, &hooked) {
-        return Err(HookedCommitSquashError::Unreadable { part, message: hooked });
-    }
+    let (commit, hooked) = hooked_squash_commit(git, &tree, &origin, &composed, &trailers, &requests)?;
     if let Some(prior) = prior.as_ref().filter(|prior| same_squash(&prior.info, &tree, &origin, &hooked)) {
         return Ok(SquashAnswer::Same(Squash { commit: prior.commit.clone(), change_id, source, requests }));
     }
