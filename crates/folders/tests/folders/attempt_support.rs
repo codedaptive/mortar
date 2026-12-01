@@ -49,7 +49,7 @@ impl Attempts {
     pub fn with(n: u32) -> Self { let a = Self::new(); a.make(n).unwrap(); a }
     pub fn make(&self, n: u32) -> Result<Vec<FolderRecord>, FolderError> { make(&self.f, &self.dir, n) }
     pub fn folder(&self, k: u32) -> PathBuf { attempt_path(&self.dir, k) }
-    pub fn local(&self, k: u32) -> Git { Git { repo: self.folder(k), ..self.f.git.clone() } }
+    pub fn local(&self, k: u32) -> Git { Git { repo: self.folder(k) } }
     /// Commits one new file in attempt k's folder, so its try branch moves past the request tip; returns the commit.
     pub fn commit_in(&self, k: u32) -> Oid {
         let local = self.local(k);

@@ -52,7 +52,7 @@ fn make_request_folder_on_cases() {
         assert_eq!(record, expected(base.base.clone()));
         let branch = "refs/heads/req/z/r";
         assert_eq!(f.git.read_ref(branch).unwrap(), Some(base.base.clone()));
-        let local = Git { repo: path.clone(), ..f.git.clone() };
+        let local = Git { repo: path.clone() };
         assert_eq!(local.rev_parse("HEAD").unwrap(), Some(base.base.clone()));
         let dir = f.git.git_dir(&path).unwrap();
         assert_eq!(read_recorded_base(&dir).unwrap(), Some(base.clone()));

@@ -3,7 +3,7 @@ use gitio::{Git, Oid};
 use std::{fs, path::Path};
 
 pub fn assert_ordinary(git: &Git, folder: &Path, branch: &str, head: &Oid, cone: &[&str]) {
-    let local = Git { repo: folder.to_owned(), ..git.clone() };
+    let local = Git { repo: folder.to_owned() };
     let list = run(git, &["worktree", "list", "--porcelain"]);
     let list = std::str::from_utf8(&list).unwrap();
     let mut path = gitio::git_path(&fs::canonicalize(folder).unwrap()).display().to_string();

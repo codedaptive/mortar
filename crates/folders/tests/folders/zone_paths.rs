@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 
-fn local(f: &Fixture, folder: &Path) -> Git { Git { repo: folder.to_owned(), ..f.git.clone() } }
+fn local(folder: &Path) -> Git { Git { repo: folder.to_owned() } }
 
 /// A fixture with zone folder red made at its head with `given`, and the folder's path.
 fn zone_folder(given: &[&str]) -> (Fixture, PathBuf) {
@@ -24,8 +24,8 @@ fn zone_folder(given: &[&str]) -> (Fixture, PathBuf) {
 }
 
 /// The folder's cone as `git sparse-checkout list` prints it.
-fn cone(f: &Fixture, folder: &Path) -> String {
-    String::from_utf8(run(&local(f, folder), &["sparse-checkout", "list"])).unwrap()
+fn cone(folder: &Path) -> String {
+    String::from_utf8(run(&local(folder), &["sparse-checkout", "list"])).unwrap()
 }
 
 fn lock_free(f: &Fixture) -> bool { !f.common.join("mortar/locks/folders.lock").exists() }
@@ -67,25 +67,25 @@ fn set_zone_paths_replaces_the_paths_clears_needed_sets_the_cone_and_a_repeat_ch
         assert_eq!(record, expected, "{}", row.case);
         let git_dir = f.git.git_dir(&path).unwrap();
         assert_eq!(read_folder_record(&git_dir).unwrap(), Some(expected), "{}", row.case);
-        assert_folder(&f, &path, &row);
+        assert_folder(&path, &row);
         let record_bytes = fs::read(record_path(&git_dir)).unwrap();
         let index = fs::read(git_dir.join("index")).unwrap();
         assert_eq!(set_zone_paths(&f.git, &path, &paths(row.given), &KillPidProbe).unwrap(), record, "{}", row.case);
         assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record_bytes, "{}", row.case);
         assert_eq!(fs::read(git_dir.join("index")).unwrap(), index, "{}", row.case);
-        assert_folder(&f, &path, &row);
+        assert_folder(&path, &row);
         assert!(lock_free(&f), "{}", row.case);
     }
 }
 
 /// The folder's cone, files and clean status are the row's.
-fn assert_folder(f: &Fixture, path: &Path, row: &Row) {
-    assert_eq!(cone(f, path), row.cone, "{}", row.case);
+fn assert_folder(path: &Path, row: &Row) {
+    assert_eq!(cone(path), row.cone, "{}", row.case);
     for (file, content) in row.present {
         assert_eq!(fs::read_to_string(path.join(file)).unwrap(), *content, "{}: {file}", row.case);
     }
     for file in row.absent { assert!(!path.join(file).exists(), "{}: {file}", row.case); }
-    assert_eq!(String::from_utf8(run(&local(f, path), &["status", "--porcelain"])).unwrap(), "", "{}", row.case);
+    assert_eq!(String::from_utf8(run(&local(path), &["status", "--porcelain"])).unwrap(), "", "{}", row.case);
 }
 
 #[test]
@@ -95,7 +95,7 @@ fn work_under_a_dropped_path_stays_on_disk_after_a_narrow() {
     write(&path, "kit/dependency/untracked", b"untracked work\n");
     let record = set_zone_paths(&f.git, &path, &paths(&["kit/zone"]), &KillPidProbe).unwrap();
     assert_eq!(record.work_order_paths, ["kit/zone"]);
-    assert_eq!(cone(&f, &path), "kit/zone\n");
+    assert_eq!(cone(&path), "kit/zone\n");
     assert_eq!(fs::read(path.join("kit/dependency/file")).unwrap(), b"unsaved work\n");
     assert_eq!(fs::read(path.join("kit/dependency/untracked")).unwrap(), b"untracked work\n");
 }
@@ -103,7 +103,7 @@ fn work_under_a_dropped_path_stays_on_disk_after_a_narrow() {
 #[test]
 fn a_zone_folder_with_unmerged_entries_is_refused_as_not_saved_with_record_cone_and_files_unchanged() {
     let (f, path) = zone_folder(&["kit/zone"]);
-    let zone = local(&f, &path);
+    let zone = local(&path);
     write(&path, "kit/zone/conflict", b"zone side\n");
     run(&zone, &["add", "kit/zone/conflict"]);
     run(&zone, &["commit", "-m", "zone change"]);
@@ -125,7 +125,7 @@ fn a_zone_folder_with_unmerged_entries_is_refused_as_not_saved_with_record_cone_
     assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record);
     assert_eq!(fs::read(git_dir.join("index")).unwrap(), index);
     assert_eq!(fs::read(path.join("kit/zone/conflict")).unwrap(), conflict);
-    assert_eq!(cone(&f, &path), "kit/zone\n");
+    assert_eq!(cone(&path), "kit/zone\n");
     assert!(!path.join("kit/dependency/file").exists());
     assert!(lock_free(&f));
 }
@@ -146,7 +146,7 @@ fn a_request_folder_is_refused_as_a_different_folder_with_record_and_cone_unchan
         other => panic!("expected DifferentFolder: {other:?}"),
     }
     assert_eq!(fs::read(record_path(&git_dir)).unwrap(), record);
-    assert_eq!(cone(&f, &path), "kit/zone\n");
+    assert_eq!(cone(&path), "kit/zone\n");
     assert!(!path.join("kit/dependency/file").exists());
     assert!(lock_free(&f));
 }

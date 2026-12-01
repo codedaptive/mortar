@@ -18,7 +18,7 @@ impl Removal {
         run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
         let folder = f.repo.path.join("removable");
         make_request_folder(&setup(&f.git, &folder), "red", "one", &["kit/zone".into()]).unwrap();
-        let local = Git { repo: folder.clone(), ..f.git.clone() };
+        let local = Git { repo: folder.clone() };
         let git_dir = f.git.git_dir(&folder).unwrap();
         Self { f, folder, local, git_dir }
     }

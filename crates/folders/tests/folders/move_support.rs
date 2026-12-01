@@ -28,7 +28,7 @@ impl MoveFixture {
         run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
         let folder = f.repo.path.join("moving-folder");
         make_request_folder(&setup(&f.git, &folder), "red", "move", &["kit/zone".into()]).unwrap();
-        let local = Git { repo: folder.clone(), ..f.git.clone() };
+        let local = Git { repo: folder.clone() };
         let git_dir = f.git.git_dir(&folder).unwrap();
         assert_eq!(fs::read(folder.join("kit/zone/file")).unwrap(), b"zone\n");
         assert_eq!(fs::read(folder.join("kit/zone/conflict")).unwrap(), b"base\n");
