@@ -6,8 +6,9 @@ writes files and links with std. Its one git call is the project root for `--loc
 
 Windows: install has no Windows form yet. On Windows, `mr install` and `mr uninstall` are refused, exit 3, naming
 that, with nothing read or written; their tests are gated off Windows for that reason (SPEC-platforms, ADR 0024).
-The refusal's `next:` (8: exit 3 names the next step) is to run mortar from where it is: the binary runs from the
-folder it was built or copied into. `--version` is the same everywhere. The binary's Windows name, folder and PATH are a design still to be made.
+Like every exit 3 (item 8 below), the refusal names the next step: run mortar from where it is, since the binary
+runs from the folder it was built or copied into. `--version` is the same everywhere. The binary's Windows name,
+folder and PATH are a design still to be made.
 
 ## mr install
 `mr install [--no-place] [--short-name] [--target <harness>[,<harness>...]] [--mode skill] [--location global|local] [-y]`

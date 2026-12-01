@@ -33,8 +33,9 @@ Copied from Jin's `scripts/windows_run.sh` and Tao's `make windows-run`. Both fi
   for Windows' system config (the installer's `core.autocrlf`, among others) would reach the throwaway repositories.
 - It brings the output and the exit code back into `target/windows-run/<short>/out/`, prints the names of the failing
   tests, and deletes the folder on the machine. Nothing else there is touched.
-- Exit 0 when the tests pass; 1 when a test fails there; 2 when the run could not be made (no machine, no push, or
-  no result back).
+- Exit 0 when the tests pass; 1 when a test fails there; 2 when the run could not be made: no machine, no push, a
+  setup step on the machine that failed (`git init`, `git fetch`, `git checkout` or `cargo fetch`; the line names the
+  step and its output file), or no result back.
 
 ## `make accept`: "Windows run green at the commit"
 - After the drive, `make accept` runs the Windows run at HEAD of the checkout it runs in. It adds one last line to
@@ -84,6 +85,10 @@ Where Wuji does something different on Windows, the spec of each verb says so to
 6. **A lock's holder** (SPEC-oplog WO-oplog-3): Windows has no `kill`, so whether the holder's pid is alive is asked
    with `tasklist`, reading the PID field of its CSV rows. A dead holder on this host is taken over, as on Unix, and
    a probe that cannot run answers alive.
+7. **The op log's folder** (SPEC-oplog WO-oplog-1): each append syncs the log file only. std's open of a folder is
+   refused on Windows (Access denied), and NTFS journals a folder's entries itself.
+8. **Free disk** (SPEC-folders WO-folders-1): asked of the system with GetDiskFreeSpaceExW, the bytes free to the
+   caller, through `windows-sys`. There is no `df`.
 
 ## Orders
 - Orc runs `make check-cross`, then the first Windows run at develop. He cuts one order per crate from what fails,
