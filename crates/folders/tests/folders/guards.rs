@@ -82,7 +82,7 @@ fn branch_already_checked_out_elsewhere_refuses_naming_its_worktree_without_a_ne
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let held = f.repo.path.join("held-worktree");
     f.git.worktree_add(&held, &f.head, None).unwrap();
-    let local = Git { repo: held.clone(), ..f.git.clone() };
+    let local = Git { repo: held.clone() };
     run(&local, &["checkout", "zone/red"]);
     let path = f.repo.path.join("not-made");
     let error = make_zone_folder(&setup(&f.git, &path), "red", &["kit/zone".into()], None).unwrap_err();

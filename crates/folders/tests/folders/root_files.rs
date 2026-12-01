@@ -22,11 +22,11 @@ fn zone_red() -> (Fixture, PathBuf) {
 
 fn paths(given: &[&str]) -> Vec<String> { given.iter().map(|path| (*path).into()).collect() }
 
-fn local(f: &Fixture, folder: &Path) -> Git { Git { repo: folder.to_owned(), ..f.git.clone() } }
+fn local(folder: &Path) -> Git { Git { repo: folder.to_owned() } }
 
 /// The folder's cone as `git sparse-checkout list` prints it, and its status is clean.
-fn assert_cone(f: &Fixture, folder: &Path, list: &[u8]) {
-    let local = local(f, folder);
+fn assert_cone(folder: &Path, list: &[u8]) {
+    let local = local(folder);
     assert_eq!(String::from_utf8(run(&local, &["sparse-checkout", "list"])).unwrap(), std::str::from_utf8(list).unwrap());
     assert_eq!(String::from_utf8(run(&local, &["status", "--porcelain"])).unwrap(), "");
 }
@@ -40,7 +40,7 @@ fn a_request_folder_with_a_top_level_file_and_a_folder_refills_on_repeat_with_on
     let again = make_request_folder(&s, "red", "one", &given).unwrap();
     assert_eq!(again, made);
     assert_eq!(again.work_order_paths, ["Cargo.toml", "kit/zone"]);
-    assert_cone(&f, &path, b"kit/zone\n");
+    assert_cone(&path, b"kit/zone\n");
     assert!(path.join("Cargo.toml").is_file());
     assert!(path.join("kit/zone/file").is_file());
     assert!(!path.join("other").exists());
@@ -56,7 +56,7 @@ fn a_zone_folder_with_two_top_level_files_and_a_folder_refills_on_repeat_with_on
     let again = make_zone_folder(&s, "red", &given, Some(&f.head)).unwrap();
     assert_eq!(again, made);
     assert_eq!(again.work_order_paths, ["Cargo.toml", "README", "kit/zone"]);
-    assert_cone(&f, &path, b"kit/zone\n");
+    assert_cone(&path, b"kit/zone\n");
     assert!(path.join("Cargo.toml").is_file());
     assert!(path.join("README").is_file());
     assert!(path.join("kit/zone/file").is_file());
@@ -72,7 +72,7 @@ fn a_request_folder_with_only_a_top_level_file_has_an_empty_cone_and_the_top_lev
     let again = make_request_folder(&s, "red", "one", &given).unwrap();
     assert_eq!(again, made);
     assert_eq!(again.work_order_paths, ["Cargo.toml"]);
-    assert_cone(&f, &path, b"");
+    assert_cone(&path, b"");
     assert!(path.join("Cargo.toml").is_file());
     assert!(path.join("README").is_file());
     assert!(!path.join("kit").exists());
@@ -87,13 +87,13 @@ fn need_of_a_top_level_file_is_recorded_but_leaves_the_cone_and_a_later_need_and
     make_request_folder(&s, "red", "one", &given).unwrap();
     let root = need(&f.git, &path, "Cargo.toml", &KillPidProbe).unwrap();
     assert_eq!(root.needed_paths, ["Cargo.toml"]);
-    assert_cone(&f, &path, b"kit/zone\n");
+    assert_cone(&path, b"kit/zone\n");
     let record = need(&f.git, &path, "needed", &KillPidProbe).unwrap();
     assert_eq!(record.needed_paths, ["Cargo.toml", "needed"]);
-    assert_cone(&f, &path, b"kit/zone\nneeded\n");
+    assert_cone(&path, b"kit/zone\nneeded\n");
     assert!(path.join("needed/file").is_file());
     assert_eq!(make_request_folder(&s, "red", "one", &given).unwrap(), record);
-    assert_cone(&f, &path, b"kit/zone\nneeded\n");
+    assert_cone(&path, b"kit/zone\nneeded\n");
 }
 
 #[test]

@@ -62,7 +62,7 @@ fn existing_zone_uses_current_tip_ignores_start_and_request_is_cut_from_newest_z
     assert_eq!(record.base, tip);
     assert_ordinary(&f.git, &zone_path, "zone/red", &tip, &["kit/zone"]);
     assert!(!oplog_path(&f.common).exists());
-    let zone_git = Git { repo: zone_path.clone(), ..f.git.clone() };
+    let zone_git = Git { repo: zone_path.clone() };
     write(&zone_path, "kit/zone/file", b"newest zone tip\n");
     run(&zone_git, &["add", "kit/zone/file"]);
     run(&zone_git, &["commit", "-m", "zone advances"]);

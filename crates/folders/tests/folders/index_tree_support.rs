@@ -43,7 +43,7 @@ impl TreeFixture {
         run(&f.git, &["update-ref", "refs/heads/zone/red", old.as_str()]);
         let folder = f.repo.path.join("resolved-folder");
         make_request_folder(&setup(&f.git, &folder), "red", "move", &["kit/zone".into()]).unwrap();
-        let local = Git { repo: folder.clone(), ..f.git.clone() };
+        let local = Git { repo: folder.clone() };
         assert_eq!(f.git.read_ref(BRANCH).unwrap(), Some(old.clone()));
         assert_eq!(fs::read(folder.join(RESOLVED)).unwrap(), b"base\n");
         write(&folder, RESOLVED, b"resolution bytes\n");
