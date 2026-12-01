@@ -1,6 +1,6 @@
 //! Git::toplevel: the top folder of the worktree. It asks ccvcslib's question 8 (`working_copy_root`) in the
-//! repository; the answer needs no conversion. tests/typed/commit_hooks.rs covers it through Git::commit_hooks:
-//! index_is_tree_from_root and index_is_tree_from_subfolder run the hook in the worktree's top.
+//! repository; the answer needs no conversion. It only asks git, so it has no unit tests; its callers' integration
+//! tests reach it.
 
 use crate::{Git, GitError};
 use ccvcslib::{GitVcs, Vcs};

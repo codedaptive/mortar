@@ -2,8 +2,6 @@
 //! Past the 150-line limit because it is the crate's only bridge: one line per file of a flat crate, and nothing else.
 
 mod baseline_query;
-mod check_exit;
-mod commit_hooks_outcome;
 mod commit_info;
 mod commit_info_from_details;
 mod entry_kind;
@@ -16,8 +14,6 @@ mod folder_move_outcome_from_vcs;
 mod git;
 mod git_changed_files;
 mod git_check_ref_format;
-mod git_command;
-mod git_commit_hooks;
 mod git_commit_info;
 mod git_commit_tree;
 mod git_commit_with_hooks;
@@ -35,7 +31,6 @@ mod git_first_parent_list;
 mod git_folder_move;
 mod git_git_dir;
 mod git_head;
-mod git_hook_folder;
 mod git_hooks_path;
 mod git_hooks_path_configured;
 mod git_index_tree;
@@ -60,7 +55,6 @@ mod git_replay;
 mod git_replay_available;
 mod git_rev_list;
 mod git_rev_parse;
-mod git_run;
 mod git_set_index;
 mod git_snapshot_tree_excluding;
 mod git_sparse_add;
@@ -82,9 +76,6 @@ mod git_worktree_fill;
 mod git_worktree_list;
 mod git_worktree_remove;
 mod git_write_blob_paths;
-mod hook_command;
-mod hook_folder_request;
-mod hook_refusal;
 mod hooked_commit_outcome;
 mod hooked_commit_outcome_from_vcs;
 mod hooked_commit_refusal;
@@ -94,20 +85,15 @@ mod index_tree_error_display;
 mod index_tree_from_outcome;
 mod label_for_vcs;
 mod listing_from_query;
-mod lossy_args;
 mod merge_tree_outcome;
 mod merge_tree_outcome_from_merge;
-mod next_temp_index;
-mod next_temp_message;
 mod no_nul;
-mod no_refresh_parameters;
 mod oid;
 mod oid_as_str;
 mod oid_display;
 mod oid_from_revision;
 mod oid_parse;
 mod operation_label;
-mod output;
 mod patch_id;
 mod patch_id_as_str;
 mod patch_id_parse;
@@ -123,28 +109,16 @@ mod push_outcome;
 mod push_outcome_from_vcs;
 mod push_ref;
 mod push_refusal;
-mod read_bare_flag;
-mod read_sparse_flag;
 mod ref_list_from_values;
 mod ref_moves_from_updates;
 mod ref_pushes_from_push_refs;
 mod ref_update;
-mod remove_on_drop;
 mod replay_available_from_vcs;
 mod replay_outcome;
 mod replay_outcome_from_vcs;
-mod run_hook;
-mod run_opts;
-mod set_hook_index;
-mod set_index_request;
-mod settle;
-mod sparse_reapply_requests;
-mod spawn_refusal;
 mod status_paths;
 mod status_paths_from_changes;
 mod system_version;
-mod temp_index_path;
-mod temp_message_path;
 mod tree_entry_blob;
 mod tree_entry_error;
 mod tree_entry_error_display;
@@ -167,7 +141,6 @@ mod worktree;
 mod worktrees_from_siblings;
 
 pub use baseline_query::BaselineQuery;
-pub use commit_hooks_outcome::CommitHooksOutcome;
 pub use commit_info::CommitInfo;
 pub use entry_kind::EntryKind;
 pub use exclude::Exclude;
@@ -175,14 +148,12 @@ pub use fetch_ref_outcome::FetchRefOutcome;
 pub use folder_move_outcome::FolderMoveOutcome;
 pub use git::Git;
 pub use git_error::GitError;
-pub use hook_refusal::HookRefusal;
 pub use hooked_commit_outcome::HookedCommitOutcome;
 pub use hooked_commit_refusal::HookedCommitRefusal;
 pub use index_tree_error::IndexTreeError;
 pub use merge_tree_outcome::MergeTreeOutcome;
 pub use oid::Oid;
 pub use operation_label::OperationLabel;
-pub use output::Output;
 pub use patch_id::PatchId;
 pub use path_kind::PathKind;
 pub use person::Person;
@@ -192,7 +163,6 @@ pub use push_ref::PushRef;
 pub use push_refusal::PushRefusal;
 pub use ref_update::RefUpdate;
 pub use replay_outcome::ReplayOutcome;
-pub use run_opts::RunOpts;
 pub use status_paths::StatusPaths;
 pub use system_version::SystemVersion;
 pub use tree_entry_error::TreeEntryError;
@@ -203,8 +173,6 @@ pub use version::Version;
 pub use worktree::Worktree;
 
 #[cfg(test)]
-mod check_exit_tests;
-#[cfg(test)]
 mod commit_info_from_details_tests;
 #[cfg(test)]
 mod entry_kind_tests;
@@ -214,8 +182,6 @@ mod excludes_for_vcs_tests;
 mod fetch_ref_outcome_from_fetch_tests;
 #[cfg(test)]
 mod folder_move_outcome_from_vcs_tests;
-#[cfg(test)]
-mod git_command_tests;
 #[cfg(test)]
 mod git_disk_usage_only_tests;
 #[cfg(test)]
@@ -235,15 +201,7 @@ mod git_error_tests;
 #[cfg(test)]
 mod git_new_tests;
 #[cfg(test)]
-mod git_run_tests;
-#[cfg(test)]
-mod git_tests;
-#[cfg(test)]
 mod git_version_tests;
-#[cfg(test)]
-mod hook_command_tests;
-#[cfg(test)]
-mod hook_folder_request_tests;
 #[cfg(test)]
 mod hooked_commit_outcome_from_vcs_tests;
 #[cfg(test)]
@@ -259,17 +217,9 @@ mod label_for_vcs_tests;
 #[cfg(test)]
 mod listing_from_query_tests;
 #[cfg(test)]
-mod lossy_args_tests;
-#[cfg(test)]
 mod merge_tree_outcome_from_merge_tests;
 #[cfg(test)]
-mod next_temp_index_tests;
-#[cfg(test)]
-mod next_temp_message_tests;
-#[cfg(test)]
 mod no_nul_tests;
-#[cfg(test)]
-mod no_refresh_parameters_tests;
 #[cfg(test)]
 mod oid_as_str_tests;
 #[cfg(test)]
@@ -280,8 +230,6 @@ mod oid_from_revision_tests;
 mod oid_parse_tests;
 #[cfg(test)]
 mod oid_tests;
-#[cfg(test)]
-mod output_tests;
 #[cfg(test)]
 mod patch_id_as_str_tests;
 #[cfg(test)]
@@ -303,10 +251,6 @@ mod peeled_tree_tests;
 #[cfg(test)]
 mod push_outcome_from_vcs_tests;
 #[cfg(test)]
-mod read_bare_flag_tests;
-#[cfg(test)]
-mod read_sparse_flag_tests;
-#[cfg(test)]
 mod ref_list_from_values_tests;
 #[cfg(test)]
 mod ref_moves_from_updates_tests;
@@ -317,21 +261,7 @@ mod replay_available_from_vcs_tests;
 #[cfg(test)]
 mod replay_outcome_from_vcs_tests;
 #[cfg(test)]
-mod run_opts_tests;
-#[cfg(test)]
-mod set_index_request_tests;
-#[cfg(test)]
-mod settle_tests;
-#[cfg(test)]
-mod sparse_reapply_requests_tests;
-#[cfg(test)]
-mod spawn_refusal_tests;
-#[cfg(test)]
 mod status_paths_from_changes_tests;
-#[cfg(test)]
-mod temp_index_path_tests;
-#[cfg(test)]
-mod temp_message_path_tests;
 #[cfg(test)]
 mod tree_entry_blob_tests;
 #[cfg(test)]

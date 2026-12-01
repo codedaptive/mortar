@@ -1,6 +1,8 @@
 use crate::fixture::{commit, repo, set_ref, tree};
-use gitio::{Git, RunOpts};
+use crate::support::raw_opts;
+use gitio::Git;
 use std::fs;
+use testkit::raw_git;
 
 #[test]
 fn common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_store() {
@@ -9,7 +11,7 @@ fn common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_st
     let linked = r.path.join("linked folder");
     r.git.worktree_add(&linked, &base, None).unwrap();
     r.git.worktree_fill(&linked).unwrap();
-    let nested = Git { repo: linked.join("keep/deep"), ..r.git.clone() };
+    let nested = Git::new(linked.join("keep/deep"));
     assert_eq!(nested.common_dir().unwrap(), r.path.join(".git").canonicalize().unwrap());
     assert_eq!(r.git.common_dir().unwrap(), r.path.join(".git").canonicalize().unwrap());
 }
@@ -17,10 +19,7 @@ fn common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_st
 /// The relative-gitdir case runs only on git 2.48 or newer, the first with worktree.useRelativePaths; the floor is
 /// 2.46, so on an older git the rest of the test runs without it.
 #[test]
-fn worktree_list_reads_git_lock_markers_and_folders_gone_from_disk() {
-    let lock = |git: &Git, folder: &std::path::Path| {
-        git.run(&["worktree", "lock", folder.to_str().unwrap()], &RunOpts::default()).unwrap();
-    };
+fn worktree_list_reads_folders_gone_from_disk_and_relative_gitdirs() {
     let r = repo();
     let base = commit(&r.git, &tree(&r.git, &[("file", b"x\n")]), &[], "base\n");
     set_ref(&r.git, "refs/heads/main", &base);
@@ -28,15 +27,13 @@ fn worktree_list_reads_git_lock_markers_and_folders_gone_from_disk() {
     r.git.worktree_add(&topic, &base, Some("topic")).unwrap();
     r.git.worktree_add(&held, &base, None).unwrap();
     r.git.worktree_add(&vanished, &base, None).unwrap();
-    lock(&r.git, &held);
-    // A worktree recorded with a relative gitdir (`../../../relative/.git` from its admin folder) and locked.
+    // A worktree recorded with a relative gitdir (`../../../relative/.git` from its admin folder).
     let relative = has_relative_paths(&r.git).then(|| {
         let relative = r.path.join("relative");
-        r.git.run(&["config", "worktree.useRelativePaths", "true"], &RunOpts::default()).unwrap();
+        raw_git(&r.git.repo, &["config", "worktree.useRelativePaths", "true"], &raw_opts());
         r.git.worktree_add(&relative, &base, None).unwrap();
         let gitdir = fs::read_to_string(r.path.join(".git/worktrees/relative/gitdir")).unwrap();
         assert!(gitdir.starts_with(".."), "the fixture must record a relative gitdir: {gitdir:?}");
-        lock(&r.git, &relative);
         relative
     });
     let vanished_path = vanished.canonicalize().unwrap();
@@ -45,16 +42,16 @@ fn worktree_list_reads_git_lock_markers_and_folders_gone_from_disk() {
     let list = r.git.worktree_list().unwrap();
     let flags = |path: &std::path::Path| {
         let entry = list.iter().find(|entry| entry.path == path).unwrap();
-        (entry.branch.as_deref(), entry.detached, entry.locked, entry.prunable)
+        (entry.branch.as_deref(), entry.detached, entry.prunable)
     };
     assert_eq!(list.len(), 4 + usize::from(relative.is_some()));
     assert_eq!(list[0].path, r.path.canonicalize().unwrap());
-    assert_eq!(flags(&list[0].path), (Some("refs/heads/main"), false, false, false));
-    assert_eq!(flags(&topic.canonicalize().unwrap()), (Some("refs/heads/topic"), false, false, false));
-    assert_eq!(flags(&held.canonicalize().unwrap()), (None, true, true, false));
-    assert_eq!(flags(&vanished_path), (None, true, false, true));
+    assert_eq!(flags(&list[0].path), (Some("refs/heads/main"), false, false));
+    assert_eq!(flags(&topic.canonicalize().unwrap()), (Some("refs/heads/topic"), false, false));
+    assert_eq!(flags(&held.canonicalize().unwrap()), (None, true, false));
+    assert_eq!(flags(&vanished_path), (None, true, true));
     if let Some(relative) = relative {
-        assert_eq!(flags(&relative.canonicalize().unwrap()), (None, true, true, false));
+        assert_eq!(flags(&relative.canonicalize().unwrap()), (None, true, false));
     }
 }
 

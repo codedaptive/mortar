@@ -4,7 +4,7 @@
 /// The hook that refused and what it wrote.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HookedCommitRefusal {
-    /// The hook's name: "pre-commit" or "commit-msg", as HookRefusal names it.
+    /// The hook's name: "pre-commit" or "commit-msg".
     pub hook: &'static str,
     /// The hook's exit code; 128 plus the signal for a hook killed by one.
     pub code: i32,

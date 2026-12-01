@@ -17,8 +17,6 @@ pub struct Worktree {
     pub bare: bool,
     /// No branch checked out: a commit with no branch, or a bare repository.
     pub detached: bool,
-    /// Git's lock marker is present: locked against removal and pruning. The main worktree is never locked.
-    pub locked: bool,
     /// Its folder is gone from disk.
     pub prunable: bool,
 }

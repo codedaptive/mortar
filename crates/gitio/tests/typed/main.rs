@@ -2,7 +2,6 @@
 #[path = "../support/mod.rs"]
 mod support;
 mod fixture;
-mod commit_hooks;
 mod hooks_path_configured;
 mod tree_ish_writes;
 mod worktrees;

@@ -13,8 +13,7 @@ impl Git {
     /// tag, a tree), and its tree is used; an id that names none is git's read-tree failure, before anything is
     /// written. ccvcslib runs `read-tree --reset`, so local edits to the
     /// files never stop it, and an unmerged index is set to `tree` too. A sparse folder (core.sparseCheckout true)
-    /// keeps every tracked path outside its cone skip-worktree. The run takes none of this Git value's env, so a
-    /// GIT_INDEX_FILE there does not reach it: Git::commit_hooks sets its temporary index with set_hook_index instead.
+    /// keeps every tracked path outside its cone skip-worktree.
     pub fn set_index(&self, folder: &Path, tree: &Oid) -> Result<(), GitError> {
         let vcs = GitVcs::default();
         let id = Revision(tree.as_str().to_string());

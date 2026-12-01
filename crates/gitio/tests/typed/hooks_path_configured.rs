@@ -1,6 +1,7 @@
 use crate::fixture::repo;
-use gitio::RunOpts;
+use crate::support::raw_opts;
 use std::{fs, panic::catch_unwind};
+use testkit::raw_git;
 
 #[test]
 fn hooks_path_configured_preserves_git_config_answers() {
@@ -18,7 +19,7 @@ fn hooks_path_configured_preserves_git_config_answers() {
             if name == "broken" {
                 fs::write(r.path.join(".git/config"), b"[broken\n").unwrap();
             } else if let Some(value) = value {
-                r.git.run(&["config", "core.hooksPath", value], &RunOpts::default()).unwrap();
+                raw_git(&r.git.repo, &["config", "core.hooksPath", value], &raw_opts());
             }
             let answer = r.git.hooks_path_configured();
             if name == "broken" {
