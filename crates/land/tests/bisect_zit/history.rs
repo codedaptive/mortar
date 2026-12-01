@@ -20,6 +20,8 @@ pub enum Third {
     /// onto main with --no-ff and a message without trailers: parents [L2, S].
     Merge(&'static str),
     /// A fast-forward commit with this check.sh and no trailers.
+    // Windows lacks /bin/sh, so the one case that builds this, a unix-only culprit case, does not build there.
+    #[cfg_attr(not(unix), allow(dead_code))]
     PlainFastForward(&'static str),
 }
 

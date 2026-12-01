@@ -6,31 +6,43 @@ use crate::fixture::{made, oid, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
 use gitio::HookedCommitRefusal;
 use land::{squash_with_commit_hooks, HookedCommitSquashError, SquashAnswer};
 
+/// Installs `hook` as `script` on a one-commit zone and checks the squash is refused with `code` (and `output`, when
+/// given), writing no squash ref and no oplog record.
+fn assert_hook_refuses(hook: &str, script: &str, code: i32, output: Option<&str>) {
+    let fx = Fixture::new();
+    let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
+    fx.set_branch("zone/land", &z);
+    fx.install_hook(hook, script);
+    let log = fx.oplog();
+
+    let Err(HookedCommitSquashError::Refused(refusal)) =
+        squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Fix the guard")) else {
+            panic!("{hook} must refuse the squash");
+        };
+    assert_eq!(refusal.hook, hook, "{hook}");
+    assert_eq!(refusal.code, code, "{hook}");
+    if let Some(output) = output {
+        assert_eq!(refusal.output, output, "{hook}");
+    }
+    assert_eq!(fx.ref_of(SQUASH_REF), None, "{hook}");
+    assert_eq!(fx.oplog(), log, "{hook}");
+}
+
 #[test]
 fn a_refusing_hook_stops_the_squash_and_moves_nothing() {
-    for (hook, script, code, output) in [
-        ("pre-commit", "#!/bin/sh\nprintf 'hook output\n'\nprintf 'hook error\n' >&2\nexit 7\n", 7, Some("hook output\nhook error\n")),
-        ("commit-msg", "#!/bin/sh\nprintf 'hook output\n'\nprintf 'hook error\n' >&2\nexit 9\n", 9, Some("hook output\nhook error\n")),
-        ("pre-commit", "#!/bin/sh\nkill -9 $$\n", 137, None),
+    for (hook, script, code) in [
+        ("pre-commit", "#!/bin/sh\nprintf 'hook output\n'\nprintf 'hook error\n' >&2\nexit 7\n", 7),
+        ("commit-msg", "#!/bin/sh\nprintf 'hook output\n'\nprintf 'hook error\n' >&2\nexit 9\n", 9),
     ] {
-        let fx = Fixture::new();
-        let z = fx.commit_on(&fx.base, &[("z", "zone\n")], "add z", Some("r1"));
-        fx.set_branch("zone/land", &z);
-        fx.install_hook(hook, script);
-        let log = fx.oplog();
-
-        let Err(HookedCommitSquashError::Refused(refusal)) =
-            squash_with_commit_hooks(&fx.land_git(), &refs(), ZONE, ACTOR, Some("Fix the guard")) else {
-                panic!("{hook} must refuse the squash");
-            };
-        assert_eq!(refusal.hook, hook, "{hook}");
-        assert_eq!(refusal.code, code, "{hook}");
-        if let Some(output) = output {
-            assert_eq!(refusal.output, output, "{hook}");
-        }
-        assert_eq!(fx.ref_of(SQUASH_REF), None, "{hook}");
-        assert_eq!(fx.oplog(), log, "{hook}");
+        assert_hook_refuses(hook, script, code, Some("hook output\nhook error\n"));
     }
+}
+
+// Windows lacks a signal.
+#[cfg(unix)]
+#[test]
+fn a_killed_hook_stops_the_squash_and_moves_nothing() {
+    assert_hook_refuses("pre-commit", "#!/bin/sh\nkill -9 $$\n", 137, None);
 }
 
 #[test]

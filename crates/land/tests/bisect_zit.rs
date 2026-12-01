@@ -1,6 +1,8 @@
 //! bisect on throwaway repositories: five landings after a passing L0, the third breaks check.sh.
 //! Each case checks bisect's answer and that no probe worktree, git bisect ref or BISECT_* file is left behind.
 //! A probe that times out waits out the real time limit, so that case is in the validation target.
+//! The two culprit cases are unix only: their probes run check.sh through /bin/sh, which Windows lacks. The refusal
+//! and cannot-start cases run everywhere.
 
 #[path = "bisect_zit/history.rs"]
 mod history;
@@ -8,11 +10,20 @@ mod history;
 mod steps;
 
 use gitio::Git;
-use history::{build, off_main, Third, IDS};
-use land::{bisect, BisectAnswer, BisectError, Culprit, TestCommand};
-use oplog::ChangeId;
-use steps::{assert_clean, assert_probes_removed, bisect_in, check_script, refs, LIMIT};
+use history::{build, off_main, Third};
+use land::{bisect, BisectError, TestCommand};
+use steps::{assert_clean, bisect_in, check_script, refs, LIMIT};
+// Windows lacks /bin/sh, so the culprit cases that use these do not build there.
+#[cfg(unix)]
+use {
+    history::IDS,
+    land::{BisectAnswer, Culprit},
+    oplog::ChangeId,
+    steps::assert_probes_removed,
+};
 
+// Windows lacks /bin/sh, which check_script runs.
+#[cfg(unix)]
 #[test]
 fn bisect_names_the_merge_landing_that_broke_the_script() {
     let history = build(Third::Merge("exit 1\n"), None);
@@ -62,6 +73,8 @@ fn a_failed_commit_off_origin_is_refused() {
     assert_clean(&history);
 }
 
+// Windows lacks /bin/sh, which check_script runs.
+#[cfg(unix)]
 #[test]
 fn a_landing_without_trailers_is_still_named() {
     let history = build(Third::PlainFastForward("exit 1\n"), None);
