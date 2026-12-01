@@ -10,10 +10,8 @@ fn tree_with_paths_answered_returns_selected_tree_or_unusable_refusal() {
     let from = files(&r.git, &[("file", b"from"), ("keep", b"from")]);
     let expected = files(&r.git, &[("file", b"from"), ("keep", b"base")]);
     let selected = [PathBuf::from("file")];
-    let typed = r.git.tree_with_paths_typed(&base, &from, &selected).unwrap();
-    assert_eq!(typed, expected);
-    assert_ne!(typed, base);
-    assert_eq!(r.git.tree_with_paths_answered(&base, &from, &selected), Ok(typed));
+    assert_ne!(expected, base);
+    assert_eq!(r.git.tree_with_paths_answered(&base, &from, &selected), Ok(expected));
 
     let answer = r.git.tree_with_paths_answered(&base, &from, &[PathBuf::from("")]);
     assert!(matches!(answer, Err(TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Unusable { .. }))), "{answer:?}");

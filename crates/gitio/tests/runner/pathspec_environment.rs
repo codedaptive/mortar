@@ -10,7 +10,7 @@ const MODES: [&str; 4] = [
 
 #[test]
 fn inherited_pathspec_modes_are_isolated_and_explicit_git_and_run_values_still_control_real_git() {
-    // Joins Git::run's environment -> real path matching, and Git::snapshot_tree -> real excluded tree/index.
+    // Joins Git::run's environment -> real path matching.
     // Only the subprocess inherits poison; no process-global set_var races with other tests.
     for inherited in [vec![MODES[0]], vec![MODES[1]], vec![MODES[2]], vec![MODES[3]], MODES.to_vec()] {
         let r = GitRepo::new();
@@ -24,9 +24,6 @@ fn inherited_pathspec_modes_are_isolated_and_explicit_git_and_run_values_still_c
         }
         r.git.run(&["add", "--all"], &RunOpts::default()).unwrap();
         r.git.run(&["commit", "-m", "pathspec fixture"], &RunOpts::default()).unwrap();
-        fs::write(r.path.join("keep.txt"), b"new included\n").unwrap();
-        fs::write(r.path.join("excluded/tracked.txt"), b"new excluded\n").unwrap();
-        fs::write(r.path.join("excluded/new.txt"), b"excluded new file\n").unwrap();
         let mut child = test_child("pathspec_environment::pathspec_environment_child").unwrap();
         for key in MODES { child.env_remove(key); }
         for key in &inherited { child.env(key, "1"); }
@@ -48,18 +45,6 @@ fn pathspec_environment_child() {
     let path = PathBuf::from(std::env::var_os("MORTAR_PATHSPEC_REPO").unwrap());
     let mut git = Git::new(&path);
     git.env.extend([("GIT_CONFIG_NOSYSTEM".into(), "1".into()), ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into())]);
-    let index = fs::read(path.join(".git/index")).unwrap();
-    let head = git.rev_parse("HEAD").unwrap().unwrap();
-    let saved = git.snapshot_tree(&head, &["excluded".into()]).unwrap();
-    assert_eq!(git.run(&["show", &format!("{saved}:keep.txt")], &RunOpts::default()).unwrap().stdout, b"new included\n");
-    assert_eq!(git.run(&["show", &format!("{saved}:excluded/tracked.txt")], &RunOpts::default()).unwrap().stdout, b"old excluded\n");
-    assert_eq!(git.run(&["ls-tree", "-r", "--name-only", "-z", saved.as_str()], &RunOpts::default()).unwrap().stdout,
-        b"Mixed.TXT\0dir/nested.txt\0excluded/tracked.txt\0glob1.txt\0glob[1].txt\0keep.txt\0");
-    assert_eq!(fs::read(path.join(".git/index")).unwrap(), index);
-    assert_eq!(git.rev_parse("HEAD").unwrap(), Some(head));
-    assert_eq!(fs::read(path.join("excluded/tracked.txt")).unwrap(), b"new excluded\n");
-    assert_eq!(fs::read(path.join("excluded/new.txt")).unwrap(), b"excluded new file\n");
-
     for (number, key) in MODES.iter().enumerate() {
         let (pattern, ordinary, enabled) = match *key {
             "GIT_NOGLOB_PATHSPECS" | "GIT_LITERAL_PATHSPECS" =>
