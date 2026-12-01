@@ -1,0 +1,197 @@
+# Mortar's checks, one file for the workspace (ccjin, SPEC-jin s4). Four levels, after the team's test kinds:
+#   unit         one crate's library tests (--lib), minus cli's `integration::` module;
+#   zone         one crate's tests that run its parts together, inside its own zone;
+#   integration  tests across crates (the *_rit targets and cli's across_kits);
+#   validation   land's validation target (release) and cli's accept suite, the Done list.
+# covers = "package" takes each crate, the crates it depends on by path, and the files at the top of the repository
+# other than its .md files (SPEC-jin s8).
+# Every check sets GIT_CONFIG_GLOBAL=/dev/null, as the Makefile does, so no machine's git config reaches a test, and
+# names git as a tool: the tests run git, so a missing git is "not available" and its version is in the receipt.
+
+# ---- unit ----
+
+[[check]]
+id     = "cli-unit"
+run    = "cargo test --manifest-path crates/cli/Cargo.toml --lib -- --skip integration::"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "unit"
+
+[[check]]
+id     = "folders-unit"
+run    = "cargo test --manifest-path crates/folders/Cargo.toml --lib"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "unit"
+
+[[check]]
+id     = "gitio-unit"
+run    = "cargo test --manifest-path crates/gitio/Cargo.toml --lib"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "unit"
+
+[[check]]
+id     = "join-unit"
+run    = "cargo test --manifest-path crates/join/Cargo.toml --lib"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "unit"
+
+[[check]]
+id     = "land-unit"
+run    = "cargo test --manifest-path crates/land/Cargo.toml --lib"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "unit"
+
+[[check]]
+id     = "oplog-unit"
+run    = "cargo test --manifest-path crates/oplog/Cargo.toml --lib"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "unit"
+
+[[check]]
+id     = "snapshot-unit"
+run    = "cargo test --manifest-path crates/snapshot/Cargo.toml --lib"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "unit"
+
+[[check]]
+id     = "testkit-unit"
+run    = "cargo test --manifest-path crates/testkit/Cargo.toml --lib"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "unit"
+
+# ---- zone ----
+
+[[check]]
+id     = "cli-zone-lib"
+run    = "cargo test --manifest-path crates/cli/Cargo.toml --lib -- integration::"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "zone"
+
+[[check]]
+id     = "cli-zone"
+run    = "cargo test --manifest-path crates/cli/Cargo.toml --test folder_runs --test guard_runs --test land_runs --test log_restore_runs --test resolve_runs --test save_join_runs --test status_need_runs"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "zone"
+
+[[check]]
+id     = "folders-zone"
+run    = "cargo test --manifest-path crates/folders/Cargo.toml --test folders"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "zone"
+
+[[check]]
+id     = "gitio-zone"
+run    = "cargo test --manifest-path crates/gitio/Cargo.toml --test land_ops --test runner --test typed --test typed_refusals"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "zone"
+
+[[check]]
+id     = "join-zone"
+run    = "cargo test --manifest-path crates/join/Cargo.toml --test partner_base --test paused_join --test real_join --test replay --test replay_mapped"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "zone"
+
+[[check]]
+id     = "land-zone"
+run    = "cargo test --manifest-path crates/land/Cargo.toml --test after_publish_zit --test backup_zit --test bisect_zit --test commit_files_zit --test landing_zit --test publish_zit --test rereview_zit --test squash_zit --test withdraw_zit"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "zone"
+
+[[check]]
+id     = "oplog-zone"
+run    = "cargo test --manifest-path crates/oplog/Cargo.toml --test oplog"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "zone"
+
+[[check]]
+id     = "snapshot-zone"
+run    = "cargo test --manifest-path crates/snapshot/Cargo.toml --test snapshot"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "zone"
+
+[[check]]
+id     = "testkit-zone"
+run    = "cargo test --manifest-path crates/testkit/Cargo.toml --test kill_gate --test path_first_call_kill_shim --test path_kill_shim --test path_shim --test raw_git --test read_git_path_verb_kill_count --test support"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "zone"
+
+# ---- integration ----
+
+[[check]]
+id     = "cli-integration"
+run    = "cargo test --manifest-path crates/cli/Cargo.toml --test across_kits"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "integration"
+
+[[check]]
+id     = "join-integration"
+run    = "cargo test --manifest-path crates/join/Cargo.toml --test join_rit"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "integration"
+
+[[check]]
+id     = "land-integration"
+run    = "cargo test --manifest-path crates/land/Cargo.toml --test land_rit"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "integration"
+
+# ---- validation ----
+
+# The accept drive as make accept runs it (Makefile accept): the cli binaries first, then accept's ignored tests one
+# at a time. The report goes to target/accept/report.txt when ACCEPT_REPORT is unset (accept/report/report_path.rs).
+[[check]]
+id      = "cli-accept"
+run     = "sh -c 'cargo build -p cli --bins && cargo test -p cli --test accept -- --ignored --test-threads=1'"
+runner  = "cargo"
+package = "cli"
+covers  = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "validation"
+
+[[check]]
+id     = "land-validation"
+run    = "cargo test --manifest-path crates/land/Cargo.toml --release --test validation"
+covers = "package"
+env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+tools  = ["git"]
+level  = "validation"
