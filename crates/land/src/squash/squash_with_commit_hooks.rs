@@ -1,7 +1,8 @@
 //! squash_with_commit_hooks: a zone's changes squashed onto origin as one commit at `refs/mortar/squash/<zone>`, its
 //! message led by the caller's text when there is one, committed through Git::commit_with_hooks (hooked_squash_commit)
-//! before the repeat check. It takes no lock: the caller holds `land` and has run recover. It never moves the zone
-//! branch and never rewrites a zone commit.
+//! before the repeat check. squash_bounds reads its tips, compose_squash its message, and record_squash makes the
+//! commit, the repeat check and the op. It takes no lock: the caller holds `land` and has run recover. It never moves
+//! the zone branch and never rewrites a zone commit.
 //! No unit test: it runs git, the hooks and the op log; squash_requests_tests, squash_message_tests,
 //! choose_change_id_tests, same_squash_tests and squash_applied_tests cover its decisions, and
 //! hooked_message_reads_back_tests covers its trailer and request comparison. In a throwaway repository,
@@ -13,12 +14,10 @@
 //! read_squash_cases.rs, would_merge_cases.rs and would_merge_with_cases.rs call it with no hooks installed.
 
 use crate::squash::{
-    check_attr_source, choose_change_id, hooked_squash_commit, read_prior_squash, read_tip, request_commits,
-    same_squash, squash_applied, squash_message, squash_op, squash_ref, squash_requests, squash_trailer_pairs,
-    HookedCommitSquashError, LandRefs, Squash, SquashAnswer, SquashError,
+    check_attr_source, compose_squash, record_squash, squash_bounds, HookedCommitSquashError, LandRefs,
+    SquashAnswer, SquashError,
 };
 use gitio::{Git, MergeTreeOutcome};
-use oplog::{apply, new_change_id, new_op_id, unix_now};
 
 /// Squashes `refs/heads/zone/<zone>` onto the tip of `refs/heads/<origin_branch>`. The zone tip at its merge base
 /// with origin: Nothing. Otherwise the zone's changes since the merge base are merged onto origin, with origin as
@@ -46,12 +45,7 @@ pub fn squash_with_commit_hooks(
     actor: &str,
     message: Option<&str>,
 ) -> Result<SquashAnswer, HookedCommitSquashError> {
-    let origin = read_tip(git, &format!("refs/heads/{}", refs.origin_branch))?;
-    let source = read_tip(git, &format!("refs/heads/zone/{zone}"))?;
-    let base = git
-        .merge_base(&origin, &source)
-        .map_err(SquashError::Git)?
-        .ok_or_else(|| SquashError::Unrelated { origin: origin.clone(), source: source.clone() })?;
+    let (origin, source, base) = squash_bounds(git, refs, zone)?;
     if source == base {
         return Ok(SquashAnswer::Nothing { source });
     }
@@ -60,22 +54,6 @@ pub fn squash_with_commit_hooks(
         MergeTreeOutcome::Clean(tree) => tree,
         MergeTreeOutcome::Conflicted { files, .. } => return Ok(SquashAnswer::Conflicted { files }),
     };
-    let groups = squash_requests(&request_commits(git, &base, &source)?);
-    let refname = squash_ref(zone);
-    let prior = read_prior_squash(git, &refname, &origin)?;
-    let change_id = match choose_change_id(prior.as_ref()) {
-        Some(id) => id,
-        None => new_change_id().map_err(SquashError::ChangeId)?,
-    };
-    let trailers = squash_trailer_pairs(&change_id, zone, &source);
-    let composed = git.with_trailers(&squash_message(zone, &groups, message), &trailers).map_err(SquashError::Git)?;
-    let requests: Vec<String> = groups.into_iter().map(|group| group.request).collect();
-    let (commit, hooked) = hooked_squash_commit(git, &tree, &origin, &composed, &trailers, &requests)?;
-    if let Some(prior) = prior.as_ref().filter(|prior| same_squash(&prior.info, &tree, &origin, &hooked)) {
-        return Ok(SquashAnswer::Same(Squash { commit: prior.commit.clone(), change_id, source, requests }));
-    }
-    let common = git.common_dir().map_err(SquashError::Git)?;
-    let op = squash_op(&refname, prior.as_ref().map(|prior| &prior.commit), &commit, new_op_id(), actor, unix_now());
-    squash_applied(apply(git, &common, &op))?;
-    Ok(SquashAnswer::Made(Squash { commit, change_id, source, requests }))
+    let draft = compose_squash(git, zone, &origin, &base, &source, message)?;
+    record_squash(git, &tree, &origin, source, actor, draft)
 }

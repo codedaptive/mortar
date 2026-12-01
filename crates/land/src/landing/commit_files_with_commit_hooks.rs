@@ -15,12 +15,10 @@
 //! kills::killed_after_update_ref_recovers_done_repeats_same_and_publishes.
 
 use crate::landing::{
-    decide_commit_files, integration_op, landing_applied, read_landing_state, write_landing_state, CommitFilesAnswer,
-    CommitFilesError, HookedCommitFilesCommitError, LandError, LandingMember, LandingState,
+    read_commit_files_start, record_integration_commit, CommitFilesAnswer, HookedCommitFilesCommitError,
 };
-use crate::squash::{read_tip, LandRefs};
+use crate::squash::LandRefs;
 use gitio::Git;
-use oplog::{apply, new_op_id, unix_now};
 use snapshot::CommitPathsOutcome;
 use std::path::PathBuf;
 
@@ -47,35 +45,13 @@ pub fn commit_files_with_commit_hooks(
     message: &str,
     actor: &str,
 ) -> Result<CommitFilesAnswer, HookedCommitFilesCommitError> {
-    let integration_ref = format!("refs/heads/{}", refs.integration_branch);
-    let tip = read_tip(git, &integration_ref).map_err(LandError::Squash).map_err(CommitFilesError::Land)?;
-    let common = git.common_dir().map_err(LandError::Git).map_err(CommitFilesError::Land)?;
-    let state = read_landing_state(&common).map_err(LandError::State).map_err(CommitFilesError::Land)?;
-    let (_, folder) = git.head(&git.repo).map_err(LandError::Git).map_err(CommitFilesError::Land)?;
-    let resolved = decide_commit_files(state, &tip, folder.as_ref())?;
-    let commit = match snapshot::commit_paths(&git.repo, &tip, paths, message)
+    let start = read_commit_files_start(git, refs)?;
+    let commit = match snapshot::commit_paths(&git.repo, &start.tip, paths, message)
         .map_err(HookedCommitFilesCommitError::from)?
     {
         CommitPathsOutcome::Same => return Ok(CommitFilesAnswer::Same),
         CommitPathsOutcome::Committed { commit, .. } => commit,
     };
-    write_landing_state(&common, &LandingState { pending: Some(commit.clone()), ..resolved.clone() })
-        .map_err(LandError::State)
-        .map_err(CommitFilesError::Land)?;
-    let op = integration_op(
-        "land-commit-files",
-        &integration_ref,
-        &tip,
-        &commit,
-        &resolved.newest.change_id,
-        new_op_id(),
-        actor,
-        unix_now(),
-    );
-    landing_applied(apply(git, &common, &op)).map_err(CommitFilesError::Land)?;
-    let newest = LandingMember { integration: commit.clone(), ..resolved.newest };
-    write_landing_state(&common, &LandingState { newest, pending: None, ..resolved })
-        .map_err(LandError::State)
-        .map_err(CommitFilesError::Land)?;
+    record_integration_commit(git, start, &commit, actor)?;
     Ok(CommitFilesAnswer::Committed { commit })
 }
