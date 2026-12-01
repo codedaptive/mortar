@@ -1,4 +1,4 @@
-//! decide_commit_files: whether commit_files_with_hooks may commit onto integration, from what it read.
+//! decide_commit_files: whether commit_files_with_commit_hooks may commit onto integration, from what it read.
 //! decide_commit_files_tests covers every branch.
 
 use crate::landing::{resolve_landing_state, CommitFilesError, LandingState};

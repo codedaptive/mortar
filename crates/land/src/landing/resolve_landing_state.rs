@@ -4,7 +4,7 @@
 use crate::landing::{LandingMember, LandingState};
 use gitio::Oid;
 
-/// `integration` is the integration branch's tip as just read. A pending commit at it (commit_files_with_hooks'
+/// `integration` is the integration branch's tip as just read. A pending commit at it (commit_files_with_commit_hooks'
 /// op ran) becomes the newest member's integration; any other pending commit (its op never ran) is dropped. The answer
 /// has no pending.
 pub(crate) fn resolve_landing_state(state: LandingState, integration: &Oid) -> LandingState {

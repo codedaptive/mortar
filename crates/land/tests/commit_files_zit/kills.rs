@@ -1,15 +1,16 @@
-//! commit_files killed by SIGKILL before or after its update-ref: testkit's PATH kill shim, first on the worker's PATH
-//! and held by the kill gate rather than timing, then oplog::recover, then the same commit_files again.
+//! commit_files_with_commit_hooks killed by SIGKILL before or after its update-ref: testkit's PATH kill shim, first on
+//! the worker's PATH and held by the kill gate rather than timing, then oplog::recover, then the same
+//! commit_files_with_commit_hooks again.
 
 use crate::fixture::{refs, Fixture, ACTOR, RECEIPT};
 use gitio::{Git, Oid};
-use land::{commit_files_with_hooks, publish, CommitFilesAnswer, PublishAnswer};
+use land::{commit_files_with_commit_hooks, publish, CommitFilesAnswer, PublishAnswer};
 use oplog::{recover, OpPhase};
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
 use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 
-/// commit_files run by the worker on a landed fixture, killed at its first update-ref (the one that moves
+/// commit_files_with_commit_hooks run by the worker on a landed fixture, killed at its first update-ref (the one that moves
 /// integration) at `point`.
 fn kill(point: KillPoint) -> (Fixture, Oid) {
     let (fx, squash, _) = Fixture::landed();
@@ -43,7 +44,7 @@ fn killed_before_update_ref_recovers_failed_then_repeat_moves_once() {
     assert_eq!(fx.phases(), vec![OpPhase::Intent]);
     assert_eq!(recover(&fx.git, &fx.common).unwrap().iter().map(|r| r.phase).collect::<Vec<_>>(), vec![OpPhase::Failed]);
     let git = Git::new(&fx.folder);
-    let CommitFilesAnswer::Committed { commit } = commit_files_with_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap() else {
+    let CommitFilesAnswer::Committed { commit } = commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap() else {
         panic!("repeat must move integration");
     };
     assert_eq!(fx.branch("integration"), commit);
@@ -61,7 +62,7 @@ fn killed_after_update_ref_recovers_done_repeats_same_and_publishes() {
     assert_eq!(fx.phases(), vec![OpPhase::Intent]);
     assert_eq!(recover(&fx.git, &fx.common).unwrap().iter().map(|r| r.phase).collect::<Vec<_>>(), vec![OpPhase::Done]);
     let git = Git::new(&fx.folder);
-    assert_eq!(commit_files_with_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap(), CommitFilesAnswer::Same);
+    assert_eq!(commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR).unwrap(), CommitFilesAnswer::Same);
     assert_eq!(fx.branch("integration"), commit);
     assert_eq!(fx.state(), Some(fx.state_text(&landed, &landed, Some(&commit))));
     assert_eq!(publish(&git, &refs(), ACTOR).unwrap(), PublishAnswer::Published { origin: commit.clone() });
@@ -72,6 +73,6 @@ fn killed_after_update_ref_recovers_done_repeats_same_and_publishes() {
 #[ignore = "SIGKILL subprocess entry point; run by the kill cases through test_child"]
 fn commit_worker() {
     let git = Git::new(PathBuf::from(std::env::var_os("MORTAR_TEST_FOLDER").unwrap()));
-    let answer = commit_files_with_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR);
+    let answer = commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR);
     panic!("the kill shim returned without killing the worker: {answer:?}");
 }

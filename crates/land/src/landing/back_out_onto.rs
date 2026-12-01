@@ -8,7 +8,7 @@
 //! kills::killed_second_member_recovers_then_back_out_discards_both (integration at the point before the newest
 //! member); the publish_zit test publishing::a_remote_moved_by_someone_else_is_fetched_backed_out_onto_and_lands_again
 //! (integration put on the fetched origin); the commit_files_zit test
-//! committing::back_out_drops_the_landing_and_named_commit backs out a commit_files_with_hooks commit.
+//! committing::back_out_drops_the_landing_and_named_commit backs out a commit_files_with_commit_hooks commit.
 
 use crate::landing::{
     decide_back_out, integration_op, landing_applied, read_landing_state, remove_landing_state,
@@ -20,8 +20,9 @@ use oplog::{apply, new_op_id, unix_now};
 
 /// The origin is `onto` when given (publish passes the local origin tip it fetched or found), else the local origin
 /// tip read here. Reads the integration tip and the landing state, resolved against that tip (resolve_landing_state,
-/// so the newest member's integration may be a commit_files_with_hooks commit integration reached), then: integration
-/// at the origin removes any landing state (finishing a back-out killed after its op) and answers NothingToBackOut;
+/// so the newest member's integration may be a commit_files_with_commit_hooks commit integration reached), then:
+/// integration at the origin removes any landing state (finishing a back-out killed after its op) and answers
+/// NothingToBackOut;
 /// integration off the origin with no state is refused as NoLandingState; integration at neither the batch's tip
 /// nor the point before its newest member as IntegrationElsewhere. Otherwise one `land-back-out` op, with the
 /// newest member's change ID, moves integration from where it was read (the tip, or the point before the newest

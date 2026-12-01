@@ -1,9 +1,9 @@
-//! CommitFilesAnswer: what commit_files_with_hooks or commit_files_with_commit_hooks did. A bare type;
+//! CommitFilesAnswer: what commit_files_with_commit_hooks did. A bare type;
 //! tests/commit_files_zit (committing.rs) reads both variants.
 
 use gitio::Oid;
 
-/// The answer of commit_files_with_hooks and commit_files_with_commit_hooks when not refused.
+/// The answer of commit_files_with_commit_hooks when not refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CommitFilesAnswer {
     /// One commit holding the named paths on top of integration's tip; integration and the landing state now name it,

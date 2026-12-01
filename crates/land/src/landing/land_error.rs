@@ -1,5 +1,5 @@
-//! LandError: why land_batch, back_out, a commit_files function or one of publish's ops was refused; publish wraps
-//! it as PublishError::Land and the commit_files functions as CommitFilesError::Land. A bare
+//! LandError: why land_batch, back_out, commit_files_with_commit_hooks or one of publish's ops was refused; publish
+//! wraps it as PublishError::Land and commit_files_with_commit_hooks as CommitFilesError::Land. A bare
 //! type; land_error_display_tests exercises the OpFailed, OpRepeated, NoZone, NoLandingState,
 //! IntegrationElsewhere and State texts, land_error_source_tests its source,
 //! landing_applied_tests the op variants.
@@ -9,7 +9,7 @@ use crate::squash::SquashError;
 use gitio::{GitError, Oid};
 use oplog::{MortarTrailerError, OpRecord, OplogError};
 
-/// A land_batch, back_out, commit_files_with_hooks or publish op refusal. Debug only: SquashError, OplogError,
+/// A land_batch, back_out, commit_files_with_commit_hooks or publish op refusal. Debug only: SquashError, OplogError,
 /// MortarTrailerError and LandingStateError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum LandError {

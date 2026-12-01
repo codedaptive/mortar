@@ -1,4 +1,4 @@
-//! CommitFilesError as a std error: its source is the wrapped commit_paths_with_hooks Paths refusal or land error.
+//! CommitFilesError as a std error: its source is the wrapped commit_paths Paths refusal or land error.
 //! commit_files_error_source_tests covers every variant.
 
 use crate::landing::CommitFilesError;
