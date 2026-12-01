@@ -10,6 +10,8 @@ use land::{land_batch, BatchLandAnswer, LandRefs, Squash};
 use oplog::{
     open_remote_intent, read_marked_log, ChangeId, MarkedRecord, Op, OpPhase, OpResult, RefMove, RemoteIntentOutcome,
 };
+// Windows lacks an exec bit.
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use testkit::TestRepo;
@@ -139,10 +141,13 @@ impl Fixture {
         moved
     }
 
-    /// Installs `script` as the bare remote's executable pre-receive hook.
+    /// Installs `script` as the bare remote's pre-receive hook, executable on unix; git for Windows runs it through
+    /// its own sh.
     pub fn install_pre_receive(&self, script: &str) {
         let hook = self.remote.repo.join("hooks").join("pre-receive");
         std::fs::write(&hook, script).unwrap();
+        // Windows lacks an exec bit.
+        #[cfg(unix)]
         std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 

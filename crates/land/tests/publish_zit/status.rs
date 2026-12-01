@@ -1,14 +1,23 @@
-//! Landing status after a publish is killed inside its push, and with no publish in progress, using throwaway
-//! local and remote repositories.
+//! Landing status after a publish is killed inside its push (unix only), and with no publish in progress, using
+//! throwaway local and remote repositories.
 
-use crate::fixture::{refs, Fixture, ACTOR, ID_A};
-use gitio::Git;
-use land::{publish, read_landing_status, LandingStatus, OpenPushIntent, PublishAnswer};
-use oplog::{recover, ChangeId, OpPhase};
-use std::os::unix::process::ExitStatusExt;
-use std::path::PathBuf;
-use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_verb_kill_shim, KillPoint};
+use crate::fixture::{refs, Fixture, ID_A};
+use land::{read_landing_status, LandingStatus};
+use oplog::ChangeId;
+// Windows lacks a signal and a git shim script.
+#[cfg(unix)]
+use {
+    crate::fixture::ACTOR,
+    gitio::Git,
+    land::{publish, OpenPushIntent, PublishAnswer},
+    oplog::{recover, OpPhase},
+    std::os::unix::process::ExitStatusExt,
+    std::path::PathBuf,
+    testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_verb_kill_shim, KillPoint},
+};
 
+// Windows lacks a signal and a git shim script.
+#[cfg(unix)]
 #[test]
 fn killed_inside_the_push_the_landing_status_names_the_open_intent() {
     let (fx, squash) = Fixture::landed();
@@ -71,6 +80,8 @@ fn with_no_publish_in_progress_the_landing_status_carries_no_intent() {
     );
 }
 
+// Windows lacks a signal and a git shim script.
+#[cfg(unix)]
 #[test]
 #[ignore = "SIGKILL subprocess entry point; run by the push kill case through test_child"]
 fn push_worker() {

@@ -3,6 +3,8 @@
 
 use gitio::{Git, Oid};
 use land::{LandRefs, Squash, SquashAnswer};
+// Windows lacks an exec bit.
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use testkit::{raw_git, RawGitOpts, TestRepo};
@@ -70,10 +72,12 @@ impl Fixture {
         Git::new(self.path())
     }
 
-    /// Installs an executable hook in this repository.
+    /// Installs a hook in this repository, executable on unix; git for Windows runs it through its own sh.
     pub fn install_hook(&self, name: &str, script: &str) {
         let path = self.path().join(".git/hooks").join(name);
         std::fs::write(&path, script).unwrap();
+        // Windows lacks an exec bit.
+        #[cfg(unix)]
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 

@@ -1,10 +1,13 @@
 //! Land -> Gitio RITs joining guard_install, guard_status and read_guard_config on disposable TestRepos.
-//! guard_installation.rs holds thirteen real-repository guard cases with literal byte/state oracles.
+//! guard_installation.rs holds thirteen real-repository guard cases with literal byte/state oracles; the symlink case
+//! and the hook mode asserts run on unix only.
 //! check_hooks_path.rs covers the relative-path check's refusal in isolation, not its ordering with guard_install.
 //! CLI run_guard_install owns that ordering.
 //! Setup git commands run through testkit::raw_git; TestRepo removes its repository on drop.
 
 use std::fs;
+// Windows lacks an exec bit and a symlink.
+#[cfg(unix)]
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 
@@ -36,6 +39,8 @@ fn repo() -> (TestRepo, PathBuf) {
     (repo, root)
 }
 
+// Windows lacks an exec bit.
+#[cfg(unix)]
 fn hook_mode(path: &Path) -> u32 {
     // Include setuid, setgid and sticky bits as well as rwx bits; file type is not part of the installed permissions.
     fs::metadata(path).unwrap().permissions().mode() & 0o7777
@@ -53,8 +58,12 @@ fn fresh_install_writes_config_and_hooks() {
     let hooks = root.join(".git/hooks");
     assert_eq!(fs::read_to_string(hooks.join("reference-transaction")).unwrap(), REFERENCE_TRANSACTION);
     assert_eq!(fs::read_to_string(hooks.join("pre-push")).unwrap(), PRE_PUSH);
-    assert_eq!(hook_mode(&hooks.join("reference-transaction")), 0o755);
-    assert_eq!(hook_mode(&hooks.join("pre-push")), 0o755);
+    // Windows lacks an exec bit.
+    #[cfg(unix)]
+    {
+        assert_eq!(hook_mode(&hooks.join("reference-transaction")), 0o755);
+        assert_eq!(hook_mode(&hooks.join("pre-push")), 0o755);
+    }
     assert_eq!(guard_status(&git(&root)).unwrap(), installed(hooks));
 }
 
@@ -166,6 +175,8 @@ fn foreign_pre_push_that_is_empty() {
     foreign_pre_push_is_reported_and_refused(b"");
 }
 
+// Windows lacks a symlink and an exec bit.
+#[cfg(unix)]
 #[test]
 fn guard_install_preserves_victims_and_links_at_old_fixed_temp_names() {
     // Joins Land guard_install/write_replacing -> Gitio common_dir/hooks_path -> real file replacement.
@@ -225,13 +236,19 @@ fn guard_install_does_not_reuse_crash_left_fixed_temp() {
     fs::create_dir_all(&hooks).unwrap();
     let stale = hooks.join("pre-push.mortar-tmp");
     fs::write(&stale, b"stale\n").unwrap();
+    // Windows lacks an exec bit.
+    #[cfg(unix)]
     fs::set_permissions(&stale, fs::Permissions::from_mode(0o644)).unwrap();
 
     guard_install(&git(&root), &refs()).unwrap();
 
     assert_eq!(fs::read_to_string(hooks.join("pre-push")).unwrap(), PRE_PUSH);
+    // Windows lacks an exec bit.
+    #[cfg(unix)]
     assert_eq!(hook_mode(&hooks.join("pre-push")), 0o755);
     assert!(fs::symlink_metadata(hooks.join("pre-push")).unwrap().file_type().is_file());
     assert_eq!(fs::read(&stale).unwrap(), b"stale\n");
+    // Windows lacks an exec bit.
+    #[cfg(unix)]
     assert_eq!(hook_mode(&stale), 0o644);
 }

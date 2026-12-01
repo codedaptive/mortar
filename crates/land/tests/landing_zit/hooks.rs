@@ -2,6 +2,8 @@
 
 use crate::fixture::{refs, Fixture, ACTOR, ID_A, ORIGIN_FILES, SQUASH_FILES};
 use land::{land_batch, BatchLandAnswer};
+// Windows lacks an exec bit.
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 #[test]
@@ -13,6 +15,8 @@ fn a_landing_merge_runs_no_hooks() {
     for name in ["pre-commit", "commit-msg"] {
         let path = fx.repo.path.join(".git/hooks").join(name);
         std::fs::write(&path, "#!/bin/sh\nexit 7\n").unwrap();
+        // Windows lacks an exec bit; git for Windows runs the hook through its own sh.
+        #[cfg(unix)]
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 

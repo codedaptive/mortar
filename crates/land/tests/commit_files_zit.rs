@@ -6,6 +6,8 @@ mod plain_git;
 mod committing;
 #[path = "commit_files_zit/refusals.rs"]
 mod refusals;
+// Windows lacks a signal and a git shim script.
+#[cfg(unix)]
 #[path = "commit_files_zit/kills.rs"]
 mod kills;
 #[path = "commit_files_zit/commit_hooks.rs"]

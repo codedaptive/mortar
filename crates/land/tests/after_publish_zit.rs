@@ -14,6 +14,7 @@
 //! published one left Current, and one not behind it refused (older_squash). Each case in its own throwaway local
 //! repository with a throwaway bare remote, the published state reached with land's own squash_with_commit_hooks, land_batch
 //! and publish; fixture holds the shared arrangements, shims the git shims and plain_git the fixture's plain git.
+//! The shim cases (replay_drop, source_not_read) run on unix only.
 
 #[path = "after_publish_zit/fixture.rs"]
 mod fixture;
@@ -27,6 +28,8 @@ mod older_squash;
 mod record_consumed;
 #[path = "after_publish_zit/records_deleted.rs"]
 mod records_deleted;
+// Windows lacks a git shim script.
+#[cfg(unix)]
 #[path = "after_publish_zit/replay_drop.rs"]
 mod replay_drop;
 #[path = "after_publish_zit/replay_provenance.rs"]
@@ -35,8 +38,12 @@ mod replay_provenance;
 mod replayed_source;
 #[path = "after_publish_zit/restored_zone_ref.rs"]
 mod restored_zone_ref;
+// Windows lacks a git shim script.
+#[cfg(unix)]
 #[path = "after_publish_zit/shims.rs"]
 mod shims;
+// Windows lacks a git shim script.
+#[cfg(unix)]
 #[path = "after_publish_zit/source_not_read.rs"]
 mod source_not_read;
 #[path = "after_publish_zit/squash_ref_replaced.rs"]
