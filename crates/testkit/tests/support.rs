@@ -21,7 +21,10 @@ fn repositories_are_initialized_independently_and_removed_on_drop_or_close() {
         ..Default::default()
     };
     let output = raw_git(&first.path, &["rev-parse", "--show-toplevel"], &isolated);
-    assert_eq!(std::path::Path::new(String::from_utf8(output.stdout).unwrap().trim_end()), first.path.canonicalize().unwrap());
+    assert_eq!(
+        std::path::Path::new(String::from_utf8(output.stdout).unwrap().trim_end()).canonicalize().unwrap(),
+        first.path.canonicalize().unwrap()
+    );
     for (key, value) in [("user.name", "Mortar Test\n"), ("user.email", "test@example.invalid\n")] {
         let config = raw_git(&first.path, &["config", "--get", key], &isolated);
         assert_eq!(String::from_utf8(config.stdout).unwrap(), value, "{key}");
@@ -62,7 +65,10 @@ fn executable_shim_delegates_arguments_to_real_git_in_the_owned_repository() {
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .args(["rev-parse", "--show-toplevel"]).output().unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-    assert_eq!(std::path::Path::new(String::from_utf8(output.stdout).unwrap().trim_end()), repo.path.canonicalize().unwrap());
+    assert_eq!(
+        std::path::Path::new(String::from_utf8(output.stdout).unwrap().trim_end()).canonicalize().unwrap(),
+        repo.path.canonicalize().unwrap()
+    );
 }
 
 #[test]

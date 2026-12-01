@@ -9,7 +9,7 @@ fn conversion_worktree_remove_relative() {
     let base = commit(&r.git, &tree(&r.git, &[("file", b"content\n")]), &[], "base\n");
     let target = r.path.join("relative-worktree");
     r.git.worktree_add(&target, &base, None).unwrap();
-    let target = target.canonicalize().unwrap();
+    let target = gitio::git_path(&target.canonicalize().unwrap());
     let other = repo();
     let cwd = other.path.join("empty-cwd");
     fs::create_dir(&cwd).unwrap();

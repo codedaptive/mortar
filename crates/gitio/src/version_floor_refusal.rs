@@ -1,5 +1,5 @@
-//! Version::floor_refusal: the refusal for a git below mortar's floor, shared by Version::require_floor and
-//! Git::version so both say the same thing. Its text is proven through require_floor's tests.
+//! Version::floor_refusal: the refusal for a git below mortar's floor, used by Git::version. Its text is proven by
+//! version_floor_refusal_tests.rs.
 
 use crate::{GitError, Version};
 

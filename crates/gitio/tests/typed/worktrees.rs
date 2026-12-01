@@ -2,6 +2,7 @@ use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use gitio::Git;
 use std::fs;
+use std::path::{Path, PathBuf};
 use testkit::raw_git;
 
 #[test]
@@ -12,8 +13,8 @@ fn common_dir_from_a_linked_worktree_and_the_main_one_is_the_canonical_shared_st
     r.git.worktree_add(&linked, &base, None).unwrap();
     r.git.worktree_fill(&linked).unwrap();
     let nested = Git::new(linked.join("keep/deep"));
-    assert_eq!(nested.common_dir().unwrap(), r.path.join(".git").canonicalize().unwrap());
-    assert_eq!(r.git.common_dir().unwrap(), r.path.join(".git").canonicalize().unwrap());
+    assert_eq!(nested.common_dir().unwrap(), gitio::git_path(&r.path.join(".git").canonicalize().unwrap()));
+    assert_eq!(r.git.common_dir().unwrap(), gitio::git_path(&r.path.join(".git").canonicalize().unwrap()));
 }
 
 /// The relative-gitdir case runs only on git 2.48 or newer, the first with worktree.useRelativePaths; the floor is
@@ -36,23 +37,28 @@ fn worktree_list_reads_folders_gone_from_disk_and_relative_gitdirs() {
         assert!(gitdir.starts_with(".."), "the fixture must record a relative gitdir: {gitdir:?}");
         relative
     });
-    let vanished_path = vanished.canonicalize().unwrap();
+    let vanished_path = listed(&vanished);
     fs::remove_dir_all(&vanished).unwrap();
 
     let list = r.git.worktree_list().unwrap();
-    let flags = |path: &std::path::Path| {
+    let flags = |path: &Path| {
         let entry = list.iter().find(|entry| entry.path == path).unwrap();
         (entry.branch.as_deref(), entry.detached, entry.prunable)
     };
     assert_eq!(list.len(), 4 + usize::from(relative.is_some()));
-    assert_eq!(list[0].path, r.path.canonicalize().unwrap());
+    assert_eq!(list[0].path, listed(&r.path));
     assert_eq!(flags(&list[0].path), (Some("refs/heads/main"), false, false));
-    assert_eq!(flags(&topic.canonicalize().unwrap()), (Some("refs/heads/topic"), false, false));
-    assert_eq!(flags(&detached.canonicalize().unwrap()), (None, true, false));
+    assert_eq!(flags(&listed(&topic)), (Some("refs/heads/topic"), false, false));
+    assert_eq!(flags(&listed(&detached)), (None, true, false));
     assert_eq!(flags(&vanished_path), (None, true, true));
     if let Some(relative) = relative {
-        assert_eq!(flags(&relative.canonicalize().unwrap()), (None, true, false));
+        assert_eq!(flags(&listed(&relative)), (None, true, false));
     }
+}
+
+/// The path worktree_list reports for an existing folder: canonical, in the form git accepts.
+fn listed(path: &Path) -> PathBuf {
+    gitio::git_path(&path.canonicalize().unwrap())
 }
 
 /// Whether the installed git is 2.48 or newer, read from the major and minor numbers of Git::system_version's `found`.
