@@ -10,3 +10,5 @@ mod refusals;
 mod kills;
 #[path = "commit_files_zit/hooks.rs"]
 mod hooks;
+#[path = "commit_files_zit/commit_hooks.rs"]
+mod commit_hooks;

@@ -1,6 +1,6 @@
 //! hooked_message_reads_back: whether the message the commit hooks left keeps the Mortar trailers and request
-//! lines of the squash Mortar composed. squash_with_hooks and squash_with_commit_hooks each parse every
-//! Mortar-Change-Id before calling it and build their own Unreadable from the part it names.
+//! lines of the squash Mortar composed. squash_with_commit_hooks parses every Mortar-Change-Id before calling it
+//! and builds its Unreadable from the part it names.
 //! hooked_message_reads_back_tests covers it.
 
 use crate::squash::{last_trailer_value, squash_message_requests};

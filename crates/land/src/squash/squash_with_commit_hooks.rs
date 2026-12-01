@@ -4,9 +4,12 @@
 //! rewrites a zone commit.
 //! No unit test: it runs git and the hooks; squash_steps' header names the unit tests of its decisions, and
 //! hooked_message_reads_back_tests covers its trailer and request comparison. In a throwaway repository,
-//! tests/squash_zit/commit_hook_cases.rs is the one test file that calls it: a refusing pre-commit and commit-msg, and
-//! a commit-msg edit kept with a repeat answering Same. The other squash_zit cases go through squash_with_hooks,
-//! which shares squash_steps with it but not this function.
+//! tests/squash_zit/commit_hook_cases.rs covers it with hooks: a_refusing_hook_stops_the_squash_and_moves_nothing,
+//! a_commit_msg_edit_is_committed_and_a_repeat_is_same, a_refusing_pre_commit_refuses_a_repeat_that_would_be_same,
+//! a_commit_msg_hook_that_drops_the_trailers_is_unreadable_and_moves_nothing,
+//! a_commit_msg_hook_that_adds_a_malformed_change_id_is_unreadable_and_moves_nothing and
+//! nothing_and_conflicted_run_no_hooks; tests/squash_zit/message_cases.rs, squash_cases.rs, resquash.rs,
+//! read_squash_cases.rs, would_merge_cases.rs and would_merge_with_cases.rs call it with no hooks installed.
 
 use crate::squash::{hooked_message_reads_back, squash_steps, HookedCommitSquashError, LandRefs, SquashAnswer, SquashError};
 use gitio::{Git, HookedCommitOutcome};

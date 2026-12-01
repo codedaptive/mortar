@@ -1,11 +1,10 @@
-//! squash_steps: the squash shared by squash_with_commit_hooks and squash_with_hooks, with the commit made by the
-//! caller's `finish`. It takes no lock: the caller holds `land` and has run recover. It never moves the zone branch
-//! and never rewrites a zone commit.
+//! squash_steps: the squash behind squash_with_commit_hooks, its one caller, with the commit made by the caller's
+//! `finish`. It takes no lock: the caller holds `land` and has run recover. It never moves the zone branch and never
+//! rewrites a zone commit.
 //! No unit test: it runs git and writes the op log; squash_requests_tests, squash_message_tests,
 //! choose_change_id_tests, same_squash_tests and squash_applied_tests cover its decisions. In a throwaway
-//! repository, tests/squash_zit/commit_hook_cases.rs and tests/squash_zit/hook_cases.rs cover it with hooks, and
-//! tests/squash_zit/message_cases.rs, tests/squash_zit/squash_cases.rs and tests/squash_zit/resquash.rs cover it
-//! with none installed.
+//! repository, tests/squash_zit/commit_hook_cases.rs covers it with hooks, and tests/squash_zit/message_cases.rs,
+//! tests/squash_zit/squash_cases.rs and tests/squash_zit/resquash.rs cover it with none installed.
 
 use crate::squash::{
     check_attr_source, choose_change_id, read_prior_squash, read_tip, request_commits, same_squash, squash_applied,
@@ -16,7 +15,7 @@ use gitio::{Git, MergeTreeOutcome, Oid};
 use oplog::{apply, new_change_id, new_op_id, unix_now};
 
 /// Squashes `refs/heads/zone/<zone>` onto the tip of `refs/heads/<origin_branch>`, as squash_with_commit_hooks
-/// and squash_with_hooks describe. Nothing and Conflicted answer before `finish` is called. Otherwise `finish` gets the merged tree,
+/// describes. Nothing and Conflicted answer before `finish` is called. Otherwise `finish` gets the merged tree,
 /// origin's tip (the commit's parent), the composed message (squash_message's text with squash_trailer_pairs'
 /// trailers), those trailer pairs in written order and the requests in message order, and answers the commit it
 /// made with its message, or a refusal. That message is the one same_squash compares with the prior squash (Same:

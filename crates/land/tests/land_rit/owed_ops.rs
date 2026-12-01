@@ -1,4 +1,4 @@
-//! Owed op seams through PUBLIC squash_with_hooks/land_batch/publish, real Git objects and Oplog records.
+//! Owed op seams through PUBLIC squash_with_commit_hooks/land_batch/publish, real Git objects and Oplog records.
 //! Single-member and multi-member back-out metadata are checked together in batch_ops.rs.
 //! Normal completed push only: interrupted remote-push outcomes are tested in remote_intents.rs.
 use crate::support::{git_out, Fixture, CHANGE_ID};
@@ -22,7 +22,7 @@ fn records(f: &Fixture, kind: &str) -> Vec<OpRecord> {
     oplog::read_op_log(&f.common).unwrap().records.into_iter().filter(|r| r.kind == kind).collect()
 }
 fn made(f: &Fixture) -> Squash {
-    let answer = locked(f, || land::squash_with_hooks(&f.git, &refs(), "core", ACTOR, None));
+    let answer = locked(f, || land::squash_with_commit_hooks(&f.git, &refs(), "core", ACTOR, None));
     let SquashAnswer::Made(squash) = answer else { panic!("fresh fixture must make a squash: {answer:?}") };
     squash
 }
