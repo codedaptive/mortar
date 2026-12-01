@@ -1,17 +1,26 @@
 //! folders::remove -> real gitio worktree removal -> oplog transactional ref deletion/repeat. A remove that needs
 //! instrument's git shim runs in a test child (the `remove_*_shimmed_child` tests); the parent checks the state after.
 use super::maintenance_support::*;
-use crate::support::{assert_child_passed, run, setup, write};
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
+use crate::support::assert_child_passed;
+use crate::support::{run, setup, write};
 use folders::{make_zone_folder, FolderError};
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 use gitio::Oid;
 use std::{fs, path::PathBuf};
 
 /// In a child: a saved remove of MORTAR_TEST_FOLDER under the caller's lock.
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 fn remove_in_child() -> Result<(), FolderError> {
     let (git, common) = worker_git();
     caller(&git, &common, || folders::remove(&git, &PathBuf::from(given("MORTAR_TEST_FOLDER")), true, &[], None, ACTOR))
 }
 /// In a child: the ref instrument moves and the commit it moves it to.
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 fn raced() -> (String, Oid) { (given("MORTAR_TEST_REF"), Oid::parse(&given("MORTAR_TEST_NEW")).unwrap()) }
 
 #[test]
@@ -84,6 +93,8 @@ fn zone_folder_refuses_without_touching_its_record_files_or_log() {
     assert_eq!(refs(&m.f.git), before_refs); assert_eq!(log(&m.f), before_log);
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 fn snapshot_raced_after_actual_worktree_removal_keeps_both_refs_and_sweep_finishes_leftovers() {
     let m = Removal::new(); m.snapshot();
@@ -101,6 +112,8 @@ fn snapshot_raced_after_actual_worktree_removal_keeps_both_refs_and_sweep_finish
     assert_eq!(ops[start].kind, "folder-sweep-refs"); assert_eq!(ops[start + 1].result, Some(oplog::OpResult::Moved));
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 fn repeated_remove_with_branch_moved_after_worktree_removal_refuses_and_keeps_the_refs() {
     let m = Removal::new(); m.snapshot();
@@ -114,6 +127,8 @@ fn repeated_remove_with_branch_moved_after_worktree_removal_refuses_and_keeps_th
     assert_eq!(log(&m.f), before_log, "Repeated appends no second removal Intent when the branch is elsewhere");
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 fn post_worktree_removal_git_and_oplog_errors_are_typed_without_deleting_either_ref() {
     for action in ["git-error", "oplog-error"] {
@@ -126,6 +141,8 @@ fn post_worktree_removal_git_and_oplog_errors_are_typed_without_deleting_either_
     }
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 #[ignore = "runs only as the shimmed child of snapshot_raced_after_actual_worktree_removal_keeps_both_refs_and_sweep_finishes_leftovers"]
 fn remove_snapshot_raced_shimmed_child() {
@@ -138,6 +155,8 @@ fn remove_snapshot_raced_shimmed_child() {
     assert!(!error.to_string().contains("mr sweep"));
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 #[ignore = "runs only as the shimmed child of repeated_remove_with_branch_moved_after_worktree_removal_refuses_and_keeps_the_refs"]
 fn remove_branch_raced_shimmed_child() {
@@ -145,6 +164,8 @@ fn remove_branch_raced_shimmed_child() {
     assert!(matches!(remove_in_child().unwrap_err(), FolderError::RemovedRefsLeft { branch, moved, at, .. } if branch == BRANCH && moved == branch_ref && at == Some(next)));
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 #[ignore = "runs only as the shimmed child of post_worktree_removal_git_and_oplog_errors_are_typed_without_deleting_either_ref"]
 fn remove_post_removal_error_shimmed_child() {

@@ -1,15 +1,18 @@
-use crate::support::{assert_child_passed, assert_ordinary, run, run_output, setup, shim_child, write, Fixture};
+use crate::support::{run, run_output, setup, write, Fixture};
 use folders::{make_request_folder, make_zone_folder, FolderError};
 use folders::make::read_folder_record;
 use folders::record::record_path;
-use gitio::{Git, Oid};
+use gitio::Git;
 use oplog::oplog_path;
-use std::{fs, path::PathBuf};
+use std::fs;
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops() {
     // Joins make -> real worktree/record + sparse-set interrupted by the git shim (first make runs in a child with the
     // shim first on PATH) -> repeat refill in this process -> original oplog bytes.
+    use crate::support::{assert_child_passed, assert_ordinary, shim_child};
     for request in [false, true] {
         let f = Fixture::new();
         if request { run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]); }
@@ -59,9 +62,13 @@ exec "$real_git" "$@"
     }
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 #[ignore = "runs only as the shimmed child of repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops"]
 fn interrupted_fill_child() {
+    use gitio::Oid;
+    use std::path::PathBuf;
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
     let git = Git::new(path("MORTAR_TEST_REPO"));
     let head = Oid::parse(&std::env::var("MORTAR_TEST_HEAD").unwrap()).unwrap();

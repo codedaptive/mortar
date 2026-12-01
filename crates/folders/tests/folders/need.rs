@@ -1,10 +1,10 @@
-use crate::support::{assert_child_passed, run, setup, shim_child, Fixture};
+use crate::support::{run, setup, Fixture};
 use folders::{gaps, make_request_folder, need, FolderError};
 use folders::make::read_folder_record;
 use folders::record::record_path;
 use gitio::Git;
 use oplog::{oplog_path, KillPidProbe};
-use std::{fs, path::PathBuf};
+use std::fs;
 
 #[test]
 fn need_widens_real_cone_and_record_repeat_is_inert_and_repeated_make_keeps_needed_paths() {
@@ -43,10 +43,13 @@ fn need_widens_real_cone_and_record_repeat_is_inert_and_repeated_make_keeps_need
     assert_eq!(run(&local, &["status", "--porcelain"]), b"");
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 fn repeated_need_finishes_interruption_after_record_write_before_sparse_add() {
     // Joins need's durable-first record write -> sparse-add refused by the git shim (the interrupted need runs in a
     // child with the shim first on PATH) -> repeat completion in this process, without extra ops.
+    use crate::support::{assert_child_passed, shim_child};
     let f = Fixture::new();
     run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
     let path = f.repo.path.join("folder");
@@ -71,9 +74,12 @@ exec "$real_git" "$@"
     assert!(!git_dir.join("mortar-folder.json.tmp").exists());
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 #[ignore = "runs only as the shimmed child of repeated_need_finishes_interruption_after_record_write_before_sparse_add"]
 fn interrupted_need_child() {
+    use std::path::PathBuf;
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
     let result = need(&Git::new(path("MORTAR_TEST_REPO")), &path("MORTAR_TEST_FOLDER"), "needed", &KillPidProbe);
     assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");

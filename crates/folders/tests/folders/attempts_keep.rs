@@ -2,8 +2,14 @@
 //! then kept past after remake_orphans, and AttemptRefsLeft from a ref moved between keep's read and
 //! its op; those raced keeps run in a test child (keep_shimmed_child) with instrument's git shim first on its PATH.
 use super::attempt_support::{trysnap_ref, try_ref, worktrees, Attempts, REQ_REF};
-use super::maintenance_support::{caller, child, given, instrument, records, worker_git, ACTOR};
-use crate::support::{assert_child_passed, run, write};
+use super::maintenance_support::{child, records, ACTOR};
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
+use super::maintenance_support::instrument;
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
+use crate::support::assert_child_passed;
+use crate::support::{run, write};
 use folders::FolderError;
 use gitio::Oid;
 use oplog::{OpPhase, OpResult, RefMove};
@@ -156,6 +162,8 @@ fn after_remake_orphans_keep_of_another_attempt_with_every_dropped_one_saved_fin
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), None);
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 fn a_try_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat_on_fresh_refs_finishes() {
     let a = Attempts::with(3);
@@ -174,6 +182,8 @@ fn a_try_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat_on_fr
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(head));
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 fn the_request_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat_refuses_afresh_as_moved_on() {
     let a = Attempts::with(3);
@@ -198,9 +208,12 @@ fn the_request_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat
 }
 
 /// Keep of attempt 2 with instrument's ref (try 3's branch or the request branch) moved after the removals.
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 #[ignore = "runs only as the shimmed child of the two *_moved_after_the_removals_is_attempt_refs_left_* tests"]
 fn keep_shimmed_child() {
+    use super::maintenance_support::{caller, given, worker_git};
     let (git, common) = worker_git();
     let dir = std::path::PathBuf::from(given("MORTAR_TEST_DIR"));
     match caller(&git, &common, || folders::keep(&git, "red", "one", 2, ALL_SAVED, ACTOR)) {

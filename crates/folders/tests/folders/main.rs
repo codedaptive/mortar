@@ -21,6 +21,8 @@ mod index_tree_support;
 mod index_tree_moves;
 mod maintenance_support;
 mod removal;
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 mod sweeps;
 mod sweeps_replayed;
 mod disk_cases;
@@ -34,4 +36,6 @@ mod attempts_remake;
 mod attempts_remake_refusals;
 mod root_files;
 mod zone_paths;
+// Unix only: runs GIT_WORDS under /bin/sh, the git shim script's shell.
+#[cfg(unix)]
 mod shim_verbs;

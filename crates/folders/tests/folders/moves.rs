@@ -1,13 +1,13 @@
 //! move_folder's refusals, moves and repeats, including a crash between the folder move and the branch operation.
 //! Joins folders::move_folder -> gitio::folder_move -> real sparse index/files and oplog::apply.
-use super::move_support::{assert_move_op, caller_move, MoveFixture, BRANCH};
-use crate::support::{run, shim_child, write};
+use super::move_support::{assert_move_op, MoveFixture, BRANCH};
+use crate::support::{run, write};
 use folders::FolderError;
-use gitio::{Git, Oid};
-use oplog::{decode_lock_record, read_op_log, HeldLockError, KillPidProbe, OpPhase, OpResult, PidProbe};
-use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
-use testkit::run_with_kill_gate;
+use oplog::{read_op_log, HeldLockError};
+use std::{fs, path::PathBuf};
 
+// Unix only: SIGKILL of the worker and run_with_kill_gate's mkfifo gate.
+#[cfg(unix)]
 /// The crash test's shim body: runs the real move (`read-tree -m -u` without `-n` or `--no-sparse-checkout`), then
 /// kills its parent, the worker, and holds run_with_kill_gate's gate until the worker is reaped. Every other git call
 /// execs real git. Flags are matched with has_arg because git_word skips flags after the verb.
@@ -162,8 +162,14 @@ fn tracked_local_edits_refuse_the_move_without_ref_index_file_or_log_changes() {
     }
 }
 
+// Unix only: SIGKILL of the worker and run_with_kill_gate's mkfifo gate.
+#[cfg(unix)]
 #[test]
 fn killed_after_real_folder_move_before_branch_op_repeats_to_new_with_one_folder_move_operation() {
+    use crate::support::shim_child;
+    use oplog::{decode_lock_record, KillPidProbe, OpPhase, OpResult, PidProbe};
+    use std::os::unix::process::ExitStatusExt;
+    use testkit::run_with_kill_gate;
     // Real worker under its caller lock -> successful read-tree -> SIGKILL/reap -> caller takeover/recover/repeat.
     let m = MoveFixture::new();
     let before_log = m.log();
@@ -208,9 +214,13 @@ fn killed_after_real_folder_move_before_branch_op_repeats_to_new_with_one_folder
     assert_eq!(m.observe(), after);
 }
 
+// Unix only: SIGKILL of the worker and run_with_kill_gate's mkfifo gate.
+#[cfg(unix)]
 #[test]
 #[ignore = "actual killed folder-move worker, invoked and reaped by the crash parent"]
 fn move_folder_crash_worker() {
+    use super::move_support::caller_move;
+    use gitio::{Git, Oid};
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
     let git = Git::new(path("MORTAR_TEST_MOVE_REPO"));
     let old = Oid::parse(&std::env::var("MORTAR_TEST_MOVE_OLD").unwrap()).unwrap();

@@ -1,6 +1,6 @@
 //! Fixture for the ZITs of move_folder with an index tree: a request folder at the old tip
 //! O whose resolved path holds the resolution bytes, the index tree t (O's tree with the resolution: the content
-//! gitio's tree_with_paths gives join, here taken from a commit's tree) and the new tip N, which changes the zone
+//! gitio's tree_with_paths_answered gives join, here taken from a commit's tree) and the new tip N, which changes the zone
 //! path, keeps the resolution and adds a path. The caller runs move_folder with Some(t) under the caller's lock after
 //! oplog::recover, as caller_move does.
 use super::move_support::{ACTOR, BRANCH};

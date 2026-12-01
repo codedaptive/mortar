@@ -1,9 +1,12 @@
 //! Private real-repository fixtures shared by the zone integration tests; caller holds lock and recovers.
-use crate::support::{run, setup, shim_child, Fixture};
+use crate::support::{run, setup, Fixture};
 use folders::{make_request_folder, FolderError};
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName, OpPhase, OpRecord, OpResult, ProtectedRef, RefMove};
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::Command};
+use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
+use std::process::Command;
 pub const ACTOR: &str = "folders-maintenance-integration-caller";
 pub const BRANCH: &str = "refs/heads/req/red/one";
 pub const SNAP: &str = "refs/mortar/snap/red/one";
@@ -85,7 +88,10 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<(PathBuf, Option<Vec<u8>>)>) {
 /// action happens only after real worktree removal or at the CAS. Returns the child, the after-remove marker and the
 /// verbs log (one line per git call: its verb, empty when it has none); the child's env carries the repository and
 /// common dir (read back by `worker_git`).
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 pub fn instrument(f: &Fixture, action: &str, name: &str, new: &Oid, entry: &str) -> (Command, PathBuf, PathBuf) {
+    use crate::support::shim_child;
     let marker = f.common.join(format!("maintenance-{action}.after-remove"));
     let verbs = f.common.join(format!("maintenance-{action}.verbs"));
     let mut child = shim_child(entry, &f.common.join(format!("maintenance-{action}")), br#"verb=$(git_word 1 "$@")
@@ -115,8 +121,12 @@ exec "$real_git" "$@"
 }
 
 /// In an `instrument` child: the value its parent set for `name`.
+// Unix only: read only in a git shim script child.
+#[cfg(unix)]
 pub fn given(name: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| panic!("{name} unset: this runs only as instrument's child"))
 }
 /// In an `instrument` child: the fixture's repository, through the shim on PATH, and its common dir.
+// Unix only: read only in a git shim script child.
+#[cfg(unix)]
 pub fn worker_git() -> (Git, PathBuf) { (Git::new(given("MORTAR_TEST_REPO")), given("MORTAR_TEST_COMMON").into()) }
