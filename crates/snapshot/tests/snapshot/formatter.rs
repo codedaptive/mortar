@@ -1,8 +1,22 @@
-use crate::support::{assert_snapshot_written, blob, child_repo, fixture_target, formatter_script, shim_child, write, write_child_outcome, Fixture};
-use gitio::Oid;
-use snapshot::{folder_saved_state, snapshot_folder_formatted, Formatter, FormatterResult, SnapshotOutcome, DEFAULT_SIZE_CAP};
-use std::{fs, path::PathBuf};
+use crate::support::{assert_snapshot_written, blob, write, Fixture};
+use snapshot::{snapshot_folder_formatted, Formatter, FormatterResult, DEFAULT_SIZE_CAP};
+use std::path::PathBuf;
+// Unix only: these serve the tests below that run a /bin/sh formatter script or a git shim script.
+#[cfg(unix)]
+use crate::support::{child_repo, fixture_target, formatter_script, shim_child, write_child_outcome};
+// Unix only: these serve the tests below that run a /bin/sh formatter script or a git shim script.
+#[cfg(unix)]
+use {gitio::Oid, snapshot::{folder_saved_state, SnapshotOutcome}, std::fs};
 
+/// The OS's text for spawning a program that does not exist (ENOENT on Unix, ERROR_FILE_NOT_FOUND on Windows). On
+/// Windows only the code is matched: the message before it is in the system's language.
+#[cfg(unix)]
+const MISSING_PROGRAM: &str = "No such file or directory";
+#[cfg(windows)]
+const MISSING_PROGRAM: &str = "(os error 2)";
+
+// Unix only: runs a /bin/sh formatter script.
+#[cfg(unix)]
 #[test]
 fn rewriting_formatter_runs_once_with_literal_argv_in_folder_and_snapshot_saves_its_output() {
     // Joins snapshot_folder_formatted -> real child argv/cwd/file writes -> gitio tree/commit -> oplog apply.
@@ -40,6 +54,8 @@ fn rewriting_formatter_runs_once_with_literal_argv_in_folder_and_snapshot_saves_
     assert_eq!(fs::read(oplog::oplog_path(&f.common)).unwrap(), log_before);
 }
 
+// Unix only: runs a /bin/sh formatter script.
+#[cfg(unix)]
 #[test]
 fn exit_one_is_reported_with_code_and_stderr_but_snapshot_still_records_unformatted_files() {
     // Joins real formatter exit/stderr -> FormatterResult::Failed -> snapshot tree and durable Done operation.
@@ -60,7 +76,7 @@ fn exit_one_is_reported_with_code_and_stderr_but_snapshot_still_records_unformat
 
 #[test]
 fn missing_formatter_is_spawn_failed_and_does_not_prevent_snapshot_or_log() {
-    // Joins actual exec ENOENT -> listed SpawnFailed cause -> successful gitio/oplog snapshot.
+    // Joins the OS's actual missing-program spawn error -> listed SpawnFailed cause -> successful gitio/oplog snapshot.
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"save despite missing program\n");
     let formatter = Formatter { program: f.common.join("not-installed-formatter"), args: vec!["--".into()], timeout: std::time::Duration::from_secs(60) };
@@ -72,12 +88,14 @@ fn missing_formatter_is_spawn_failed_and_does_not_prevent_snapshot_or_log() {
     assert_eq!(formatted.args, formatter.args);
     assert_eq!(formatted.paths, vec![PathBuf::from("root.txt")]);
     match &formatted.result {
-        FormatterResult::SpawnFailed { error } => assert!(error.contains("No such file or directory"), "{error}"),
+        FormatterResult::SpawnFailed { error } => assert!(error.contains(MISSING_PROGRAM), "{error}"),
         other => panic!("expected missing-program SpawnFailed, got {other:?}"),
     }
     assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"save despite missing program\n");
 }
 
+// Unix only: runs a /bin/sh formatter script.
+#[cfg(unix)]
 #[test]
 fn clean_folder_has_no_formatter_invocation_but_first_snapshot_is_written() {
     // Joins real clean git status -> no eligible argv/no child -> first snapshot still creates the snap ref.
@@ -91,6 +109,8 @@ fn clean_folder_has_no_formatter_invocation_but_first_snapshot_is_written() {
     assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"base\n");
 }
 
+// Unix only: runs its child behind a git shim script.
+#[cfg(unix)]
 #[test]
 fn no_formatter_skips_git_status_and_returns_none_while_saving_changed_files() {
     // Joins snapshot_folder_formatted(None) -> no formatter status dependency -> real tree/oplog save.
@@ -111,6 +131,8 @@ fn no_formatter_skips_git_status_and_returns_none_while_saving_changed_files() {
 
 /// Child half of the test above: snapshot_folder_formatted with no formatter through the shim, answered as
 /// "<written> <commit> <tree> <formatted>".
+// Unix only: the child half of a test that needs a git shim script.
+#[cfg(unix)]
 #[test]
 #[ignore = "run only as a shim_child child"]
 fn no_formatter_snapshot_child() {

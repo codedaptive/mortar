@@ -1,9 +1,14 @@
-use crate::support::{blob, hook_script, run, tree_names, write, Fixture};
+use crate::support::{blob, run, tree_names, write, Fixture};
 use oplog::oplog_path;
 use snapshot::{commit_paths, CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
 use std::fs;
-use std::os::unix::fs::symlink;
 use std::path::PathBuf;
+// Unix only: serves the test below that installs a /bin/sh hook script.
+#[cfg(unix)]
+use crate::support::hook_script;
+// Unix only: a symlink (Windows needs Developer Mode or admin).
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
 
 fn refs(f: &Fixture) -> Vec<u8> {
     run(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"])
@@ -102,6 +107,8 @@ macro_rules! outside_case {
         fn $name() {
             let f = Fixture::new(&[]);
             fs::create_dir(f.repo.path.join("inside")).unwrap();
+            // Unix only: a symlink (Windows needs Developer Mode or admin); only the symlink-ancestor case reads it.
+            #[cfg(unix)]
             symlink(f.repo.path.join("inside"), f.repo.path.join("link")).unwrap();
             let path: PathBuf = $path(&f);
             let before_refs = refs(&f);
@@ -127,6 +134,8 @@ outside_case!(commit_paths_refuses_absolute, |f: &Fixture| f.repo.path.join("x")
     CommitPathsFailure::Paths(CommitPathsError::Absolute { path: actual }), |path: &PathBuf| assert_eq!(&actual, path));
 outside_case!(commit_paths_refuses_parent_part, |_f: &Fixture| PathBuf::from("../x"),
     CommitPathsFailure::Paths(CommitPathsError::ParentPart { path: actual }), |path: &PathBuf| assert_eq!(&actual, path));
+// Unix only: a symlink (Windows needs Developer Mode or admin).
+#[cfg(unix)]
 outside_case!(commit_paths_refuses_symlink_ancestor, |_f: &Fixture| PathBuf::from("link/x"),
     CommitPathsFailure::Paths(CommitPathsError::ThroughSymlink { path: actual, link }), |path: &PathBuf| {
         assert_eq!(&actual, path);
@@ -160,6 +169,8 @@ fn commit_paths_refuses_ignored_named_file_without_a_commit() {
     assert_eq!(commits(&f), before);
 }
 
+// Unix only: installs a /bin/sh hook script with its exec bit.
+#[cfg(unix)]
 #[test]
 fn commit_paths_refusing_commit_msg_writes_no_commit() {
     let f = Fixture::new(&[]);

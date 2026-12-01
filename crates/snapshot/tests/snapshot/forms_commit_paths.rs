@@ -1,7 +1,12 @@
-use crate::support::{blob, hook_script, run, tree_names, write, Fixture};
-use snapshot::{commit_paths, CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
-use std::{fs, path::PathBuf};
+use crate::support::{blob, run, tree_names, write, Fixture};
+use snapshot::{commit_paths, CommitPathsOutcome};
+use std::path::PathBuf;
+// Unix only: these serve the tests below that install a /bin/sh hook script or name a non-UTF-8 path.
+#[cfg(unix)]
+use {crate::support::hook_script, snapshot::{CommitPathsError, CommitPathsFailure}, std::fs};
 
+// Unix only: serves the tests below that install a /bin/sh hook script or name a non-UTF-8 path.
+#[cfg(unix)]
 fn commits(f: &Fixture) -> usize {
     let objects = run(&f.git, &["cat-file", "--batch-all-objects", "--batch-check=%(objecttype)"]);
     std::str::from_utf8(&objects).unwrap().lines().filter(|line| *line == "commit").count()
@@ -28,6 +33,8 @@ fn commit_paths_added_and_changed_paths_set_index() {
     assert_eq!(run(&f.git, &["show", ":changed.txt"]), b"changed\n");
 }
 
+// Unix only: installs a /bin/sh hook script with its exec bit.
+#[cfg(unix)]
 #[test]
 fn commit_paths_uses_commit_msg_rewrite() {
     let f = Fixture::new(&[]);
@@ -40,6 +47,8 @@ fn commit_paths_uses_commit_msg_rewrite() {
     assert_eq!(f.git.commit_info(&commit).unwrap().message, "hooked message\n");
 }
 
+// Unix only: each case installs a /bin/sh hook script with its exec bit.
+#[cfg(unix)]
 macro_rules! refusing_paths_case {
     ($name:ident, $script:expr, $code:expr, $output:expr) => {
         #[test]
@@ -66,9 +75,15 @@ macro_rules! refusing_paths_case {
         }
     };
 }
+// Unix only: installs a /bin/sh hook script with its exec bit.
+#[cfg(unix)]
 refusing_paths_case!(commit_paths_refusing_pre_commit, b"printf 'out-text\\n'\nprintf 'err-text\\n' >&2\nexit 3\n", 3, Some("out-text\nerr-text\n"));
+// Unix only: installs a /bin/sh hook script with its exec bit, which a signal (`kill -9`) ends.
+#[cfg(unix)]
 refusing_paths_case!(commit_paths_pre_commit_killed_by_signal, b"kill -9 $$\n", 137, None::<&str>);
 
+// Unix only: installs a /bin/sh hook script with its exec bit.
+#[cfg(unix)]
 #[test]
 fn commit_paths_same_runs_no_hook() {
     let f = Fixture::new(&[]);
@@ -76,6 +91,7 @@ fn commit_paths_same_runs_no_hook() {
     assert!(matches!(commit_paths(&f.repo.path, &f.head, &["root.txt".into()], "Unchanged\n"), Ok(CommitPathsOutcome::Same)));
 }
 
+// Unix only: a non-Unicode path (OsStrExt::from_bytes).
 #[cfg(unix)]
 #[test]
 fn commit_paths_refuses_non_utf8_path_as_git() {

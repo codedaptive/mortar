@@ -1,7 +1,10 @@
-use crate::support::{blob, formatter_script, tree_names, write, Fixture};
+use crate::support::{blob, tree_names, write, Fixture};
 use gitio::Oid;
-use snapshot::{folder_saved_state, snapshot_folder, snapshot_folder_formatted, FormatterResult, RefusedFile};
+use snapshot::{folder_saved_state, snapshot_folder, RefusedFile};
 use std::{fs, path::PathBuf};
+// Unix only: these serve the test below that runs a /bin/sh formatter script.
+#[cfg(unix)]
+use {crate::support::formatter_script, snapshot::{snapshot_folder_formatted, FormatterResult}};
 
 const CAP: u64 = 7;
 
@@ -63,6 +66,8 @@ fn folder_saved_state_uses_the_same_excludes_and_reports_refusals_before_and_aft
     assert_exclusions(&f, &after.tree, &after.refused);
 }
 
+// Unix only: runs a /bin/sh formatter script.
+#[cfg(unix)]
 #[test]
 fn snapshot_folder_formatted_formats_changes_but_not_excluded_folder_files() {
     let f = Fixture::new(&[]);
