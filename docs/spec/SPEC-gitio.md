@@ -12,19 +12,12 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list and parses no git output. The
-  request builders (`*_request.rs`, `*_requests.rs`), the parsers (`read_*.rs`) and the runner (WO-gitio-1) go.
+  request builders (`*_request.rs`, `*_requests.rs`), the parsers (`read_*.rs`) and the runner (WO-gitio-1) are
+  gone.
   The rules ccvcslib's spec gives every question are ccvcslib's, and gitio drops its own copy of each: full ids
   and full ref names, nothing caller-given read as an option, reads that write no index, stored objects only, the
   time limits, the clearing of inherited git variables, and the cap of min(CPUs, 8) git processes per user (its
   section 6).
-- **When the old forms go** (Wuji-2 round 3, ADRs 0022 and 0023). Where this section says a form goes, that is the
-  end state. Each old form stays on develop as it is until nothing outside gitio calls it, then goes, with the
-  request builders and parsers only it uses:
-  - step B, done: `snapshot_tree`, `tree_with_paths` and `tree_with_paths_typed` are gone.
-  - step E: the step-1 `commit_hooks`, its `HookRefusal` and the runner pieces they use, once land (step C) and
-    snapshot (step D) have dropped their step-1 hooked forms, the last users outside gitio. `Git::run`, `program` and
-    `env` go with them: nothing outside gitio uses them, and those runner pieces are their last users inside it.
-    `Worktree.locked` goes too: nothing outside gitio reads it since step B.
 - **The four that waited ask v0.4.1** (ADR 0009), which answers them as gitio's own runs did. `set_index` (q61)
   sets the index whatever the folder's files hold. `folder_move` (q62) refreshes, then checks with a dry run with
   sparse checkout off, then moves, so an untracked file in the way is refused in a partial folder too.
@@ -34,7 +27,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   Unreadable{message} | Git(GitError)}`: Refused is q59's refusal of the paths, Unreadable an answer from git that
   ccvcslib cannot use or a tree id ccvcslib gave that `Oid::parse` refuses, and Git every other failure, a git
   killed by a signal included. It answers the tree and the refusals its Returns cell in SPEC-gitio-3 gives. It
-  replaced `tree_with_paths` and `tree_with_paths_typed`, which went in round 3 step B. A caller
+  replaced `tree_with_paths` and `tree_with_paths_typed`. A caller
   that wants only a `GitError` converts with `From<TreeWithPathsAnswerError> for GitError`: Refused becomes a
   refusal with no args and no code, the refusal's Display text as stderr; Unreadable the same with its message
   alone; Git(e) is e.
@@ -42,12 +35,12 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   start, one stopped before it answered) is a `GitError` with no args, no code and stderr "git could not be run".
   `GitError::is_unavailable() -> bool` is true for exactly that error, so a caller (cli's floor check, SPEC-cli 01)
   tells it apart without matching the text.
-- **`Git` is the repository folder only.** `program` and `env` go. ccvcslib runs the first `git` file on the
+- **`Git` is the repository folder only.** `program` and `env` are gone. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
   shim cannot be given to one call or one test thread. A test that needs one (a kill at the Nth ref update, an old
   git) runs Wuji as a child process with the shim first on `PATH`.
-  Removing the two fields makes every test that set them fail to compile, so none keeps passing without its shim.
+  With the two fields gone, a test that set them does not compile, so none passes without its shim.
 - **Where ccvcslib's answer differs** from a Returns cell below, ccvcslib's governs and the caller adapts. Known:
   `write_blob_paths` (q63) refuses a path the tree lacks with nothing written, and with no paths writes nothing and
   succeeds; a deletion pushed (q69) names the
@@ -98,7 +91,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   check (q57) writes the folder's blobs into the repository's store, as `mr status`'s check already does. They are
   the blobs a save would write; those no ref reaches, git prunes.
 - **The commit hooks ask q74 `commit_with_hooks`** (Bob's answer to W4, 2026-11-29; ADR 0006). gitio's
-  `commit_hooks` and the runner pieces it kept go in round 3 step E; gitio's `commit_with_hooks` asks q74 and answers as "Commit
+  `commit_hooks` and the runner pieces it kept are gone; gitio's `commit_with_hooks` asks q74 and answers as "Commit
   hooks" below says. ccvcslib runs pre-commit and commit-msg with `git hook run` on a private index holding the
   tree, then makes the commit with `commit-tree`, touching no working folder and moving no ref. Wuji's hooked
   commits keep their shape: built from a tree with chosen parents (outside any working copy for a squash), their
@@ -107,8 +100,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **`snapshot_tree_excluding` asks q57 `files_as_tree`** (ADR 0006; the name as built, ADR 0007). q57 leaves its
   excludes out while adding, so nothing under an excluded path is read or hashed, and every entry the base holds
   under one stays as the base has it. gitio's `snapshot_tree_excluding(base, excludes: &[Exclude])`, run with the
-  `Git` of the folder's top, answers the tree's id with the folder's own index untouched. It replaced `snapshot_tree`,
-  which went in round 3 step B. It takes gitio's own `Exclude`, converted to q57's:
+  `Git` of the folder's top, answers the tree's id with the folder's own index untouched. It replaced `snapshot_tree`.
+  It takes gitio's own `Exclude`, converted to q57's:
   - `Folder(name)`: a folder of that name (one or more path parts, such as `build/out`), at the top and at any
     depth, with everything under it;
   - `Path(path)`: one exact path from the top, never the files under a folder of that name, so a refused file that
@@ -215,7 +208,7 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 - `Git::commit_with_hooks(tree, parents, message, author, committer) -> Result<HookedCommitOutcome, GitError>`;
   `HookedCommitOutcome::{Committed{commit, message} | Refused(HookedCommitRefusal{hook, code, output})}` (the names
   as built, ADR 0007). author and committer as commit_tree takes them. gitio's step-1 `commit_hooks`, its
-  `HookRefusal` and the runner pieces they use go in round 3 step E.
+  `HookRefusal` and the runner pieces they use are gone.
   - `Committed`: the commit of `tree` and `parents` with the message as commit-msg left it, and that message, so
     the caller can read its trailers. No ref moved.
   - `Refused`: `hook` is pre-commit or commit-msg; `code` is the hook's exit code (`i32`; 128 plus the signal for a
@@ -242,5 +235,5 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
 - ZUT (coders, test-writer): argument building and every parser, on captured git output bytes. No git process in a ZUT.
 - ZIT (gitio's test-writer, real git on throwaway repos; S-135): each operation against a throwaway repo made by a test helper (`TestRepo`: tempdir,
   `git init`, removed on drop). Include: merge_tree conflict lists; `merge=union` honoured only with --attr-source;
-  update_refs refusing on a stale expected value with nothing moved. Since round 3 step B, snapshot's ZITs prove
-  that a snapshot leaves the folder's index byte-equal.
+  update_refs refusing on a stale expected value with nothing moved. snapshot's ZITs prove that a snapshot
+  leaves the folder's index byte-equal.
