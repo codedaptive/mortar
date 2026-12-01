@@ -1,5 +1,7 @@
-use gitio::{Git, Oid, RunOpts};
+use crate::support::raw_opts;
+use gitio::{Git, Oid};
+use testkit::raw_git;
 
 pub fn set_ref(git: &Git, name: &str, oid: &Oid) {
-    git.run(&["update-ref", name, oid.as_str()], &RunOpts::default()).unwrap();
+    raw_git(&git.repo, &["update-ref", name, oid.as_str()], &raw_opts());
 }

@@ -2,11 +2,9 @@ use crate::Git;
 use std::path::PathBuf;
 
 #[test]
-fn new_uses_git_on_path_with_no_env() {
+fn new_keeps_repo() {
     let git = Git::new("/tmp/repo");
-    assert_eq!(git.program, PathBuf::from("git"));
     assert_eq!(git.repo, PathBuf::from("/tmp/repo"));
-    assert!(git.env.is_empty());
 }
 
 #[test]

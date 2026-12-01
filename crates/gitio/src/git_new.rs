@@ -1,15 +1,11 @@
-//! Git::new: the default git for one repository.
+//! Git::new: the Git for one repository folder.
 
 use crate::Git;
 use std::path::PathBuf;
 
 impl Git {
-    /// Git for `repo` using `git` found on PATH, with no extra environment.
+    /// Git for `repo`.
     pub fn new(repo: impl Into<PathBuf>) -> Git {
-        Git {
-            program: PathBuf::from("git"),
-            repo: repo.into(),
-            env: Vec::new(),
-        }
+        Git { repo: repo.into() }
     }
 }

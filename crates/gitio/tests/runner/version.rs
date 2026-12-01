@@ -1,9 +1,9 @@
 //! Git::version through a PATH shim in a fresh process and through the installed git.
 
-use crate::support::GitRepo;
-use gitio::{Git, RunOpts, Version};
+use crate::support::{raw_opts, GitRepo};
+use gitio::{Git, Version};
 use std::{fs, path::PathBuf};
-use testkit::{path_with_first, test_child, write_git_path_shim};
+use testkit::{path_with_first, raw_git, test_child, write_git_path_shim};
 
 fn shim_version(repo: &GitRepo, line: &str) -> String {
     let shim = repo.path.join(".git/version-shim");
@@ -43,11 +43,7 @@ fn release_token(stdout: &str) -> String {
 }
 
 fn installed_version_stdout(repo: &GitRepo) -> String {
-    let raw = repo.git.run(&["version"], &RunOpts {
-        read_only: true,
-        ..RunOpts::default()
-    }).unwrap();
-    String::from_utf8(raw.stdout).unwrap()
+    String::from_utf8(raw_git(&repo.git.repo, &["version"], &raw_opts()).stdout).unwrap()
 }
 
 #[test]

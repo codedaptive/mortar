@@ -19,9 +19,9 @@ impl Git {
     ///
     /// git finds and runs the hooks (`core.hooksPath`, else the common store's `hooks/`; a missing or non-executable
     /// hook skipped) at the top of `repo`'s work tree (bare: its git dir), on a private index holding `tree`, with
-    /// `GIT_EDITOR=:` and the user's locale. ccvcslib's environment reaches them; this Git value's `program` and
-    /// `env` do not. pre-commit's refusal skips commit-msg. The folder's own index and files are never written, no
-    /// ref moves, and the commit holds `tree` whatever a hook adds to the index. No time limit on the hooks; no skip.
+    /// `GIT_EDITOR=:` and the user's locale. ccvcslib's environment reaches them. pre-commit's refusal skips commit-msg. The folder's own index
+    /// and files are never written, no ref moves, and the commit holds `tree` whatever a hook adds to the index. No
+    /// time limit on the hooks; no skip.
     ///
     /// Refused: the hook's name, exit code (128 plus the signal for a hook killed by one) and its stdout then stderr
     /// as one text; nothing committed. Errors: commit_tree's refusals before anything runs, a message commit-msg

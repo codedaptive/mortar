@@ -1,7 +1,6 @@
 //! Git::hooks_path: the folder git runs this repository's hooks from. It asks ccvcslib's question 47
-//! (`hooks_folder`) in the repository and answers its `folder`. It only converts, so it has no unit tests;
-//! tests/typed/commit_hooks.rs reaches it through Git::commit_hooks (relative_hooks_path_from_root and
-//! relative_hooks_path_from_subfolder).
+//! (`hooks_folder`) in the repository and answers its `folder`. It only asks git, so it has no unit tests; its
+//! callers' integration tests reach it.
 
 use crate::{Git, GitError};
 use ccvcslib::{GitVcs, Vcs};

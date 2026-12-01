@@ -2,16 +2,21 @@
 //! and the remote's pre-receive hook through ccvcslib, and with no label neither hook sees one. The pushed ref is
 //! checked against the remote's refs read with plain git.
 use crate::fixture::{commit, repo, tree};
-use gitio::{Git, Oid, OperationLabel, PushLease, PushOutcome, PushRef, RunOpts};
+use crate::support::raw_opts;
+use gitio::{Git, Oid, OperationLabel, PushLease, PushOutcome, PushRef};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+use testkit::{raw_git, raw_git_output};
 
 /// The remote's value of `refname` read with plain git; None when rev-parse answers exit 1 (no such ref).
 fn on_remote(bare: &Git, refname: &str) -> Option<Oid> {
-    let opts = RunOpts { answer_codes: vec![1], read_only: true, ..RunOpts::default() };
-    let out = bare.run(&["rev-parse", "--verify", "--quiet", refname], &opts).unwrap();
-    (out.status == 0).then(|| Oid::parse(String::from_utf8(out.stdout).unwrap().trim_end()).unwrap())
+    let out = raw_git_output(&bare.repo, &["rev-parse", "--verify", "--quiet", refname], &raw_opts());
+    match out.status.code() {
+        Some(0) => Some(Oid::parse(String::from_utf8(out.stdout).unwrap().trim_end()).unwrap()),
+        Some(1) => None,
+        code => panic!("rev-parse {refname} exited {code:?}: {}", String::from_utf8_lossy(&out.stderr)),
+    }
 }
 
 fn hook(dir: &Path, name: &str, body: &str) {
@@ -25,9 +30,9 @@ fn hook(dir: &Path, name: &str, body: &str) {
 fn push_labelled_passes_the_label_to_local_and_remote_hooks() {
     let local = repo();
     let path = local.path.join("remote.git");
-    local.git.run(&["init", "-q", "--bare", path.to_str().unwrap()], &RunOpts::default()).unwrap();
+    raw_git(&local.git.repo, &["init", "-q", "--bare", path.to_str().unwrap()], &raw_opts());
     let first = commit(&local.git, &tree(&local.git, &[("a", b"1\n")]), &[], "first\n");
-    let bare = Git { repo: path.clone(), ..local.git.clone() };
+    let bare = Git::new(&path);
     let remote = path.to_str().unwrap();
     let local_seen = local.path.join("local-label");
     let remote_seen = local.path.join("remote-label");

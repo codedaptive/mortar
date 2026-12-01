@@ -1,8 +1,10 @@
 use crate::fixture::{commit, repo, set_ref, tree};
-use gitio::{OperationLabel, RefUpdate, RunOpts, UpdateRefsOutcome};
+use crate::support::raw_opts;
+use gitio::{OperationLabel, RefUpdate, UpdateRefsOutcome};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+use testkit::raw_git;
 
 fn install_hook(repo: &Path) {
     let hook = repo.join(".git/hooks/reference-transaction");
@@ -34,7 +36,7 @@ fn put_on_branch_passes_the_label_to_the_reference_transaction_hook() {
     let base = commit(&r.git, &tree(&r.git, &[]), &[], "base\n");
     set_ref(&r.git, "refs/heads/feature", &base);
     let folder = r.path.join("linked");
-    r.git.run(&["worktree", "add", "--detach", folder.to_str().unwrap(), base.as_str()], &RunOpts::default()).unwrap();
+    raw_git(&r.git.repo, &["worktree", "add", "--detach", folder.to_str().unwrap(), base.as_str()], &raw_opts());
     install_hook(&r.path);
     let label = OperationLabel { name: "MORTAR_OP".into(), value: "op-123".into() };
     r.git.put_on_branch(&folder, "refs/heads/feature", Some(&label)).unwrap();
