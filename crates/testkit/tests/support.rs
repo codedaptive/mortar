@@ -1,9 +1,13 @@
 //! Real-I/O integration joins for the shared testkit; nothing here measures time.
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
+#[cfg(unix)]
 use std::process::Command;
-use testkit::{raw_git, test_child, write_git_shim, RawGitOpts, TestRepo};
+use testkit::{raw_git, test_child, RawGitOpts, TestRepo};
+#[cfg(unix)]
+use testkit::write_git_shim;
 
 #[test]
 fn repositories_are_initialized_independently_and_removed_on_drop_or_close() {
@@ -44,6 +48,8 @@ fn shared_child_selector_runs_the_requested_worker_with_its_environment() {
     assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
 }
 
+// Unix only: the shim is a #!/bin/sh script and the test reads its Unix exec bits.
+#[cfg(unix)]
 #[test]
 fn executable_shim_delegates_arguments_to_real_git_in_the_owned_repository() {
     // Joins write_git_shim -> executable permissions -> real git repository discovery.

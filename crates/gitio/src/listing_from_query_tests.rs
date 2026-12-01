@@ -23,6 +23,8 @@ fn converts_baseline_queries() {
     let head = |paths: Vec<PathBuf>| BaselineQuery::DiffHead { paths };
     let status = |paths: Vec<PathBuf>| BaselineQuery::Status { paths };
     let error = GitError { args: vec!["resolver argument".into()], code: Some(42), stderr: "resolver failed".into() };
+    // Only the cfg(unix) block below adds cases.
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut cases = vec![
         ("log", log("refs/heads/main..abc", vec![]), Expected::Listing(Listing::LogWithPatches {
             base: Revision("1111111111111111111111111111111111111111".into()),

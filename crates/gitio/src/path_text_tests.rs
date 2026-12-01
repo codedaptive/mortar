@@ -4,6 +4,8 @@ use crate::path_text::path_text;
 
 #[test]
 fn converts_path_to_text() {
+    // Only the cfg(unix) block below adds a case.
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut cases = vec![
         ("spaces", PathBuf::from("dir/a b.txt"), Some("dir/a b.txt")),
         ("leading dash", PathBuf::from("-x"), Some("-x")),

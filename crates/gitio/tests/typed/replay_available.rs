@@ -1,8 +1,16 @@
 use crate::fixture::repo;
 use gitio::Git;
-use std::{fs, path::PathBuf};
-use testkit::{path_with_first, test_child, write_git_path_shim};
+use std::path::PathBuf;
+use testkit::test_child;
+// Unix only: a git shim script.
+#[cfg(unix)]
+use std::fs;
+// Unix only: a git shim script.
+#[cfg(unix)]
+use testkit::{path_with_first, write_git_path_shim};
 
+// Unix only: a git shim script.
+#[cfg(unix)]
 #[test]
 fn conversion_replay_available_when_git_refuses_help() {
     let r = repo();

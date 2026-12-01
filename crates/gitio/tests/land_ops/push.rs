@@ -5,6 +5,8 @@ use crate::fixture::{commit, repo, tree};
 use crate::support::raw_opts;
 use gitio::{Git, Oid, OperationLabel, PushLease, PushOutcome, PushRef};
 use std::fs;
+// Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use testkit::{raw_git, raw_git_output};
@@ -23,6 +25,8 @@ fn hook(dir: &Path, name: &str, body: &str) {
     fs::create_dir_all(dir).unwrap();
     let path = dir.join(name);
     fs::write(&path, format!("#!/bin/sh\n{body}")).unwrap();
+    // Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
+    #[cfg(unix)]
     fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 

@@ -2,7 +2,9 @@
 
 use std::fs;
 use std::panic::catch_unwind;
-use testkit::{path_with_first, raw_git, raw_git_output, write_git_shim, RawGitOpts, TestRepo};
+use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
+#[cfg(unix)]
+use testkit::{path_with_first, write_git_shim};
 
 /// One row: its name, git's arguments, the options, and the stdout expected (None: the call must panic).
 type Case<'a> = (&'a str, &'a [&'a str], RawGitOpts, Option<&'a [u8]>);
@@ -72,6 +74,9 @@ fn raw_git_output_cases() {
     assert_eq!(output.stderr, b"");
 }
 
+// Unix only: the shim this test puts first on PATH is a #!/bin/sh script run as `git`;
+// Windows runs only git.exe.
+#[cfg(unix)]
 #[test]
 fn raw_git_output_bypasses_child_path_shim() {
     let repo = TestRepo::new().unwrap();
@@ -92,6 +97,7 @@ fn raw_git_output_bypasses_child_path_shim() {
         String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
 }
 
+#[cfg(unix)]
 #[test]
 #[ignore = "subprocess entry point for raw_git_output_bypasses_child_path_shim"]
 fn raw_git_output_shim_worker() {
