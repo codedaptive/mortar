@@ -11,8 +11,7 @@ use std::path::PathBuf;
 
 impl Git {
     /// `base`'s tree with each of `paths` taking its entry (mode and object) from `from`, and a path `from` lacks
-    /// removed: the same tree, and the same refusals, as tree_with_paths_typed, except a path that is not UTF-8, which
-    /// tree_with_paths_typed takes and this refuses as Git (path_text's refusal) before anything runs. Built in a
+    /// removed. A path that is not UTF-8 is refused as Git (path_text's refusal) before anything runs. Built in a
     /// temporary index, so the folder's index and files are untouched; writes objects, moves no ref. A path starting
     /// with '-' is taken as it is. A refusal of the paths is
     /// Refused; an answer from git ccvcslib cannot use is Unreadable; git's own failure, a git killed by a signal and

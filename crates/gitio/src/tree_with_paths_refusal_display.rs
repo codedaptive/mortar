@@ -23,7 +23,7 @@ impl fmt::Display for TreeWithPathsRefusal {
             TreeWithPathsRefusal::Unusable { path } if path.as_os_str().is_empty() => {
                 write!(f, "not a usable path (empty): {path:?}")
             }
-            // The text no_nul gives for a path, so it matches usable_path's refusal.
+            // The text no_nul gives for a path.
             TreeWithPathsRefusal::Unusable { path } => {
                 write!(f, "path holds a NUL: {:?}", String::from_utf8_lossy(path.as_os_str().as_bytes()))
             }

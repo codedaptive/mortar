@@ -1,8 +1,9 @@
-//! TreeWithPathsRefusal: why Git::tree_with_paths_typed refused its paths before building anything.
+//! TreeWithPathsRefusal: why Git::tree_with_paths_answered refused its paths before building anything.
 
 use std::path::PathBuf;
 
-/// One refusal of tree_with_paths_typed, carrying the path or paths it names, exactly as the caller gave them.
+/// One refusal of tree_with_paths_answered (TreeWithPathsAnswerError::Refused), carrying the path or paths it names,
+/// as ccvcslib's refusal names them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TreeWithPathsRefusal {
     /// A path naming a folder in `from`: paths name file entries.

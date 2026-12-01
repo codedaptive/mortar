@@ -1,7 +1,6 @@
 //! gitio: see the Mortar mission (Layout).
 //! Past the 150-line limit because it is the crate's only bridge: one line per file of a flat crate, and nothing else.
 
-mod absent_paths;
 mod baseline_query;
 mod check_exit;
 mod commit_hooks_outcome;
@@ -28,7 +27,6 @@ mod git_error;
 mod git_error_display;
 mod git_error_from_tree_entry_error;
 mod git_error_from_tree_with_paths_answer_error;
-mod git_error_from_tree_with_paths_error;
 mod git_error_from_vcs_error;
 mod git_error_is_unavailable;
 mod git_error_refusal;
@@ -64,7 +62,6 @@ mod git_rev_list;
 mod git_rev_parse;
 mod git_run;
 mod git_set_index;
-mod git_snapshot_tree;
 mod git_snapshot_tree_excluding;
 mod git_sparse_add;
 mod git_sparse_list;
@@ -75,9 +72,7 @@ mod git_toplevel;
 mod git_trailers;
 mod git_tree_entry;
 mod git_tree_entry_typed;
-mod git_tree_with_paths;
 mod git_tree_with_paths_answered;
-mod git_tree_with_paths_typed;
 mod git_update_refs;
 mod git_update_refs_labelled;
 mod git_version;
@@ -94,7 +89,6 @@ mod hooked_commit_outcome;
 mod hooked_commit_outcome_from_vcs;
 mod hooked_commit_refusal;
 mod hooks_path_configured_from_vcs;
-mod index_info_stdin;
 mod index_tree_error;
 mod index_tree_error_display;
 mod index_tree_from_outcome;
@@ -111,7 +105,6 @@ mod oid;
 mod oid_as_str;
 mod oid_display;
 mod oid_from_revision;
-mod oid_line;
 mod oid_parse;
 mod operation_label;
 mod output;
@@ -131,7 +124,6 @@ mod push_outcome_from_vcs;
 mod push_ref;
 mod push_refusal;
 mod read_bare_flag;
-mod read_path_entries;
 mod read_sparse_flag;
 mod ref_list_from_values;
 mod ref_moves_from_updates;
@@ -146,7 +138,6 @@ mod run_opts;
 mod set_hook_index;
 mod set_index_request;
 mod settle;
-mod snapshot_tree_requests;
 mod sparse_reapply_requests;
 mod spawn_refusal;
 mod status_paths;
@@ -160,16 +151,11 @@ mod tree_entry_error_display;
 mod tree_with_paths_answer_error;
 mod tree_with_paths_answer_error_display;
 mod tree_with_paths_answer_from_vcs;
-mod tree_with_paths_error;
-mod tree_with_paths_error_display;
-mod tree_with_paths_list_request;
 mod tree_with_paths_refusal;
 mod tree_with_paths_refusal_display;
-mod tree_with_paths_requests;
 mod unavailable_stderr;
 mod update_refs_outcome;
 mod update_refs_outcome_from_move;
-mod usable_path;
 mod usable_worktree_path;
 mod vcs_person;
 mod version;
@@ -211,14 +197,11 @@ pub use status_paths::StatusPaths;
 pub use system_version::SystemVersion;
 pub use tree_entry_error::TreeEntryError;
 pub use tree_with_paths_answer_error::TreeWithPathsAnswerError;
-pub use tree_with_paths_error::TreeWithPathsError;
 pub use tree_with_paths_refusal::TreeWithPathsRefusal;
 pub use update_refs_outcome::UpdateRefsOutcome;
 pub use version::Version;
 pub use worktree::Worktree;
 
-#[cfg(test)]
-mod absent_paths_tests;
 #[cfg(test)]
 mod check_exit_tests;
 #[cfg(test)]
@@ -241,8 +224,6 @@ mod git_error_display_tests;
 mod git_error_from_tree_entry_error_tests;
 #[cfg(test)]
 mod git_error_from_tree_with_paths_answer_error_tests;
-#[cfg(test)]
-mod git_error_from_tree_with_paths_error_tests;
 #[cfg(test)]
 mod git_error_from_vcs_error_tests;
 #[cfg(test)]
@@ -267,8 +248,6 @@ mod hook_folder_request_tests;
 mod hooked_commit_outcome_from_vcs_tests;
 #[cfg(test)]
 mod hooks_path_configured_from_vcs_tests;
-#[cfg(test)]
-mod index_info_stdin_tests;
 #[cfg(test)]
 mod index_tree_error_display_tests;
 #[cfg(test)]
@@ -298,8 +277,6 @@ mod oid_display_tests;
 #[cfg(test)]
 mod oid_from_revision_tests;
 #[cfg(test)]
-mod oid_line_tests;
-#[cfg(test)]
 mod oid_parse_tests;
 #[cfg(test)]
 mod oid_tests;
@@ -328,8 +305,6 @@ mod push_outcome_from_vcs_tests;
 #[cfg(test)]
 mod read_bare_flag_tests;
 #[cfg(test)]
-mod read_path_entries_tests;
-#[cfg(test)]
 mod read_sparse_flag_tests;
 #[cfg(test)]
 mod ref_list_from_values_tests;
@@ -347,8 +322,6 @@ mod run_opts_tests;
 mod set_index_request_tests;
 #[cfg(test)]
 mod settle_tests;
-#[cfg(test)]
-mod snapshot_tree_requests_tests;
 #[cfg(test)]
 mod sparse_reapply_requests_tests;
 #[cfg(test)]
@@ -370,21 +343,11 @@ mod tree_with_paths_answer_error_display_tests;
 #[cfg(test)]
 mod tree_with_paths_answer_from_vcs_tests;
 #[cfg(test)]
-mod tree_with_paths_error_display_tests;
-#[cfg(test)]
-mod tree_with_paths_error_tests;
-#[cfg(test)]
-mod tree_with_paths_list_request_tests;
-#[cfg(test)]
 mod tree_with_paths_refusal_display_tests;
 #[cfg(test)]
 mod tree_with_paths_refusal_tests;
 #[cfg(test)]
-mod tree_with_paths_requests_tests;
-#[cfg(test)]
 mod update_refs_outcome_from_move_tests;
-#[cfg(test)]
-mod usable_path_tests;
 #[cfg(test)]
 mod usable_worktree_path_tests;
 #[cfg(test)]
