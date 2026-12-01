@@ -5,7 +5,8 @@ use gitio::Oid;
 use oplog::{oplog_path, read_mortar_trailers, read_op_log, ChangeIdError, MortarTrailerError, OpPhase, OpResult};
 use snapshot::{save, SaveError, SnapshotError, DEFAULT_SIZE_CAP};
 use std::fs;
-// Unix only: these serve the hook tests below, which install a /bin/sh hook script.
+// Unix only: these serve the hook tests below; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 use {crate::support::hook_script, gitio::HookedCommitRefusal, oplog::RefMove, snapshot::SaveOutcome};
 
@@ -202,7 +203,7 @@ fn real_index_lock_produces_index_not_set_after_logged_branch_move_without_touch
     // No retry/repair assertion here: the retry is in save_repair.rs.
 }
 
-// Unix only: installs a /bin/sh hook script with its exec bit.
+// Unix only: hook_script writes the hook with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 #[test]
 fn hooks_refusing_pre_commit_stops_save_with_its_output_and_leaves_branch_index_and_commits_but_keeps_its_snapshot() {
@@ -218,7 +219,7 @@ fn hooks_refusing_pre_commit_stops_save_with_its_output_and_leaves_branch_index_
     assert_eq!(fs::read(f.repo.path.join("root.txt")).unwrap(), b"refused by pre-commit\n");
 }
 
-// Unix only: installs a /bin/sh hook script with its exec bit.
+// Unix only: hook_script writes the hook with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 #[test]
 fn hooks_refusing_commit_msg_stops_save_and_leaves_branch_index_and_commits_but_keeps_its_snapshot() {
@@ -232,7 +233,7 @@ fn hooks_refusing_commit_msg_stops_save_and_leaves_branch_index_and_commits_but_
     assert_refusal_kept_only_its_snapshot(&f, before, b"refused by commit-msg\n");
 }
 
-// Unix only: installs a /bin/sh hook script with its exec bit.
+// Unix only: hook_script writes the hook with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 #[test]
 fn hooks_commit_msg_rewrite_of_the_subject_is_the_saved_commits_message() {
@@ -250,11 +251,13 @@ fn hooks_commit_msg_rewrite_of_the_subject_is_the_saved_commits_message() {
 
 /// What a refused save must leave as it was: HEAD, the branch, the index bytes and the op log's record count; and
 /// the commit objects, compared by choice as commits only, since the snapshot step's new trees and blobs may stay.
-// Unix only: serves the hook tests above, which install a /bin/sh hook script.
+// Unix only: this serves the hook tests above; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 struct HookState { head: Option<Oid>, branch: Option<Oid>, index: Vec<u8>, records: usize, commits: Vec<String> }
 
-// Unix only: serves the hook tests above, which install a /bin/sh hook script.
+// Unix only: this serves the hook tests above; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 impl HookState {
     fn read(f: &Fixture) -> Self {
@@ -270,7 +273,8 @@ impl HookState {
 
 /// A hook refusal after save's snapshot step wrote: HEAD, the branch and the index as `before`; the snapshot ref at a
 /// new commit holding `work`, moved by one snapshot op (its intent and done records); and no commit but that one.
-// Unix only: serves the hook tests above, which install a /bin/sh hook script.
+// Unix only: this serves the hook tests above; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 fn assert_refusal_kept_only_its_snapshot(f: &Fixture, before: HookState, work: &[u8]) {
     let after = HookState::read(f);
@@ -292,7 +296,8 @@ fn assert_refusal_kept_only_its_snapshot(f: &Fixture, before: HookState, work: &
     }
 }
 
-// Unix only: serves the hook tests above, which install a /bin/sh hook script.
+// Unix only: this serves the hook tests above; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 fn hook_refusal(result: Result<SaveOutcome, SaveError>) -> HookedCommitRefusal {
     match result {

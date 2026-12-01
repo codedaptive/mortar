@@ -2,7 +2,8 @@ use crate::support::{blob, tree_names, write, Fixture};
 use gitio::Oid;
 use snapshot::{folder_saved_state, snapshot_folder, RefusedFile};
 use std::{fs, path::PathBuf};
-// Unix only: these serve the test below that runs a /bin/sh formatter script.
+// Unix only: these serve the test below; formatter_script writes the formatter with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit), and Windows starts no #!/bin/sh script as a program.
 #[cfg(unix)]
 use {crate::support::formatter_script, snapshot::{snapshot_folder_formatted, FormatterResult}};
 
@@ -66,7 +67,8 @@ fn folder_saved_state_uses_the_same_excludes_and_reports_refusals_before_and_aft
     assert_exclusions(&f, &after.tree, &after.refused);
 }
 
-// Unix only: runs a /bin/sh formatter script.
+// Unix only: formatter_script writes the formatter with testkit's write_git_shim, which is cfg(unix) (it sets
+// an exec bit), and Windows starts no #!/bin/sh script as a program.
 #[cfg(unix)]
 #[test]
 fn snapshot_folder_formatted_formats_changes_but_not_excluded_folder_files() {

@@ -3,7 +3,8 @@ use gitio::Git;
 use oplog::{oplog_path, read_op_log, OpPhase, OpResult, RefMove};
 use snapshot::{folder_saved_state, snapshot_folder, DEFAULT_SIZE_CAP};
 use std::fs;
-// Unix only: these serve the test below that installs a /bin/sh hook script.
+// Unix only: these serve the hook test below; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 use crate::support::{assert_snapshot_written, hook_script};
 
@@ -81,7 +82,7 @@ fn unchanged_writes_nothing_then_changed_snapshot_chains_head_and_previous() {
     assert!(folder_saved_state(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
 }
 
-// Unix only: installs a /bin/sh hook script with its exec bit.
+// Unix only: hook_script writes the hook with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 #[test]
 fn hooks_snapshot_writes_its_snapshot_with_a_refusing_pre_commit_installed() {
