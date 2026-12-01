@@ -49,9 +49,6 @@
 
 ## commit_files_with_commit_hooks(git, refs, paths, message, actor) -> Result<CommitFilesAnswer, HookedCommitFilesCommitError> (M9 G8; S-227, S-229, S-234; hooks Wuji step 1, Orc #5538; the hookless commit_files removed, uynvrklr; on q74 since Wuji-2 round 3, ADR 0020)
 - `HookedCommitFilesCommitError::{CommitFiles(CommitFilesError) | Refused(gitio::HookedCommitRefusal)}`.
-- The step-1 form, `commit_files_with_hooks` (HookedCommitFilesError, refusing with gitio's step-1 HookRefusal), has
-  no caller outside land once cli's `mr commit-files` moves to this one (Wuji-2 round 3 step B). land removes it in
-  step C, before SPEC-gitio's step-1 `commit_hooks` goes (ADR 0022).
 - `git` is rooted at the integration folder; the caller holds lock `land` and has run recover. Refused, nothing
   written: no landing state (NotLanding); the state, resolved, names another commit than integration's tip (NotLanded);
   the folder's HEAD is not at the tip (FolderOffTip).
