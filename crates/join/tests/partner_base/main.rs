@@ -7,6 +7,7 @@ mod author_name;
 mod author_email;
 mod author_date;
 mod recorded_base;
+#[cfg(unix)] // Windows lacks a git shim script: a racing zone move
 mod racing_zone_move;
 use support::*;
 use author_name::AUTHOR_NAME;

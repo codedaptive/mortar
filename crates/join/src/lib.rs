@@ -142,6 +142,8 @@ pub use restored_join::RestoredJoin;
 #[cfg(test)]
 mod fake_call;
 #[cfg(test)]
+mod not_unicode_path;
+#[cfg(test)]
 mod replay_git_fake;
 #[cfg(test)]
 mod replay_git_fake_impl;

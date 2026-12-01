@@ -5,9 +5,8 @@ use crate::decode_join_state::decode_join_state;
 use crate::join_state::JoinState;
 use crate::join_state_name::JOIN_STATE;
 use crate::join_state_value::join_state_value;
+use crate::not_unicode_path::not_unicode_path;
 use gitio::Oid;
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
 fn oid(digit: char) -> Oid {
@@ -83,7 +82,7 @@ fn the_value_decodes_to_the_state_with_both_cleared() {
 
 #[test]
 fn a_conflicted_path_that_is_not_utf8_is_the_error() {
-    let bad = PathBuf::from(OsStr::from_bytes(b"bad\xff.txt"));
+    let bad = not_unicode_path("bad", ".txt");
     let state = JoinState { files: vec![bad.clone()], all_files: vec![bad.clone()], ..rebased() };
     assert_eq!(join_state_value(&state), Err(bad));
 }

@@ -12,7 +12,10 @@ pub(super) struct Fixture {
     pub repo: TestRepo,
     pub git: Git,
     pub tree: Oid,
+    // Windows lacks a git shim script: tip and base are read only by the shim tests' state().
+    #[cfg(unix)]
     pub tip: Oid,
+    #[cfg(unix)]
     base: Oid,
 }
 
@@ -33,8 +36,13 @@ impl Fixture {
         run(&["update-ref", "refs/heads/main", base.as_str()]);
         run(&["update-ref", REQUEST, tip.as_str()]);
         run(&["reset", "--mixed", "main"]);
-        Self { repo, git, tree, tip, base }
+        Self { repo, git, tree, #[cfg(unix)] tip, #[cfg(unix)] base }
     }
+}
+
+// Windows lacks a git shim script: these serve only the shim tests (classify, tree_refusals).
+#[cfg(unix)]
+impl Fixture {
 
     pub fn state(&self, files: &str, all_files: &str, written: bool) {
         // Controlled literal JSON arrays are supplied by tests; no production encoder is used as an oracle.

@@ -1,5 +1,7 @@
 use super::*;
-use testkit::{path_with_first, raw_git, write_git_path_shim, RawGitOpts};
+use testkit::{raw_git, RawGitOpts};
+#[cfg(unix)] // Windows lacks a git shim script: a refused tree read
+use testkit::{path_with_first, write_git_path_shim};
 
 #[test]
 fn real_state_encoding_and_decoding_round_trip_escaped_unicode_and_control_paths_through_resolve() {
@@ -78,6 +80,7 @@ fn conflicted_gitlink_is_listed_not_written_and_directory_markers_are_skipped_fo
     assert_one_rebase(&r, &to);
 }
 
+#[cfg(unix)] // Windows lacks a git shim script: a refused tree read
 #[test]
 fn a_non_gitlink_git_error_is_not_swallowed_by_first_write_classification() {
     let r = Paused::new("none");
@@ -100,6 +103,7 @@ exec "$real_git" "$@"
     r.f.assert_state(&before); assert_eq!(r.state_text(), text); assert!(r.log().is_empty());
 }
 
+#[cfg(unix)] // Windows lacks a git shim script: a refused tree read
 #[test]
 #[ignore = "the caller's locked resolve in a child whose PATH git refuses ls-tree; started by its parent test, which reads its answer"]
 fn refused_tree_read_worker() {
