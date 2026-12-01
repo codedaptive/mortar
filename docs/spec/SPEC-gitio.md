@@ -17,6 +17,15 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   and full ref names, nothing caller-given read as an option, reads that write no index, stored objects only, the
   time limits, the clearing of inherited git variables, and the cap of min(CPUs, 8) git processes per user (its
   section 6).
+- **When the old forms go** (Wuji-2 round 3, ADR 0022). Where this section says a form goes, that is the end state.
+  Each old form stays on develop as it is until nothing outside gitio calls it, then goes, with the request builders
+  and parsers only it uses:
+  - step B: `snapshot_tree`, `tree_with_paths` and `tree_with_paths_typed`. Since step A, nothing outside gitio
+    calls them.
+  - step E: the step-1 `commit_hooks`, its `HookRefusal` and the runner pieces they use, once land (step C) and
+    snapshot (step D) have dropped their step-1 hooked forms; `Git::run`, `program` and `env`, once the test fixtures
+    that use them run git through their own helper; `Worktree.locked`, once folders' tests build a `Worktree`
+    without naming it (step B).
 - **The four that waited ask v0.4.1** (ADR 0009), which answers them as gitio's own runs did. `set_index` (q61)
   sets the index whatever the folder's files hold. `folder_move` (q62) refreshes, then checks with a dry run with
   sparse checkout off, then moves, so an untracked file in the way is refused in a partial folder too.
