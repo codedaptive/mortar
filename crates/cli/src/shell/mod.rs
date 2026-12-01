@@ -3,6 +3,7 @@
 
 mod checks_git_floor;
 mod config_refusal;
+mod floor_command;
 mod git_floor;
 mod git_floor_report;
 mod load_config;
@@ -17,6 +18,8 @@ mod checks_git_floor_tests;
 #[cfg(test)]
 mod config_refusal_tests;
 #[cfg(test)]
+mod floor_command_tests;
+#[cfg(test)]
 mod git_floor_report_tests;
 #[cfg(test)]
 mod git_floor_tests;
@@ -26,6 +29,7 @@ mod missing_config_report_tests;
 mod run_in_tests;
 
 pub(crate) use checks_git_floor::checks_git_floor;
+pub(crate) use floor_command::floor_command;
 pub(crate) use git_floor::git_floor;
 pub(crate) use git_floor_report::git_floor_report;
 pub(crate) use load_config::load_config;

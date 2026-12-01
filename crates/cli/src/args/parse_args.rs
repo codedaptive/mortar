@@ -1,14 +1,16 @@
 //! The command line to a verb, its global flags and the rest of its words.
 
-use super::{find_verb, ParsedArgs, UsageError};
+use super::{find_verb, sub_verb_reader, ParsedArgs, UsageError};
 
 /// Reads `argv` (without the program name). Global flags may come anywhere before `--`: `--json`, `--key <v>`
 /// or `--key=<v>`, `--actor <v>` or `--actor=<v>`; a missing or empty value, or a flag given twice, is a
 /// usage error. The first other word is the verb, and must be in VERBS; every word after it that is not a
 /// global, unknown dashes included, goes to `rest` in order. `--` ends the globals: the words after it go to
-/// `rest` as they are, and `dash_dash` is where they start in `rest` (a later `--` is one of them). The first
-/// error in the line is the one returned, but the whole line is read first so that its `json` says whether
-/// `--json` came before `--`.
+/// `rest` as they are, and `dash_dash` is where they start in `rest` (a later `--` is one of them). For folder and
+/// guard, `rest`'s first word must be one of the verb's sub-verbs (sub_verb_reader): a line naming none names no
+/// operation that runs git, so it is a usage error here, before the git floor (SPEC-cli 01, Folder context);
+/// the words after it are the verb's to read. The first error in the line is the one returned, but the whole line is
+/// read first so that its `json` says whether `--json` came before `--`.
 pub fn parse_args(argv: &[String]) -> Result<ParsedArgs, UsageError> {
     let mut read = Read::default();
     let mut words = argv.iter();
@@ -81,6 +83,9 @@ fn finish(read: Read) -> Result<ParsedArgs, UsageError> {
     let Some(verb) = find_verb(name) else {
         return Err(fail(format!("unknown verb {name:?}")));
     };
+    if let Some(reason) = sub_verb_reader(name).and_then(|refusal| refusal(&read.rest)) {
+        return Err(fail(reason));
+    }
     Ok(ParsedArgs {
         verb,
         rest: read.rest,

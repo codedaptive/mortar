@@ -3,8 +3,9 @@
 use std::path::PathBuf;
 
 use super::FolderCommand;
+use crate::args::{folder_sub_verb, FolderSub};
 
-/// The first word is the sub-verb: zone, request, remove, refresh, attempts, keep or drop; each takes exactly its
+/// The first word is the sub-verb (folder_sub_verb, whose Err is returned as it is); each takes exactly its
 /// positional words. `--start <commit>` or `--start=<commit>` is zone's only flag, at most once. `--paths` is
 /// required for request, once, after its three positional words, and takes the words after it up to the next --with
 /// (at least one). `--with <zone>` or `--with=<zone>`, request's partner, is repeatable anywhere after those three
@@ -12,33 +13,31 @@ use super::FolderCommand;
 /// from 1 to u32::MAX written without sign or leading zero. An empty word, any other dashed word (a path, a --start
 /// or --with value starting with "-" included) or a word too many is refused; the Err is the reason and names it.
 pub fn parse_folder_args(rest: &[String]) -> Result<FolderCommand, String> {
-    let Some((sub, words)) = rest.split_first() else {
-        return Err("folder needs a sub-verb: zone, request, remove, refresh, attempts, keep or drop".to_string());
-    };
-    match sub.as_str() {
-        "zone" => zone(words),
-        "request" => request(words),
-        "remove" => {
+    let sub = folder_sub_verb(rest)?;
+    let words = &rest[1..];
+    match sub {
+        FolderSub::Zone => zone(words),
+        FolderSub::Request => request(words),
+        FolderSub::Remove => {
             let [path] = positional("remove", ["<path>"], words)?;
             Ok(FolderCommand::Remove { path: PathBuf::from(path) })
         }
-        "refresh" => {
+        FolderSub::Refresh => {
             let [path] = positional("refresh", ["<path>"], words)?;
             Ok(FolderCommand::Refresh { path: PathBuf::from(path) })
         }
-        "attempts" => {
+        FolderSub::Attempts => {
             let [n, dir] = positional("attempts", ["<n>", "<dir>"], words)?;
             Ok(FolderCommand::Attempts { n: count("<n>", n)?, dir: PathBuf::from(dir) })
         }
-        "keep" => {
+        FolderSub::Keep => {
             let [k] = positional("keep", ["<k>"], words)?;
             Ok(FolderCommand::Keep { k: count("<k>", k)? })
         }
-        "drop" => {
+        FolderSub::Drop => {
             let [] = positional("drop", [], words)?;
             Ok(FolderCommand::Drop)
         }
-        other => Err(format!("unknown folder sub-verb {other:?}")),
     }
 }
 

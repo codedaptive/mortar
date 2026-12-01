@@ -2,7 +2,6 @@
 //! its reports and refusals in the cli's own words, and the runners of install and status.
 
 mod foreign_hook_report;
-mod guard_command;
 mod guard_error_report;
 mod guard_fields;
 mod guard_in_place;
@@ -41,7 +40,6 @@ mod parse_guard_args_tests;
 mod with_path_warning_tests;
 
 pub(crate) use foreign_hook_report::foreign_hook_report;
-pub(crate) use guard_command::GuardCommand;
 pub(crate) use guard_error_report::guard_error_report;
 pub(crate) use guard_fields::guard_fields;
 pub(crate) use guard_in_place::guard_in_place;
