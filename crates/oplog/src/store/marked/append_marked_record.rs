@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use crate::store::{log_line, oplog_path, OpRecord, OplogError};
 
 /// Writes log_line(r, values, remote, the file's last byte) with O_APPEND in one write, fsyncs the file,
-/// then fsyncs the `<common>/mortar/` folder.
+/// then (on Unix) the `<common>/mortar/` folder.
 pub(crate) fn append_marked_record(
     common: &Path,
     r: &OpRecord,
@@ -34,10 +34,14 @@ pub(crate) fn append_marked_record(
         .and_then(|()| file.sync_all())
         .map_err(|source| io(path.clone(), source))?;
     // A file's fsync does not make its directory entry durable: without syncing the folder, a log file
-    // created by this append could vanish in a crash. Done on every append; it is one cheap call.
+    // created by this append could vanish in a crash. Done on every append; it is one cheap call. Unix only:
+    // std's open of a folder is refused on Windows (Access denied); there the file's own sync_all is the
+    // durability step, and NTFS journals the folder's entries itself.
+    #[cfg(unix)]
     File::open(folder)
         .and_then(|dir| dir.sync_all())
-        .map_err(|source| io(folder.to_path_buf(), source))
+        .map_err(|source| io(folder.to_path_buf(), source))?;
+    Ok(())
 }
 
 /// The file's last byte, None when it is empty.

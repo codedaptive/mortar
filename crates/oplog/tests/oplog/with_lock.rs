@@ -1,9 +1,9 @@
 //! Public with_lock joins real PID probes, lock files, oplog durability and work; each takeover
 //! guard the acquire removed, on success or refusal, is logged as an op.
-use crate::support::{refs, Fixture};
+use crate::support::{exiting_child, refs, Fixture};
 use oplog::{acquire_lock, decode_lock_record, host_name, oplog_path, read_op_log,
     release_lock, with_lock, HeldLockError, KillPidProbe, LockError, LockName, LockRecord, OpPhase, OpResult, PidProbe};
-use std::{cell::Cell, fs, path::{Path, PathBuf}, process::Command, sync::atomic::{AtomicBool, Ordering}};
+use std::{cell::Cell, fs, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
 
 #[test]
 fn work_observes_the_named_lock_and_success_or_work_error_always_releases_it() {
@@ -131,7 +131,7 @@ fn removed_guard_is_still_logged_when_a_real_competing_holder_makes_acquire_refu
 
 fn record(pid: u32, key: &str) -> LockRecord { LockRecord { pid, host: host_name().unwrap(), key: key.into(), since: 100 } }
 fn dead_pid() -> u32 {
-    let mut child = Command::new("true").spawn().unwrap();
+    let mut child = exiting_child();
     let pid = child.id();
     assert!(child.wait().unwrap().success());
     assert!(!KillPidProbe.pid_alive(pid));
@@ -144,8 +144,8 @@ fn put(path: &Path, record: &LockRecord) {
 }
 fn guard_fixture() -> (Fixture, PathBuf, PathBuf, LockRecord, LockRecord) {
     let f = Fixture::new();
-    let mut one = Command::new("true").spawn().unwrap();
-    let mut two = Command::new("true").spawn().unwrap();
+    let mut one = exiting_child();
+    let mut two = exiting_child();
     let stale = record(one.id(), "stale-holder");
     let guard = record(two.id(), "stale-guard");
     assert_ne!(stale.pid, guard.pid);

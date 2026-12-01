@@ -6,6 +6,6 @@
 pub enum ChangeIdError {
     /// Text that is not 32 chars of k..z; `reason` says what is wrong with it.
     Malformed { text: String, reason: String },
-    /// /dev/urandom could not be opened or read.
+    /// The system's random source gave no bytes (getrandom failed); `source` is the cause.
     Random { source: std::io::Error },
 }

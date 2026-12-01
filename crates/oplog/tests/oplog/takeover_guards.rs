@@ -4,14 +4,13 @@
 //! guard_removal_op building that op is proved by its unit tests, src/apply/guard_removal_op_tests.rs.
 
 use super::locks::holder;
-use crate::support::{refs, Fixture};
+use crate::support::{exiting_child, refs, Fixture};
 use oplog::{
     acquire_lock, apply, decode_lock_record, oplog_path, read_op_log, release_lock, ApplyOutcome, KillPidProbe,
     LockError, LockName, LockRecord, Op, OpPhase, PidProbe,
 };
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
 use std::sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, Barrier};
 
 #[test]
@@ -168,8 +167,8 @@ struct GuardCase {
 fn guard_case() -> GuardCase {
     let f = Fixture::new();
     // Keep both child handles until both are created, so the two recorded PIDs cannot be the same.
-    let mut first = Command::new("true").spawn().unwrap();
-    let mut second = Command::new("true").spawn().unwrap();
+    let mut first = exiting_child();
+    let mut second = exiting_child();
     let stale_pid = first.id();
     let guard_pid = second.id();
     assert_ne!(stale_pid, guard_pid);

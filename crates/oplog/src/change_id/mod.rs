@@ -1,5 +1,5 @@
 //! Change IDs: the 32-letter k..z form, its encoding from 16 bytes and back, parsing, and drawing a
-//! new one from /dev/urandom.
+//! new one from the system's random source.
 
 mod change_id;
 mod change_id_as_str;

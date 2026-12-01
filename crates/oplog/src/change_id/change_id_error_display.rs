@@ -1,4 +1,4 @@
-//! How a change ID refusal reads: the text and what is wrong with it, or the /dev/urandom failure.
+//! How a change ID refusal reads: the text and what is wrong with it, or the system's random source failing.
 
 use std::fmt;
 
@@ -9,7 +9,7 @@ impl fmt::Display for ChangeIdError {
         match self {
             ChangeIdError::Malformed { text, reason } => write!(f, "not a change ID: {text:?}: {reason}"),
             ChangeIdError::Random { source } => {
-                write!(f, "cannot read 16 bytes from /dev/urandom for a new change ID: {source}")
+                write!(f, "cannot draw 16 bytes from the system's random source for a new change ID: {source}")
             }
         }
     }

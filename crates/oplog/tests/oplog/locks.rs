@@ -1,10 +1,9 @@
-use crate::support::Fixture;
+use crate::support::{exiting_child, Fixture};
 use oplog::{
     acquire_lock, decode_lock_record, host_name, release_lock, AcquiredLock,
     KillPidProbe, LockError, LockName, LockRecord, PidProbe,
 };
 use std::fs;
-use std::process::Command;
 use testkit::test_child;
 use std::sync::Barrier;
 
@@ -156,7 +155,7 @@ fn two_racing_takers_have_exactly_one_winner() {
 fn other_host_holder_is_not_stale_even_with_a_dead_pid() {
     // Joins a real lock file -> host-sensitive staleness decision -> held refusal.
     let f = Fixture::new();
-    let mut exited = Command::new("true").spawn().unwrap();
+    let mut exited = exiting_child();
     let dead_pid = exited.id();
     assert!(exited.wait().unwrap().success());
     assert!(!KillPidProbe.pid_alive(dead_pid));

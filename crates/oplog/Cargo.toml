@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 gitio = { path = "../gitio" }
+getrandom = { workspace = true }
 
 [dev-dependencies]
 testkit = { path = "../testkit" }
