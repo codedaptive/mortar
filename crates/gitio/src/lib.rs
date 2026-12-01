@@ -43,6 +43,7 @@ mod git_merge_tree;
 mod git_new;
 mod git_output_chars;
 mod git_patch_id;
+mod git_path;
 mod git_path_kind;
 mod git_push;
 mod git_push_labelled;
@@ -118,6 +119,7 @@ mod replay_outcome;
 mod replay_outcome_from_vcs;
 mod status_paths;
 mod status_paths_from_changes;
+mod strip_verbatim;
 mod system_version;
 mod tree_entry_blob;
 mod tree_entry_error;
@@ -136,7 +138,6 @@ mod version;
 mod version_floor;
 mod version_floor_refusal;
 mod version_parse;
-mod version_require_floor;
 mod worktree;
 mod worktrees_from_siblings;
 
@@ -148,6 +149,7 @@ pub use fetch_ref_outcome::FetchRefOutcome;
 pub use folder_move_outcome::FolderMoveOutcome;
 pub use git::Git;
 pub use git_error::GitError;
+pub use git_path::git_path;
 pub use hooked_commit_outcome::HookedCommitOutcome;
 pub use hooked_commit_refusal::HookedCommitRefusal;
 pub use index_tree_error::IndexTreeError;
@@ -200,6 +202,8 @@ mod git_error_refusal_tests;
 mod git_error_tests;
 #[cfg(test)]
 mod git_new_tests;
+#[cfg(test)]
+mod git_path_tests;
 #[cfg(test)]
 mod git_version_tests;
 #[cfg(test)]
@@ -263,6 +267,8 @@ mod replay_outcome_from_vcs_tests;
 #[cfg(test)]
 mod status_paths_from_changes_tests;
 #[cfg(test)]
+mod strip_verbatim_tests;
+#[cfg(test)]
 mod tree_entry_blob_tests;
 #[cfg(test)]
 mod tree_entry_error_display_tests;
@@ -285,9 +291,9 @@ mod vcs_person_tests;
 #[cfg(test)]
 mod version_floor_tests;
 #[cfg(test)]
-mod version_parse_tests;
+mod version_floor_refusal_tests;
 #[cfg(test)]
-mod version_require_floor_tests;
+mod version_parse_tests;
 #[cfg(test)]
 mod version_tests;
 #[cfg(test)]
