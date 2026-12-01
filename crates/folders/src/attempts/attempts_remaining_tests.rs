@@ -17,12 +17,9 @@ fn refs(names: &[&str]) -> Vec<(Oid, String)> {
 fn worktree(path: &str, branch: Option<&str>) -> Worktree {
     Worktree {
         path: PathBuf::from(path),
-        head: Some(Oid::parse(A).unwrap()),
         branch: branch.map(str::to_string),
-        bare: false,
         detached: branch.is_none(),
-        locked: false,
-        prunable: false,
+        ..Default::default()
     }
 }
 
