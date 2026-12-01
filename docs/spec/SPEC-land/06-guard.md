@@ -6,7 +6,9 @@ binary; the decision is a pure function in land.
 ## guard_install(git, refs) / guard_status(git)
 - Writes `<common>/mortar/guard.json` {origin_branch, integration_branch, remote} and two hooks in the store's
   hooks dir (gitio hooks_path, honouring core.hooksPath): `reference-transaction` and `pre-push`, each one line
-  running `mortar guard-hook <name>`. A hook already there that is not Mortar's: refused, naming the file; Mortar
+  running `mortar guard-hook <name>` after `#!/bin/sh`. On Windows the scripts are the same, and no exec bit is set
+  or read: git for Windows runs a hook that begins `#!` with its own sh, which finds `mortar.exe` by the bare name
+  (SPEC-platforms). A hook already there that is not Mortar's: refused, naming the file; Mortar
   never overwrites it. Repeat-safe. Worktrees share the store's hooks, so every folder is covered.
 - A core.hooksPath that git resolves per worktree is refused before anything is written, guard.json included. The
   value is judged as written in the config, without expanding it. Unset, an absolute path, a value starting with

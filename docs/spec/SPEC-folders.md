@@ -24,8 +24,17 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   work-order paths. Repeat-safe.
 
 ## WO-folders-3: copy-on-write build output
-- On make, the parent's build dir (`target/` by default; caller list) is cloned with `clonefile(2)` (APFS). Where
-  clonefile is refused (another filesystem), nothing is copied and status says so. Never a byte copy.
+- On make, on macOS, the parent's build dir (`target/` by default; caller list) is cloned with `clonefile(2)`
+  (APFS). Where clonefile is refused (another filesystem), nothing is copied and status says so: never a byte copy.
+- On Windows, which has no clonefile, the build dir is copied instead; the missing clone is no refusal
+  (PLAN-finish-wuji step 3, ADR 0024). The copy takes the dir's directories and files. A symlink inside it is never
+  followed and is left out. The outcome is `Copied` (JSON `copied`). cli names it among the dirs not shared, and
+  why: copied, since Windows has no copy-on-write clone, so it takes its full size on disk. The checks that come
+  before a clone come first here too, by path as off macOS today: a dir that is not a plain relative path, a symlink
+  at the dir in the parent, or a symlinked ancestor on either side is Refused; a parent without the dir is Absent; a
+  folder that has it already is Kept. A copy that fails part way removes what it made and is Refused with the error,
+  so a repeat copies again rather than keeping half a dir.
+- On Linux, as before: every clone is Refused ("clonefile(2) is macOS only; nothing copied").
 - Parents (S-223): a request folder's parent is its zone folder; cli clones on `mr folder request` (clone_build_dirs).
   An attempt folder's parent is its request folder; cli does not clone for attempts yet (found work after 0.3.0).
   A zone folder has no parent named, so nothing is cloned for it (on the next review list).

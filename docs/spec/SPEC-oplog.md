@@ -51,6 +51,11 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
 - Names: `join-<zone>` (one per zone), `land` (one) and `folders` (one per store: folders are made one at a time,
   SPEC-folders §WO-folders-1). Held lock: refusal says who holds it and since when.
 - Stale (same host, pid not alive): taken over. acquire returns the previous holder; WO-oplog-1 logs it (S-4).
+- Whether a pid is alive is asked of the system, leaning to alive, so a lock is never taken over on doubt. On Unix
+  the probe is `kill -0 <pid>`: alive unless it fails saying there is no such process. Windows has no `kill`, so
+  there it is `tasklist /FI "PID eq <pid>" /FO CSV /NH`: dead only when tasklist exits 0 and no row's PID field is
+  that pid. The PID field is read, never tasklist's message, which Windows translates. A probe that cannot run, or
+  that fails, answers alive (SPEC-platforms, ADR 0024).
 - Takeovers are serialized by a `<lock>.takeover` guard, made the same way (create_new temp + link(2), S-8). A guard
   present refuses with TakeoverInProgress naming its holder only when that holder is live or on another host, or
   when a crash-left reap guard stands (WO-oplog-5); a dead holder's guard on this host is removed there (S-6, S-30).

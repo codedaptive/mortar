@@ -28,11 +28,13 @@ line 64 (throwaway repositories only; moot-sized runs only when Bob says). Featu
   `#[ignore = "acceptance: make accept"]` so no ZUT, ZIT or RIT run picks it up. It is neither a ZIT nor a RIT:
   it is acceptance, run only by `make accept`.
 - `make accept` (root Makefile, Orc's): builds the binary, runs `cargo test -p cli --test accept -- --ignored
-  --test-threads=1`, and writes the report.
+  --test-threads=1`, and writes the report. Then it makes the Windows run at the checkout's HEAD and adds the line
+  `windows: Windows run green at the commit <commit>: PASS`, FAIL or NOT RUN, with that line's exit rule
+  (SPEC-platforms, "make accept").
 - The report: plain text, one block per Done step: PASS / FAIL / NOT RUN, then per check one line (what was done,
   what was seen), and for step 3 the op log lines of the killed op and its repeat. Written to
   `$ACCEPT_REPORT` (`make accept` always sets it; unset, the drive falls back to
-  `$CARGO_TARGET_DIR/accept/report.txt`) and printed. Exit 0 only when every step that ran passed.
+  `$CARGO_TARGET_DIR/accept/report.txt`) and printed. The drive exits 0 only when every step that ran passed.
 - Steps 1-3 always run. Step 4 runs when `ACCEPT_AGENT` names an agent command; step 5 only when Bob says
   (`ACCEPT_MOOT_COPY`). Unset: the step's block reads NOT RUN with the variable to set. Done is a report Bob reads
   with 1-4 PASS (and 5 when he asks for it).
