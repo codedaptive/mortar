@@ -8,7 +8,7 @@
 //! untouched and no temp index left behind; a rename/rename conflicted path absent from merge_tree's tree; each
 //! refusal arriving as its TreeWithPathsRefusal variant carrying its path(s); a bad base arriving as Git".
 //! It runs on gitio's own runs: question 59 takes paths as text (a path that is not UTF-8 cannot be handed to it),
-//! where git accepts a non-UTF-8 path; question 59 takes a '-'-leading path as it is. tree_with_paths_answered asks it.
+//! where git accepts a non-UTF-8 path. tree_with_paths_answered asks question 59.
 
 use crate::absent_paths::absent_paths;
 use crate::index_info_stdin::index_info_stdin;
