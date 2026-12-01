@@ -2,9 +2,7 @@
 //! the errors a restore never gives share one line; git failing gives git's own text. Unit tests: the Git case runs
 //! gitio's GitError Display, which is exported, pure and below cli.
 
-use std::ffi::OsStr;
 use std::io;
-use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
 use ::join::JoinRunError;
@@ -17,6 +15,23 @@ const NEVER: &str = "join answered an error it never gives for a restore of a pa
 
 fn oid(c: char) -> Oid {
     Oid::parse(&c.to_string().repeat(40)).expect("a valid oid")
+}
+
+// A non-Unicode path is spelt as bytes on Unix and as UTF-16 on Windows.
+#[cfg(unix)]
+fn non_unicode_path() -> PathBuf {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    PathBuf::from(OsStr::from_bytes(b"src/bad\xffname.rs"))
+}
+
+// A non-Unicode path is spelt as bytes on Unix and as UTF-16 on Windows: "src/bad", a lone surrogate, "name.rs".
+#[cfg(windows)]
+fn non_unicode_path() -> PathBuf {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+    let wide: Vec<u16> = "src/bad".encode_utf16().chain([0xD800]).chain("name.rs".encode_utf16()).collect();
+    PathBuf::from(OsString::from_wide(&wide))
 }
 
 fn why(error: JoinRunError) -> Vec<String> {
@@ -70,7 +85,7 @@ fn a_state_file_that_cannot_be_written_gives_the_io_error() {
 
 #[test]
 fn a_conflicted_path_that_is_not_utf8_is_shown_lossily() {
-    let error = JoinRunError::StatePath(PathBuf::from(OsStr::from_bytes(b"src/bad\xffname.rs")));
+    let error = JoinRunError::StatePath(non_unicode_path());
     assert_eq!(
         why(error),
         vec!["the conflicted path src/bad\u{FFFD}name.rs is not UTF-8, so the paused-join file cannot hold it"]

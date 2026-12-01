@@ -62,9 +62,11 @@ mod uninstall_failure;
 mod uninstall_in;
 mod uninstall_plan;
 mod uninstall_report;
+mod windows_refusal;
 mod write_record;
 
-#[cfg(test)]
+// Install makes a symlink and sets an exec bit, and is refused on Windows (SPEC-cli 07).
+#[cfg(all(test, unix))]
 mod integration;
 #[cfg(test)]
 mod apply_failure_tests;
@@ -128,6 +130,8 @@ mod temp_path_tests;
 mod uninstall_failure_tests;
 #[cfg(test)]
 mod uninstall_report_tests;
+#[cfg(test)]
+mod windows_refusal_tests;
 
 pub(crate) use self::{
     apply_failure::apply_failure, apply_install::apply_install, apply_step::apply_step, binary_at::BinaryAt,
@@ -146,5 +150,6 @@ pub(crate) use self::{
     record_item::RecordItem, run_install::run_install, run_uninstall::run_uninstall, skill_at::SkillAt,
     skill_command::skill_command, skill_location::SkillLocation, skill_path::skill_path, skill_text::skill_text,
     step_record::step_record, temp_path::temp_path, uninstall_failure::uninstall_failure, uninstall_in::uninstall_in,
-    uninstall_plan::UninstallPlan, uninstall_report::uninstall_report, write_record::write_record,
+    uninstall_plan::UninstallPlan, uninstall_report::uninstall_report, windows_refusal::windows_refusal,
+    write_record::write_record,
 };

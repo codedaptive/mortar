@@ -9,7 +9,10 @@
 //! tests are in status.rs.
 
 use crate::observe::status;
-use crate::support::{script, Fixture, SNAP};
+use crate::support::{Fixture, SNAP};
+// An exec bit: only the test whose formatter is a #!/bin/sh script uses it.
+#[cfg(unix)]
+use crate::support::script;
 use gitio::Oid;
 
 /// `mr snapshot` in the request folder as the harness runs it (actor core/task): the folder's work goes to its
@@ -47,6 +50,8 @@ fn joined_with_nothing_new_stays_joined() {
     assert_eq!(report.text("next"), "wait for the zone's tests");
 }
 
+// An exec bit: only the test whose formatter is a #!/bin/sh script uses it.
+#[cfg(unix)]
 /// `mr init --replace` with the fixture's config written out as flags (Fixture::new's values), plus the formatter:
 /// formatter is the one key that changes.
 fn set_formatter(f: &Fixture, formatter: &str) {
@@ -57,6 +62,8 @@ fn set_formatter(f: &Fixture, formatter: &str) {
     assert!(report.lines().ends_with("; changed: formatter"), "{}", report.lines());
 }
 
+// An exec bit: the formatter is a #!/bin/sh script made by support's script.
+#[cfg(unix)]
 #[test]
 fn a_formatted_save_then_join_stays_joined() {
     let f = Fixture::new();

@@ -246,6 +246,8 @@ fn request_folder_build_output_kept_on_repeat() {
     assert_eq!(fs::read(fx.path.join("target/object")).unwrap(), b"request changes");
 }
 
+// A symlink: the parent's build dir is a symlink, which Windows makes only in Developer Mode or with admin rights.
+#[cfg(unix)]
 #[test]
 fn request_folder_build_output_refused_without_failing() {
     let fx = Fixture::with_build_dirs(true, &["target"]);

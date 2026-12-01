@@ -1,7 +1,9 @@
 //! A plain resolve records the zone tip; a killed or failed record rewrite is finished by the next save.
 use crate::{paused::Paused, support::{raw, REQUEST}};
-use std::{fs, os::unix::process::ExitStatusExt};
-use testkit::KillPoint;
+use std::fs;
+// A signal: only the test that SIGKILLs mortar at testkit's #!/bin/sh git shim uses these.
+#[cfg(unix)]
+use {std::os::unix::process::ExitStatusExt, testkit::KillPoint};
 
 #[test]
 fn resolve_base_plain_rebase() {
@@ -11,6 +13,8 @@ fn resolve_base_plain_rebase() {
     assert_eq!(r.f.status().text("base"), r.zone.as_str());
 }
 
+// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn resolve_base_recovers_kill_before_record_rewrite() {
     let r = Paused::new(false); r.first(); let f = &r.f;

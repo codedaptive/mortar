@@ -110,6 +110,8 @@ fn need_attempt_folder_is_refused_without_mutation() {
     assert_eq!(before(&f, &folder), old);
 }
 
+// A git shim script: testkit's #!/bin/sh shim must run as `git` to refuse the sparse add.
+#[cfg(unix)]
 #[test]
 fn need_sparse_add_failure_reports_failure_and_repeat_finishes_the_recorded_path() {
     // Folders writes its durable needed_paths first: a failed sparse-add must not lose it; repeat completes it.

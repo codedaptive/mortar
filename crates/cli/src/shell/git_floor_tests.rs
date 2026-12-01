@@ -2,9 +2,14 @@
 
 use std::cell::Cell;
 
-use gitio::Version;
+use gitio::{GitError, Version};
 
 use super::{git_floor, git_floor_report};
+
+/// The refusal gitio gives for git 2.45.2, below the 2.46 floor.
+fn below_floor() -> GitError {
+    GitError::refusal(Vec::new(), "git 2.45.2 found; mortar needs git 2.46 or newer")
+}
 
 macro_rules! exempt_verb_test {
     ($name:ident, $verb:literal) => {
@@ -13,7 +18,7 @@ macro_rules! exempt_verb_test {
             let calls = Cell::new(0);
             let read_version = || {
                 calls.set(calls.get() + 1);
-                Version { major: 2, minor: 45, patch: 2 }.require_floor()
+                Err(below_floor())
             };
 
             assert!(git_floor($verb, $verb, &read_version).is_ok());
@@ -32,9 +37,9 @@ fn below_floor_is_refused_after_one_version_read() {
     let calls = Cell::new(0);
     let read_version = || {
         calls.set(calls.get() + 1);
-        Version { major: 2, minor: 45, patch: 2 }.require_floor()
+        Err(below_floor())
     };
-    let error = Version { major: 2, minor: 45, patch: 2 }.require_floor().unwrap_err();
+    let error = below_floor();
 
     assert_eq!(git_floor("status", "status", &read_version), Err(git_floor_report("status", "status", &error)));
     assert_eq!(calls.get(), 1);
@@ -45,7 +50,7 @@ fn floor_version_is_accepted() {
     let calls = Cell::new(0);
     let read_version = || {
         calls.set(calls.get() + 1);
-        Version { major: 2, minor: 46, patch: 0 }.require_floor()
+        Ok(Version { major: 2, minor: 46, patch: 0 })
     };
 
     assert_eq!(git_floor("status", "status", &read_version), Ok(()));

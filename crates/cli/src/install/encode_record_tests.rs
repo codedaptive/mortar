@@ -1,10 +1,24 @@
 //! encode_record: the one-line JSON form of install's record, hand-written; a path that is not UTF-8 is Err.
 
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
 use super::{encode_record, RecordItem};
+
+// A non-Unicode path is spelt as bytes on Unix and as UTF-16 on Windows.
+#[cfg(unix)]
+fn non_unicode_path() -> PathBuf {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    PathBuf::from(OsStr::from_bytes(b"/h/\xff"))
+}
+
+// A non-Unicode path is spelt as bytes on Unix and as UTF-16 on Windows: "/h/" then a lone surrogate.
+#[cfg(windows)]
+fn non_unicode_path() -> PathBuf {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+    PathBuf::from(OsString::from_wide(&[0x2F, 0x68, 0x2F, 0xD800]))
+}
 
 #[test]
 fn no_items_is_an_empty_array_and_a_newline() {
@@ -39,7 +53,7 @@ fn quotes_backslashes_and_newlines_are_escaped_onto_one_line() {
 
 #[test]
 fn a_path_that_is_not_utf8_is_returned_as_the_error() {
-    let bad = PathBuf::from(OsStr::from_bytes(b"/h/\xff"));
+    let bad = non_unicode_path();
     let items = [
         RecordItem::Dir { path: PathBuf::from("/h/fine") },
         RecordItem::Link { path: PathBuf::from("/h/mr"), target: bad.clone() },

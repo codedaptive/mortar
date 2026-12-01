@@ -1,6 +1,9 @@
 //! Plain joins keep or advance the request boundary, recover a killed rebase, and retry a failed record rewrite.
 use crate::support::*;
-use std::{fs, os::unix::process::ExitStatusExt};
+use std::fs;
+// A signal: only the test that SIGKILLs mortar at testkit's #!/bin/sh git shim uses these.
+#[cfg(unix)]
+use std::os::unix::process::ExitStatusExt;
 
 #[test]
 fn plain_base_rebased() {
@@ -18,6 +21,8 @@ fn plain_base_fast_forward() {
     assert_eq!(f.status().text("base"), f.base.as_str());
 }
 
+// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn plain_base_recovers_killed_rebase() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);

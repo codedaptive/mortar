@@ -1,10 +1,15 @@
 //! CLI status -> real Oplog recovery decisions and Gitio, without settling or moving anything.
 //! Owned Fixture repositories; Testkit kills/reaps the actual CLI after its real rebase ref transaction.
-use crate::support::{pass_testkit_real_git, raw, Fixture, REQUEST, ZONE};
-use oplog::{KillPidProbe, OpPhase, OpRecord, PidProbe, RefMove};
-use std::{fs, os::unix::process::ExitStatusExt};
-use testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, KillPoint};
+use crate::support::{raw, Fixture, REQUEST};
+use oplog::{OpPhase, OpRecord, RefMove};
+use std::fs;
+// A signal: only the test that SIGKILLs mortar at testkit's #!/bin/sh git shim uses these.
+#[cfg(unix)]
+use {crate::support::{pass_testkit_real_git, ZONE}, oplog::{KillPidProbe, PidProbe}, std::os::unix::process::ExitStatusExt,
+    testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, KillPoint}};
 
+// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_join_finishes_once() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);

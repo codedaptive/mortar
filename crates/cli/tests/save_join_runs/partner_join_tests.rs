@@ -1,6 +1,8 @@
-use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, CHILD_ENV, REQUEST, ZONE}};
-use std::{fs, os::unix::process::ExitStatusExt, process::{Command, Stdio}};
-use testkit::KillPoint;
+use crate::{json, support::{fixture_partners::{partners, text, Partners}, raw, REQUEST, ZONE}};
+use std::fs;
+// A signal: only the tests that SIGKILL mortar at testkit's #!/bin/sh git shim use these.
+#[cfg(unix)]
+use {crate::support::CHILD_ENV, std::{os::unix::process::ExitStatusExt, process::{Command, Stdio}}, testkit::KillPoint};
 
 #[test]
 fn partner_join_unmoved_replays_only_request_and_repeats() {
@@ -22,6 +24,8 @@ fn partner_join_unmoved_replays_only_request_and_repeats() {
     assert_eq!(f.zone(), tip); assert_eq!(f.tip(REQUEST), tip);
 }
 
+// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     let f = Partners::new(); f.set();
@@ -58,6 +62,8 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     assert!(status.flag("saved")); assert!(status.flag("joined"));
 }
 
+// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
     let f = Partners::new(); f.set();
@@ -85,6 +91,8 @@ fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
     assert!(!status.flag("partner_moved"));
 }
 
+// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn partner_base_recovers_killed_rebase() {
     let f = Partners::new(); let cut_merge = f.set();

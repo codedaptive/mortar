@@ -1,7 +1,7 @@
 use crate::json::{check, Report};
 mod hook_script;
-// Only the hook tests' targets call it (folder_runs, land_runs, save_join_runs); the other targets that share this
-// module (guard_runs, across_kits, log_restore_runs, resolve_runs, status_need_runs) do not.
+// Only the hook tests' targets call it (across_kits, folder_runs, land_runs, save_join_runs); the other targets that
+// share this module (guard_runs, log_restore_runs, resolve_runs, status_need_runs) do not.
 #[allow(unused_imports)]
 pub use hook_script::write_hook;
 mod fixture_config;
@@ -28,7 +28,7 @@ pub use write_fixture_config::write_fixture_config;
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
-use std::{collections::BTreeMap, fs, os::unix::fs::PermissionsExt, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
+use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
 use testkit::{raw_git, RawGitOpts};
 
 pub const REQUEST: &str = "refs/heads/req/core/task";
@@ -139,7 +139,12 @@ pub fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
 pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { raw_git(&git.repo, args, &RawGitOpts::default()).stdout }
 pub fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().trim_end()).unwrap() }
 pub fn write(root: &Path, name: &str, bytes: &[u8]) { let path = root.join(name); fs::create_dir_all(path.parent().unwrap()).unwrap(); fs::write(path, bytes).unwrap(); }
-pub fn script(path: &Path, bytes: &[u8]) { fs::write(path, bytes).unwrap(); fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap(); }
+// An exec bit: the file is run directly as a program, which Windows does by extension, not by a mode bit.
+#[cfg(unix)]
+pub fn script(path: &Path, bytes: &[u8]) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::write(path, bytes).unwrap(); fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+}
 pub struct OwnDir(pub PathBuf);
 impl OwnDir {
     pub fn new() -> Self {

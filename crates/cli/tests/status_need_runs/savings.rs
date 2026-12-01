@@ -1,5 +1,8 @@
 use crate::{json::{self, Value}, observe::{peer, record_path}, support::{write, Fixture, CHILD_ENV}};
-use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Output};
+use std::{fs, path::Path, process::Output};
+// A Unix mode: only the read-only-folder test, which sets a mode Windows lacks, uses it.
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 
 const BASELINE: &str = "git status and git diff HEAD over this folder";
 
@@ -149,6 +152,8 @@ fn savings_xdg_state_takes_precedence_over_home() {
     assert!(!f.root.join(".local/state/mortar/savings.jsonl").exists());
 }
 
+// A Unix mode: the state folder is made unwritable with mode 0o500; Windows has no mode bits to do that.
+#[cfg(unix)]
 #[test]
 fn savings_unwritable_state_does_not_change_answer() {
     let f = unsaved();

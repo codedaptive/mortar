@@ -2,10 +2,13 @@
 //! The staged-after-finished case is not covered here.
 use crate::{observe::*, support::*};
 use gitio::IndexTreeError;
-use oplog::{KillPidProbe, OpPhase, PidProbe};
-use std::{fs, os::unix::process::ExitStatusExt};
-use testkit::{raw_git, KillPoint};
+use testkit::raw_git;
+// A signal: only the test that SIGKILLs mortar at testkit's #!/bin/sh git shim uses these.
+#[cfg(unix)]
+use {oplog::{KillPidProbe, OpPhase, PidProbe}, std::{fs, os::unix::process::ExitStatusExt}, testkit::KillPoint};
 
+// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the_folder() {
     // actual mortar join -> Join/Oplog Done -> Testkit kill/reap gate -> mortar status -> Gitio copied index.

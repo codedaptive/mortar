@@ -1,11 +1,10 @@
 //! Reuses after_publish's and snapshot_overlap_disk_sweep's owned repositories and full folder/ref/log observation,
 //! not a second whole-kit fake.
 pub use crate::snapshot_overlap_disk_sweep::fixture::{observe, ref_at, World};
-use crate::{json::{check, Report}, support::{raw, REQUEST}};
+use crate::{json::{check, Report}, support::REQUEST};
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord};
-use std::{fs, os::unix::process::ExitStatusExt, path::Path};
-use testkit::{path_with_first, run_with_kill_gate, write_git_path_first_call_kill_shim, KillPoint};
+use std::{fs, path::Path};
 
 pub fn agent(w: &World, path: &Path, words: &[&str], exit: i32, outcome: &str) -> Report {
     let mut c = w.s.f.command(path, &["--json"]); c.args(words);
@@ -37,7 +36,11 @@ pub fn assert_one_undo(w: &World, target: &OpRecord, old: &Oid, new: &Oid) -> Op
 /// (testkit's first-call kill shim gated on that line), so the kill lands after the op is durably Done and before
 /// the folder step that follows it. The caller's op log must hold no Done record of `kind` before the run. Then
 /// checks the worker died of SIGKILL holding join-core.lock and was reaped, and `kind` has its one Done record.
+// A git shim script and a signal: the first-call kill shim is a #!/bin/sh script run as `git` that ends the CLI by SIGKILL.
+#[cfg(unix)]
 pub fn kill_before_step(w: &World, verb: &str, kind: &str) {
+    use std::os::unix::process::ExitStatusExt;
+    use testkit::{path_with_first, run_with_kill_gate, write_git_path_first_call_kill_shim, KillPoint};
     let dir = w.s.f.common.join(format!("undo-save-join-resolve-{verb}-shim")); fs::create_dir(&dir).unwrap();
     write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&w.s.f.common),
         &format!(r#""kind":"{kind}".*"phase":"done""#), KillPoint::Before).unwrap();
@@ -49,4 +52,6 @@ pub fn kill_before_step(w: &World, verb: &str, kind: &str) {
     assert!(!oplog::PidProbe::pid_alive(&oplog::KillPidProbe, pid), "the killed lock holder must be reaped");
     assert_eq!(done(w, kind).len(), 1, "the real op must be durably Done before the missing folder step");
 }
-pub fn clean_index_bytes(w: &World) -> Vec<u8> { raw(&w.s.f.local(), &["ls-files", "--stage", "-z"]) }
+// A git shim script and a signal: only killed.rs, whose cases need the kill shim, reads it.
+#[cfg(unix)]
+pub fn clean_index_bytes(w: &World) -> Vec<u8> { crate::support::raw(&w.s.f.local(), &["ls-files", "--stage", "-z"]) }

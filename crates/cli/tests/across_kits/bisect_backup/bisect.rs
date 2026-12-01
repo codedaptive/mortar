@@ -1,9 +1,14 @@
 //! CLI run_bisect/parse_args/report joined to land::bisect and real published Land history, Git probes and locks.
 //! Probe results come from literal repository bytes or explicit process outcomes; no elapsed-time assertions.
 use super::fixture::Harness;
-use crate::{json::{check, Report}, support::{raw, script}};
-use std::{fs, path::{Path, PathBuf}, process::Command};
+use crate::json::{check, Report};
+use std::{path::Path, process::Command};
+// An exec bit: only the cases whose probe is a script run directly as a program use these.
+#[cfg(unix)]
+use {crate::support::{raw, script}, std::{fs, path::PathBuf}};
 
+// An exec bit: the probe is a script run directly as a program.
+#[cfg(unix)]
 fn byte_probe(s: &Harness) -> (PathBuf, PathBuf) {
     let program = s.f.root.join("byte-probe.sh"); let trace = s.f.root.join("probed-folders");
     script(&program, b"#!/bin/sh\nset -eu\nprintf '%s\\n' \"$PWD\" >>\"$1\"\nexec grep -qx base src/file\n");
@@ -14,6 +19,8 @@ fn run(s: &Harness, command: &mut Command, exit: i32, outcome: &str) -> Report {
     assert_eq!(s.observe(), before, "bisect must not change refs, op log, existing files/indexes or worktree registrations");
     s.assert_no_probes_left(); r
 }
+// An exec bit: only the cases with a script probe leave a trace to read.
+#[cfg(unix)]
 fn removed_trace(trace: &Path, probes: usize) {
     let text = fs::read_to_string(trace).unwrap(); let paths: Vec<_> = text.lines().collect();
     assert_eq!(paths.len(), probes);
@@ -21,6 +28,8 @@ fn removed_trace(trace: &Path, probes: usize) {
     let mut unique = paths.clone(); unique.sort(); unique.dedup(); assert_eq!(unique.len(), paths.len());
 }
 
+// An exec bit: the probe is a script run directly as a program.
+#[cfg(unix)]
 #[test]
 fn fast_forward_and_merge_culprits_name_the_actual_landing_squash_and_zone_and_remove_every_probe() {
     for merge in [false, true] {
@@ -38,6 +47,8 @@ fn fast_forward_and_merge_culprits_name_the_actual_landing_squash_and_zone_and_r
     }
 }
 
+// An exec bit: the probe is a script run directly as a program.
+#[cfg(unix)]
 #[test]
 fn a_real_commit_without_mortar_trailers_is_named_without_inventing_a_change_id_or_zone() {
     let s = Harness::new(); let failed = s.f.commit(&s.f.base, &[("src/file", b"broken\n")], "ordinary commit, no trailers\n");
@@ -70,6 +81,8 @@ fn both_not_found_reasons_preserve_history_and_remove_probe_worktrees() {
     }
 }
 
+// An exec bit: the probe is a script run directly as a program.
+#[cfg(unix)]
 #[test]
 fn last_pass_off_the_first_parent_line_and_failed_off_origin_are_refused_before_running_any_command() {
     for last_off in [true, false] {
@@ -96,6 +109,8 @@ fn a_command_that_cannot_start_stops_at_the_failed_commit_and_leaves_no_probe_or
     assert_eq!(r.text("next"), "check that the test command's program exists and can be run, then repeat the same command");
 }
 
+// An exec bit: the probe is a script run directly as a program.
+#[cfg(unix)]
 #[test]
 fn actor_after_double_dash_is_passed_to_each_probe_not_consumed_as_a_cli_global() {
     let s = Harness::new(); let (_, failed) = s.failing_landing(false);
@@ -105,6 +120,8 @@ fn actor_after_double_dash_is_passed_to_each_probe_not_consumed_as_a_cli_global(
     assert_eq!(r.text("commit"), failed.as_str()); assert_eq!(fs::read(&trace).unwrap(), b"--actor\nprobe-owner\n--actor\nprobe-owner\n");
 }
 
+// An exec bit and a FIFO: the probe is a script run directly as a program, blocked on a mkfifo pipe.
+#[cfg(unix)]
 #[test]
 fn a_fifo_blocked_probe_is_reported_timed_out_and_counted_as_a_failure_without_a_speed_oracle() {
     let s = Harness::new(); let (_, failed) = s.failing_landing(false);

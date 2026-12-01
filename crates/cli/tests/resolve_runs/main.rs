@@ -12,6 +12,8 @@ mod resolve_base_tests;
 mod resolve_unusual;
 mod resolve_refusals;
 mod resolve_pending;
+// A signal: its one test SIGKILLs resolve at testkit's #!/bin/sh git shim and reads the signal.
+#[cfg(unix)]
 mod resolve_catch_up;
 mod objects;
 mod paused;

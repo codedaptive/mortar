@@ -1,7 +1,7 @@
 //! CLI run_backup/run_restore_backup and reports joined to land::backup/restore_backup, real Git transport and Oplog.
 //! Independent ref/OID inventories prove a round trip, repeat safety, local divergence preservation and hook refusal.
 use super::fixture::Harness;
-use crate::support::{raw, script, REQUEST, SNAP, ZONE};
+use crate::support::{raw, write_hook, REQUEST, SNAP, ZONE};
 use gitio::Oid;
 use std::fs;
 
@@ -86,7 +86,7 @@ fn restoring_a_host_with_no_backup_is_an_inert_restored_report_not_a_refusal() {
 #[test]
 fn a_real_remote_hook_refuses_backup_with_cli_words_and_no_remote_or_local_ref_movement() {
     let s = Harness::new(); inventory(&s);
-    script(&s.bare.join("hooks/pre-receive"), b"#!/bin/sh\nwhile read old new ref; do\ncase \"$ref\" in refs/mortar-backup/*) printf 'backup rejected\\n' >\"$(git rev-parse --git-dir)/bisect-backup-hook-ran\"; exit 1;; esac\ndone\n");
+    write_hook(&s.bare, "pre-receive", b"#!/bin/sh\nwhile read old new ref; do\ncase \"$ref\" in refs/mortar-backup/*) printf 'backup rejected\\n' >\"$(git rev-parse --git-dir)/bisect-backup-hook-ran\"; exit 1;; esac\ndone\n");
     let remote_before = s.remote_refs(); let local_before = refs(&s);
     let r = s.app(&["backup"], 3, "refused");
     assert_eq!(r.text("owner"), "the remote origin");

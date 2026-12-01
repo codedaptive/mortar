@@ -3,7 +3,6 @@
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
-use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
 
@@ -18,7 +17,15 @@ use crate::world::{world_env, Ran, World};
 /// that could not start, or a transcript that could not be made, shows why.
 pub fn agent_session(world: &World, cwd: &Path, env: &[(OsString, OsString)], command: &OsStr, transcript: &Path) -> Ran {
     match session(world, cwd, env, command, transcript) {
-        Ok(status) => Ran { code: status.code(), signal: status.signal(), stdout: String::new(), stderr: String::new() },
+        Ok(status) => {
+            // A signal: only Unix ends a process by signal; on Windows a process ends with an exit code alone.
+            #[cfg(unix)]
+            let signal = std::os::unix::process::ExitStatusExt::signal(&status);
+            // A signal: Windows has none, so no child there ends by one.
+            #[cfg(not(unix))]
+            let signal = None;
+            Ran { code: status.code(), signal, stdout: String::new(), stderr: String::new() }
+        }
         Err(error) => Ran::from_error("the agent", error),
     }
 }

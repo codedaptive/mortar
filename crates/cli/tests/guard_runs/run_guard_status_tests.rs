@@ -13,7 +13,6 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -101,7 +100,12 @@ fn guard_status_of_a_foreign_reference_transaction_is_refused_naming_its_path() 
     let (_repo, root) = repo();
     let foreign = root.join(".git/hooks/reference-transaction");
     fs::write(&foreign, FOREIGN).unwrap();
-    fs::set_permissions(&foreign, fs::Permissions::from_mode(0o755)).unwrap();
+    // An exec bit: git for Windows runs a hook through its own sh and neither sets nor reads one (SPEC-platforms, On Windows 4).
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&foreign, fs::Permissions::from_mode(0o755)).unwrap();
+    }
     let report = check(guard(&root, "status"), "guard", 3, "foreign-hook");
     let path = shown(&foreign);
     assert!(report.strings("lines").contains(&format!(
