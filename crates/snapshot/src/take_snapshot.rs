@@ -1,31 +1,26 @@
 //! take_snapshot: run the caller's formatter over a folder's changed files, then save the folder's files as a commit
-//! on the target's snapshot ref; the body of snapshot_formatted (Pathspecs) and snapshot_folder_formatted (Folders).
+//! on the target's snapshot ref; the body of snapshot_folder_formatted (and so of snapshot_folder and save).
 //! No unit test: it runs git and the formatter and appends to the op log, and holds no decision of its own;
 //! decide_snapshot, snapshot_ref_name, snapshot_parents, snapshot_trailers, snapshot_op, snapshot_from_apply,
 //! formatter_paths, formatter_argv, decide_formatter_wait, decide_group_run_end and decide_formatter_result are its
 //! decisions and have their tests.
-//! The integration tests in tests/snapshot cover it through snapshot, in a throwaway repository:
+//! The integration tests in tests/snapshot cover it through snapshot_folder, in a throwaway repository:
 //! - a first snapshot of a target with no attempt writes a commit with parents [HEAD], message "snapshot" with
 //!   Mortar-Request and Mortar-Zone trailers, moves refs/mortar/snap/<zone>/<request> (the no-attempt ref) to it
-//!   and leaves a done op record:
-//!   tests/snapshot/lifecycle.rs::first_snapshot_saves_real_tree_parent_trailers_ref_and_attributed_op;
-//! - a second snapshot of an unchanged folder writes nothing and returns the same commit with written false; a
-//!   snapshot after a change chains parents [HEAD, previous snapshot]:
-//!   lifecycle.rs::unchanged_writes_nothing_then_changed_snapshot_chains_head_and_previous;
+//!   and leaves a done op record; a second snapshot of an unchanged folder writes nothing and returns the same commit
+//!   with written false; a snapshot after a change chains parents [HEAD, previous snapshot]:
+//!   tests/snapshot/lifecycle.rs;
 //! - a ref moved by someone else between the read and the apply gives RefMoved and is left as found:
-//!   tests/snapshot/race.rs::foreign_logged_move_after_previous_read_is_refused_without_overwriting_ref_or_files;
+//!   tests/snapshot/race.rs;
 //! - a new 6 MiB file over DEFAULT_SIZE_CAP is left out of the commit's tree and listed in refused, on a written
-//!   answer (tests/snapshot/caps.rs::new_six_mib_file_is_reported_but_large_changed_head_file_is_kept) and on an
-//!   unchanged one (caps.rs::refused_only_change_is_saved_and_unchanged_outcome_still_reports_the_refusal);
-//! - an attempt target's trysnap ref is written, through snapshot, apart from the request's ref:
-//!   tests/snapshot/attempts.rs::attempts_have_independent_snapshot_chains_and_saved_reads_only_the_selected_ref.
+//!   answer and on an unchanged one: tests/snapshot/caps.rs;
+//! - an attempt target's trysnap ref is written apart from the request's ref: tests/snapshot/attempts.rs.
 //!
 //! The formatter cases are run_formatter's header's: tests/snapshot/formatter.rs, formatter_paths.rs,
-//! formatter_timeout.rs and formatter_group.rs (the process-group cases) cover them.
-//! The Folders form, through snapshot_folder and snapshot_folder_formatted: tests/snapshot/forms_excludes.rs.
+//! formatter_timeout.rs and formatter_group.rs (the process-group cases) cover them. The folder-name excludes:
+//! tests/snapshot/forms_excludes.rs.
 
 use crate::decide_snapshot::decide_snapshot;
-use crate::excludes::Excludes;
 use crate::folder_tree::folder_tree;
 use crate::read_previous_snapshot::read_previous_snapshot;
 use crate::run_formatter::run_formatter;
@@ -40,11 +35,11 @@ use gitio::Git;
 use oplog::{apply, new_op_id, unix_now};
 use std::path::Path;
 
-/// Runs `formatter` over `folder`'s changed files, then saves `folder`'s files, minus the built-in excludes,
-/// `excludes` and each new file (not in HEAD) over `size_cap` bytes, listed in refused, as a commit on
-/// the target's snapshot ref (snapshot_ref_name: `refs/mortar/snap/<zone>/<request>`, or
-/// `refs/mortar/trysnap/<zone>/<request>/<k>` with attempt k (from 1)), with parents [HEAD] for the ref's
-/// first snapshot and [HEAD, previous snapshot] after that. Every run uses git from PATH in `folder`, which must be
+/// Runs `formatter` over `folder`'s changed files, then saves `folder`'s files, minus the built-in folders, each
+/// folder named in `extra_folders` at any depth and each new file (not in HEAD) over `size_cap` bytes, listed in
+/// refused, as a commit on the target's snapshot ref (snapshot_ref_name: `refs/mortar/snap/<zone>/<request>`, or
+/// `refs/mortar/trysnap/<zone>/<request>/<k>` with attempt k (from 1)), with parents [HEAD] for the ref's first
+/// snapshot and [HEAD, previous snapshot] after that. Every run uses git from PATH in `folder`, which must be
 /// the folder's top.
 ///
 /// The formatter runs over run_formatter's files (the changed then untracked regular files the snapshot would save
@@ -64,14 +59,14 @@ use std::path::Path;
 pub(crate) fn take_snapshot(
     folder: &Path,
     target: &SnapshotTarget,
-    excludes: Excludes,
+    extra_folders: &[String],
     size_cap: u64,
     formatter: Option<&Formatter>,
 ) -> Result<SnapshotOutcome, SnapshotError> {
     let git = Git::new(folder);
     let refname = snapshot_ref_name(target)?;
-    let formatted = run_formatter(&git, folder, formatter, excludes, size_cap)?;
-    let (head, tree, refused) = folder_tree(&git, folder, excludes, size_cap)?;
+    let formatted = run_formatter(&git, folder, formatter, extra_folders, size_cap)?;
+    let (head, tree, refused) = folder_tree(&git, folder, extra_folders, size_cap)?;
     let previous = read_previous_snapshot(&git, &refname)?;
     if let SnapshotDecision::Unchanged(commit) = decide_snapshot(&tree, previous.as_ref()) {
         return Ok(SnapshotOutcome { commit, tree, written: false, refused, formatted });

@@ -1,6 +1,6 @@
-//! SaveOutcome: what a save_with_hooks call left behind, and the `outcome` field of a save_from_snapshot_with_hooks
-//! answer. A declaration only; saved_with_snapshot_from_tests builds it. The save integration tests read it in
-//! tests/snapshot/save_cases.rs and save_repair.rs (save_with_hooks.rs's header lists their cases).
+//! SaveOutcome: what a save call left behind, and the `outcome` field of a save_from_snapshot answer. A declaration
+//! only; saved_with_snapshot_from_tests builds it. The save integration tests read it in tests/snapshot/save_cases.rs,
+//! save_repair.rs and forms_save.rs (save.rs's header lists their cases).
 
 use crate::RefusedFile;
 use gitio::Oid;

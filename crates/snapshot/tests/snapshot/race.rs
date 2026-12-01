@@ -1,22 +1,22 @@
 use crate::support::{blob, child_repo, fixture_target, shim_child, write, write_child_outcome, Fixture};
 use gitio::{Git, Oid};
 use oplog::{apply, decode_lock_record, oplog_path, read_op_log, ApplyOutcome, Op, OpPhase, OpResult, RefMove};
-use snapshot::{snapshot, SnapshotError, DEFAULT_SIZE_CAP};
+use snapshot::{snapshot_folder, SnapshotError, DEFAULT_SIZE_CAP};
 use std::{env, fs, path::PathBuf};
 
 #[test]
 fn foreign_logged_move_after_previous_read_is_refused_without_overwriting_ref_or_files() {
-    // Joins snapshot -> previous-ref read -> real competing oplog apply -> snapshot's expected-old CAS.
+    // Joins snapshot_folder -> previous-ref read -> real competing oplog apply -> snapshot's expected-old CAS.
     // The caller holds the zone lock throughout. The injected foreign operation deliberately models
-    // an uncooperative writer; snapshot must not take the caller's lock or overwrite the foreign ref.
+    // an uncooperative writer; snapshot_folder must not take the caller's lock or overwrite the foreign ref.
     let f = Fixture::new(&[]);
-    let first = snapshot(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
+    let first = snapshot_folder(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
     let foreign = f.git.commit_tree(&first.tree, std::slice::from_ref(&f.head), "foreign save\n", None, None).unwrap();
     write(&f.repo.path, "root.txt", b"snapshot change that must remain on disk\n");
     let index_before = fs::read(f.common.join("index")).unwrap();
     let lock_before = fs::read(&f.lock.path).unwrap();
     let worker_log = f.common.join("snapshot-race.log");
-    // commit-tree is reached only after snapshot has read the old snap ref and its tree.
+    // commit-tree is reached only after snapshot_folder has read the old snap ref and its tree.
     // The real helper must finish its apply before the original git invocation continues.
     // The worker's own git runs pass through this shim too; oplog's apply runs no commit-tree, so they never trigger it.
     let payload = shim_child(
@@ -75,7 +75,7 @@ fn foreign_logged_move_after_previous_read_is_refused_without_overwriting_ref_or
 #[ignore = "the racing snapshot, run by its parent in a child whose PATH finds the race shim's git first"]
 fn racing_snapshot_child() {
     let repo = child_repo();
-    match snapshot(&Git::new(&repo), &repo, &fixture_target(), &[], DEFAULT_SIZE_CAP) {
+    match snapshot_folder(&repo,&fixture_target(), &[], DEFAULT_SIZE_CAP) {
         Err(SnapshotError::RefMoved(record)) => write_child_outcome(&format!("{record:?}")),
         other => panic!("expected RefMoved from oplog CAS, got {other:?}"),
     }

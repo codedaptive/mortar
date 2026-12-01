@@ -1,5 +1,4 @@
-//! saved_with_snapshot_from: the answer save_snapshot_onto gives on either Ok path, for save_with_hooks,
-//! save_from_snapshot_with_hooks, save and save_from_snapshot.
+//! saved_with_snapshot_from: the answer save_snapshot_onto gives on either Ok path, for save and save_from_snapshot.
 
 use crate::{SaveOutcome, SavedWithSnapshot, SnapshotOutcome};
 use gitio::Oid;

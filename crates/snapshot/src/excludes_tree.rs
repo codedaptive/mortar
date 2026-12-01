@@ -1,30 +1,21 @@
-//! excludes_tree: one tree build of folder_tree, from the caller's excludes and the files the size cap refused.
-//! No unit test: it only runs git; snapshot_excludes_tests and capped_excludes_tests cover the Pathspecs form's
-//! excludes, and folder_excludes_tests the Folders form's.
-//! The integration tests in tests/snapshot cover it through folder_tree: the Pathspecs form through snapshot and
-//! saved_state (tests/snapshot/sparse_excludes.rs, caps.rs, sizing_edges.rs, cap_mismatch_race.rs), the Folders form
-//! through snapshot_folder, snapshot_folder_formatted and folder_saved_state (tests/snapshot/forms_excludes.rs).
+//! excludes_tree: one tree build of folder_tree, from the caller's folder names and the files the size cap refused.
+//! No unit test: it only runs git; folder_excludes_tests covers the excludes it passes.
+//! The integration tests in tests/snapshot cover it through folder_tree, by snapshot_folder,
+//! snapshot_folder_formatted and folder_saved_state: tests/snapshot/forms_excludes.rs, sparse_excludes.rs, caps.rs,
+//! sizing_edges.rs and cap_mismatch_race.rs.
 
-use crate::capped_excludes::capped_excludes;
-use crate::excludes::Excludes;
 use crate::folder_excludes::folder_excludes;
-use crate::snapshot_excludes::snapshot_excludes;
 use crate::{RefusedFile, SnapshotError};
 use gitio::{Git, Oid};
 
-/// The tree of `git`'s folder from `head`, leaving out the built-in excludes, `excludes` and each `refused` file.
-/// Pathspecs go to gitio's snapshot_tree as git pathspecs, each refused file as a literal pathspec; Folders go to
-/// gitio's snapshot_tree_excluding as folder names, each refused file as its one exact path. Writes tree objects;
-/// moves no ref.
+/// The tree of `git`'s folder from `head`, leaving out the built-in folders and each folder named in `extra_folders`
+/// at any depth, and each `refused` file as its one exact path (gitio's snapshot_tree_excluding). Writes tree
+/// objects; moves no ref.
 pub(crate) fn excludes_tree(
     git: &Git,
     head: &Oid,
-    excludes: Excludes,
+    extra_folders: &[String],
     refused: &[RefusedFile],
 ) -> Result<Oid, SnapshotError> {
-    match excludes {
-        Excludes::Pathspecs(extra) => git.snapshot_tree(head, &snapshot_excludes(&capped_excludes(extra, refused)?)),
-        Excludes::Folders(names) => git.snapshot_tree_excluding(head, &folder_excludes(names, refused)?),
-    }
-    .map_err(SnapshotError::Git)
+    git.snapshot_tree_excluding(head, &folder_excludes(extra_folders, refused)?).map_err(SnapshotError::Git)
 }

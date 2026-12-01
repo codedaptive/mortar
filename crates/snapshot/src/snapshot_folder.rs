@@ -1,8 +1,8 @@
 //! snapshot_folder: save a folder's files as a commit on the target's snapshot ref, with no formatter, with the
 //! caller's excludes as folder names.
-//! No unit test: it only calls snapshot_folder_formatted with no formatter. The integration tests are in
-//! tests/snapshot/forms_excludes.rs: snapshot_folder_excludes_folder_names_and_exact_refused_paths_without_touching_index
-//! and folder_saved_state_uses_the_same_excludes_and_reports_refusals_before_and_after_snapshot.
+//! No unit test: it only calls snapshot_folder_formatted with no formatter. Its integration cases are those
+//! take_snapshot's header lists that need no formatter (tests/snapshot/lifecycle.rs, race.rs, caps.rs, attempts.rs),
+//! and the folder-name cases in tests/snapshot/forms_excludes.rs.
 
 use crate::snapshot_folder_formatted::snapshot_folder_formatted;
 use crate::{SnapshotError, SnapshotOutcome, SnapshotTarget};
