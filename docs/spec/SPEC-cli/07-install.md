@@ -4,6 +4,11 @@ Governed by: Bob's contract, creator #3116 (team/general.log:1821). It is modell
 (`ts`) and temperare (`tm`) follow the same contract. S-174 settles the points the contract leaves open. The cli
 writes files and links with std. Its one git call is the project root for `--location local`, made through gitio.
 
+Windows: install has no Windows form yet. On Windows, `mr install` and `mr uninstall` are refused, exit 3, naming
+that, with nothing read or written; their tests are gated off Windows for that reason (SPEC-platforms, ADR 0024).
+The refusal's `next:` (8: exit 3 names the next step) is to run mortar from where it is: the binary runs from the
+folder it was built or copied into. `--version` is the same everywhere. The binary's Windows name, folder and PATH are a design still to be made.
+
 ## mr install
 `mr install [--no-place] [--short-name] [--target <harness>[,<harness>...]] [--mode skill] [--location global|local] [-y]`
 (`mortar install` alike). This is not an agent verb. It takes no `--actor`, needs no repository, config or lock, and

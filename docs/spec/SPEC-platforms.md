@@ -1,0 +1,100 @@
+# SPEC platforms: macOS, Windows, Linux (Designer-Mortar, 2026-12-01)
+
+Governed by: PLAN-finish-wuji step 3 ("a real Windows run") and CHARTER-wuji "What it needs" (git, on macOS, Linux
+or Windows). Wuji is built and tested on macOS. Step 3 runs it for real on Windows and type-checks it for Linux
+(ADR 0024).
+
+## What runs where
+| Platform | Proof | Where |
+|---|---|---|
+| macOS | every test group, and `make accept` | this Mac, as before |
+| Windows | the unit and integration groups pass at the commit: the Windows run, below | gammaAI (`ssh gammaAI`: PowerShell, the MSVC toolchain, git, `gh` logged in) |
+| Linux | the workspace type-checks, its tests included: `make check-cross`, below | this Mac |
+
+The validation group and the acceptance drive run on the Mac only, as Jin's and Tao's do: the Windows run is the
+suite.
+
+## The Windows run: `scripts/windows_run.sh`, `make windows-run`
+Copied from Jin's `scripts/windows_run.sh` and Tao's `make windows-run`. Both files are orc's, as the Makefile and
+`scripts/` are (product.md, the orchestrator's walls).
+- `make windows-run [COMMIT=<rev>]` runs `sh scripts/windows_run.sh <rev>` (default `develop`). Settings:
+  `WINDOWS_HOST` (default `gammaAI`) and `MORTAR_REPO` (default this checkout). Below, `<short>` is the commit's first
+  12 hex digits.
+- It pushes the commit to origin as a throwaway branch `ci/<short>`, from a throwaway bare repository that borrows
+  this one's objects, so nothing is written in the shared repository. The branch is deleted after the run, also
+  when the run fails.
+- On the machine it clones that commit into `<home>\wuji-ci\<short>\`, under the home of the user ssh logs in as.
+  cargo's home is inside that folder, and `CARGO_NET_GIT_FETCH_WITH_CLI=true`, so cargo fetches ccvcslib at its
+  pinned tag through the git CLI, which has the machine's GitHub login.
+- It runs `cargo test --workspace --locked --lib --bins --test <t>... --no-fail-fast`, naming every test target except
+  `validation`. That is the unit and integration groups, as `scripts/test_one.sh` draws them.
+- It runs them with the git isolation that `make` gives every test (Makefile:4-10): `GIT_CONFIG_GLOBAL` names an
+  empty config, `GIT_CONFIG_NOSYSTEM=1`, and no `GIT_AUTHOR_*` or `GIT_COMMITTER_*` variable is set. Without it, git
+  for Windows' system config (the installer's `core.autocrlf`, among others) would reach the throwaway repositories.
+- It brings the output and the exit code back into `target/windows-run/<short>/out/`, prints the names of the failing
+  tests, and deletes the folder on the machine. Nothing else there is touched.
+- Exit 0 when the tests pass; 1 when a test fails there; 2 when the run could not be made (no machine, no push, or
+  no result back).
+
+## `make accept`: "Windows run green at the commit"
+- After the drive, `make accept` runs the Windows run at HEAD of the checkout it runs in. It adds one last line to
+  the report:
+  - `windows: Windows run green at the commit <commit>: PASS`;
+  - `FAIL (tests failed there: target/windows-run/<short>/out/cargo-test.txt)`;
+  - `NOT RUN (<why>)`: the run could not be made, or the checkout holds changes that HEAD does not (the machine clones
+    the commit, not the folder).
+- Exit: the drive's code when the drive failed; else 1 on FAIL; else 3 on NOT RUN; else 0. The Windows line is
+  always asked for, so a run not made has not passed. The drive's own steps 4 and 5 keep their rule (ACCEPT
+  00-index): run on request, and a NOT RUN there changes no exit code.
+
+## Linux: a type-check, `make check-cross`
+- `make check-cross` runs `cargo check --workspace --all-targets --target <t>` for `x86_64-unknown-linux-gnu` and
+  `x86_64-pc-windows-msvc`, as Tao's target does. Each target's standard library must be installed (`rustup target
+  add <t>`); both are on this Mac. It is orc's, as `make windows-run` is.
+- For Linux this check is the whole proof (the plan: "Linux needs a type-check only"). For Windows it finds a
+  compile error on the Mac in seconds, before a run on gammaAI.
+- Orc runs it before each Windows run and at the step's Done commit. It is not a landing check.
+
+## Platform gates
+- When a crate's step 3 work is squashed, every platform gate still in that crate is listed in the squash message,
+  one line each: its file:line and one reason. That covers `cfg(unix)`, `cfg(not(windows))` and
+  `cfg(target_os = ...)`, on tests and on product code, and gates that were there before step 3. Kong reads the list
+  (the plan).
+- A reason names what the gated code needs that the other platform lacks. Examples: a signal or a process group; an
+  exec bit; a symlink (Windows makes one only in Developer Mode or with admin rights); a path that is not Unicode;
+  clonefile(2). "It fails on Windows" is not a reason.
+- A test that can be made portable is made portable. A gate is for what a platform lacks.
+- A gate in product code that makes a verb do less on a platform than its spec says is a question for the designer
+  before its squash. The answer goes in "On Windows", below, and in that verb's own spec.
+
+## On Windows
+Where Wuji does something different on Windows, the spec of each verb says so too:
+1. **Build output** (SPEC-folders WO-folders-3): copied, outcome `copied`, since Windows has no clonefile.
+2. **Install and uninstall** (SPEC-cli 07): refused, exit 3. Install has no Windows form yet.
+3. **The formatter's and a bisect probe's time limit** (SPEC-snapshot, SPEC-land 07): there is no process group,
+   so only the command's own process is killed.
+4. **The guard's hooks** (SPEC-land 06): the same scripts, which begin `#!/bin/sh`. git for Windows runs such a hook
+   with its own sh, and that sh finds `mortar.exe` by the bare name. No exec bit is set or read.
+5. **A program on PATH** (cli `first_on_path`, for `mr install` and `mr guard install`): it is found as cmd and
+   PowerShell find a bare name. In each PATH entry in order, the name is tried with each of `PATHEXT`'s extensions,
+   in PATHEXT's order; when `PATHEXT` is unset or lists none, that list is `.COM;.EXE;.BAT;.CMD`. A name that already
+   ends in one of those extensions, in any case, is tried as given instead. A name that ends in none of them is never
+   matched as given, since cmd adds an extension to it. Any regular file counts: there is no exec bit to read. This
+   is Tao's rule for the same lookup (Tao's SPEC-procio, `which`).
+6. **A lock's holder** (SPEC-oplog WO-oplog-3): Windows has no `kill`, so whether the holder's pid is alive is asked
+   with `tasklist`, reading the PID field of its CSV rows. A dead holder on this host is taken over, as on Unix, and
+   a probe that cannot run answers alive.
+
+## Orders
+- Orc runs `make check-cross`, then the first Windows run at develop. He cuts one order per crate from what fails,
+  sorted into three kinds, as Tao's step 3 did:
+  - (a) a test that assumes Unix: made portable, or gated with its reason;
+  - (b) product behaviour wrong on Windows: fixed to this spec, with a test that shows it on Windows;
+  - (c) something missing on gammaAI (a tool, or a git under the 2.46.0 floor): listed in the step report, not gated.
+- The orders land as one batch (global rule 13). The Windows run is then made again at the batch's commit.
+
+## Done
+- At one develop commit: `make accept`'s report reads `windows: Windows run green at the commit <commit>: PASS`, and
+  `make check-cross` is clean. Every step 3 squash message carries its gate list, and Kong has cleared each squash.
+- After it: the README's "Not for Windows" line, and its "never a byte copy" for `mr folder request`, say what
+  Windows does (orc's docs).

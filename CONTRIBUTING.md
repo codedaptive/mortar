@@ -61,7 +61,10 @@ make test-one DIR=crates/join GROUP=integration
 make test-one DIR=crates/cli/src/status     # one module's unit tests
 make test-one DIR=crates/cli/tests/across_kits  # one integration test target
 make accept                                 # the acceptance drive
-make script-test                            # checks scripts/test_one.sh's handling of DIR
+make check-cross                            # type-check for Linux and Windows (needs `rustup target add`)
+make windows-run                            # unit and integration groups on Windows at COMMIT (default develop)
+make script-test                            # checks test_one.sh's DIR handling and the Windows run's suite line,
+                                            # result reading and accept line; reaches no machine
 ```
 
 `CARGO_TEST_ARGS=<name>` narrows a unit-group `test-one` run to the tests whose name matches. For `GROUP=integration` on a whole crate it narrows the `tests/` targets, but not the library's `integration::` modules: there libtest keeps the tests that match either the name or `integration::`.
@@ -74,7 +77,7 @@ There are three groups of test, chosen with `GROUP`:
 | `integration` | The library's `integration` modules, and every target under `tests/` except `validation` | A test that runs real git, or the built program, in a throwaway repository |
 | `validation` | A crate's `tests/validation` target, built in release mode (no crate has one yet) | A drive of the whole program measured against a threshold |
 
-`make accept` builds the program under both its names and drives it, as a black box, through whole flows on throwaway repositories: the set-up and agent verbs, a full landing, the guard, and kills in the middle of ref moves. It prints a plain-text report and leaves it at `target/accept/report.txt`. Two further steps run only when the environment variable each one names is set; the report says which were not run.
+`make accept` builds the program under both its names and drives it, as a black box, through whole flows on throwaway repositories: the set-up and agent verbs, a full landing, the guard, and kills in the middle of ref moves. It prints a plain-text report and leaves it at `target/accept/report.txt`. Two further steps run only when the environment variable each one names is set; the report says which were not run. Then it runs the Windows run at HEAD and adds the report's last line, `windows: Windows run green at the commit <commit>: PASS`, FAIL or NOT RUN; when the drive itself passed, it exits 1 on FAIL and 3 on NOT RUN.
 
 Rules for tests:
 
