@@ -62,6 +62,7 @@ pub use squash::SQUASH;
 pub use with_lock::with_lock;
 pub use zone::ZONE;
 
-// On Windows only after_publish_ops reads a Prepared: base, squash and remote serve the kill cases alone.
+// Windows lacks a signal and a git shim script, so it runs no kill case: there only after_publish_ops reads a
+// Prepared, and base, squash and remote go unread.
 #[cfg_attr(not(unix), allow(dead_code))]
 pub struct Prepared { pub f: Fixture, pub base: Oid, pub new: Oid, pub squash: Squash, pub remote: Git }

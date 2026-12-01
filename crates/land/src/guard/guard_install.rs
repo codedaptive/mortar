@@ -54,7 +54,8 @@ pub fn guard_install(git: &Git, refs: &LandRefs) -> Result<(), GuardError> {
     Ok(())
 }
 
-/// Sets HOOK_MODE on the existing hook at `path` through an open handle, failing as Io naming the hook.
+/// Sets HOOK_MODE (on unix; Windows sets no mode) on the existing hook at `path` through an open handle, failing as
+/// Io naming the hook.
 fn set_hook_mode(path: &Path) -> Result<(), GuardError> {
     File::open(path)
         .and_then(|file| set_exec_bits(&file, HOOK_MODE))

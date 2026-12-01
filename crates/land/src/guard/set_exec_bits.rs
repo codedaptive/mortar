@@ -1,4 +1,5 @@
-//! set_exec_bits: set a hook's mode through its open handle, on unix only. It does file I/O, so it has no unit test.
+//! set_exec_bits: set a hook's mode through its open handle, on unix only. It has no sibling unit test: on unix it
+//! changes a real file's mode, which is integration ground, and elsewhere it does nothing that could fail.
 //! tests/land_rit/guard_installation.rs checks the mode on both hooks (on unix).
 
 use std::fs::File;

@@ -38,6 +38,8 @@ pub(crate) fn install_hook(fx: &Fixture, name: &str, script: &str) {
 }
 
 pub struct Fixture {
+    /// Read only by the kill cases, which Windows cannot run: it lacks a signal and a git shim script.
+    #[cfg_attr(not(unix), allow(dead_code))]
     pub repo: TestRepo,
     /// Holds the bare remote and the integration folder; kept only so they are removed with the fixture.
     _elsewhere: TestRepo,
