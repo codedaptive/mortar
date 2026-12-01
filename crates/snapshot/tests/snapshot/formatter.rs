@@ -1,10 +1,14 @@
 use crate::support::{assert_snapshot_written, blob, write, Fixture};
-use snapshot::{snapshot_folder_formatted, Formatter, FormatterResult, DEFAULT_SIZE_CAP};
-use std::path::PathBuf;
-// Unix only: these serve the tests below that run a /bin/sh formatter script or a git shim script.
+use snapshot::{run_in_group, snapshot_folder_formatted, Formatter, FormatterResult, GroupRunEnd, DEFAULT_SIZE_CAP};
+use std::{ffi::OsString, path::PathBuf, time::Duration};
+// Unix only: these serve the tests below whose formatter_script writes through testkit's write_git_shim or whose
+// shim_child writes through testkit's write_git_path_shim, both cfg(unix) (they set an exec bit); Windows starts no
+// #!/bin/sh script as a program.
 #[cfg(unix)]
 use crate::support::{child_repo, fixture_target, formatter_script, shim_child, write_child_outcome};
-// Unix only: these serve the tests below that run a /bin/sh formatter script or a git shim script.
+// Unix only: these serve the tests below whose formatter_script writes through testkit's write_git_shim or whose
+// shim_child writes through testkit's write_git_path_shim, both cfg(unix) (they set an exec bit); Windows starts no
+// #!/bin/sh script as a program.
 #[cfg(unix)]
 use {gitio::Oid, snapshot::{folder_saved_state, SnapshotOutcome}, std::fs};
 
@@ -15,7 +19,8 @@ const MISSING_PROGRAM: &str = "No such file or directory";
 #[cfg(windows)]
 const MISSING_PROGRAM: &str = "(os error 2)";
 
-// Unix only: runs a /bin/sh formatter script.
+// Unix only: formatter_script writes it with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit);
+// Windows starts no #!/bin/sh script as a program.
 #[cfg(unix)]
 #[test]
 fn rewriting_formatter_runs_once_with_literal_argv_in_folder_and_snapshot_saves_its_output() {
@@ -54,7 +59,8 @@ fn rewriting_formatter_runs_once_with_literal_argv_in_folder_and_snapshot_saves_
     assert_eq!(fs::read(oplog::oplog_path(&f.common)).unwrap(), log_before);
 }
 
-// Unix only: runs a /bin/sh formatter script.
+// Unix only: formatter_script writes it with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit);
+// Windows starts no #!/bin/sh script as a program.
 #[cfg(unix)]
 #[test]
 fn exit_one_is_reported_with_code_and_stderr_but_snapshot_still_records_unformatted_files() {
@@ -79,7 +85,7 @@ fn missing_formatter_is_spawn_failed_and_does_not_prevent_snapshot_or_log() {
     // Joins the OS's actual missing-program spawn error -> listed SpawnFailed cause -> successful gitio/oplog snapshot.
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"save despite missing program\n");
-    let formatter = Formatter { program: f.common.join("not-installed-formatter"), args: vec!["--".into()], timeout: std::time::Duration::from_secs(60) };
+    let formatter = Formatter { program: f.common.join("not-installed-formatter"), args: vec!["--".into()], timeout: Duration::from_secs(60) };
     assert!(!formatter.program.exists());
     let saved = snapshot_folder_formatted(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
     assert_snapshot_written(&f, &saved, &f.head);
@@ -94,7 +100,16 @@ fn missing_formatter_is_spawn_failed_and_does_not_prevent_snapshot_or_log() {
     assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"save despite missing program\n");
 }
 
-// Unix only: runs a /bin/sh formatter script.
+#[test]
+fn public_runner_reports_a_missing_program_as_spawn_failed() {
+    // Joins run_in_group -> the OS's own missing-program spawn error -> GroupRunEnd::SpawnFailed.
+    let f = Fixture::new(&[]);
+    let GroupRunEnd::SpawnFailed { error } = run_in_group(&f.common.join("no-such-program"), &Vec::<OsString>::new(), &f.repo.path, Duration::from_secs(60)) else { panic!("expected spawn failure") };
+    assert!(error.contains(MISSING_PROGRAM), "{error}");
+}
+
+// Unix only: formatter_script writes it with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit);
+// Windows starts no #!/bin/sh script as a program.
 #[cfg(unix)]
 #[test]
 fn clean_folder_has_no_formatter_invocation_but_first_snapshot_is_written() {
@@ -109,7 +124,8 @@ fn clean_folder_has_no_formatter_invocation_but_first_snapshot_is_written() {
     assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"base\n");
 }
 
-// Unix only: runs its child behind a git shim script.
+// Unix only: shim_child writes its git shim with testkit's write_git_path_shim, which is cfg(unix) (it sets an exec
+// bit); Windows starts no #!/bin/sh script as a program.
 #[cfg(unix)]
 #[test]
 fn no_formatter_skips_git_status_and_returns_none_while_saving_changed_files() {
@@ -131,7 +147,7 @@ fn no_formatter_skips_git_status_and_returns_none_while_saving_changed_files() {
 
 /// Child half of the test above: snapshot_folder_formatted with no formatter through the shim, answered as
 /// "<written> <commit> <tree> <formatted>".
-// Unix only: the child half of a test that needs a git shim script.
+// Unix only: the child half of a test whose git shim testkit's write_git_path_shim writes, which is cfg(unix).
 #[cfg(unix)]
 #[test]
 #[ignore = "run only as a shim_child child"]

@@ -41,7 +41,7 @@ fn public_runner_drains_pipe_and_caps_raw_stderr_without_changing_the_exit_code(
 }
 
 #[test]
-fn public_runner_reports_signal_exit_and_missing_program_or_cwd_as_distinct_outcomes() {
+fn public_runner_reports_signal_exit_and_missing_cwd_as_distinct_outcomes() {
     let f = Fixture::new(&[]);
     let program = f.common.join("public-signalled.sh");
     let pid = f.common.join("public-signalled.pid");
@@ -49,10 +49,8 @@ fn public_runner_reports_signal_exit_and_missing_program_or_cwd_as_distinct_outc
     assert_eq!(run_in_group(&program, &[pid.clone().into_os_string()], &f.repo.path, Duration::from_secs(60)),
         GroupRunEnd::Exited { code: None, stderr: "before signal\n".into() });
     assert_reaped(&pid);
-    for (program, folder) in [(f.common.join("no-such-program"), f.repo.path.clone()), ("/bin/sh".into(), f.repo.path.join("missing-cwd"))] {
-        let GroupRunEnd::SpawnFailed { error } = run_in_group(&program, &Vec::<OsString>::new(), &folder, Duration::from_secs(60)) else { panic!("expected spawn failure") };
-        assert!(error.contains("No such file or directory"), "{error}");
-    }
+    let GroupRunEnd::SpawnFailed { error } = run_in_group(Path::new("/bin/sh"), &Vec::<OsString>::new(), &f.repo.path.join("missing-cwd"), Duration::from_secs(60)) else { panic!("expected spawn failure") };
+    assert!(error.contains("No such file or directory"), "{error}");
 }
 
 #[test]

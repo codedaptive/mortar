@@ -5,10 +5,10 @@ mod run;
 mod write;
 mod blob;
 mod tree_names;
-// Unix only: writes a /bin/sh formatter script with its exec bit (testkit's write_git_shim).
+// Unix only: uses testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 mod formatter_script;
-// Unix only: writes a /bin/sh hook script with its exec bit (testkit's write_git_shim).
+// Unix only: uses testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 mod hook_script;
 mod assert_snapshot_written;
@@ -42,10 +42,10 @@ pub use write_child_outcome::write_child_outcome;
 pub use child_repo::child_repo;
 pub use run_with_input::run_with_input;
 
-// Unix only: a /bin/sh formatter script with its exec bit (testkit's write_git_shim).
+// Unix only: uses testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 pub use formatter_script::formatter_script;
-// Unix only: a /bin/sh hook script with its exec bit (testkit's write_git_shim).
+// Unix only: uses testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 pub use hook_script::hook_script;
 pub use assert_snapshot_written::assert_snapshot_written;

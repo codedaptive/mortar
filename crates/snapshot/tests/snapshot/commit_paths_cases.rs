@@ -3,7 +3,8 @@ use oplog::oplog_path;
 use snapshot::{commit_paths, CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
 use std::fs;
 use std::path::PathBuf;
-// Unix only: serves the test below that installs a /bin/sh hook script.
+// Unix only: this serves the hook test below; hook_script writes the hook with testkit's write_git_shim,
+// which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 use crate::support::hook_script;
 // Unix only: a symlink (Windows needs Developer Mode or admin).
@@ -169,7 +170,7 @@ fn commit_paths_refuses_ignored_named_file_without_a_commit() {
     assert_eq!(commits(&f), before);
 }
 
-// Unix only: installs a /bin/sh hook script with its exec bit.
+// Unix only: hook_script writes the hook with testkit's write_git_shim, which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
 #[test]
 fn commit_paths_refusing_commit_msg_writes_no_commit() {
