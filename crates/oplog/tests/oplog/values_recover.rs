@@ -1,12 +1,18 @@
-use crate::support::{kill_worker, operation, test_op, Fixture};
+use crate::support::{test_op, Fixture};
 use crate::values::pairs;
 use oplog::{
     apply, apply_with_values, history, open_intent, oplog_path, read_op_log, read_valued_log,
-    recover, ApplyOutcome, HistoryFilter, OpPhase, OpResult, RefMove, ValuedOutcome,
+    recover, HistoryFilter, OpPhase, RefMove,
 };
 use std::fs;
+#[cfg(unix)] // SIGKILL
+use crate::support::{kill_worker, operation};
+#[cfg(unix)] // SIGKILL
+use oplog::{ApplyOutcome, OpResult, ValuedOutcome};
+#[cfg(unix)] // SIGKILL
 use testkit::KillPoint;
 
+#[cfg(unix)] // SIGKILL: apply_with_values is killed after its transaction
 #[test]
 fn kill_after_transaction_then_recover_closes_done_keeping_the_values() {
     // Joins a SIGKILLed apply_with_values -> recover -> recovery_close_valued -> read_valued_log -> repeat.

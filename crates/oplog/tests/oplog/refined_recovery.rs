@@ -3,15 +3,19 @@
 //! only a true mix (a foreign move); a move whose old equals its new changes nothing. Joins real intent
 //! persistence, real refs, recovery decisions and durable closing records.
 
-use crate::support::{kill_apply, operation, refs, set_ref, Fixture};
+use crate::support::{operation, refs, set_ref, Fixture};
+#[cfg(unix)] // SIGKILL
+use crate::support::kill_apply;
 use gitio::Oid;
 use oplog::{
     append_op_record, intent_record, oplog_path, read_op_log, recover,
     Op, OpPhase, OpResult, OplogError, RefMove,
 };
 use std::fs;
+#[cfg(unix)] // SIGKILL
 use testkit::KillPoint;
 
+#[cfg(unix)] // SIGKILL: apply is killed before its transaction
 #[test]
 fn recovery_with_no_ref_at_new_closes_failed_even_when_a_ref_is_not_at_old() {
     // Restores the deferred real-SIGKILL case on the shared, reaped-worker testkit gate.

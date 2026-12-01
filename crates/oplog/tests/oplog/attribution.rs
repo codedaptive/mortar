@@ -6,15 +6,17 @@ use crate::support::{operation, set_ref, Fixture};
 use gitio::{Git, Oid, PushLease, PushOutcome, PushRef};
 use oplog::{append_op_record, apply, apply_protected, close_record, intent_record, open_intent, op_label,
     oplog_path, read_op_log, ApplyOutcome, OpPhase, OpResult, OplogError, RefMove};
-use std::{fs::{self, OpenOptions}, io::Write, path::PathBuf, process::Command};
-use testkit::{raw_git, test_child, write_git_shim, RawGitOpts};
+use std::{fs::{self, OpenOptions}, io::Write, path::{Path, PathBuf}, process::Command};
+#[cfg(unix)] // an exec bit
+use std::os::unix::fs::PermissionsExt;
+use testkit::{raw_git, test_child, RawGitOpts};
 
 #[test]
 fn apply_and_protected_apply_show_their_op_id_to_the_transaction_hook_and_a_later_plain_move_shows_the_callers_mortar_op() {
     for protected in [false, true] {
         let f = Fixture::new();
         let trace = f.common.join("transaction.trace");
-        write_git_shim(&f.common.join("hooks/reference-transaction"), b"#!/bin/sh\nset -eu\n# Observe the two transaction phases supported throughout our Git version range.\ncase \"$1\" in prepared|committed) ;; *) cat >/dev/null; exit 0;; esac\nprintf 'state:%s op:%s\\n' \"$1\" \"${MORTAR_OP-UNSET}\" >>\"$MORTAR_TEST_HOOK_TRACE\"\ncat >>\"$MORTAR_TEST_HOOK_TRACE\"\n").unwrap();
+        write_hook(&f.common.join("hooks/reference-transaction"), b"#!/bin/sh\nset -eu\n# Observe the two transaction phases supported throughout our Git version range.\ncase \"$1\" in prepared|committed) ;; *) cat >/dev/null; exit 0;; esac\nprintf 'state:%s op:%s\\n' \"$1\" \"${MORTAR_OP-UNSET}\" >>\"$MORTAR_TEST_HOOK_TRACE\"\ncat >>\"$MORTAR_TEST_HOOK_TRACE\"\n");
         let mut child = test_child("attribution::apply_attribution_worker").unwrap();
         child.env("MORTAR_TEST_REPO", &f.repo.path)
             .env("MORTAR_TEST_OLD", f.objects[0].as_str())
@@ -97,7 +99,7 @@ fn push_labelled_inside_an_open_intent_carries_op_labels_id_to_pre_push_over_the
     let remote = f.repo.path.join("remote.git");
     raw_git(&f.repo.path, &["init", "--bare", remote.to_str().unwrap()], &RawGitOpts::default());
     let trace = f.common.join("pre-push.trace");
-    write_git_shim(&f.common.join("hooks/pre-push"), b"#!/bin/sh\nset -eu\nprintf 'op:%s\\n' \"${MORTAR_OP-UNSET}\" >\"$MORTAR_TEST_PUSH_TRACE\"\ncat >>\"$MORTAR_TEST_PUSH_TRACE\"\n").unwrap();
+    write_hook(&f.common.join("hooks/pre-push"), b"#!/bin/sh\nset -eu\nprintf 'op:%s\\n' \"${MORTAR_OP-UNSET}\" >\"$MORTAR_TEST_PUSH_TRACE\"\ncat >>\"$MORTAR_TEST_PUSH_TRACE\"\n");
     let mut op = operation(&f.objects); op.op_id = "local-push-op".into(); op.key = "local-push-key".into();
     op.moves = vec![RefMove { refname: "refs/mortar/pushed".into(), old: None, new: f.objects[0].clone() }];
     let intent = intent_record(&op); append_op_record(&f.common, &intent).unwrap();
@@ -122,6 +124,14 @@ fn run_to_success(child: &mut Command) {
     let output = child.output().unwrap();
     assert!(output.status.success(), "stdout: {}\nstderr: {}",
         String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+}
+
+/// Writes a git hook script that git runs on every platform.
+fn write_hook(path: &Path, script: &[u8]) {
+    fs::write(path, script).unwrap();
+    // Unix runs a hook only with its exec bit; Git for Windows runs a #!/bin/sh hook through its own sh without one.
+    #[cfg(unix)]
+    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
 }
 
 fn worker_path(key: &str) -> PathBuf {
