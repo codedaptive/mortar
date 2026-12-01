@@ -49,6 +49,7 @@ macro_rules! refusing_paths_case {
             hook_script(&f, "pre-commit", $script);
             let index = fs::read(f.common.join("index")).unwrap();
             let before_commits = commits(&f);
+            let refs = run(&f.git, &["for-each-ref"]);
             match commit_paths(&f.repo.path, &f.head, &["root.txt".into()], "Refused\n") {
                 Err(CommitPathsFailure::HookRefused(r)) => {
                     assert_eq!((r.hook, r.code), ("pre-commit", $code));
@@ -61,6 +62,7 @@ macro_rules! refusing_paths_case {
             }
             assert_eq!(fs::read(f.common.join("index")).unwrap(), index);
             assert_eq!(commits(&f), before_commits);
+            assert_eq!(run(&f.git, &["for-each-ref"]), refs);
         }
     };
 }

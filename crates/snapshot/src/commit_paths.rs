@@ -6,8 +6,8 @@
 //! - an added and a changed path in one commit with the given parent and message, the index set for them:
 //!   commit_paths_added_and_changed_paths_set_index;
 //! - a commit-msg rewrite is the commit's message: commit_paths_uses_commit_msg_rewrite;
-//! - a refusing pre-commit stops it with its exit code and output, no commit written and the index as it was, and a
-//!   pre-commit killed by a signal gives 128 plus the signal:
+//! - a refusing pre-commit stops it with its exit code and output, no commit written, no ref moved and the index as
+//!   it was, and a pre-commit killed by a signal gives 128 plus the signal:
 //!   commit_paths_refusing_pre_commit, commit_paths_pre_commit_killed_by_signal;
 //! - Same runs no hook: commit_paths_same_runs_no_hook;
 //! - a path that is not UTF-8 is refused as Git with no commit, ref or index change:
@@ -68,12 +68,7 @@ pub fn commit_paths(
     message: &str,
 ) -> Result<CommitPathsOutcome, CommitPathsFailure> {
     let git = Git::new(folder);
-    for path in paths {
-        if let Some(refusal) = outside_path(path) {
-            return Err(refusal.into());
-        }
-        symlinked_ancestor(folder, path)?;
-    }
+    check_paths(folder, paths)?;
     let parent_tree = git.commit_info(parent).map_err(CommitPathsError::Git)?.tree;
     let from = git.snapshot_tree_excluding(parent, &[]).map_err(CommitPathsError::Git)?;
     // Runs before refuse_not_added, so a path it refuses (empty, '/'-ended, a '.' part) is Paths, not NotAdded.
@@ -90,14 +85,28 @@ pub fn commit_paths(
     if tree == parent_tree {
         return Ok(CommitPathsOutcome::Same);
     }
-    let parents = std::slice::from_ref(parent);
-    let commit = match git.commit_with_hooks(&tree, parents, message, None, None).map_err(CommitPathsError::Git)? {
+    let commit = match git
+        .commit_with_hooks(&tree, std::slice::from_ref(parent), message, None, None)
+        .map_err(CommitPathsError::Git)?
+    {
         HookedCommitOutcome::Committed { commit, .. } => commit,
         HookedCommitOutcome::Refused(refusal) => return Err(CommitPathsFailure::HookRefused(refusal)),
     };
     set_index_paths(&git, folder, &tree, paths)
         .map_err(|error| CommitPathsError::IndexNotSet { commit: commit.clone(), error })?;
     Ok(CommitPathsOutcome::Committed { commit, tree })
+}
+
+/// Refuses the first of `paths` that is absolute, has a `..` part (outside_path) or has a symlinked folder on the way
+/// to it under `folder` (symlinked_ancestor).
+fn check_paths(folder: &Path, paths: &[PathBuf]) -> Result<(), CommitPathsFailure> {
+    for path in paths {
+        if let Some(refusal) = outside_path(path) {
+            return Err(refusal.into());
+        }
+        symlinked_ancestor(folder, path)?;
+    }
+    Ok(())
 }
 
 /// NotAdded when `path` is on disk (lstat: a symlink counts whatever it points at) and `from` has no entry for it.
