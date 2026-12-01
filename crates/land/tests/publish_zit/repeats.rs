@@ -1,13 +1,18 @@
 //! Mixed-setting repeats: an open push intent refuses push-off; a push-off run killed after moving the local
-//! origin finishes with push on without pushing. Both use throwaway local and remote repositories.
+//! origin finishes with push on without pushing (unix only). Both use throwaway local and remote repositories.
 
 use crate::fixture::{refs, Fixture, ACTOR, OPEN_PUSH_OP_ID, SQUASH_REF};
-use gitio::Git;
 use land::{publish_with_push, PublishAnswer, PublishError, PublishOutcome};
-use oplog::{read_op_log, recover, OpPhase};
-use std::os::unix::process::ExitStatusExt;
-use std::path::PathBuf;
-use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
+use oplog::{read_op_log, OpPhase};
+// Windows lacks a signal and a git shim script.
+#[cfg(unix)]
+use {
+    gitio::Git,
+    oplog::recover,
+    std::os::unix::process::ExitStatusExt,
+    std::path::PathBuf,
+    testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint},
+};
 
 #[test]
 fn open_push_intent_refuses_push_off_then_push_on_finishes() {
@@ -35,6 +40,8 @@ fn open_push_intent_refuses_push_off_then_push_on_finishes() {
     assert_eq!(fx.remote_main(), Some(squash.commit));
 }
 
+// Windows lacks a signal and a git shim script.
+#[cfg(unix)]
 #[test]
 fn push_off_killed_after_origin_move_finishes_push_on_without_push() {
     let (fx, squash) = Fixture::landed();
@@ -64,6 +71,8 @@ fn push_off_killed_after_origin_move_finishes_push_on_without_push() {
     assert_eq!(fx.git.read_ref(SQUASH_REF).unwrap(), None);
 }
 
+// Windows lacks a signal and a git shim script.
+#[cfg(unix)]
 #[test]
 #[ignore = "SIGKILL subprocess entry point; run by the push-off kill case"]
 fn push_off_worker() {

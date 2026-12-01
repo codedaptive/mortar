@@ -8,6 +8,8 @@ use gitio::{Git, Oid};
 use land::{land_batch, BatchLandAnswer, LandRefs, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
 use std::fs;
+// Windows lacks an exec bit.
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use testkit::TestRepo;
@@ -30,6 +32,8 @@ pub(crate) fn install_hook(fx: &Fixture, name: &str, script: &str) {
     fs::create_dir_all(&hooks).unwrap();
     let path = hooks.join(name);
     fs::write(&path, script).unwrap();
+    // Windows lacks an exec bit; git for Windows runs the hook through its own sh.
+    #[cfg(unix)]
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 

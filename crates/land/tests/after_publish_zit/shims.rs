@@ -1,5 +1,5 @@
-//! The after_publish ZITs' git shims: each a `git` in its own folder in the fixture repository's .git that runs the
-//! real git, put first on a child's PATH.
+//! The after_publish ZITs' git shims, unix only: each a `git` script in its own folder in the fixture repository's
+//! .git that runs the real git, put first on a child's PATH.
 //!
 //! shims.rs is itself loaded by a path attribute, so each child names its file under shims/ in one.
 

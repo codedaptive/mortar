@@ -28,6 +28,7 @@ mod parse_guard_config;
 mod read_guard_config;
 mod read_hooks;
 mod read_optional;
+mod set_exec_bits;
 mod write_replacing;
 
 #[cfg(test)]
