@@ -1,8 +1,15 @@
-use crate::support::{kill_apply, operation, refs, set_ref, Fixture};
-use oplog::{oplog_path, read_op_log, recover, OplogError};
+use crate::support::Fixture;
+use oplog::{oplog_path, read_op_log, recover};
+#[cfg(unix)] // SIGKILL
+use crate::support::{kill_apply, operation, refs, set_ref};
+#[cfg(unix)] // SIGKILL
+use oplog::OplogError;
+#[cfg(unix)] // SIGKILL
 use std::fs;
+#[cfg(unix)] // SIGKILL
 use testkit::KillPoint;
 
+#[cfg(unix)] // SIGKILL: apply is killed after its transaction
 #[test]
 fn true_mixed_recovery_refuses_and_appends_nothing() {
     // Joins killed apply -> foreign ref write -> recover's mixed refusal, preserving the intent.
