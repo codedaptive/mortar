@@ -1,5 +1,5 @@
-//! CommitPathsOutcome: what commit_paths_with_hooks left behind. A declaration only; the integration tests in
-//! tests/snapshot/commit_paths_cases.rs read both variants (commit_paths_with_hooks.rs's header lists their cases).
+//! CommitPathsOutcome: what commit_paths left behind. A declaration only; the integration tests in
+//! tests/snapshot/commit_paths_cases.rs read both variants (commit_paths.rs's header lists their cases).
 
 use gitio::Oid;
 

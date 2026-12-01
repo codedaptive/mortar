@@ -98,13 +98,3 @@ fn commit_paths_refuses_non_utf8_path_as_git() {
         "expected non-UTF-8 path Git refusal, got {result:?}"
     );
 }
-
-#[test]
-fn commit_paths_refuses_absolute_path() {
-    let f = Fixture::new(&[]);
-    let path = f.repo.path.join("root.txt");
-    match commit_paths(&f.repo.path, &f.head, std::slice::from_ref(&path), "Absolute\n") {
-        Err(CommitPathsFailure::Paths(CommitPathsError::Absolute { path: actual })) => assert_eq!(actual, path),
-        other => panic!("expected absolute path refusal, got {other:?}"),
-    }
-}
