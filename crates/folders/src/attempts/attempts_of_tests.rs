@@ -15,12 +15,9 @@ const C: &str = "1111111111111111111111111111111111111111";
 fn worktree(path: &str, branch: Option<&str>) -> Worktree {
     Worktree {
         path: PathBuf::from(path),
-        head: Some(oid(A)),
         branch: branch.map(str::to_string),
-        bare: false,
         detached: branch.is_none(),
-        locked: false,
-        prunable: false,
+        ..Default::default()
     }
 }
 
