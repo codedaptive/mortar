@@ -14,6 +14,8 @@ mod shell_context;
 mod shell_io;
 
 #[cfg(test)]
+mod below_floor;
+#[cfg(test)]
 mod checks_git_floor_tests;
 #[cfg(test)]
 mod config_refusal_tests;

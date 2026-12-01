@@ -9,10 +9,21 @@ fn os(text: &str) -> Option<&OsStr> {
     Some(OsStr::new(text))
 }
 
+/// `<root>/<parts...>`, absolute on this platform: a path needs a drive to be absolute on Windows.
+fn absolute(parts: &[&str]) -> PathBuf {
+    let root = if cfg!(windows) { r"C:\" } else { "/" };
+    parts.iter().fold(PathBuf::from(root), |path, part| path.join(part))
+}
+
 #[test]
 fn an_absolute_xdg_wins() {
-    assert_eq!(user_dir(os("/x/state"), os("/home/u"), ".local/state"), Some(PathBuf::from("/x/state/mortar")));
-    assert_eq!(user_dir(os("/x/config"), None, ".config"), Some(PathBuf::from("/x/config/mortar")));
+    let state = absolute(&["x", "state"]);
+    assert_eq!(
+        user_dir(Some(state.as_os_str()), os("/home/u"), ".local/state"),
+        Some(absolute(&["x", "state", "mortar"]))
+    );
+    let config = absolute(&["x", "config"]);
+    assert_eq!(user_dir(Some(config.as_os_str()), None, ".config"), Some(absolute(&["x", "config", "mortar"])));
 }
 
 #[test]

@@ -45,9 +45,9 @@ struct Setup {
 /// the repository's HEAD detached so main is checked out nowhere.
 fn setup() -> Setup {
     let repo = TestRepo::new().unwrap();
-    let root = repo.path.canonicalize().unwrap();
+    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
     let tmp_repo = TestRepo::new().unwrap();
-    let tmp = tmp_repo.path.canonicalize().unwrap();
+    let tmp = gitio::git_path(&tmp_repo.path.canonicalize().unwrap());
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([

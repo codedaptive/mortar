@@ -8,8 +8,16 @@ use super::path_entries;
 
 const CWD: &str = "/work/cwd";
 
+/// The platform's PATH list separator: `;` on Windows, `:` elsewhere.
+const LIST_SEP: &str = if cfg!(windows) { ";" } else { ":" };
+
 fn entries(path: Option<&str>) -> Vec<PathBuf> {
     path_entries(path.map(OsStr::new), Path::new(CWD))
+}
+
+/// A PATH value holding `parts` in order, joined with the platform's separator.
+fn path_value(parts: &[&str]) -> String {
+    parts.join(LIST_SEP)
 }
 
 fn paths(expected: &[&str]) -> Vec<PathBuf> {
@@ -28,22 +36,22 @@ fn set_but_empty_gives_cwd() {
 
 #[test]
 fn a_leading_empty_entry_is_cwd_first() {
-    assert_eq!(entries(Some(":/a")), paths(&["/work/cwd", "/a"]));
+    assert_eq!(entries(Some(&path_value(&["", "/a"]))), paths(&["/work/cwd", "/a"]));
 }
 
 #[test]
 fn a_trailing_empty_entry_is_cwd_last() {
-    assert_eq!(entries(Some("/a:")), paths(&["/a", "/work/cwd"]));
+    assert_eq!(entries(Some(&path_value(&["/a", ""]))), paths(&["/a", "/work/cwd"]));
 }
 
 #[test]
 fn a_relative_entry_is_under_cwd() {
-    assert_eq!(entries(Some("sub:/a")), paths(&["/work/cwd/sub", "/a"]));
+    assert_eq!(entries(Some(&path_value(&["sub", "/a"]))), paths(&["/work/cwd/sub", "/a"]));
 }
 
 #[test]
 fn an_empty_entry_between_two_is_cwd_in_place() {
-    assert_eq!(entries(Some("/a::/b")), paths(&["/a", "/work/cwd", "/b"]));
+    assert_eq!(entries(Some(&path_value(&["/a", "", "/b"]))), paths(&["/a", "/work/cwd", "/b"]));
 }
 
 #[test]

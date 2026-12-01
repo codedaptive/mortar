@@ -2,7 +2,7 @@
 //! with actual Cargo binaries, PATH lookup and marker-file reads. Each Fixture owns/removes its whole repository
 //! and scratch executables. The expected full plain reports and hook bytes are independent protocol literals.
 use crate::support::Fixture;
-use std::{fs, path::{Path, PathBuf}, process::{Command, Stdio}};
+use std::{env::consts::EXE_SUFFIX, fs, path::{Path, PathBuf}, process::{Command, Stdio}};
 use testkit::path_with_first;
 
 fn mortar() -> PathBuf { Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap() }
@@ -66,14 +66,14 @@ fn this_builds_own_bin_first_installs_without_a_path_warning() {
     let f = Fixture::plain();
     let built_mr = Path::new(env!("CARGO_BIN_EXE_mr")).canonicalize().unwrap();
     let first = built_mr.parent().unwrap();
-    assert_eq!(first.join("mortar").canonicalize().unwrap(), mortar());
+    assert_eq!(first.join(format!("mortar{EXE_SUFFIX}")).canonicalize().unwrap(), mortar());
     install(&f, &mortar(), first, false);
 }
 
 #[test]
 fn a_copied_mortar_at_another_path_is_recognized_by_its_actual_marker_without_warning() {
     let f = Fixture::plain(); let first = bin(&f, "copied-bin");
-    let copied = copied_mortar(&first, "mr"); assert_ne!(copied, mortar());
+    let copied = copied_mortar(&first, &format!("mr{EXE_SUFFIX}")); assert_ne!(copied, mortar());
     install(&f, &mortar(), &first, false);
 }
 

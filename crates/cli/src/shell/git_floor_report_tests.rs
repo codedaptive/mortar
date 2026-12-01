@@ -1,12 +1,8 @@
 use gitio::{GitError, Version};
 
+use super::below_floor::below_floor;
 use super::git_floor_report;
 use crate::report::{self, ExitCode, Report};
-
-/// The refusal gitio gives for git 2.39.5, below the 2.46 floor.
-fn below_floor() -> GitError {
-    GitError::refusal(Vec::new(), "git 2.39.5 found; mortar needs git 2.46 or newer")
-}
 
 #[test]
 fn below_floor_is_refused_with_the_found_version_and_install_step() {

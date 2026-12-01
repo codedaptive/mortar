@@ -32,7 +32,7 @@ const X_ZONE: &str = "zone edit of x1\nx2\nx3\nx4\nx5\nx6\nx7\nx8\n";
 /// src/a/x, src/b/y and Cargo.toml, integration at that commit, and its canonical root.
 pub(super) fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
-    let root = repo.path.canonicalize().unwrap();
+    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([

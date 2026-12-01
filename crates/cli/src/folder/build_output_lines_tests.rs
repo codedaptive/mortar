@@ -27,6 +27,13 @@ fn build_output_lines_cases() {
             vec!["build dir target not shared: the folder already has it, kept as it is"],
         ),
         (
+            "copied",
+            vec![BuildDirClone::Copied { dir: dir("target") }],
+            vec![
+                "build dir target not shared: copied, since Windows has no copy-on-write clone, so it takes its full size on disk",
+            ],
+        ),
+        (
             "refused",
             vec![BuildDirClone::Refused { dir: dir("target"), why: dir("it is a \"symlink\"") }],
             vec!["build dir target not shared: it is a \"symlink\""],

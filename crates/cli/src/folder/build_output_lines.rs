@@ -12,6 +12,9 @@ pub fn build_output_lines(clones: &[BuildDirClone]) -> Vec<String> {
             BuildDirClone::Kept { dir } => {
                 Some(format!("build dir {dir} not shared: the folder already has it, kept as it is"))
             }
+            BuildDirClone::Copied { dir } => Some(format!(
+                "build dir {dir} not shared: copied, since Windows has no copy-on-write clone, so it takes its full size on disk"
+            )),
             BuildDirClone::Refused { dir, why } => Some(format!("build dir {dir} not shared: {why}")),
         })
         .collect()

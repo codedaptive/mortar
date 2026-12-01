@@ -1,11 +1,23 @@
 //! guard_state_report: foreign-hook, installed and not-installed, each with what it names.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use land::{GuardState, HookState, LandRefs};
 
 use super::guard_state_report;
 use crate::report::{ExitCode, OutValue, Report};
+
+const HOOKS_DIR: &str = "/r/.git/hooks";
+
+/// `<HOOKS_DIR>/<name>` as the platform joins a file name onto a folder (`/r/.git/hooks\pre-push` on Windows).
+fn hook(name: &str) -> String {
+    Path::new(HOOKS_DIR).join(name).display().to_string()
+}
+
+/// The refusal line for one foreign hook.
+fn foreign(name: &str) -> String {
+    format!("{} is a hook Mortar did not write; Mortar never overwrites one", hook(name))
+}
 
 fn text(value: &str) -> OutValue {
     OutValue::Text(value.to_string())
@@ -24,7 +36,7 @@ fn config_refs() -> LandRefs {
 }
 
 fn state(refs: Option<LandRefs>, reference_transaction: HookState, pre_push: HookState) -> GuardState {
-    GuardState { refs, hooks_dir: PathBuf::from("/r/.git/hooks"), reference_transaction, pre_push }
+    GuardState { refs, hooks_dir: PathBuf::from(HOOKS_DIR), reference_transaction, pre_push }
 }
 
 #[test]
@@ -36,14 +48,12 @@ fn a_foreign_reference_transaction_is_refused_naming_its_path() {
             verb: "guard".to_string(),
             exit: ExitCode::Refused,
             outcome: "foreign-hook".to_string(),
-            lines: vec![
-                "/r/.git/hooks/reference-transaction is a hook Mortar did not write; Mortar never overwrites one"
-                    .to_string()
-            ],
+            lines: vec![foreign("reference-transaction")],
             owner: Some("the repository's own hooks".to_string()),
-            next: "move /r/.git/hooks/reference-transaction aside or fold it into your own hook by hand, then mr \
-                   guard install --actor <name>"
-                .to_string(),
+            next: format!(
+                "move {} aside or fold it into your own hook by hand, then mr guard install --actor <name>",
+                hook("reference-transaction")
+            ),
             fields: vec![
                 ("hooks_dir".to_string(), text("/r/.git/hooks")),
                 ("reference_transaction".to_string(), text("foreign")),
@@ -64,12 +74,12 @@ fn both_hooks_foreign_name_both_and_the_next_names_reference_transaction() {
     assert_eq!(
         report.lines,
         vec![
-            "/r/.git/hooks/reference-transaction is a hook Mortar did not write; Mortar never overwrites one"
-                .to_string(),
-            "/r/.git/hooks/pre-push is a hook Mortar did not write; Mortar never overwrites one".to_string(),
+            foreign("reference-transaction"),
+            foreign("pre-push"),
         ]
     );
-    assert!(report.next.starts_with("move /r/.git/hooks/reference-transaction aside"), "{}", report.next);
+    let first = format!("move {} aside", hook("reference-transaction"));
+    assert!(report.next.starts_with(&first), "{}", report.next);
 }
 
 #[test]
@@ -78,7 +88,7 @@ fn a_foreign_pre_push_beside_a_mortar_reference_transaction_is_refused() {
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(
         report.lines,
-        vec!["/r/.git/hooks/pre-push is a hook Mortar did not write; Mortar never overwrites one".to_string()]
+        vec![foreign("pre-push")]
     );
 }
 
