@@ -1,15 +1,16 @@
-//! Public join::replay_mapped with real git, under both runner setups (native replay
-//! available, and forced unavailable). replay_mapped always replays commit by commit, so neither setup may reach
-//! git's replay; each source commit maps to the running tip after it. Its own Fixture, as join_rit keeps its own.
-//! Each call runs in a child of this test binary whose PATH puts a git shim first (see Runner), so Unix only.
-#![cfg(unix)] // Windows lacks a git shim script: every test here runs its call through one
+//! Public join::replay_mapped with real git. Each source commit maps to the running tip after it. Its own Fixture,
+//! as join_rit keeps its own.
+//! On Unix every test runs under both runner setups (native replay available, where git has it, and forced unavailable): each call
+//! runs in a child of this test binary whose PATH puts a git shim first, which forces the fallback when asked and
+//! traces the git calls, so the tests also check that replay_mapped never reaches git's replay (see child).
+//! On other platforms the calls run in-process, only where native replay is available, and the tests check the
+//! outcome alone (see in_process).
 use gitio::{Git, Oid, Person};
-use join::{replay, replay_mapped, ReplayResult};
-use std::{ffi::OsString, fs, path::{Path, PathBuf}};
-use testkit::{path_with_first, raw_git, test_child, write_git_path_shim, RawGitOpts, TestRepo};
+use join::ReplayResult;
+use std::{ffi::OsString, fs, path::PathBuf};
+use testkit::{raw_git, RawGitOpts, TestRepo};
 
 mod common;
-use common::REPLAY_FALLBACK_SHIM;
 
 const TOPIC: &str = "refs/heads/topic";
 
@@ -45,7 +46,7 @@ fn clean_range_of_two_maps_each_commit_to_its_replayed_commit_and_the_last_to_th
         assert_eq!(two.tree, f.tree(&[("file", b"topic\n"), ("second", b"second payload\n"), ("upstream", b"upstream payload\n")]));
         assert_ne!(mapped[0].1, first);
         f.assert_state(&before);
-        assert_commit_by_commit(&runner.trace, true);
+        runner.assert_commit_by_commit(true);
     }
 }
 
@@ -71,7 +72,7 @@ fn emptied_first_commit_maps_to_onto_and_the_next_commit_sits_on_onto() {
         assert_eq!(info.author, author("Second", "1700000200 +0000"));
         assert_eq!(info.tree, f.tree(&[("file", b"base\n"), ("u", b"shared\n"), ("t", b"topic\n")]));
         f.assert_state(&before);
-        assert_commit_by_commit(&runner.trace, true);
+        runner.assert_commit_by_commit(true);
     }
 }
 
@@ -104,7 +105,7 @@ fn emptied_middle_commit_maps_to_the_previous_replayed_commit() {
         assert_eq!(tip_info.author, author("Third", "1700000300 +0000"));
         assert_eq!(tip_info.tree, f.tree(&[("file", b"base\n"), ("t", b"one\n"), ("u", b"shared\n"), ("v", b"three\n")]));
         f.assert_state(&before);
-        assert_commit_by_commit(&runner.trace, true);
+        runner.assert_commit_by_commit(true);
     }
 }
 
@@ -128,7 +129,7 @@ fn emptied_last_commit_maps_to_the_previous_replayed_commit_which_is_the_tip() {
         assert_eq!(info.author, author("First", "1700000100 +0000"));
         assert_eq!(info.tree, f.tree(&[("file", b"base\n"), ("t", b"one\n"), ("u", b"shared\n")]));
         f.assert_state(&before);
-        assert_commit_by_commit(&runner.trace, true);
+        runner.assert_commit_by_commit(true);
     }
 }
 
@@ -148,7 +149,7 @@ fn every_commit_dropped_is_clean_onto_and_every_entry_maps_to_onto() {
         assert_eq!(out.result, ReplayResult::Clean(onto.clone()), "fallback={fallback}");
         assert_eq!(out.mapped, vec![(one, onto.clone()), (two, onto.clone())], "fallback={fallback}");
         f.assert_state(&before);
-        assert_commit_by_commit(&runner.trace, true);
+        runner.assert_commit_by_commit(true);
     }
 }
 
@@ -180,7 +181,7 @@ fn already_empty_source_commit_is_kept_as_a_new_commit_with_its_parents_tree() {
         assert_eq!(kept.message, "empty at source\n");
         assert_eq!(kept.author, author("Second", "1700000200 +0000"));
         f.assert_state(&before);
-        assert_commit_by_commit(&runner.trace, true);
+        runner.assert_commit_by_commit(true);
     }
 }
 
@@ -197,7 +198,7 @@ fn empty_range_is_clean_onto_with_no_entries() {
         assert_eq!(out.result, ReplayResult::Clean(onto.clone()), "fallback={fallback}");
         assert!(out.mapped.is_empty(), "fallback={fallback}");
         f.assert_state(&before);
-        assert_commit_by_commit(&runner.trace, false);
+        runner.assert_commit_by_commit(false);
     }
 }
 
@@ -217,7 +218,7 @@ fn conflict_at_the_second_of_three_maps_only_the_first_and_matches_replays_confl
         let before = f.state();
         let Some(runner) = f.runner(fallback) else { continue };
         let out = runner.replay_mapped(&base, &onto);
-        assert_commit_by_commit(&runner.trace, true);
+        runner.assert_commit_by_commit(true);
         let replayed_tip = match out.result.clone() {
             ReplayResult::Conflicted { commit, replayed_tip, remaining, tree, files } => {
                 assert_eq!(commit, bad.clone());
@@ -264,7 +265,7 @@ fn replay_and_replay_mapped_give_the_same_chain_of_trees_messages_and_authors() 
         let before = f.state();
         let Some(runner) = f.runner(fallback) else { continue };
         let out = runner.replay_mapped(&base, &onto);
-        assert_commit_by_commit(&runner.trace, true);
+        runner.assert_commit_by_commit(true);
         let mapped_tip = clean(&out.result, fallback);
         let replay_tip = match runner.replay(&base, &onto) {
             ReplayResult::Clean(id) => id,
@@ -331,106 +332,10 @@ impl Fixture {
         assert_eq!(fs::read(self.repo.path.join("local-only")).unwrap(), b"local work must survive\n");
     }
     fn blob(&self, commit_or_tree: &Oid, path: &str) -> Vec<u8> { self.run(&["show", &format!("{commit_or_tree}:{path}")]) }
-    /// The setup for one pass, or None when this git has no native replay to leave available.
-    fn runner(&self, fallback: bool) -> Option<Runner> {
-        if !fallback && !self.git.replay_available().unwrap() {
-            eprintln!("join native path unavailable; forced-fallback outcome remains exercised");
-            return None;
-        }
-        eprintln!("join replay_mapped runner: {}", if fallback { "native replay forced unavailable" } else { "native available" });
-        let git_dir = self.repo.path.join(".git");
-        // Only the capability probe is overridden; every merge, commit and native replay executes real git.
-        let shim = git_dir.join("replay-shim");
-        fs::create_dir_all(&shim).unwrap();
-        write_git_path_shim(&shim, REPLAY_FALLBACK_SHIM.as_bytes()).unwrap();
-        Some(Runner { repo: self.repo.path.clone(), shim, trace: git_dir.join("replay-calls"), fallback })
-    }
 }
 
-/// Runs replay_mapped or replay in a child whose PATH starts with the shim, which forces the fallback when asked
-/// and appends each replay (other than the `-h` probe), merge-tree and commit-tree it runs to `trace`.
-struct Runner { repo: PathBuf, shim: PathBuf, trace: PathBuf, fallback: bool }
-
-/// What a child's call gave: the result, and the (source, replayed) pairs replay_mapped mapped (none for replay).
+/// What a call gave: the result, and the (source, replayed) pairs replay_mapped mapped (none for replay).
 struct Outcome { result: ReplayResult, mapped: Vec<(Oid, Oid)> }
-
-impl Runner {
-    fn replay_mapped(&self, base: &Oid, onto: &Oid) -> Outcome { self.call("replay_mapped_worker", base, onto) }
-    fn replay(&self, base: &Oid, onto: &Oid) -> ReplayResult { self.call("replay_worker", base, onto).result }
-    fn call(&self, worker: &str, base: &Oid, onto: &Oid) -> Outcome {
-        let out = self.repo.join(".git/replay-outcome");
-        let output = test_child(worker).unwrap()
-            .env("PATH", path_with_first(&self.shim))
-            .env("MORTAR_FORCE_FALLBACK", if self.fallback { "1" } else { "0" })
-            .env("MORTAR_REPLAY_TRACE", &self.trace)
-            .env("MORTAR_TEST_REPO", &self.repo).env("MORTAR_TEST_BASE", base.as_str())
-            .env("MORTAR_TEST_ONTO", onto.as_str()).env("MORTAR_TEST_OUT", &out)
-            .output().unwrap();
-        assert!(output.status.success(), "{worker}, fallback={}: {}\nstdout:\n{}\nstderr:\n{}", self.fallback, output.status,
-            String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-        let text = fs::read_to_string(&out).unwrap();
-        fs::remove_file(&out).unwrap();
-        read_outcome(&text)
-    }
-}
-
-#[test]
-#[ignore = "child of the replay_mapped tests: runs with their git shim first on PATH"]
-fn replay_mapped_worker() {
-    let (git, base, onto, out) = worker_inputs();
-    let replayed = replay_mapped(&git, &base, TOPIC, &onto).unwrap();
-    let mapped: String = replayed.mapped.iter().map(|entry| format!("mapped {} {}\n", entry.source, entry.replayed)).collect();
-    fs::write(out, result_lines(&replayed.result) + &mapped).unwrap();
-}
-
-#[test]
-#[ignore = "child of the replay_mapped tests: runs with their git shim first on PATH"]
-fn replay_worker() {
-    let (git, base, onto, out) = worker_inputs();
-    fs::write(out, result_lines(&replay(&git, &base, TOPIC, &onto).unwrap())).unwrap();
-}
-
-/// The worker's Git, base, onto and outcome file, from the variables Runner::call sets.
-fn worker_inputs() -> (Git, Oid, Oid, PathBuf) {
-    let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
-    (Git::new(Path::new(&var("MORTAR_TEST_REPO"))), Oid::parse(&var("MORTAR_TEST_BASE")).unwrap(),
-     Oid::parse(&var("MORTAR_TEST_ONTO")).unwrap(), PathBuf::from(var("MORTAR_TEST_OUT")))
-}
-
-/// One tagged line per field: `clean <tip>`, or `conflicted <commit> <replayed_tip> <tree>` then a `remaining <id>`
-/// line per remaining commit and a `file <path>` line per conflicted path.
-fn result_lines(result: &ReplayResult) -> String {
-    match result {
-        ReplayResult::Clean(tip) => format!("clean {tip}\n"),
-        ReplayResult::Conflicted { commit, replayed_tip, remaining, tree, files } => {
-            let mut text = format!("conflicted {commit} {replayed_tip} {tree}\n");
-            text.extend(remaining.iter().map(|id| format!("remaining {id}\n")));
-            text.extend(files.iter().map(|path| format!("file {}\n", path.display())));
-            text
-        }
-    }
-}
-
-/// Reads back what the worker wrote with result_lines and its `mapped <source> <replayed>` lines.
-fn read_outcome(text: &str) -> Outcome {
-    let (mut head, mut remaining, mut files, mut mapped) = (None, Vec::new(), Vec::new(), Vec::new());
-    for line in text.lines() {
-        let (tag, rest) = line.split_once(' ').unwrap();
-        let ids = || rest.split(' ').map(|id| Oid::parse(id).unwrap()).collect::<Vec<_>>();
-        match tag {
-            "clean" | "conflicted" => head = Some((tag, ids())),
-            "remaining" => remaining.extend(ids()),
-            "file" => files.push(PathBuf::from(rest)),
-            "mapped" => { let pair = ids(); mapped.push((pair[0].clone(), pair[1].clone())); }
-            other => panic!("unknown outcome line {other}: {text}"),
-        }
-    }
-    let result = match head.unwrap_or_else(|| panic!("no result line: {text}")) {
-        ("clean", ids) => ReplayResult::Clean(ids[0].clone()),
-        (_, ids) => ReplayResult::Conflicted { commit: ids[0].clone(), replayed_tip: ids[1].clone(), remaining, tree: ids[2].clone(), files },
-    };
-    Outcome { result, mapped }
-}
 
 fn oid(bytes: &[u8]) -> Oid { Oid::parse(std::str::from_utf8(bytes).unwrap().trim_end()).unwrap() }
 fn author(name: &str, date: &str) -> Person { Person { name: name.into(), email: "author@example.invalid".into(), date: Some(date.into()) } }
@@ -455,9 +360,151 @@ fn shape(f: &Fixture, tip: &Oid, stop: &Oid) -> Vec<(Oid, String, Person)> {
     chain
 }
 
-/// replay_mapped never runs git's replay under either setup; a non-empty range runs merge-tree.
-fn assert_commit_by_commit(trace: &Path, merged: bool) {
-    let calls = fs::read_to_string(trace).unwrap_or_default();
-    assert!(!calls.lines().any(|line| line == "replay"), "{calls}");
-    assert_eq!(calls.lines().any(|line| line == "merge-tree"), merged, "{calls}");
+/// Each call runs in a child of this test binary whose PATH puts the git shim first.
+#[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: the shim that forces the fallback and traces the calls
+mod child {
+    use super::{common::REPLAY_FALLBACK_SHIM, Fixture, Outcome, TOPIC};
+    use gitio::{Git, Oid};
+    use join::{replay, replay_mapped, ReplayResult};
+    use std::{fs, path::{Path, PathBuf}};
+    use testkit::{path_with_first, test_child, write_git_path_shim};
+
+    impl Fixture {
+        /// The setup for one pass, or None when this git has no native replay to leave available.
+        pub(super) fn runner(&self, fallback: bool) -> Option<Runner> {
+            if !fallback && !self.git.replay_available().unwrap() {
+                eprintln!("join native path unavailable; forced-fallback outcome remains exercised");
+                return None;
+            }
+            eprintln!("join replay_mapped runner: {}", if fallback { "native replay forced unavailable" } else { "native available" });
+            let git_dir = self.repo.path.join(".git");
+            // Only the capability probe is overridden; every merge, commit and native replay executes real git.
+            let shim = git_dir.join("replay-shim");
+            fs::create_dir_all(&shim).unwrap();
+            write_git_path_shim(&shim, REPLAY_FALLBACK_SHIM.as_bytes()).unwrap();
+            Some(Runner { repo: self.repo.path.clone(), shim, trace: git_dir.join("replay-calls"), fallback })
+        }
+    }
+
+    /// Runs replay_mapped or replay in a child whose PATH starts with the shim, which forces the fallback when asked
+    /// and appends each replay (other than the `-h` probe), merge-tree and commit-tree it runs to `trace`.
+    pub(super) struct Runner { repo: PathBuf, shim: PathBuf, trace: PathBuf, fallback: bool }
+
+    impl Runner {
+        pub(super) fn replay_mapped(&self, base: &Oid, onto: &Oid) -> Outcome { self.call("child::replay_mapped_worker", base, onto) }
+        pub(super) fn replay(&self, base: &Oid, onto: &Oid) -> ReplayResult { self.call("child::replay_worker", base, onto).result }
+        /// replay_mapped never runs git's replay under either setup; a non-empty range runs merge-tree.
+        pub(super) fn assert_commit_by_commit(&self, merged: bool) {
+            let calls = fs::read_to_string(&self.trace).unwrap_or_default();
+            assert!(!calls.lines().any(|line| line == "replay"), "{calls}");
+            assert_eq!(calls.lines().any(|line| line == "merge-tree"), merged, "{calls}");
+        }
+        fn call(&self, worker: &str, base: &Oid, onto: &Oid) -> Outcome {
+            let out = self.repo.join(".git/replay-outcome");
+            let output = test_child(worker).unwrap()
+                .env("PATH", path_with_first(&self.shim))
+                .env("MORTAR_FORCE_FALLBACK", if self.fallback { "1" } else { "0" })
+                .env("MORTAR_REPLAY_TRACE", &self.trace)
+                .env("MORTAR_TEST_REPO", &self.repo).env("MORTAR_TEST_BASE", base.as_str())
+                .env("MORTAR_TEST_ONTO", onto.as_str()).env("MORTAR_TEST_OUT", &out)
+                .output().unwrap();
+            assert!(output.status.success(), "{worker}, fallback={}: {}\nstdout:\n{}\nstderr:\n{}", self.fallback, output.status,
+                String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+            let text = fs::read_to_string(&out).unwrap();
+            fs::remove_file(&out).unwrap();
+            read_outcome(&text)
+        }
+    }
+
+    #[test]
+    #[ignore = "child of the replay_mapped tests: runs with their git shim first on PATH"]
+    fn replay_mapped_worker() {
+        let (git, base, onto, out) = worker_inputs();
+        let replayed = replay_mapped(&git, &base, TOPIC, &onto).unwrap();
+        let mapped: String = replayed.mapped.iter().map(|entry| format!("mapped {} {}\n", entry.source, entry.replayed)).collect();
+        fs::write(out, result_lines(&replayed.result) + &mapped).unwrap();
+    }
+
+    #[test]
+    #[ignore = "child of the replay_mapped tests: runs with their git shim first on PATH"]
+    fn replay_worker() {
+        let (git, base, onto, out) = worker_inputs();
+        fs::write(out, result_lines(&replay(&git, &base, TOPIC, &onto).unwrap())).unwrap();
+    }
+
+    /// The worker's Git, base, onto and outcome file, from the variables Runner::call sets.
+    fn worker_inputs() -> (Git, Oid, Oid, PathBuf) {
+        let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
+        (Git::new(Path::new(&var("MORTAR_TEST_REPO"))), Oid::parse(&var("MORTAR_TEST_BASE")).unwrap(),
+         Oid::parse(&var("MORTAR_TEST_ONTO")).unwrap(), PathBuf::from(var("MORTAR_TEST_OUT")))
+    }
+
+    /// One tagged line per field: `clean <tip>`, or `conflicted <commit> <replayed_tip> <tree>` then a `remaining <id>`
+    /// line per remaining commit and a `file <path>` line per conflicted path.
+    fn result_lines(result: &ReplayResult) -> String {
+        match result {
+            ReplayResult::Clean(tip) => format!("clean {tip}\n"),
+            ReplayResult::Conflicted { commit, replayed_tip, remaining, tree, files } => {
+                let mut text = format!("conflicted {commit} {replayed_tip} {tree}\n");
+                text.extend(remaining.iter().map(|id| format!("remaining {id}\n")));
+                text.extend(files.iter().map(|path| format!("file {}\n", path.display())));
+                text
+            }
+        }
+    }
+
+    /// Reads back what the worker wrote with result_lines and its `mapped <source> <replayed>` lines.
+    fn read_outcome(text: &str) -> Outcome {
+        let (mut head, mut remaining, mut files, mut mapped) = (None, Vec::new(), Vec::new(), Vec::new());
+        for line in text.lines() {
+            let (tag, rest) = line.split_once(' ').unwrap();
+            let ids = || rest.split(' ').map(|id| Oid::parse(id).unwrap()).collect::<Vec<_>>();
+            match tag {
+                "clean" | "conflicted" => head = Some((tag, ids())),
+                "remaining" => remaining.extend(ids()),
+                "file" => files.push(PathBuf::from(rest)),
+                "mapped" => { let pair = ids(); mapped.push((pair[0].clone(), pair[1].clone())); }
+                other => panic!("unknown outcome line {other}: {text}"),
+            }
+        }
+        let result = match head.unwrap_or_else(|| panic!("no result line: {text}")) {
+            ("clean", ids) => ReplayResult::Clean(ids[0].clone()),
+            (_, ids) => ReplayResult::Conflicted { commit: ids[0].clone(), replayed_tip: ids[1].clone(), remaining, tree: ids[2].clone(), files },
+        };
+        Outcome { result, mapped }
+    }
+}
+
+/// Each call runs in this process, on real git, with native replay available; without the shim there is no forced
+/// fallback and no trace, so only the outcome is checked.
+#[cfg(not(unix))] // Windows lacks an exec-bit #!/bin/sh git on PATH: so calls run here, without forced fallback or trace
+mod in_process {
+    use super::{Fixture, Outcome, TOPIC};
+    use gitio::{Git, Oid};
+    use join::{replay, replay_mapped, ReplayResult};
+    use std::path::PathBuf;
+
+    impl Fixture {
+        /// The setup for one pass: None when `fallback` (forcing it needs the shim) or when this git has no native replay.
+        pub(super) fn runner(&self, fallback: bool) -> Option<Runner> {
+            if fallback || !self.git.replay_available().unwrap() {
+                eprintln!("join replay_mapped runner skipped: fallback={fallback}; forcing the fallback needs the git shim");
+                return None;
+            }
+            Some(Runner { repo: self.repo.path.clone() })
+        }
+    }
+
+    /// Runs replay_mapped or replay in this process on the fixture's repository.
+    pub(super) struct Runner { repo: PathBuf }
+
+    impl Runner {
+        pub(super) fn replay_mapped(&self, base: &Oid, onto: &Oid) -> Outcome {
+            let replayed = replay_mapped(&Git::new(&self.repo), base, TOPIC, onto).unwrap();
+            Outcome { result: replayed.result, mapped: replayed.mapped.into_iter().map(|entry| (entry.source, entry.replayed)).collect() }
+        }
+        pub(super) fn replay(&self, base: &Oid, onto: &Oid) -> ReplayResult { replay(&Git::new(&self.repo), base, TOPIC, onto).unwrap() }
+        /// No shim, so no trace to read: the tests' outcome asserts are the proof here.
+        pub(super) fn assert_commit_by_commit(&self, _merged: bool) {}
+    }
 }

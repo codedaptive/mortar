@@ -90,7 +90,7 @@ fn a_later_conflict_saves_new_pause_and_continuing_it_preserves_the_resolved_sta
 }
 
 #[test]
-#[cfg(unix)] // Windows lacks a git shim script: the shim forces and traces the replay path
+#[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: the shim forces and traces the replay path
 fn first_replay_conflict_stops_at_onto_with_every_later_commit_remaining_and_no_commit_write() {
     // Ports nonempty replay_commits' first-conflict composition through public replay with real Git.
     let r = Paused::new("clean");

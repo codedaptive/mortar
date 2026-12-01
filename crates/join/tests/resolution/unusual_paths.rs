@@ -1,13 +1,15 @@
 use super::*;
 use testkit::{raw_git, RawGitOpts};
-#[cfg(unix)] // Windows lacks a git shim script: a refused tree read
+#[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: a git that refuses ls-tree
 use testkit::{path_with_first, write_git_path_shim};
 
 #[test]
 fn real_state_encoding_and_decoding_round_trip_escaped_unicode_and_control_paths_through_resolve() {
     // Port of the extracted codec roundtrip through PUBLIC join writes/resolve reads, for reachable real states.
     let controls: String = (1u32..0x20).map(|c| char::from_u32(c).unwrap()).collect();
-    for name in ["a\"b\\c\nd\te\rf\u{8}g\u{c}h".to_string(), controls, "café/日本.txt".into(), "x,y]z".into()] {
+    // Windows forbids `"` and 0x01-0x1f in a file name and reads `\` as a separator: these rows run on Unix only.
+    let unix_rows = if cfg!(unix) { vec!["a\"b\\c\nd\te\rf\u{8}g\u{c}h".to_string(), controls] } else { Vec::new() };
+    for name in unix_rows.into_iter().chain(["café/日本.txt".into(), "x,y]z".into()]) {
         let r = Paused::named(&name, "none");
         assert!(r.state_text().contains("\"files_written\":false"));
         r.first(); // The decoded name is used to write the actual file and is returned byte-for-byte.
@@ -80,7 +82,7 @@ fn conflicted_gitlink_is_listed_not_written_and_directory_markers_are_skipped_fo
     assert_one_rebase(&r, &to);
 }
 
-#[cfg(unix)] // Windows lacks a git shim script: a refused tree read
+#[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: a git that refuses ls-tree
 #[test]
 fn a_non_gitlink_git_error_is_not_swallowed_by_first_write_classification() {
     let r = Paused::new("none");
@@ -103,7 +105,7 @@ exec "$real_git" "$@"
     r.f.assert_state(&before); assert_eq!(r.state_text(), text); assert!(r.log().is_empty());
 }
 
-#[cfg(unix)] // Windows lacks a git shim script: a refused tree read
+#[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: a git that refuses ls-tree
 #[test]
 #[ignore = "the caller's locked resolve in a child whose PATH git refuses ls-tree; started by its parent test, which reads its answer"]
 fn refused_tree_read_worker() {

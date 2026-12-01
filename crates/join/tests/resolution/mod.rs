@@ -1,5 +1,5 @@
 //! Public join/resolve/replay with real Git and caller-held locks.
-#[cfg(unix)] // Windows lacks a git shim script: a refused tree read
+#[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: the refused tree read's child
 use super::assert_child_ok;
 use super::{author, join_refs, oid, Fixture, JOIN_ZONE, REQUEST_REF, ZONE_REF};
 use gitio::{Git, Oid};
@@ -9,7 +9,7 @@ use std::{fs, path::PathBuf};
 
 mod outcomes;
 mod unusual_paths;
-// Windows lacks a git shim script that kills its caller (testkit's kill gate): a killed resolve
+// Windows lacks SIGKILL from sh's kill, read through ExitStatusExt: a resolve killed at a boundary
 #[cfg(unix)]
 mod crashes;
 mod folder_trees;
