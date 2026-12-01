@@ -5,7 +5,13 @@
 //! No unit test: it runs git and the hooks, writes the landing state and the op log. The commit_files_zit tests cover
 //! it in a throwaway repository: commit_hooks::refusing_hooks_leave_landing_and_index_unchanged,
 //! commit_hooks::commit_msg_rewrite_becomes_the_committed_message,
-//! commit_hooks::same_content_skips_refusing_pre_commit and commit_hooks::absolute_path_is_refused_without_writes.
+//! commit_hooks::same_content_skips_refusing_pre_commit, commit_hooks::absolute_path_is_refused_without_writes,
+//! committing::named_commit_is_published_without_the_unnamed_edit,
+//! committing::back_out_drops_the_landing_and_named_commit,
+//! committing::append_after_commit_files_uses_the_named_commit_as_parent,
+//! refusals::without_a_landing_nothing_is_written, refusals::folder_off_tip_is_refused_without_writes,
+//! kills::killed_before_update_ref_recovers_failed_then_repeat_moves_once and
+//! kills::killed_after_update_ref_recovers_done_repeats_same_and_publishes.
 
 use crate::landing::{commit_files_steps, CommitFilesAnswer, HookedCommitFilesCommitError};
 use crate::squash::LandRefs;

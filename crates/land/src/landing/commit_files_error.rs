@@ -1,11 +1,11 @@
-//! CommitFilesError: why commit_files_with_hooks or commit_files_with_commit_hooks was refused, short of its hooks.
+//! CommitFilesError: why commit_files_with_commit_hooks was refused, short of its hooks.
 //! A bare type; commit_files_error_display_tests exercises its texts, commit_files_error_source_tests its source,
 //! decide_commit_files_tests the refusals decided before anything runs.
 
 use crate::landing::LandError;
 use gitio::Oid;
 
-/// A commit_files_with_hooks or commit_files_with_commit_hooks refusal other than a hook's. Debug only:
+/// A commit_files_with_commit_hooks refusal other than a hook's. Debug only:
 /// CommitPathsError and LandError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum CommitFilesError {
@@ -28,8 +28,8 @@ pub enum CommitFilesError {
         /// Integration's tip.
         integration: Oid,
     },
-    /// snapshot's commit_paths_with_hooks answered its Paths refusal (CommitPathsHooksError::Paths, as
-    /// hooked_commit_files_error_from_hooks maps it), in its own words.
+    /// snapshot's commit_paths answered its Paths refusal (CommitPathsFailure::Paths, as
+    /// hooked_commit_files_commit_error_from_failure maps it), in its own words.
     Paths(snapshot::CommitPathsError),
     /// A git run (reading integration's tip, the common folder or the folder's HEAD) failed, the landing state could
     /// not be read or written, or the op that moves integration failed or was refused.

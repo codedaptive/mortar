@@ -1,5 +1,4 @@
-use crate::fixture::{refs, run, Fixture, ACTOR, RECEIPT};
-use crate::hooks::install_hook;
+use crate::fixture::{install_hook, refs, run, Fixture, ACTOR, RECEIPT};
 use land::{commit_files_with_commit_hooks, CommitFilesAnswer, CommitFilesError, HookedCommitFilesCommitError};
 use std::path::PathBuf;
 

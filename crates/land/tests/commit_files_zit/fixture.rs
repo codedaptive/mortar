@@ -7,6 +7,8 @@ use crate::plain_git::{commit, plain, set_identity, tree};
 use gitio::{Git, Oid};
 use land::{land_batch, BatchLandAnswer, LandRefs, Squash};
 use oplog::{oplog_path, read_op_log, ChangeId, OpPhase};
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use testkit::TestRepo;
 
@@ -21,6 +23,14 @@ pub fn refs() -> LandRefs {
 /// Plain git in `git`'s repository; its stdout as text.
 pub fn run(git: &Git, args: &[&str]) -> String {
     String::from_utf8(plain(&git.repo, args, &[])).unwrap()
+}
+
+pub(crate) fn install_hook(fx: &Fixture, name: &str, script: &str) {
+    let hooks = fx.common.join("hooks");
+    fs::create_dir_all(&hooks).unwrap();
+    let path = hooks.join(name);
+    fs::write(&path, script).unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
 pub struct Fixture {

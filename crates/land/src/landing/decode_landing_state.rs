@@ -2,7 +2,7 @@
 //! one-landing form. decode_landing_state_tests covers it. Covered by tests/landing_zit (landing.rs,
 //! a_repeat_of_the_first_squash_is_landed_with_the_log_unchanged: the repeat reads the state back and answers
 //! Landed at the commit it names), and tests/commit_files_zit (kills.rs) reads a state with the pending key back
-//! through commit_files_with_hooks and publish.
+//! through commit_files_with_commit_hooks and publish.
 //! Why a strict reader of two layouts, not a general JSON parser: only encode_landing_state writes this file (the
 //! one-landing form is read as a batch of one, so a state in that layout, from a landing in flight across an upgrade,
 //! finishes), so text in any other layout is not a landing state, and land_batch, back_out and publish must not act on

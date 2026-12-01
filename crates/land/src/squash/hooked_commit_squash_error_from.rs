@@ -1,4 +1,4 @@
-//! HookedCommitSquashError from a SquashError, so `?` carries squash_steps' refusals into squash_with_commit_hooks.
+//! HookedCommitSquashError from a SquashError, so `?` carries squash_with_commit_hooks' SquashError refusals.
 //! hooked_commit_squash_error_from_tests covers it.
 
 use crate::squash::{HookedCommitSquashError, SquashError};

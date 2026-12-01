@@ -6,7 +6,7 @@ use crate::landing::{batch_members, read_landing_state, BatchMember, LandingStat
 use gitio::Git;
 
 /// No landing state is None; otherwise every member's change ID and zone, earlier members first. Resolving a pending
-/// commit_files_with_hooks commit (resolve_landing_state) changes only the newest member's integration, never a
+/// commit_files_with_commit_hooks commit (resolve_landing_state) changes only the newest member's integration, never a
 /// member's change ID or zone, so the answer is the resolved state's members without reading integration's ref. Read
 /// only: it writes nothing and reads nothing else. Finding the common dir failing is Git, with the repository's path
 /// and the git error; reading the state failing is Read or Corrupt as read_landing_state says.

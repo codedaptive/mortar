@@ -6,7 +6,7 @@ use gitio::Oid;
 use oplog::ChangeId;
 
 /// The squash landed (its change ID, zone and commit) and the commit its landing moved integration to: the squash
-/// itself for a fast-forward, else the merge commit, or a commit commit_files_with_hooks wrote on top of either.
+/// itself for a fast-forward, else the merge commit, or a commit commit_files_with_commit_hooks wrote on top of either.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct LandingMember {
     pub change_id: ChangeId,

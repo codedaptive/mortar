@@ -1,8 +1,8 @@
 //! landing: land a squash on integration (land_batch: further squashes append as the batch's next members), commit
-//! named paths of the integration folder onto it (commit_files_with_hooks and commit_files_with_commit_hooks, with
-//! the pre-commit and commit-msg hooks run), back it out (back_out, or back_out_batch for the batch answer: the whole
-//! batch goes) and publish it (one push for the batch), with the landing state `<common>/mortar/landing.json` that
-//! land_batch and the two commit_files functions write before their ops and back_out and publish read, and
+//! named paths of the integration folder onto it (commit_files_with_commit_hooks, with the pre-commit and commit-msg
+//! hooks run), back it out (back_out, or back_out_batch for the batch answer: the whole batch goes) and publish it
+//! (one push for the batch), with the landing state `<common>/mortar/landing.json` that land_batch and
+//! commit_files_with_commit_hooks write before their ops and back_out and publish read, and
 //! would_merge_with (a squash and further squashes merged in order onto integration, as successive landings would),
 //! read_landing_status (the landing in flight and whether its publish push intent is open, for status) and
 //! read_landing_batch (the batch's members in landing order).
@@ -24,7 +24,6 @@ mod commit_files_error_display;
 mod commit_files_error_source;
 mod commit_files_steps;
 mod commit_files_with_commit_hooks;
-mod commit_files_with_hooks;
 mod decide_back_out;
 mod decide_commit_files;
 mod decide_landing;
@@ -37,9 +36,6 @@ mod finish_publish;
 mod hooked_commit_files_commit_error;
 mod hooked_commit_files_commit_error_from;
 mod hooked_commit_files_commit_error_from_failure;
-mod hooked_commit_files_error;
-mod hooked_commit_files_error_from;
-mod hooked_commit_files_error_from_hooks;
 mod integration_op;
 mod is_fast_forward;
 mod land_batch;
@@ -119,10 +115,6 @@ mod hooked_commit_files_commit_error_from_failure_tests;
 #[cfg(test)]
 mod hooked_commit_files_commit_error_from_tests;
 #[cfg(test)]
-mod hooked_commit_files_error_from_hooks_tests;
-#[cfg(test)]
-mod hooked_commit_files_error_from_tests;
-#[cfg(test)]
 mod is_fast_forward_tests;
 #[cfg(test)]
 mod land_error_display_tests;
@@ -166,9 +158,7 @@ pub use batch_member::BatchMember;
 pub use commit_files_answer::CommitFilesAnswer;
 pub use commit_files_error::CommitFilesError;
 pub use commit_files_with_commit_hooks::commit_files_with_commit_hooks;
-pub use commit_files_with_hooks::commit_files_with_hooks;
 pub use hooked_commit_files_commit_error::HookedCommitFilesCommitError;
-pub use hooked_commit_files_error::HookedCommitFilesError;
 pub use land_batch::land_batch;
 pub use land_error::LandError;
 pub use landing_state_error::LandingStateError;
