@@ -1,17 +1,13 @@
-//! A new change ID from 16 bytes of /dev/urandom; ChangeId::from_bytes does the encoding.
-//! No unit test: it reads a real device. Integration tests should cover:
-//! "new_change_id twice gives two different IDs" and "new_change_id gives 32 chars of k..z".
-
-use std::fs::File;
-use std::io::Read;
+//! A new change ID from 16 bytes of the system's random source (through getrandom); ChangeId::from_bytes
+//! does the encoding.
+//! No unit test: it asks the operating system for random bytes, which is not pure code. Integration tests
+//! should cover: "new_change_id twice gives two different IDs" and "new_change_id gives 32 chars of k..z".
 
 use super::{ChangeId, ChangeIdError};
 
-/// A fresh random change ID, or Random when /dev/urandom cannot be opened or read.
+/// A fresh random change ID, or Random when the system's random source (through getrandom) gives no bytes.
 pub fn new_change_id() -> Result<ChangeId, ChangeIdError> {
     let mut bytes = [0u8; 16];
-    File::open("/dev/urandom")
-        .and_then(|mut device| device.read_exact(&mut bytes))
-        .map_err(|source| ChangeIdError::Random { source })?;
+    getrandom::fill(&mut bytes).map_err(|e| ChangeIdError::Random { source: e.into() })?;
     Ok(ChangeId::from_bytes(bytes))
 }

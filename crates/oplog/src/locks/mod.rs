@@ -25,6 +25,7 @@ mod read_lock_file;
 mod release_lock;
 mod take_over_stale_lock;
 mod takeover_guard_path;
+mod tasklist_pid_alive;
 mod write_new_lock_file;
 
 #[cfg(test)]
@@ -51,6 +52,8 @@ mod lock_path_tests;
 mod parse_host_name_tests;
 #[cfg(test)]
 mod takeover_guard_path_tests;
+#[cfg(test)]
+mod tasklist_pid_alive_tests;
 
 pub use acquire_lock::acquire_lock;
 pub use acquired_lock::AcquiredLock;
@@ -66,8 +69,11 @@ pub use release_lock::release_lock;
 
 pub(crate) use decide_lock_staleness::decide_lock_staleness;
 pub(crate) use encode_lock_record::encode_lock_record;
+#[cfg_attr(not(unix), allow(unused_imports))]
 pub(crate) use kill_status_alive::kill_status_alive;
 pub(crate) use lock_file_name::lock_file_name;
 pub(crate) use lock_staleness::LockStaleness;
 pub(crate) use parse_host_name::parse_host_name;
 pub(crate) use takeover_guard_path::takeover_guard_path;
+#[cfg_attr(unix, allow(unused_imports))]
+pub(crate) use tasklist_pid_alive::tasklist_pid_alive;
