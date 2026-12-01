@@ -35,13 +35,13 @@ records no op, since it moves no ref (as guard-hook, 01 "Folder context"). It ru
 4. **Harness wiring** is offered, never required: the bare binary works alone.
    - The harnesses are claude, codex and cursor. One is detected when its folder (`.claude`, `.codex`, `.cursor`)
      is in HOME.
-   - `--target` is a comma list of detected harnesses. A name not detected is refused (exit 1) and an unknown name
-     is a usage error (exit 4), both before anything is written.
+   - `--target` is a comma list of detected harnesses. A name not detected is refused (exit 3) and an unknown name
+     is a usage error (exit 2), both before anything is written.
    - By default, install offers an interactive picker of the detected harnesses when stdin and stdout are a
      terminal. With no terminal and neither `--target` nor `-y`, it wires nothing and the report says how to
      (`--target`, `-y`) (S-174).
    - `-y` installs everything detected, with no prompts.
-5. **Mode.** `--mode skill` is the only mode Mortar offers, and the default; `mcp` and `both` are Tessera's (exit 4).
+5. **Mode.** `--mode skill` is the only mode Mortar offers, and the default; `mcp` and `both` are Tessera's (exit 2).
    The skill file goes where mootx01's install map puts a skill for each harness (S-174):
 
    | Harness | `--location global` (default) | `--location local` |
@@ -79,8 +79,8 @@ records no op, since it moves no ref (as guard-hook, 01 "Folder context"). It ru
    - One line per item: placed, replaced, unchanged, linked, link skipped (and why), written, wiring skipped. The
      last line is `next:`. `--json` gives one object with the items.
    - Exit 0: done, or already done (a repeat with the same binary changes nothing).
-   - Exit 1: refused, naming what is in the way, whose it is, and the next step.
-   - Exit 4: usage. Exit 5: the disk failed.
+   - Exit 3: refused, naming what is in the way, whose it is, and the next step.
+   - Exit 2: usage. Exit 5: the disk failed.
 
 ## mr uninstall
 `mr uninstall` (`mortar uninstall` alike) removes exactly what install placed, by install's record, and nothing else:

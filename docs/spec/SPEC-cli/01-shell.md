@@ -34,12 +34,20 @@
 
 ## Folder context
 - The git floor (S-192, 2026-11-19): once per run, before any verb that runs git, the version is checked against
-  gitio's floor (2.46.0); under it, exit 3 naming the git found and the floor. Exempt: help, `--version`, install,
-  uninstall and `mortar guard-hook`.
-- No git to run is refused by the same check, exit 3. Mortar runs only the first `git` file on an absolute entry of
-  PATH (SPEC-gitio), so an unset or empty PATH, or one whose only git is reached through a relative or empty entry,
-  has none. The text says no git could be run from an absolute PATH entry; next: install git 2.46 or newer, or put
-  the folder that holds it on PATH as an absolute path, then repeat the command (ADR 0016).
+  gitio's floor (2.46.0); under it, exit 3 naming the git found and the floor; next: install git 2.46 or newer,
+  then run `mr <verb>` again. Exempt: help, `--version`, install, uninstall and `mortar guard-hook`.
+- A git that could not be run is refused by the same check, exit 3. Mortar runs only the first `git` file on an
+  absolute entry of PATH (SPEC-gitio), so an unset or empty PATH, or one whose only git is reached through a
+  relative or empty entry, has none. gitio gives every such case one answer ("git could not be run"): no git file
+  there, one that did not start, or one that did not answer in time. The text says git could not be run, and that
+  Mortar runs only the first `git` on an absolute PATH entry: none was there, or it did not start or did not answer
+  in time. next: put a working git 2.46 or newer first among PATH's absolute entries, then run `mr <verb>` again
+  (ADR 0016, ADR 0017).
+- In both floor refusals `mr <verb>` names the command that was run, its subcommand included when the verb has
+  them (`folder`, `guard`): `mr guard install`, `mr folder request`. `mr guard` alone is not a step anyone can run
+  (ADR 0017). So the floor never meets a `folder` or `guard` with no subcommand, or with a word that is not one of
+  its subcommands: that names no verb that runs git, so it is a usage error answered before the floor (exit 2 with
+  that verb's usage forms), whatever git is on PATH (ADR 0019).
 - Agent verbs take no folder, zone or request argument: the folder is the worktree holding the current directory
   (gitio toplevel), its record read through folders (S-18). Not in a Mortar folder: refused, saying so.
 - Actor: for agent verbs, `<zone>/<request>` from the record; for other verbs `--actor`, required, except

@@ -25,16 +25,16 @@ mr save" (no work yet: the branch tip is the record's base and the folder's tree
 In an attempt folder (S-127): status runs once its progress read knows attempts: it reports attempt k's own try
 branch and saved state, and its `next:` never names join or resolve (refused there, S-91): save when unsaved,
 "make your change, then mr save" when it has no work yet (S-145), otherwise "wait for the harness to keep or drop
-the attempts". need stays refused in an attempt folder (exit 1,
+the attempts". need stays refused in an attempt folder (exit 3,
 S-81(c)): keep carries only the attempt's commits, not needed paths.
 
 ## mr save "<sentence>"
 - First, a pending folder move (a join-rebase's or an undo's) is finished, as join does (S-86, S-143); a refused
-  move refuses the save: exit 1, the paths in the way and the next step, nothing committed (the work is in the
+  move refuses the save: exit 3, the paths in the way and the next step, nothing committed (the work is in the
   snapshot ref).
 - With a formatter configured: snapshot_folder_formatted (the config's formatter and timeout), then
   save_from_snapshot from that snapshot. With none: snapshot save, which takes its own snapshot.
-- The sentence is one non-blank line (S-41); otherwise exit 1 with the rule.
+- The sentence is one non-blank line (S-41); otherwise exit 3 with the rule.
 - Nothing changed: exit 0, says so. Files the cap refused are listed with the cap, exit 0.
 - `next: mr join`.
 - The derived op key is the verb and the folder, with no moves (S-84).
@@ -44,7 +44,7 @@ Hooks (Wuji step 1): the save commit is made through gitio commit_with_hooks (SP
 ## mr need <path>
 - oplog recover under `join-<zone>`, then folders need, which takes the folders lock itself; the cli does not
   hold it too (S-84). Prints the path added; when it is outside the work order, a line saying it is recorded as a gap.
-- A path that is not in the repository at the folder's commit: exit 1. Told by gitio path_kind(tree, path)
+- A path that is not in the repository at the folder's commit: exit 3. Told by gitio path_kind(tree, path)
   (WO-gitio-16); need is built with status, as WO-cli-2s (S-90).
 - `next:` as status would give.
 

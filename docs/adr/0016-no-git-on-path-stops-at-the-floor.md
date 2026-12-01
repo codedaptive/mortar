@@ -19,8 +19,9 @@
   `guard_runs/guard_path.rs` rows for an empty and an unset PATH failed on it.
 - **The floor's answer stands; the old promise goes.** `mr guard install` needs git: it reads the common folder and
   the hooks folder, and writes the hooks there. Keeping exit 0 would mean finding git somewhere other than PATH's
-  absolute entries. SPEC-gitio removed `Git.program` for good reason. ccvcslib skips empty and relative entries on
-  purpose: through them, a program named `git` in the folder being read, often inside the repository, would run. So
+  absolute entries, and SPEC-gitio removed `Git.program`. ccvcslib skips empty and relative entries on purpose, as
+  its `src/git_program.rs:3-5` says: through them, a program named `git` in the folder being read, often inside the
+  repository, would run. So
   the floor's refusal is the right answer, and it is the one every other verb already gives.
 - **The text names where Mortar looks.** "install git 2.46 or newer" is the wrong step when git is installed but
   reached only through a relative or empty entry, or through a PATH that is not set. SPEC-cli 01's Output rule asks

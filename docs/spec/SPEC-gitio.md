@@ -24,9 +24,16 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **`tree_with_paths_answered` is q59's form** (ADR 0011). `tree_with_paths_answered(base, from, paths) ->
   Result<Oid, TreeWithPathsAnswerError>`, where `TreeWithPathsAnswerError::{Refused(TreeWithPathsRefusal) |
   Unreadable{message} | Git(GitError)}`: Refused is q59's refusal of the paths, Unreadable an answer from git that
-  ccvcslib cannot use, and Git every other failure, a git killed by a signal included. It answers the tree and the
-  refusals the Returns cell of `tree_with_paths` gives. `tree_with_paths` and `tree_with_paths_typed` go, and their
-  callers (join, snapshot, cli) move to it.
+  ccvcslib cannot use or a tree id ccvcslib gave that `Oid::parse` refuses, and Git every other failure, a git
+  killed by a signal included. It answers the tree and the refusals the Returns cell of `tree_with_paths` gives.
+  `tree_with_paths` and `tree_with_paths_typed` go, and their callers (join, snapshot, cli) move to it. A caller
+  that wants only a `GitError` converts with `From<TreeWithPathsAnswerError> for GitError`: Refused becomes a
+  refusal with no args and no code, the refusal's Display text as stderr; Unreadable the same with its message
+  alone; Git(e) is e.
+- **A git that could not be run.** ccvcslib's Unavailable (no git on an absolute PATH entry, one that did not
+  start, one stopped before it answered) is a `GitError` with no args, no code and stderr "git could not be run".
+  `GitError::is_unavailable() -> bool` is true for exactly that error, so a caller (cli's floor check, SPEC-cli 01)
+  tells it apart without matching the text.
 - **`Git` is the repository folder only.** `program` and `env` go. ccvcslib runs the first `git` file on the
   absolute entries of `PATH`, and keeps running that file while it exists, in every thread of the process (its
   `git_program.rs`). It takes no environment from its caller except the one operation label (q72, below). So a git
@@ -108,7 +115,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   - `bare` is true for the entry that is the shared store itself, with no working copy (q7, q8, q34);
   - `detached` is true when there is no branch.
   The callers skip bare and prunable entries because those folders cannot be used, and these answers serve that.
-  `locked` is dropped, since no caller reads it.
+  `locked` is dropped, since no caller reads it. `Worktree` derives `Default`, so a caller or test builds one
+  naming only the fields it reads.
 - **Test fixtures** (testkit and each crate's test helpers) keep running git directly to build throwaway
   repositories. They do it through their own helper, not gitio.
 

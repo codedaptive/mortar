@@ -18,14 +18,14 @@ publish the other zone is replayed onto the new origin."
 3. Joined: `mr join` in r1: Joined (zone a moved forward to r1's tip); `next: wait for the zone's tests`.
 4. A zone moves under a request: r2 edits another file of src/a and saves; zone a has r1 now; `mr join` in r2:
    Rebased, the folder moved to the new tip, the line saying its unit tests must run again.
-5. A conflict: r2 edits a line r1 also edited (a new r1 edit joined first); `mr join` in r2: exit 2, the file
+5. A conflict: r2 edits a line r1 also edited (a new r1 edit joined first); `mr join` in r2: exit 1, the file
    listed, `next: mr resolve`; the folder holds no markers and is not half-merged.
-6. Handed over and resolved: `mr resolve` writes markers (exit 2); the drive fixes the file; `mr resolve`
+6. Handed over and resolved: `mr resolve` writes markers (exit 1); the drive fixes the file; `mr resolve`
    then `mr join`: joined; zone a holds both changes.
 7. Squash made: `mr squash a`: exit 0 with a change ID and a commit; one commit on origin's tip whose message
    names r1 and r2.
 8. Checked for merging: `mr would-merge <change ID>`: exit 0 (yes). A second check against a commit made to
-   conflict with integration: exit 2, files listed.
+   conflict with integration: exit 1, files listed.
 9. Re-reviewed after an edit: r1 (re-made or a new request r4 in zone a) edits and joins; `mr squash a` again
    gives the same change ID and a new commit; `mr rereview <first squash> <second squash>`: the diff holds only
    that edit.
@@ -33,7 +33,7 @@ publish the other zone is replayed onto the new origin."
 11. A failed integration test: the drive declares the test failed and runs `mr back-out`: integration is back
     at origin's commit; nothing on origin changed; the squash still exists.
 12. Publish refused when origin moved: land again; then the second clone commits and pushes to origin `main`
-    directly; `mr publish`: exit 1, OriginMoved, says land again; origin holds the other clone's commit only;
+    directly; `mr publish`: exit 3, OriginMoved, says land again; origin holds the other clone's commit only;
     integration is back on the fetched origin; nothing lost (the squash commit still reachable from its ref).
 13. Published: `mr land` the squash again (onto the new origin), `mr publish`: exit 0; the remote's `main`
     and the local origin branch both at the landed commit.

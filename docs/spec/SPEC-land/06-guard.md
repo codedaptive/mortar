@@ -21,7 +21,7 @@ binary; the decision is a pure function in land.
   `Relative { value }`), not a GuardError variant, built on a pure decision over the value as written: the forms
   above pass, anything else is refused, and empty fails closed. guard_install's doc says its caller runs the check
   first. `mr guard install` runs it before
-  guard_install and refuses with exit 1, giving why, and next: unset core.hooksPath or set it to an absolute path,
+  guard_install and refuses with exit 3, giving why, and next: unset core.hooksPath or set it to an absolute path,
   then repeat `mr guard install --actor <name>`.
 
 ## guard_decide(hook, input lines, refs, op_moves) -> Allow | Refuse {why, owner, next}
