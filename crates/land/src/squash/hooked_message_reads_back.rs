@@ -1,5 +1,5 @@
 //! hooked_message_reads_back: whether the message the commit hooks left keeps the Mortar trailers and request
-//! lines of the squash Mortar composed. squash_with_commit_hooks parses every Mortar-Change-Id before calling it
+//! lines of the squash Mortar composed. hooked_squash_commit parses every Mortar-Change-Id before calling it
 //! and builds its Unreadable from the part it names.
 //! hooked_message_reads_back_tests covers it.
 

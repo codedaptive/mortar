@@ -4,10 +4,13 @@ use std::path::PathBuf;
 
 #[test]
 fn refusing_hooks_leave_landing_and_index_unchanged() {
-    for (hook, script, code, output) in [
-        ("pre-commit", "#!/bin/sh\nprintf 'hook output\n'\nprintf 'hook error\n' >&2\nexit 3\n", 3, Some("hook output\nhook error\n")),
-        ("commit-msg", "#!/bin/sh\nprintf 'hook output\n'\nprintf 'hook error\n' >&2\nexit 3\n", 3, Some("hook output\nhook error\n")),
-        ("pre-commit", "#!/bin/sh\nkill -9 $$\n", 137, None),
+    let refused: fn(&str) -> bool = |output| output == "hook output\nhook error\n";
+    // git's run-command reports the kill on stderr, naming the hook by its path inside the per-run temp repo.
+    let killed: fn(&str) -> bool = |output| output.starts_with("error: ") && output.ends_with("/.git/hooks/pre-commit died of signal 9\n");
+    for (hook, script, code, output_ok) in [
+        ("pre-commit", "#!/bin/sh\nprintf 'hook output\n'\nprintf 'hook error\n' >&2\nexit 3\n", 3, refused),
+        ("commit-msg", "#!/bin/sh\nprintf 'hook output\n'\nprintf 'hook error\n' >&2\nexit 3\n", 3, refused),
+        ("pre-commit", "#!/bin/sh\nkill -9 $$\n", 137, killed),
     ] {
         let (fx, squash, git) = Fixture::landed();
         fx.receipt();
@@ -25,9 +28,7 @@ fn refusing_hooks_leave_landing_and_index_unchanged() {
         };
         assert_eq!(refusal.hook, hook);
         assert_eq!(refusal.code, code, "{hook}");
-        if let Some(output) = output {
-            assert_eq!(refusal.output, output, "{hook}");
-        }
+        assert!(output_ok(&refusal.output), "{hook}: {:?}", refusal.output);
         assert_eq!(fx.state(), state, "{hook}");
         assert_eq!(fx.log(), log, "{hook}");
         assert_eq!(fx.branch("integration"), squash.commit, "{hook}");

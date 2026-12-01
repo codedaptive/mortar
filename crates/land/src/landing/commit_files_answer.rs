@@ -1,5 +1,6 @@
 //! CommitFilesAnswer: what commit_files_with_commit_hooks did. A bare type;
-//! tests/commit_files_zit (committing.rs) reads both variants.
+//! tests/commit_files_zit reads both variants: Committed in committing.rs, commit_hooks.rs and kills.rs; Same in
+//! commit_hooks.rs and kills.rs.
 
 use gitio::Oid;
 
