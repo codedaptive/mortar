@@ -30,7 +30,7 @@ fn commit_files_hook_refusals_leave_landing_unmoved() {
             let text = format!("{}{}", String::from_utf8_lossy(&plain.stdout), String::from_utf8_lossy(&plain.stderr));
             let lines = [format!("the {hook} hook refused the commit, exit 7"),
                 "no commit was written; refs/heads/integration did not move and the folder's index is as it was".into(),
-                "stdout: hook-out-token".into(), "stderr: hook-err-token".into()];
+                "output: hook-out-token".into(), "output: hook-err-token".into()];
             let mut rest = text.as_str();
             for line in &lines { rest = rest.split_once(line.as_str()).unwrap_or_else(|| panic!("{hook}: missing or out of order {line}: {text}")).1; }
             assert_eq!(s.f.git.read_ref(INTEGRATION).unwrap(), tip);
@@ -38,7 +38,7 @@ fn commit_files_hook_refusals_leave_landing_unmoved() {
             let r = check(s.f.command(&s.folder, &["--json", "--actor", "integrator", "commit-files", "src/receipt"])
                 .output().unwrap(), "commit-files", 3, "refused");
             assert_eq!(r.text("hook"), hook); assert_eq!(r.number("code"), 7);
-            assert!(r.text("stdout").contains("hook-out-token")); assert!(r.text("stderr").contains("hook-err-token"));
+            let output = r.text("output"); assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{output}");
             assert_eq!(r.lines(), lines.join("\n"));
             assert_eq!(r.text("next"), format!("fix what the {hook} hook reports, then mr commit-files again"));
             assert_eq!(s.f.git.read_ref(INTEGRATION).unwrap(), tip);

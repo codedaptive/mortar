@@ -55,8 +55,8 @@ fn below_floor_next_step_names_floor_without_patch() {
 
 #[test]
 fn git_that_could_not_be_run_is_refused_with_the_working_git_first_step() {
-    // gitio's GitError for ccvcslib's Unavailable: no args, no code, its fixed stderr.
-    let error = GitError { args: Vec::new(), code: None, stderr: "git could not be run".to_string() };
+    // Built as gitio's From<VcsError> builds Unavailable: a refusal with no args and its fixed stderr.
+    let error = GitError::refusal(Vec::new(), "git could not be run");
     assert_eq!(
         git_floor_report("guard", "guard install", &error),
         Report {
