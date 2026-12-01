@@ -1,10 +1,20 @@
 //! Git::version through a PATH shim in a fresh process and through the installed git.
 
 use crate::support::{raw_opts, GitRepo};
-use gitio::{Git, Version};
+use gitio::Version;
+use testkit::raw_git;
+// Unix only: a git shim script.
+#[cfg(unix)]
+use gitio::Git;
+// Unix only: a git shim script.
+#[cfg(unix)]
 use std::{fs, path::PathBuf};
-use testkit::{path_with_first, raw_git, test_child, write_git_path_shim};
+// Unix only: a git shim script.
+#[cfg(unix)]
+use testkit::{path_with_first, test_child, write_git_path_shim};
 
+// Unix only: a git shim script.
+#[cfg(unix)]
 fn shim_version(repo: &GitRepo, line: &str) -> String {
     let shim = repo.path.join(".git/version-shim");
     fs::create_dir(&shim).unwrap();
@@ -21,6 +31,8 @@ fn shim_version(repo: &GitRepo, line: &str) -> String {
         .unwrap_or_else(|| panic!("missing version result: {stdout}")).to_string()
 }
 
+// Unix only: a git shim script.
+#[cfg(unix)]
 #[test]
 #[ignore = "subprocess worker"]
 fn worker() {
@@ -46,6 +58,8 @@ fn installed_version_stdout(repo: &GitRepo) -> String {
     String::from_utf8(raw_git(&repo.git.repo, &["version"], &raw_opts()).stdout).unwrap()
 }
 
+// Unix only: a git shim script.
+#[cfg(unix)]
 #[test]
 fn git_version_reports_shimmed_release() {
     let mut failures = Vec::new();

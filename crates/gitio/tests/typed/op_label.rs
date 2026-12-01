@@ -2,6 +2,8 @@ use crate::fixture::{commit, repo, set_ref, tree};
 use crate::support::raw_opts;
 use gitio::{OperationLabel, RefUpdate, UpdateRefsOutcome};
 use std::fs;
+// Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use testkit::raw_git;
@@ -9,6 +11,8 @@ use testkit::raw_git;
 fn install_hook(repo: &Path) {
     let hook = repo.join(".git/hooks/reference-transaction");
     fs::write(&hook, format!("#!/bin/sh\nprintf '%s %s\\n' \"$1\" \"$MORTAR_OP\" >> '{}'\n", repo.join("labels-seen").display())).unwrap();
+    // Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
+    #[cfg(unix)]
     fs::set_permissions(hook, fs::Permissions::from_mode(0o755)).unwrap();
 }
 

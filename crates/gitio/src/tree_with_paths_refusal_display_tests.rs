@@ -1,6 +1,4 @@
 use crate::TreeWithPathsRefusal;
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
 #[test]
@@ -59,12 +57,16 @@ fn an_empty_path_is_not_usable() {
 
 #[test]
 fn a_path_holding_a_nul_says_so() {
-    let refusal = TreeWithPathsRefusal::Unusable { path: PathBuf::from(OsStr::from_bytes(b"a\0b")) };
+    let refusal = TreeWithPathsRefusal::Unusable { path: PathBuf::from("a\0b") };
     assert_eq!(refusal.to_string(), "path holds a NUL: \"a\\0b\"");
 }
 
+// Unix only: a non-Unicode path; a Windows path is UTF-16 and cannot hold these bytes.
+#[cfg(unix)]
 #[test]
 fn a_non_utf8_path_holding_a_nul_shows_lossily() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
     let refusal = TreeWithPathsRefusal::Unusable { path: PathBuf::from(OsStr::from_bytes(b"caf\xe9\0")) };
     assert_eq!(refusal.to_string(), "path holds a NUL: \"caf\u{fffd}\\0\"");
 }

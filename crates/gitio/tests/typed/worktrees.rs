@@ -23,9 +23,9 @@ fn worktree_list_reads_folders_gone_from_disk_and_relative_gitdirs() {
     let r = repo();
     let base = commit(&r.git, &tree(&r.git, &[("file", b"x\n")]), &[], "base\n");
     set_ref(&r.git, "refs/heads/main", &base);
-    let (topic, held, vanished) = (r.path.join("topic"), r.path.join("held"), r.path.join("vanished"));
+    let (topic, detached, vanished) = (r.path.join("topic"), r.path.join("detached"), r.path.join("vanished"));
     r.git.worktree_add(&topic, &base, Some("topic")).unwrap();
-    r.git.worktree_add(&held, &base, None).unwrap();
+    r.git.worktree_add(&detached, &base, None).unwrap();
     r.git.worktree_add(&vanished, &base, None).unwrap();
     // A worktree recorded with a relative gitdir (`../../../relative/.git` from its admin folder).
     let relative = has_relative_paths(&r.git).then(|| {
@@ -48,7 +48,7 @@ fn worktree_list_reads_folders_gone_from_disk_and_relative_gitdirs() {
     assert_eq!(list[0].path, r.path.canonicalize().unwrap());
     assert_eq!(flags(&list[0].path), (Some("refs/heads/main"), false, false));
     assert_eq!(flags(&topic.canonicalize().unwrap()), (Some("refs/heads/topic"), false, false));
-    assert_eq!(flags(&held.canonicalize().unwrap()), (None, true, false));
+    assert_eq!(flags(&detached.canonicalize().unwrap()), (None, true, false));
     assert_eq!(flags(&vanished_path), (None, true, true));
     if let Some(relative) = relative {
         assert_eq!(flags(&relative.canonicalize().unwrap()), (None, true, false));

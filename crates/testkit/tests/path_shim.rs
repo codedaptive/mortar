@@ -1,6 +1,10 @@
 use std::process::Command;
-use testkit::{path_with_first, real_git, write_git_path_shim};
+use testkit::real_git;
+#[cfg(unix)]
+use testkit::{path_with_first, write_git_path_shim};
 
+// Unix only: the PATH shim is a #!/bin/sh script run as `git`; Windows runs only git.exe.
+#[cfg(unix)]
 #[test]
 fn path_shim_intercepts_and_delegates() {
     let dir = tempfile::tempdir().unwrap();

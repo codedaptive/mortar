@@ -1,3 +1,7 @@
+// Unix only: the count is kept by the verb kill shim, a #!/bin/sh script run as `git`, which
+// Windows cannot do (it runs only git.exe).
+#![cfg(unix)]
+
 use std::fs;
 use std::process::Command;
 use testkit::{read_git_path_verb_kill_count, write_git_path_verb_kill_shim, KillPoint, TestRepo};

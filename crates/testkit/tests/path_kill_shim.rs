@@ -1,3 +1,7 @@
+// Unix only: the PATH kill shims are #!/bin/sh scripts run as `git` (Windows runs only git.exe)
+// and the kill is read as a Unix signal.
+#![cfg(unix)]
+
 use std::io::Write;
 use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, Stdio};

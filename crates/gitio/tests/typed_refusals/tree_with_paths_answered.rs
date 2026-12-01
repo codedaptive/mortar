@@ -1,6 +1,14 @@
 use crate::fixture::{files, repo};
-use gitio::{Git, Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
-use std::{fs, path::PathBuf};
+use gitio::{TreeWithPathsAnswerError, TreeWithPathsRefusal};
+use std::path::PathBuf;
+// Unix only: a git shim script, and a Unix signal (kill -9).
+#[cfg(unix)]
+use gitio::{Git, Oid};
+// Unix only: a git shim script, and a Unix signal (kill -9).
+#[cfg(unix)]
+use std::fs;
+// Unix only: a git shim script, and a Unix signal (kill -9).
+#[cfg(unix)]
 use testkit::{path_with_first, test_child, write_git_path_shim};
 
 #[test]
@@ -17,6 +25,8 @@ fn tree_with_paths_answered_returns_selected_tree_or_unusable_refusal() {
     assert!(matches!(answer, Err(TreeWithPathsAnswerError::Refused(TreeWithPathsRefusal::Unusable { .. }))), "{answer:?}");
 }
 
+// Unix only: a git shim script, and a Unix signal (kill -9).
+#[cfg(unix)]
 #[test]
 fn tree_with_paths_answered_reports_killed_git() {
     let r = repo();
@@ -33,6 +43,8 @@ fn tree_with_paths_answered_reports_killed_git() {
         String::from_utf8_lossy(&output.stderr));
 }
 
+// Unix only: a git shim script, and a Unix signal (kill -9).
+#[cfg(unix)]
 #[test]
 #[ignore = "subprocess worker"]
 fn worker() {

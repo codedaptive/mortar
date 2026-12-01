@@ -1,3 +1,7 @@
+// Unix only: the first-call kill shim is a #!/bin/sh script run as `git` (Windows runs only
+// git.exe) and the kill is read as a Unix signal.
+#![cfg(unix)]
+
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::os::unix::process::ExitStatusExt;
