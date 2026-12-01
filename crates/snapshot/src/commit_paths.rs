@@ -72,29 +72,40 @@ pub fn commit_paths(
     let parent_tree = git.commit_info(parent).map_err(CommitPathsError::Git)?.tree;
     let from = git.snapshot_tree_excluding(parent, &[]).map_err(CommitPathsError::Git)?;
     // Runs before refuse_not_added, so a path it refuses (empty, '/'-ended, a '.' part) is Paths, not NotAdded.
-    let tree = git.tree_with_paths_answered(&parent_tree, &from, paths).map_err(|error| match error {
-        TreeWithPathsAnswerError::Refused(refusal) => CommitPathsError::Paths(refusal),
-        TreeWithPathsAnswerError::Unreadable { message } => {
-            CommitPathsError::Git(GitError::refusal(Vec::new(), message))
-        }
-        TreeWithPathsAnswerError::Git(error) => CommitPathsError::Git(error),
-    })?;
+    let tree = git.tree_with_paths_answered(&parent_tree, &from, paths).map_err(tree_answer_error)?;
     for path in paths {
         refuse_not_added(&git, folder, &from, path)?;
     }
     if tree == parent_tree {
         return Ok(CommitPathsOutcome::Same);
     }
-    let commit = match git
-        .commit_with_hooks(&tree, std::slice::from_ref(parent), message, None, None)
-        .map_err(CommitPathsError::Git)?
-    {
-        HookedCommitOutcome::Committed { commit, .. } => commit,
-        HookedCommitOutcome::Refused(refusal) => return Err(CommitPathsFailure::HookRefused(refusal)),
-    };
+    let commit = commit_hooked(&git, &tree, parent, message)?;
     set_index_paths(&git, folder, &tree, paths)
         .map_err(|error| CommitPathsError::IndexNotSet { commit: commit.clone(), error })?;
     Ok(CommitPathsOutcome::Committed { commit, tree })
+}
+
+/// Maps tree_with_paths_answered's error: a refused path list is Paths, an unreadable answer or a git failure is Git.
+fn tree_answer_error(error: TreeWithPathsAnswerError) -> CommitPathsError {
+    match error {
+        TreeWithPathsAnswerError::Refused(refusal) => CommitPathsError::Paths(refusal),
+        TreeWithPathsAnswerError::Unreadable { message } => {
+            CommitPathsError::Git(GitError::refusal(Vec::new(), message))
+        }
+        TreeWithPathsAnswerError::Git(error) => CommitPathsError::Git(error),
+    }
+}
+
+/// Writes the commit of `tree` with the one parent `parent` and `message` through Git::commit_with_hooks; a hook's
+/// refusal is HookRefused, a git failure is Git.
+fn commit_hooked(git: &Git, tree: &Oid, parent: &Oid, message: &str) -> Result<Oid, CommitPathsFailure> {
+    match git
+        .commit_with_hooks(tree, std::slice::from_ref(parent), message, None, None)
+        .map_err(CommitPathsError::Git)?
+    {
+        HookedCommitOutcome::Committed { commit, .. } => Ok(commit),
+        HookedCommitOutcome::Refused(refusal) => Err(CommitPathsFailure::HookRefused(refusal)),
+    }
 }
 
 /// Refuses the first of `paths` that is absolute, has a `..` part (outside_path) or has a symlinked folder on the way
