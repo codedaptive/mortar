@@ -18,6 +18,10 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   One exception: a same-record folder whose index has unmerged entries (seen through gitio status_paths) was
   already filled, so the repeat skips the refill and returns the record, touching nothing (S-36).
 - Refuses when free disk is under the floor (default 10 GB, caller may set), naming what a sweep would free.
+  Free disk is the space on the folder's volume that the caller may use. On Unix it is what `df -P -k` reports as
+  available. On Windows it is GetDiskFreeSpaceExW's bytes free to the caller, asked through the `windows-sys` crate
+  (Windows only), with no program run and no output to read. That call is `unsafe`; it sits in one file whose header
+  says why, as dir_fd.rs's calls do (SPEC-platforms, ADR 0025).
 
 ## WO-folders-2: need and the gap
 - `need(folder, path)`: sparse_add, and the path added to the record's `needed` list; `gaps()` = needed minus

@@ -6,6 +6,9 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
 
 ## WO-oplog-1: the log and the atomic ref move
 - Store: `<git-common-dir>/mortar/oplog.jsonl`, one JSON line per record, appended with O_APPEND and fsync (S-1).
+  Each append syncs the file, then its folder `<git-common-dir>/mortar/`, so a log file the append created survives
+  a crash. On Windows only the file is synced: std's open of a folder is refused there (Access denied), and NTFS
+  journals a folder's entries itself (SPEC-platforms, ADR 0025).
 - Record: `{op_id, key, kind, actor, reason, at, phase, moves:[{ref, old, new}], values?, result?}`; phase is
   `intent` | `done` | `failed`. `actor` comes from the caller (who asked), `reason` a sentence.
 - `values` (S-89, WO-oplog-12): Op carries `values: Vec<(String, String)>`, name/value pairs the caller sets,
@@ -70,6 +73,8 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
 
 ## WO-oplog-4: change IDs and trailers
 - Change ID: 128 random bits, written as 32 chars of `k`..`z` (jj's alphabet, cannot be mistaken for a hex hash) (S-2).
+  The bits come from the system's random source through the `getrandom` crate, the same call on every platform
+  (ADR 0025). When the system gives none, the answer is Random, naming the cause.
 - Trailers: `Mortar-Change-Id`, `Mortar-Request`, `Mortar-Zone`, written and read through gitio `trailers`.
 - Same change ID kept across edits and replays: the replay copies trailers.
 
