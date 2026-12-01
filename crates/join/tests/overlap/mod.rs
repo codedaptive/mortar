@@ -70,19 +70,20 @@ fn supplied_snapshot_commit_finds_unsaved_overlap_while_request_branch_tip_does_
 #[test]
 fn a_real_rename_overlaps_both_its_old_and_new_path_including_spaces_and_newlines() {
     // Public overlap -> changed_files: a real R100 rename must participate at both ends, without path splitting.
+    // Names hold spaces; on Unix the old name also holds a newline.
     let f = Fixture::new();
-    let old = "old\nname";
+    let old = if cfg!(windows) { "old name" } else { "old\nname" }; // Windows forbids a newline in a file name
     let new = "new name";
     let base = commit(&f, &[(old, b"rename payload\n")], &[], "base\n");
     let renamed = commit(&f, &[(new, b"rename payload\n")], std::slice::from_ref(&base), "rename\n");
     let edit_old = commit(&f, &[(old, b"edited original\n")], std::slice::from_ref(&base), "old user\n");
     let add_new = commit(&f, &[(old, b"rename payload\n"), (new, b"added independently\n")], std::slice::from_ref(&base), "new user\n");
     f.anchor(&base, &renamed);
-    assert_eq!(f.run(&["diff", "--name-status", "-z", "-M", base.as_str(), renamed.as_str()]), b"R100\0old\nname\0new name\0");
+    assert_eq!(f.run(&["diff", "--name-status", "-z", "-M", base.as_str(), renamed.as_str()]), format!("R100\0{old}\0{new}\0").as_bytes());
     let before = observe(&f);
     assert_eq!(overlap(&f.git, &[
         request("rename", &base, &renamed), request("old-user", &base, &edit_old), request("new-user", &base, &add_new),
-    ]).unwrap(), vec![pair("new-user", "rename", &["new name"]), pair("old-user", "rename", &["old\nname"])]);
+    ]).unwrap(), vec![pair("new-user", "rename", &[new]), pair("old-user", "rename", &[old])]);
     assert_eq!(observe(&f), before);
 }
 
@@ -98,7 +99,8 @@ fn overlap_and_repeat_preserve_all_refs_dirty_index_work_files_and_repository_fi
     f.run(&["add", "--", "shared"]);
     fs::write(f.repo.path.join("shared"), b"unstaged bytes\n").unwrap();
     fs::create_dir(f.repo.path.join("untracked")).unwrap();
-    fs::write(f.repo.path.join("untracked/local\nfile"), b"untracked bytes\0\xff").unwrap();
+    let untracked = if cfg!(windows) { "untracked/local file" } else { "untracked/local\nfile" }; // Windows forbids a newline in a file name
+    fs::write(f.repo.path.join(untracked), b"untracked bytes\0\xff").unwrap();
     assert_eq!(f.run(&["show", ":shared"]), b"staged bytes\n");
     let before = observe(&f);
     let requests = [request("left", &base, &left), request("right", &base, &right)];

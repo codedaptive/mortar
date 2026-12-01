@@ -14,7 +14,7 @@ use std::{fs, path::PathBuf};
 pub(super) const REQUEST: &str = "refs/heads/requests/rit";
 pub(super) const ZONE: &str = "restore-rit";
 pub(super) const ACTOR: &str = "restore-rit-caller";
-const FILES: [&str; 5] = ["vendor/lib/file", "lib/x", "src/a.rs", "my \"odd\" file.txt", "ok.txt"];
+const FILES: [&str; 5] = ["vendor/lib/file", "lib/x", "src/a.rs", "my 'odd' file.txt", "ok.txt"];
 
 pub(super) struct Scenario {
     pub f: Fixture,

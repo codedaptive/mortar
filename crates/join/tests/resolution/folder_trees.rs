@@ -50,7 +50,7 @@ fn earlier_round_path_becoming_a_folder_refuses_the_final_handoff_and_keeps_the_
     // The contract here is refusal without a ref move or loss of the paused state, not zero object writes.
 }
 
-// Windows lacks a git shim script that kills its caller (testkit's kill gate): a killed resolve
+// Windows lacks SIGKILL from sh's kill, read through ExitStatusExt: a resolve killed at a boundary
 #[cfg(unix)]
 #[test]
 fn killed_after_the_final_two_round_op_repeats_the_same_folder_tree_from_durable_state() {

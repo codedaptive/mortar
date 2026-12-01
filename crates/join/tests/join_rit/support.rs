@@ -6,16 +6,13 @@ use std::{ffi::OsString, fs, path::{Path, PathBuf}};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const REQUEST: &str = "refs/heads/requests/rit";
-const FILES: [&str; 5] = ["vendor/lib/file", "lib/x", "src/a.rs", "my \"odd\" file.txt", "ok.txt"];
+const FILES: [&str; 5] = ["vendor/lib/file", "lib/x", "src/a.rs", "my 'odd' file.txt", "ok.txt"];
 
 pub(super) struct Fixture {
     pub repo: TestRepo,
     pub git: Git,
     pub tree: Oid,
-    // Windows lacks a git shim script: tip and base are read only by the shim tests' state().
-    #[cfg(unix)]
     pub tip: Oid,
-    #[cfg(unix)]
     base: Oid,
 }
 
@@ -36,13 +33,8 @@ impl Fixture {
         run(&["update-ref", "refs/heads/main", base.as_str()]);
         run(&["update-ref", REQUEST, tip.as_str()]);
         run(&["reset", "--mixed", "main"]);
-        Self { repo, git, tree, #[cfg(unix)] tip, #[cfg(unix)] base }
+        Self { repo, git, tree, tip, base }
     }
-}
-
-// Windows lacks a git shim script: these serve only the shim tests (classify, tree_refusals).
-#[cfg(unix)]
-impl Fixture {
 
     pub fn state(&self, files: &str, all_files: &str, written: bool) {
         // Controlled literal JSON arrays are supplied by tests; no production encoder is used as an oracle.
@@ -51,11 +43,6 @@ impl Fixture {
             self.tip, self.base, self.base, self.tip, self.tree,
         );
         fs::write(self.repo.path.join(".git/mortar-join.json"), text).unwrap();
-    }
-
-    /// Runs resolve of the fixture's tree in a child whose `git` is a shim, and asserts it answered `expected`.
-    pub fn resolve_in_shim(&self, expected: JoinRunError) {
-        assert_eq!(self.answer_in_shim(), format!("{:?}", Err::<JoinAnswer, _>(expected)));
     }
 
     pub fn snapshot(&self) -> Vec<Vec<u8>> {
@@ -74,6 +61,15 @@ impl Fixture {
     pub fn unchanged(&self, before: &[Vec<u8>]) {
         assert_eq!(self.snapshot(), before, "state, refs, HEAD, index, log and existing files must survive refusal");
         assert!(!self.repo.path.join(".git/mortar-join.json.tmp").exists());
+    }
+}
+
+// Windows lacks an exec-bit #!/bin/sh git on PATH: the shim writes the trace and answer_in_shim runs resolve under it.
+#[cfg(unix)]
+impl Fixture {
+    /// Runs resolve of the fixture's tree in a child whose `git` is a shim, and asserts it answered `expected`.
+    pub fn resolve_in_shim(&self, expected: JoinRunError) {
+        assert_eq!(self.answer_in_shim(), format!("{:?}", Err::<JoinAnswer, _>(expected)));
     }
 
     pub fn trace(&self) -> String {
