@@ -11,9 +11,9 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   contract for each question below; this spec does not repeat it.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
-  named in the table and converts the answer. gitio builds no git argument list and parses no git output. The
-  request builders (`*_request.rs`, `*_requests.rs`), the parsers (`read_*.rs`) and the runner (WO-gitio-1) are
-  gone.
+  named in the table and converts the answer. gitio builds no git argument list. The one text from git it reads
+  is the version line: `Version::parse` reads the release from q71's `found` ("The version", below). The request
+  builders (`*_request.rs`, `*_requests.rs`), the parsers (`read_*.rs`) and the runner (WO-gitio-1) are gone.
   The rules ccvcslib's spec gives every question are ccvcslib's, and gitio drops its own copy of each: full ids
   and full ref names, nothing caller-given read as an option, reads that write no index, stored objects only, the
   time limits, the clearing of inherited git variables, and the cap of min(CPUs, 8) git processes per user (its
