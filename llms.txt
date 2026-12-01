@@ -94,9 +94,7 @@ Program verbs:
   save takes first still stands): --json adds hook
   ("pre-commit" or "commit-msg"), code (a number: 128 plus the signal if a
   signal killed the hook) and output (its stdout then its stderr as one
-  text); mr commit-files in the integration folder still gives code (number
-  or null), stdout and stderr instead;
-  next 'fix what the <hook> hook reports, then mr <verb> again'. mr squash can
+  text); next 'fix what the <hook> hook reports, then mr <verb> again'. mr squash can
   also refuse when the hooked message does not read back, naming the part.
 - 4: busy; a lock is held, or a branch or snapshot ref moved while mr save
   or mr snapshot ran (repeat later); or a landing is in flight that this squash cannot
