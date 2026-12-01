@@ -3,11 +3,10 @@
 //! expected folder_tree is built by raw Git from literal resolved contents, not Join's composition code.
 //! Real post-undo faults and SIGKILL occur after the selected ref transaction, without clocks or fake kit answers.
 use super::fixture::{assert_one_undo, done, index_at, observe, ours, World};
-use crate::{json::Report, support::{pass_testkit_real_git, raw, REQUEST, ZONE}};
+use crate::{json::Report, support::{raw, REQUEST, ZONE}};
 use gitio::Oid;
-use oplog::{JsonValue, KillPidProbe, LockName, OpPhase, PidProbe, ValuedRecord};
-use std::{fs, os::unix::process::ExitStatusExt, path::PathBuf};
-use testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, write_git_path_shim, KillPoint};
+use oplog::{JsonValue, KillPidProbe, LockName, OpPhase, ValuedRecord};
+use std::{fs, path::PathBuf};
 
 const CHOSEN: &[u8] = b"chosen resolution\n";
 const OUTSIDE: &[u8] = b"owner's unrelated edit\n";
@@ -174,8 +173,12 @@ fn binary_log_json_exposes_the_real_resolves_exact_recorded_join_state_on_intent
     assert_eq!(observe(&s.w), before); assert!(!state(&s.w).exists());
 }
 
+// A git shim script: the restore race is injected by testkit's #!/bin/sh shim run as `git`.
+#[cfg(unix)]
 #[test]
 fn a_real_post_undo_restore_refusal_names_both_ops_exits_one_and_a_repeat_finishes_without_undoing_twice() {
+    use crate::support::pass_testkit_real_git;
+    use testkit::{path_with_first, write_git_path_shim};
     let s = Resolved::new(); let dir = s.w.s.f.common.join("restore-race-bin"); fs::create_dir(&dir).unwrap();
     let marker = s.w.s.f.common.join("restore-race-injected");
     write_git_path_shim(&dir, br#"if has_arg update-ref "$@" && grep -q '"kind":"undo"' "$MORTAR_VALIDATION_LOG"; then
@@ -207,8 +210,14 @@ exec "$real_git" "$@"
     assert_eq!(s.w.s.f.log(), log); assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
 }
 
+// A git shim script and a signal: testkit's #!/bin/sh kill shim, run as `git`, ends the CLI by SIGKILL.
+#[cfg(unix)]
 #[test]
 fn a_cli_killed_after_its_actual_undo_transaction_recovers_and_repeats_the_restore_once() {
+    use crate::support::pass_testkit_real_git;
+    use oplog::PidProbe;
+    use std::os::unix::process::ExitStatusExt;
+    use testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, KillPoint};
     let s = Resolved::new(); let dir = s.w.s.f.common.join("restore-undo-kill-bin"); fs::create_dir(&dir).unwrap();
     // The folder's tree equals resolve's last snapshot, so undo's snapshot writes nothing and its first update-ref
     // is the undo transaction; the CLI, git's parent, dies after it.

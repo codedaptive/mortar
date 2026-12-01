@@ -1,7 +1,7 @@
 //! CLI run_guard_install/path_warning_for -> real Land guard_install and Gitio,
 //! with actual Cargo binaries, PATH lookup and marker-file reads. Each Fixture owns/removes its whole repository
 //! and scratch executables. The expected full plain reports and hook bytes are independent protocol literals.
-use crate::support::{script, Fixture};
+use crate::support::Fixture;
 use std::{fs, path::{Path, PathBuf}, process::{Command, Stdio}};
 use testkit::path_with_first;
 
@@ -11,9 +11,11 @@ fn bin(f: &Fixture, name: &str) -> PathBuf {
     let dir = f.root.join(name); fs::create_dir(&dir).unwrap(); dir
 }
 
+// An exec bit: the foreign mr is a script made executable by its mode bits.
+#[cfg(unix)]
 fn foreign_mr(dir: &Path) {
     // If production probes this candidate by running it, the sentinel makes the test fail even if it ignores exit 97.
-    script(&dir.join("mr"), b"#!/bin/sh\nprintf 'foreign mr ran\\n' >\"$MORTAR_VALIDATION_FOREIGN_RAN\"\nexit 97\n");
+    crate::support::script(&dir.join("mr"), b"#!/bin/sh\nprintf 'foreign mr ran\\n' >\"$MORTAR_VALIDATION_FOREIGN_RAN\"\nexit 97\n");
 }
 
 fn copied_mortar(dir: &Path, name: &str) -> PathBuf {
@@ -51,6 +53,8 @@ fn install(f: &Fixture, program: &Path, first: &Path, warns: bool) {
     assert!(!f.root.join("foreign-ran").exists(), "the PATH candidate must be read, never executed");
 }
 
+// An exec bit: the foreign mr is a script made executable by its mode bits.
+#[cfg(unix)]
 #[test]
 fn foreign_mr_first_warns_last_before_next_but_installs_the_real_guard_without_running_the_candidate() {
     let f = Fixture::plain(); let first = bin(&f, "foreign-bin"); foreign_mr(&first);
@@ -73,6 +77,8 @@ fn a_copied_mortar_at_another_path_is_recognized_by_its_actual_marker_without_wa
     install(&f, &mortar(), &first, false);
 }
 
+// An exec bit: the foreign mr is a script made executable by its mode bits.
+#[cfg(unix)]
 #[test]
 fn a_myrepos_like_mr_beside_the_running_mortar_warns_last_before_next() {
     let f = Fixture::plain(); let first = bin(&f, "neighbor-bin");

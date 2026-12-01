@@ -1,5 +1,7 @@
-use crate::{json::check, objects::set_zone, paused::Paused, support::*};
-use crate::support::FormatterConfig;
+use crate::{objects::set_zone, paused::Paused, support::*};
+// An exec bit: only the test whose formatter is a #!/bin/sh script uses these.
+#[cfg(unix)]
+use crate::{json::check, support::FormatterConfig};
 use std::fs;
 
 #[test]
@@ -20,6 +22,8 @@ fn no_pause_is_exit_zero_with_real_pre_act_snapshot_and_inert_repeat() {
     assert_eq!(f.observe(), before); assert!(!f.lock_path().exists());
 }
 
+// An exec bit: the formatter is a #!/bin/sh script made by support's script.
+#[cfg(unix)]
 #[test]
 fn first_resolve_writes_exact_conflicted_bytes_after_snapshot_from_subdirectory_without_formatter() {
     let r = Paused::new(false); let f = &r.f;

@@ -1,4 +1,6 @@
 use crate::support::*;
+// An exec bit: only the test whose formatter is a #!/bin/sh script uses it.
+#[cfg(unix)]
 use crate::support::FormatterConfig;
 use std::fs;
 
@@ -120,6 +122,8 @@ fn pending_folder_move_refuses_over_local_work_then_finishes_after_work_is_moved
     assert_eq!(f.head(), new); assert!(!f.lock_path().exists());
 }
 
+// An exec bit: the formatter is a #!/bin/sh script made by support's script.
+#[cfg(unix)]
 #[test]
 fn join_saves_on_branch_moved_by_formatter_then_fast_forwards_zone() {
     let f = Fixture::new();

@@ -8,4 +8,6 @@ mod saves;
 mod rebases;
 mod refusals;
 mod guards;
+// A git shim script and a signal: every case here kills the CLI through testkit's #!/bin/sh kill shim.
+#[cfg(unix)]
 mod killed;

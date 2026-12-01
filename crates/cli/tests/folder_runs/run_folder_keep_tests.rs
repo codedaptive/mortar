@@ -11,15 +11,21 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use crate::support::{Config, OwnDir, ZoneConfig, pass_testkit_real_git, write_fixture_config, CHILD_ENV};
+use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
-use testkit::{path_with_first, raw_git, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint, RawGitOpts, TestRepo};
+use testkit::{raw_git, RawGitOpts, TestRepo};
+// A git shim script, a signal and exec(2): only the killed keep and its worker use these.
+#[cfg(unix)]
+use {
+    crate::support::pass_testkit_real_git,
+    std::os::unix::process::{CommandExt, ExitStatusExt},
+    testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint},
+};
 
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
@@ -254,6 +260,8 @@ fn an_orphan_attempt_is_remade_and_the_keep_of_another_finishes_in_one_command()
 /// keep's own folder-keep op (oplog apply is the only caller of update-ref); with KillPoint::After the refs move and
 /// the process dies before the request folder's move. A plain repeat finds the moved request branch and finishes the
 /// folder move.
+// A git shim script and a signal: testkit's #!/bin/sh kill shim, run as `git`, ends the worker by SIGKILL.
+#[cfg(unix)]
 #[test]
 fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repeat() {
     let fx = Fixture::new();
@@ -284,6 +292,8 @@ fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repea
     assert_ops_by_actor(&all[before..], &out);
 }
 
+// exec(2): the worker replaces itself with mortar, which Windows cannot do to a running process.
+#[cfg(unix)]
 #[test]
 #[ignore = "worker execs mortar under the kill gate"]
 fn keep_worker() {

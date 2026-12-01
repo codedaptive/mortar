@@ -4,9 +4,19 @@ use std::fs;
 #[test]
 fn save_hook_refusals_with_and_without_formatter() {
     let mut failed = Vec::new();
-    for (formatter, hook) in [(false, "pre-commit"), (false, "commit-msg"), (true, "pre-commit"), (true, "commit-msg")] {
+    for (formatter, hook) in [
+        (false, "pre-commit"), (false, "commit-msg"),
+        // An exec bit: these rows' formatter is a #!/bin/sh script made by support's script.
+        #[cfg(unix)]
+        (true, "pre-commit"),
+        // An exec bit: these rows' formatter is a #!/bin/sh script made by support's script.
+        #[cfg(unix)]
+        (true, "commit-msg"),
+    ] {
         let result = std::panic::catch_unwind(|| {
             let f = Fixture::new();
+            // An exec bit: the formatter is a #!/bin/sh script made by support's script.
+            #[cfg(unix)]
             if formatter {
                 let program = f.common.join("formatter.sh");
                 script(&program, b"#!/bin/sh\nexit 0\n");
@@ -173,6 +183,8 @@ fn save_and_join_exclude_top_level_and_nested_configured_build_dirs_without_dele
     }
 }
 
+// An exec bit: the formatter is a #!/bin/sh script made by support's script.
+#[cfg(unix)]
 #[test]
 fn save_uses_request_branch_tip_moved_by_formatter_as_parent() {
     let f = Fixture::new();
@@ -196,6 +208,8 @@ fn save_uses_request_branch_tip_moved_by_formatter_as_parent() {
     assert!(!f.lock_path().exists());
 }
 
+// An exec bit: the formatter is a #!/bin/sh script made by support's script.
+#[cfg(unix)]
 #[test]
 fn detached_head_save_with_formatter_preserves_edit_in_snapshot_without_moving_request_branch() {
     let f = Fixture::new();

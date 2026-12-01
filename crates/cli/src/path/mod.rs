@@ -10,6 +10,9 @@ mod mortar_marker;
 mod mr_path_warning;
 mod path_entries;
 mod path_warning_for;
+// Used only by first_on_path's Windows arm outside tests; macOS and Linux compile it unused.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod pathext_candidates;
 mod same_build;
 
 #[cfg(test)]
@@ -23,6 +26,8 @@ mod path_entries_tests;
 #[cfg(test)]
 mod path_warning_for_tests;
 #[cfg(test)]
+mod pathext_candidates_tests;
+#[cfg(test)]
 mod same_build_tests;
 
 pub(crate) use file_has_marker::file_has_marker;
@@ -33,4 +38,7 @@ pub(crate) use mortar_marker::MORTAR_MARKER;
 pub(crate) use mr_path_warning::mr_path_warning;
 pub(crate) use path_entries::path_entries;
 pub(crate) use path_warning_for::path_warning_for;
+// Used only by first_on_path's Windows arm outside tests; macOS and Linux import it unused.
+#[cfg_attr(not(windows), allow(unused_imports))]
+pub(crate) use pathext_candidates::pathext_candidates;
 pub(crate) use same_build::same_build;

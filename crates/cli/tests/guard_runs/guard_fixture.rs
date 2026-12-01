@@ -1,6 +1,6 @@
 use crate::{cid::CID, refs::refs, support::{raw, Fixture, CHILD_ENV}};
 use gitio::{Git, Oid};
-use std::{ffi::OsString, fs, io::Write, os::unix::fs::symlink, path::PathBuf, process::{Command, Output, Stdio}};
+use std::{ffi::OsString, fs, io::Write, path::PathBuf, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, real_git};
 
 /// `env` is what the guard's git and mortar children get beside CHILD_ENV: a PATH with the built mortar first, so the
@@ -20,7 +20,12 @@ impl Guard {
         raw(&f.git, &["remote", "add", "other", other.to_str().unwrap()]);
         raw(&f.git, &["update-ref", "refs/heads/integration", f.base.as_str()]);
         let bin = f.root.join("hook-bin"); fs::create_dir(&bin).unwrap();
-        symlink(env!("CARGO_BIN_EXE_mortar"), bin.join("mortar")).unwrap();
+        // A symlink: Windows makes one only in Developer Mode or with admin rights, so there the binary is copied.
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_mortar"), bin.join("mortar")).unwrap();
+        // A symlink: the copy keeps mortar.exe's name, which git for Windows' sh finds by the bare name (SPEC-platforms, On Windows 4).
+        #[cfg(not(unix))]
+        fs::copy(env!("CARGO_BIN_EXE_mortar"), bin.join("mortar.exe")).unwrap();
         let env = vec![("PATH".into(), path_with_first(&bin))];
         // Actual product installer and its untouched executable hook scripts, not a fake hook.
         land::guard_install(&f.git, &refs()).unwrap();

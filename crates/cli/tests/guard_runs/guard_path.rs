@@ -1,16 +1,28 @@
 //! `mr guard install` joins CLI PATH/marker reads with Land's real guard installation,
 //! Gitio and Oplog locks. Each Fixture owns/removes its repository and candidates. Only child PATH changes.
+//! The lookup cases and the unset-PATH row need symlinks or exec bits, which Windows lacks, so they are Unix-only;
+//! the empty-PATH and sub-verb rows run everywhere.
 //! The 22-case inventory's directory/missing-path marker-reader cases cannot reach that reader through the binary:
 //! PATH lookup rejects them first. The marked-symlink case proves recognition after canonicalization, not that
 //! file_has_marker follows a symlink itself. An empty or unset PATH holds no absolute entry, so no git runs and the
 //! git floor refuses before guard install (SPEC-cli 01, Folder context): those rows assert the refusal and that nothing
 //! was written. With PATH unset, guard or folder with no sub-verb or an unknown one is a usage error before the floor.
-use crate::support::{script, Fixture};
-use std::{ffi::{OsStr, OsString}, fs, os::unix::fs::{symlink, PermissionsExt}, path::{Path, PathBuf}};
-use testkit::real_git;
+use crate::support::Fixture;
+use std::{ffi::OsStr, path::Path};
+// A symlink and an exec bit: only the lookup cases, gated below, use these.
+#[cfg(unix)]
+use {
+    crate::support::script,
+    std::{ffi::OsString, fs, os::unix::fs::{symlink, PermissionsExt}, path::PathBuf},
+    testkit::real_git,
+};
 
+// An exec bit: only the lookup cases' candidates, written with mode bits, carry these.
+#[cfg(unix)]
 // The binary's actual 37-byte signature is protocol input, not an import of CLI's private marker implementation.
 const MARKER: &[u8] = b"\0mortar-binary-marker/5e3a9d7c1e4b9a\0";
+// An exec bit: only the lookup cases write this script as a candidate with mode bits.
+#[cfg(unix)]
 const FOREIGN: &[u8] = b"#!/bin/sh\nprintf 'candidate ran\\n' >\"$GUARD_PATH_CANDIDATE_RAN\"\nexit 97\n";
 
 /// The verb table's usage lines for guard and folder (args/verbs.rs, args/folder_spec.rs), each usage report's next.
@@ -19,8 +31,12 @@ const FOLDER_USAGE: &str = "mr folder (zone <zone> <path> [--start <commit>] | r
     <path>... [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone folder path>) \
     --actor <name> [--key <operation key>] [--json]";
 
+// A symlink and an exec bit: only install, used by the lookup cases alone, reads it.
+#[cfg(unix)]
 enum Warning<'a> { Recognized, Missing, Foreign(&'a Path) }
 
+// A symlink: git and hostname are linked into the entry (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 // Keep git and the lock's real hostname program reachable without appending ambient PATH (and an ambient mr).
 fn tools(dir: &Path) {
     symlink(real_git(), dir.join("git")).unwrap();
@@ -29,6 +45,8 @@ fn tools(dir: &Path) {
     symlink(hostname, dir.join("hostname")).unwrap();
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 fn bin(f: &Fixture, name: &str) -> PathBuf {
     let dir = f.root.join(name);
     fs::create_dir(&dir).unwrap();
@@ -36,13 +54,19 @@ fn bin(f: &Fixture, name: &str) -> PathBuf {
     dir
 }
 
+// A symlink: only the lookup cases, whose entries come from bin, join a PATH.
+#[cfg(unix)]
 fn path(entries: &[&Path]) -> OsString { std::env::join_paths(entries).unwrap() }
 
+// An exec bit: the lookup skips a candidate by its mode bits, which Windows does not have.
+#[cfg(unix)]
 fn candidate(file: &Path, bytes: &[u8], executable: bool) {
     fs::write(file, bytes).unwrap();
     fs::set_permissions(file, fs::Permissions::from_mode(if executable { 0o755 } else { 0o644 })).unwrap();
 }
 
+// An exec bit: the lookup skips a candidate by its mode bits, which Windows does not have.
+#[cfg(unix)]
 fn foreign(dir: &Path, executable: bool) -> PathBuf {
     let file = dir.join("mr");
     candidate(&file, FOREIGN, executable);
@@ -59,6 +83,8 @@ fn run_install(f: &Fixture, child_path: Option<&OsStr>, sentinel: &Path) -> std:
     command.output().unwrap()
 }
 
+// An exec bit: it checks the installed hooks' exec bits; every caller is a lookup case.
+#[cfg(unix)]
 fn install(f: &Fixture, child_path: Option<&OsStr>, expected: Warning<'_>) {
     let program = Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap();
     let before = f.observe();
@@ -110,6 +136,8 @@ fn refused_by_the_floor(f: &Fixture, child_path: Option<&OsStr>) {
     assert!(!sentinel.exists(), "foreign PATH candidates must never run");
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_file_holding_the_marker_has_it() {
     let f = Fixture::plain(); let a = bin(&f, "a");
@@ -117,12 +145,16 @@ fn a_file_holding_the_marker_has_it() {
     install(&f, Some(a.as_os_str()), Warning::Recognized);
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_file_without_the_marker_does_not_have_it() {
     let f = Fixture::plain(); let a = bin(&f, "a"); let first = foreign(&a, true);
     install(&f, Some(a.as_os_str()), Warning::Foreign(&first));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn the_marker_straddling_the_64_kib_boundary_is_found() {
     let f = Fixture::plain(); let a = bin(&f, "a");
@@ -130,6 +162,8 @@ fn the_marker_straddling_the_64_kib_boundary_is_found() {
     install(&f, Some(a.as_os_str()), Warning::Recognized);
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_file_shorter_than_one_read_with_the_marker_near_the_start_has_it() {
     let f = Fixture::plain(); let a = bin(&f, "a");
@@ -137,6 +171,8 @@ fn a_file_shorter_than_one_read_with_the_marker_near_the_start_has_it() {
     install(&f, Some(a.as_os_str()), Warning::Recognized);
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_symlink_to_a_file_holding_the_marker_has_it() {
     // Partial inventory case 7: the binary canonicalizes the candidate before the marker reader receives its path.
@@ -146,6 +182,8 @@ fn a_symlink_to_a_file_holding_the_marker_has_it() {
     install(&f, Some(a.as_os_str()), Warning::Recognized);
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn the_first_of_two_dirs_holding_an_executable_wins() {
     let f = Fixture::plain(); let a = bin(&f, "a"); let b = bin(&f, "b");
@@ -153,6 +191,8 @@ fn the_first_of_two_dirs_holding_an_executable_wins() {
     install(&f, Some(&path(&[&a, &b])), Warning::Foreign(&first));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_non_executable_file_is_skipped() {
     let f = Fixture::plain(); let a = bin(&f, "a"); let b = bin(&f, "b");
@@ -160,18 +200,24 @@ fn a_non_executable_file_is_skipped() {
     install(&f, Some(&path(&[&a, &b])), Warning::Foreign(&first));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn only_non_executables_give_none() {
     let f = Fixture::plain(); let a = bin(&f, "a"); foreign(&a, false);
     install(&f, Some(a.as_os_str()), Warning::Missing);
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn empty_entries_without_the_name_in_cwd_fall_through_to_the_next_entry() {
     let f = Fixture::plain(); let a = bin(&f, "a"); let first = foreign(&a, true);
     install(&f, Some(&path(&[Path::new(""), Path::new(""), &a, Path::new("")])), Warning::Foreign(&first));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_leading_empty_entry_finds_the_cwd_executable_before_a_later_dir() {
     let f = Fixture::plain(); let safe = bin(&f, "safe"); foreign(&safe, true);
@@ -179,12 +225,16 @@ fn a_leading_empty_entry_finds_the_cwd_executable_before_a_later_dir() {
     install(&f, Some(&path(&[Path::new(""), &safe])), Warning::Foreign(&first));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_trailing_empty_entry_finds_the_cwd_executable_when_no_dir_has_one() {
     let f = Fixture::plain(); let a = bin(&f, "a"); let first = foreign(&f.request, true);
     install(&f, Some(&path(&[&a, Path::new("")])), Warning::Foreign(&first));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_relative_entry_is_looked_up_under_cwd() {
     // Git runs only from absolute entries, so the later tools entry supplies git and hostname, and no mr.
@@ -199,6 +249,8 @@ fn an_empty_path_is_refused_by_the_floor_with_nothing_written() {
     refused_by_the_floor(&Fixture::plain(), Some(OsStr::new("")));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_symlink_to_an_executable_counts_and_is_named_by_its_path_entry() {
     let f = Fixture::plain(); let a = bin(&f, "a"); let target = f.root.join("foreign-target");
@@ -207,6 +259,8 @@ fn a_symlink_to_an_executable_counts_and_is_named_by_its_path_entry() {
     install(&f, Some(a.as_os_str()), Warning::Foreign(&first));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_symlink_to_a_non_executable_is_skipped() {
     let f = Fixture::plain(); let a = bin(&f, "a"); let b = bin(&f, "b");
@@ -215,6 +269,8 @@ fn a_symlink_to_a_non_executable_is_skipped() {
     install(&f, Some(&path(&[&a, &b])), Warning::Foreign(&first));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_dangling_symlink_is_skipped() {
     let f = Fixture::plain(); let a = bin(&f, "a");
@@ -222,6 +278,8 @@ fn a_dangling_symlink_is_skipped() {
     install(&f, Some(a.as_os_str()), Warning::Missing);
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_directory_with_the_name_is_skipped() {
     let f = Fixture::plain(); let a = bin(&f, "a"); let b = bin(&f, "b");
@@ -229,6 +287,8 @@ fn a_directory_with_the_name_is_skipped() {
     install(&f, Some(&path(&[&a, &b])), Warning::Foreign(&first));
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn an_executable_with_another_name_does_not_match() {
     let f = Fixture::plain(); let a = bin(&f, "a");
@@ -236,12 +296,16 @@ fn an_executable_with_another_name_does_not_match() {
     install(&f, Some(a.as_os_str()), Warning::Missing);
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn a_dir_that_does_not_exist_is_skipped() {
     let f = Fixture::plain(); let a = bin(&f, "a"); let first = foreign(&a, true);
     install(&f, Some(&path(&[&f.root.join("missing-dir"), &a])), Warning::Foreign(&first));
 }
 
+// An exec bit: its foreign mr in cwd is written executable by mode bits, which Windows does not have.
+#[cfg(unix)]
 #[test]
 fn an_unset_path_is_refused_by_the_floor_with_nothing_written() {
     // An unset PATH holds no absolute entry, so no git runs and the floor refuses before guard install (SPEC-cli 01,
@@ -275,6 +339,8 @@ fn a_missing_or_unknown_sub_verb_is_usage_before_the_floor_with_no_git_on_path()
     }
 }
 
+// A symlink: each PATH entry reaches git and hostname by symlink (Windows: Developer Mode or admin only).
+#[cfg(unix)]
 #[test]
 fn an_unknown_sub_verb_is_answered_before_a_missing_actor_with_git_working() {
     // A missing or unknown sub-verb is a usage error before the floor (SPEC-cli 01, Folder context), and

@@ -6,6 +6,8 @@
 //! the worker (`run_restore_repeat_tests::restore_worker`, run by testkit's test_child) at testkit's PATH kill shim.
 
 use std::fs;
+// A signal and exec: the crash tests read the worker's kill signal, and the worker execs mortar.
+#[cfg(unix)]
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -13,8 +15,14 @@ use std::process::{Command, Output, Stdio};
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpPhase};
-use testkit::{path_with_first, raw_git, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint, RawGitOpts, TestRepo};
-use crate::support::{pass_testkit_real_git, OwnDir, CHILD_ENV};
+use testkit::{raw_git, RawGitOpts, TestRepo};
+// A signal: only the crash tests, which SIGKILL the worker at testkit's #!/bin/sh git shim, use these.
+#[cfg(unix)]
+use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
+use crate::support::{OwnDir, CHILD_ENV};
+// Exec: only the worker, which execs mortar, uses it.
+#[cfg(unix)]
+use crate::support::pass_testkit_real_git;
 
 const REQUEST: &str = "refs/heads/req/core/task";
 const SNAP: &str = "refs/mortar/snap/core/task";
@@ -93,6 +101,8 @@ fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     command
 }
 
+// A signal: the worker is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn repeat_after_ref_transaction_finishes_the_folder_move_once() {
     let fx = Fixture::new();
@@ -124,6 +134,8 @@ fn repeat_after_ref_transaction_finishes_the_folder_move_once() {
 /// A crash-repeat whose folder gained work after the kill refuses and moves nothing: before the folder move,
 /// the repeat makes the saved check against the snapshot ref's old value, finds the new file unsaved, exits 3
 /// with the unsaved-work report, and leaves the refs, the folder and the folder-move count as they were.
+// A signal: the worker is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+#[cfg(unix)]
 #[test]
 fn crash_repeat_with_work_added_after_the_kill_refuses_and_moves_nothing() {
     let fx = Fixture::new();
@@ -209,6 +221,8 @@ fn first_restore_refuses_unsaved_work_without_moving_refs() {
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"unsaved edit\n");
 }
 
+// Exec: the worker replaces itself with mortar (CommandExt::exec), which Windows lacks.
+#[cfg(unix)]
 #[test]
 #[ignore = "worker execs mortar under the crash gate"]
 fn restore_worker() {

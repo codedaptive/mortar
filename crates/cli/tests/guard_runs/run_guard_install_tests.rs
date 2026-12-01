@@ -14,7 +14,6 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -56,7 +55,10 @@ fn install(root: &Path, cwd: &Path) -> Output {
 }
 
 /// The permission bits of `path`: land's guard_install sets each hook's mode to 0o755.
+// An exec bit: git for Windows runs a hook through its own sh and neither sets nor reads one (SPEC-platforms, On Windows 4).
+#[cfg(unix)]
 fn mode(path: &Path) -> u32 {
+    use std::os::unix::fs::PermissionsExt;
     fs::metadata(path).unwrap().permissions().mode() & 0o777
 }
 
@@ -64,12 +66,16 @@ fn shown(path: &Path) -> String {
     path.to_str().unwrap().to_string()
 }
 
-/// Both hooks in `hooks`, mode 0o755, each byte-for-byte the guard's script for its name.
+/// Both hooks in `hooks`, mode 0o755 on Unix, each byte-for-byte the guard's script for its name.
 fn assert_hooks_written(hooks: &Path) {
     assert_eq!(fs::read_to_string(hooks.join("reference-transaction")).unwrap(), REFERENCE_TRANSACTION);
     assert_eq!(fs::read_to_string(hooks.join("pre-push")).unwrap(), PRE_PUSH);
-    assert_eq!(mode(&hooks.join("reference-transaction")), 0o755);
-    assert_eq!(mode(&hooks.join("pre-push")), 0o755);
+    // An exec bit: git for Windows runs a hook through its own sh and neither sets nor reads one (SPEC-platforms, On Windows 4).
+    #[cfg(unix)]
+    {
+        assert_eq!(mode(&hooks.join("reference-transaction")), 0o755);
+        assert_eq!(mode(&hooks.join("pre-push")), 0o755);
+    }
 }
 
 fn snapshot_files(root: &Path) -> Vec<Vec<u8>> {
@@ -111,8 +117,12 @@ fn guard_install_repeat_is_already_installed_and_changes_no_byte() {
     let before = snapshot_files(&root);
     let report = check(install(&root, &root), "guard", 0, "already-installed");
     assert_eq!(snapshot_files(&root), before);
-    assert_eq!(mode(&root.join(".git/hooks/reference-transaction")), 0o755);
-    assert_eq!(mode(&root.join(".git/hooks/pre-push")), 0o755);
+    // An exec bit: git for Windows runs a hook through its own sh and neither sets nor reads one (SPEC-platforms, On Windows 4).
+    #[cfg(unix)]
+    {
+        assert_eq!(mode(&root.join(".git/hooks/reference-transaction")), 0o755);
+        assert_eq!(mode(&root.join(".git/hooks/pre-push")), 0o755);
+    }
     assert_eq!(report.text("next"), INSTALLED_NEXT);
     assert!(report.lines().contains("already installed"), "{}", report.lines());
     assert_eq!(report.text("reference_transaction"), "mortar");
@@ -124,7 +134,12 @@ fn guard_install_refuses_a_foreign_pre_push_and_writes_nothing() {
     let (_repo, root) = repo();
     let foreign = root.join(".git/hooks/pre-push");
     fs::write(&foreign, FOREIGN).unwrap();
-    fs::set_permissions(&foreign, fs::Permissions::from_mode(0o755)).unwrap();
+    // An exec bit: git for Windows runs a hook through its own sh and neither sets nor reads one (SPEC-platforms, On Windows 4).
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&foreign, fs::Permissions::from_mode(0o755)).unwrap();
+    }
     let report = check(install(&root, &root), "guard", 3, "foreign-hook");
     let path = shown(&foreign);
     assert!(report.strings("lines").contains(&format!(

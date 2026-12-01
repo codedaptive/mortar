@@ -9,4 +9,6 @@ mod support;
 mod run_log_tests;
 mod run_restore_tests;
 mod run_restore_repeat_tests;
+// A git shim script: every test runs mr under testkit's #!/bin/sh git shim as `git`.
+#[cfg(unix)]
 mod run_git_floor_tests;

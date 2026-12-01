@@ -6,10 +6,11 @@
 //! bytes, mode and single link, the `mr` symlink, the skill files). temp_files.rs plants a link at the first token's
 //! temp name and checks that this file's own creation of each step's temp (binary, link, skill) leaves the planted
 //! link and its target as they were.
+//! The symlink and the file modes are Unix-only; off Unix each helper fails with Unsupported, which no run reaches
+//! because run_install and run_uninstall refuse on Windows before any step (SPEC-cli 07).
 
-use std::fs::{self, File, OpenOptions, Permissions};
+use std::fs::{self, File};
 use std::io::{self, Write};
-use std::os::unix::fs::{symlink, OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 
 use super::{fresh_temp, InstallStep};
@@ -31,7 +32,7 @@ pub fn apply_step(step: &InstallStep, token: &mut dyn FnMut() -> u64) -> Result<
 fn replace(step: &InstallStep, path: &Path, token: &mut dyn FnMut() -> u64) -> io::Result<()> {
     let (temp, file) = fresh_temp(path, token, &mut |temp| match step {
         InstallStep::PlaceBinary { .. } => new_file(temp, 0o755).map(Some),
-        InstallStep::Link { target, .. } => symlink(target, temp).map(|()| None),
+        InstallStep::Link { target, .. } => make_link(target, temp).map(|()| None),
         InstallStep::WriteSkill { .. } => new_file(temp, 0o666).map(Some),
     })?;
     let written = file.map_or(Ok(()), |file| fill(step, file)).and_then(|()| fs::rename(&temp, path));
@@ -42,9 +43,45 @@ fn replace(step: &InstallStep, path: &Path, token: &mut dyn FnMut() -> u64) -> i
     written
 }
 
+/// A symlink at `temp` pointing at `target`.
+// Windows makes a symlink only in Developer Mode or with admin rights.
+#[cfg(unix)]
+fn make_link(target: &Path, temp: &Path) -> io::Result<()> {
+    std::os::unix::fs::symlink(target, temp)
+}
+
+// Windows makes a symlink only in Developer Mode or with admin rights.
+#[cfg(not(unix))]
+fn make_link(_target: &Path, _temp: &Path) -> io::Result<()> {
+    Err(io::ErrorKind::Unsupported.into())
+}
+
 /// A new file at `temp`, failing with AlreadyExists if anything (a planted link included) is already there.
+// Windows has no Unix file modes to create a file with.
+#[cfg(unix)]
 fn new_file(temp: &Path, mode: u32) -> io::Result<File> {
-    OpenOptions::new().write(true).create_new(true).mode(mode).open(temp)
+    use std::os::unix::fs::OpenOptionsExt;
+    fs::OpenOptions::new().write(true).create_new(true).mode(mode).open(temp)
+}
+
+// Windows has no Unix file modes to create a file with.
+#[cfg(not(unix))]
+fn new_file(_temp: &Path, _mode: u32) -> io::Result<File> {
+    Err(io::ErrorKind::Unsupported.into())
+}
+
+/// Sets mode 0o755 on the open handle.
+// Windows has no exec bit.
+#[cfg(unix)]
+fn set_exec(file: &File) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    file.set_permissions(fs::Permissions::from_mode(0o755))
+}
+
+// Windows has no exec bit.
+#[cfg(not(unix))]
+fn set_exec(_file: &File) -> io::Result<()> {
+    Err(io::ErrorKind::Unsupported.into())
 }
 
 /// Writes the step's content into its open temp. The binary's mode is set on the open handle, never by path, and
@@ -53,7 +90,7 @@ fn fill(step: &InstallStep, mut file: File) -> io::Result<()> {
     match step {
         InstallStep::PlaceBinary { from, .. } => {
             io::copy(&mut File::open(from)?, &mut file)?;
-            file.set_permissions(Permissions::from_mode(0o755))
+            set_exec(&file)
         }
         InstallStep::WriteSkill { text, .. } => file.write_all(text.as_bytes()),
         InstallStep::Link { .. } => Ok(()),
