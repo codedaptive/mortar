@@ -5,72 +5,92 @@
 #   validation   land's validation target (release) and cli's accept suite, the Done list.
 # covers = "package" takes each crate, the crates it depends on by path, and the files at the top of the repository
 # other than its .md files (SPEC-jin s8).
-# Every check sets GIT_CONFIG_GLOBAL=/dev/null, as the Makefile does, so no machine's git config reaches a test, and
-# names git as a tool: the tests run git, so a missing git is "not available" and its version is in the receipt.
+# Every check keeps the caller's git out of its tests, as the Makefile does: it sets GIT_CONFIG_GLOBAL=/dev/null and
+# GIT_CONFIG_NOSYSTEM=1, so no machine's git config reaches a test, and its command starts with env -u for the six
+# GIT_AUTHOR_* and GIT_COMMITTER_* variables, since git prefers them to the throwaway repository's own identity and
+# `env` in a check can only set a variable, not remove one (SPEC-jin s4). The env -u prefix hides cargo from ccjin,
+# so each check names its runner and package. Each names git as a tool: the tests run git, so a missing git is
+# "not available" and its version is in the receipt.
 
 # ---- unit ----
 
 [[check]]
 id     = "cli-unit"
-run    = "cargo test --manifest-path crates/cli/Cargo.toml --lib -- --skip integration::"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/cli/Cargo.toml --lib -- --skip integration::"
+runner = "cargo"
+package = "cli"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
 [[check]]
 id     = "folders-unit"
-run    = "cargo test --manifest-path crates/folders/Cargo.toml --lib"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/folders/Cargo.toml --lib"
+runner = "cargo"
+package = "folders"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
 [[check]]
 id     = "gitio-unit"
-run    = "cargo test --manifest-path crates/gitio/Cargo.toml --lib"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/gitio/Cargo.toml --lib"
+runner = "cargo"
+package = "gitio"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
 [[check]]
 id     = "join-unit"
-run    = "cargo test --manifest-path crates/join/Cargo.toml --lib"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/join/Cargo.toml --lib"
+runner = "cargo"
+package = "join"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
 [[check]]
 id     = "land-unit"
-run    = "cargo test --manifest-path crates/land/Cargo.toml --lib"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/land/Cargo.toml --lib"
+runner = "cargo"
+package = "land"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
 [[check]]
 id     = "oplog-unit"
-run    = "cargo test --manifest-path crates/oplog/Cargo.toml --lib"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/oplog/Cargo.toml --lib"
+runner = "cargo"
+package = "oplog"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
 [[check]]
 id     = "snapshot-unit"
-run    = "cargo test --manifest-path crates/snapshot/Cargo.toml --lib"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/snapshot/Cargo.toml --lib"
+runner = "cargo"
+package = "snapshot"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
 [[check]]
 id     = "testkit-unit"
-run    = "cargo test --manifest-path crates/testkit/Cargo.toml --lib"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/testkit/Cargo.toml --lib"
+runner = "cargo"
+package = "testkit"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "unit"
 
@@ -78,73 +98,91 @@ level  = "unit"
 
 [[check]]
 id     = "cli-zone-lib"
-run    = "cargo test --manifest-path crates/cli/Cargo.toml --lib -- integration::"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/cli/Cargo.toml --lib -- integration::"
+runner = "cargo"
+package = "cli"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "cli-zone"
-run    = "cargo test --manifest-path crates/cli/Cargo.toml --test folder_runs --test guard_runs --test land_runs --test log_restore_runs --test resolve_runs --test save_join_runs --test status_need_runs"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/cli/Cargo.toml --test folder_runs --test guard_runs --test land_runs --test log_restore_runs --test resolve_runs --test save_join_runs --test status_need_runs"
+runner = "cargo"
+package = "cli"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "folders-zone"
-run    = "cargo test --manifest-path crates/folders/Cargo.toml --test folders"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/folders/Cargo.toml --test folders"
+runner = "cargo"
+package = "folders"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "gitio-zone"
-run    = "cargo test --manifest-path crates/gitio/Cargo.toml --test land_ops --test runner --test typed --test typed_refusals"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/gitio/Cargo.toml --test land_ops --test runner --test typed --test typed_refusals"
+runner = "cargo"
+package = "gitio"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "join-zone"
-run    = "cargo test --manifest-path crates/join/Cargo.toml --test partner_base --test paused_join --test real_join --test replay --test replay_mapped"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/join/Cargo.toml --test partner_base --test paused_join --test real_join --test replay --test replay_mapped"
+runner = "cargo"
+package = "join"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "land-zone"
-run    = "cargo test --manifest-path crates/land/Cargo.toml --test after_publish_zit --test backup_zit --test bisect_zit --test commit_files_zit --test landing_zit --test publish_zit --test rereview_zit --test squash_zit --test withdraw_zit"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/land/Cargo.toml --test after_publish_zit --test backup_zit --test bisect_zit --test commit_files_zit --test landing_zit --test publish_zit --test rereview_zit --test squash_zit --test withdraw_zit"
+runner = "cargo"
+package = "land"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "oplog-zone"
-run    = "cargo test --manifest-path crates/oplog/Cargo.toml --test oplog"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/oplog/Cargo.toml --test oplog"
+runner = "cargo"
+package = "oplog"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "snapshot-zone"
-run    = "cargo test --manifest-path crates/snapshot/Cargo.toml --test snapshot"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/snapshot/Cargo.toml --test snapshot"
+runner = "cargo"
+package = "snapshot"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
 [[check]]
 id     = "testkit-zone"
-run    = "cargo test --manifest-path crates/testkit/Cargo.toml --test kill_gate --test path_first_call_kill_shim --test path_kill_shim --test path_shim --test raw_git --test read_git_path_verb_kill_count --test support"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/testkit/Cargo.toml --test kill_gate --test path_first_call_kill_shim --test path_kill_shim --test path_shim --test raw_git --test read_git_path_verb_kill_count --test support"
+runner = "cargo"
+package = "testkit"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "zone"
 
@@ -152,25 +190,31 @@ level  = "zone"
 
 [[check]]
 id     = "cli-integration"
-run    = "cargo test --manifest-path crates/cli/Cargo.toml --test across_kits"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/cli/Cargo.toml --test across_kits"
+runner = "cargo"
+package = "cli"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "integration"
 
 [[check]]
 id     = "join-integration"
-run    = "cargo test --manifest-path crates/join/Cargo.toml --test join_rit"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/join/Cargo.toml --test join_rit"
+runner = "cargo"
+package = "join"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "integration"
 
 [[check]]
 id     = "land-integration"
-run    = "cargo test --manifest-path crates/land/Cargo.toml --test land_rit"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/land/Cargo.toml --test land_rit"
+runner = "cargo"
+package = "land"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "integration"
 
@@ -180,18 +224,20 @@ level  = "integration"
 # at a time. The report goes to target/accept/report.txt when ACCEPT_REPORT is unset (accept/report/report_path.rs).
 [[check]]
 id      = "cli-accept"
-run     = "sh -c 'cargo build -p cli --bins && cargo test -p cli --test accept -- --ignored --test-threads=1'"
+run     = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE sh -c 'cargo build -p cli --bins && cargo test -p cli --test accept -- --ignored --test-threads=1'"
 runner  = "cargo"
 package = "cli"
 covers  = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "validation"
 
 [[check]]
 id     = "land-validation"
-run    = "cargo test --manifest-path crates/land/Cargo.toml --release --test validation"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/land/Cargo.toml --release --test validation"
+runner = "cargo"
+package = "land"
 covers = "package"
-env    = { GIT_CONFIG_GLOBAL = "/dev/null" }
+env    = { GIT_CONFIG_GLOBAL = "/dev/null", GIT_CONFIG_NOSYSTEM = "1" }
 tools  = ["git"]
 level  = "validation"
