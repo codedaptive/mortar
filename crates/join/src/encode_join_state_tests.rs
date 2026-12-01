@@ -8,8 +8,7 @@ use crate::join_state::JoinState;
 use crate::partner::Partner;
 use crate::request_base::RequestBase;
 use gitio::Oid;
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
+use crate::not_unicode_path::not_unicode_path;
 use std::path::PathBuf;
 
 fn oid(hex: &str) -> Oid {
@@ -117,19 +116,19 @@ fn non_ascii_path_is_written_as_is() {
 
 #[test]
 fn first_non_utf8_path_is_refused_naming_it() {
-    let bad = PathBuf::from(OsStr::from_bytes(b"bad\xffname"));
-    let worse = PathBuf::from(OsStr::from_bytes(b"other\xfe"));
+    let bad = not_unicode_path("bad", "name");
+    let worse = not_unicode_path("other", "");
     let files = vec![PathBuf::from("ok.txt"), bad, worse];
-    assert_eq!(encode_join_state(&state(Vec::new(), files)), Err(PathBuf::from(OsStr::from_bytes(b"bad\xffname"))));
+    assert_eq!(encode_join_state(&state(Vec::new(), files)), Err(not_unicode_path("bad", "name")));
 }
 
 #[test]
 fn a_non_utf8_path_only_in_all_files_is_refused_naming_it() {
     let s = JoinState {
-        all_files: vec![PathBuf::from("ok.txt"), PathBuf::from(OsStr::from_bytes(b"earlier\xffround"))],
+        all_files: vec![PathBuf::from("ok.txt"), not_unicode_path("earlier", "round")],
         ..state(Vec::new(), vec![PathBuf::from("ok.txt")])
     };
-    assert_eq!(encode_join_state(&s), Err(PathBuf::from(OsStr::from_bytes(b"earlier\xffround"))));
+    assert_eq!(encode_join_state(&s), Err(not_unicode_path("earlier", "round")));
 }
 
 #[test]

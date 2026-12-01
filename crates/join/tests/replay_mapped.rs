@@ -1,7 +1,8 @@
 //! Public join::replay_mapped with real git, under both runner setups (native replay
 //! available, and forced unavailable). replay_mapped always replays commit by commit, so neither setup may reach
 //! git's replay; each source commit maps to the running tip after it. Its own Fixture, as join_rit keeps its own.
-//! Each call runs in a child of this test binary whose PATH puts a git shim first (see Runner).
+//! Each call runs in a child of this test binary whose PATH puts a git shim first (see Runner), so Unix only.
+#![cfg(unix)] // Windows lacks a git shim script: every test here runs its call through one
 use gitio::{Git, Oid, Person};
 use join::{replay, replay_mapped, ReplayResult};
 use std::{ffi::OsString, fs, path::{Path, PathBuf}};
