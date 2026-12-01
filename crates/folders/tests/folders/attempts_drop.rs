@@ -2,9 +2,8 @@
 //! attempt folder refused, and a drop after remake_orphans going through. The raced drop runs in a test child
 //! (drop_attempts_shimmed_child) with instrument's git shim first on its PATH.
 use super::attempt_support::{trysnap_ref, try_ref, worktrees, Attempts, REQ_REF};
-use super::maintenance_support::{caller, child, given, instrument, records, worker_git, ACTOR};
-use crate::support::{assert_child_passed, run, write};
-use folders::plan::attempt_path;
+use super::maintenance_support::{caller, records, ACTOR};
+use crate::support::{run, write};
 use folders::FolderError;
 use gitio::Oid;
 use oplog::{OpPhase, OpResult, RefMove};
@@ -98,8 +97,12 @@ fn an_untracked_file_is_gits_refusal_with_the_op_not_run_and_a_repeat_after_clea
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(head));
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 fn a_try_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat_on_fresh_refs_finishes() {
+    use super::maintenance_support::{child, instrument};
+    use crate::support::assert_child_passed;
     let a = Attempts::with(3);
     let head = a.f.head.clone();
     let next = child(&a.f, "try 3 raced");
@@ -115,9 +118,13 @@ fn a_try_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat_on_fr
     assert_eq!(a.f.git.read_ref(REQ_REF).unwrap(), Some(head));
 }
 
+// Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
+#[cfg(unix)]
 #[test]
 #[ignore = "runs only as the shimmed child of a_try_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat_on_fresh_refs_finishes"]
 fn drop_attempts_shimmed_child() {
+    use super::maintenance_support::{given, worker_git};
+    use folders::plan::attempt_path;
     let (git, common) = worker_git();
     let dir = PathBuf::from(given("MORTAR_TEST_DIR"));
     match caller(&git, &common, || folders::drop_attempts(&git, "red", "one", ALL_SAVED, ACTOR)) {

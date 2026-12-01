@@ -1,11 +1,15 @@
 //! disk/folder_unsaved/sweep_build -> real worktree discovery, file/symlink sizes and controlled filesystem mtimes.
 use super::maintenance_support::*;
 use crate::support::{run, setup, write};
-use folders::{disk, make_request_folder, make_zone_folder, sweep_build};
-use std::{fs::{self, File, FileTimes}, os::unix::fs::symlink, path::Path, time::{Duration, UNIX_EPOCH}};
+use folders::{disk, make_zone_folder, sweep_build};
+use std::{fs::{self, File, FileTimes}, path::Path, time::{Duration, UNIX_EPOCH}};
 
+// Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
+#[cfg(unix)]
 #[test]
 fn disk_lists_only_live_mortar_folders_measures_literal_bytes_and_mtimes_and_counts_shared_store_once() {
+    use folders::make_request_folder;
+    use std::os::unix::fs::symlink;
     let m = Removal::new();
     let before_store = disk(&m.f.git, 1, &[], &[], &[]).unwrap().store_bytes;
     assert!(before_store > 0, "the fixture has real objects");
@@ -72,8 +76,11 @@ fn disk_sweep_figure_matches_exact_idle_build_deletion_while_recent_folder_main_
     let repeat = sweep_build(&m.f.git, 1).unwrap(); assert!(repeat.removed.is_empty()); assert_eq!(repeat.freed_bytes, 0);
 }
 
+// Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
+#[cfg(unix)]
 #[test]
 fn sweep_never_follows_or_deletes_a_symlink_build_dir_even_when_selected_as_idle() {
+    use std::os::unix::fs::symlink;
     let m = Removal::new();
     write(&m.f.repo.path, "outside-target/keep", b"external build stays\n");
     symlink("../outside-target", m.folder.join("target")).unwrap();
