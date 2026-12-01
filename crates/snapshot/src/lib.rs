@@ -38,6 +38,7 @@ mod formatter_result;
 mod formatter_run;
 mod formatter_stderr_cap;
 mod formatter_wait;
+#[cfg(unix)]
 mod group_kill_target;
 mod group_run_end;
 mod hooked_refusal_text;
@@ -47,6 +48,7 @@ mod kept_bytes;
 mod kill_process_group;
 mod leader_state;
 mod outside_path;
+#[cfg(unix)]
 mod peek_exit_call;
 mod previous_snapshot;
 mod read_capped;
@@ -89,6 +91,7 @@ mod snapshot_target;
 mod snapshot_trailers;
 mod symlinked_ancestor;
 mod take_snapshot;
+#[cfg(unix)]
 mod waitid_args;
 
 pub use commit_paths::commit_paths;
@@ -153,7 +156,7 @@ mod folder_excludes_tests;
 mod formatter_argv_tests;
 #[cfg(test)]
 mod formatter_paths_tests;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod group_kill_target_tests;
 #[cfg(test)]
 mod hooked_refusal_text_tests;
@@ -163,7 +166,7 @@ mod keeps_save_trailers_tests;
 mod kept_bytes_tests;
 #[cfg(test)]
 mod outside_path_tests;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod peek_exit_call_tests;
 #[cfg(test)]
 mod read_capped_tests;

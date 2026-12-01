@@ -2,8 +2,6 @@ use crate::folder_excludes::folder_excludes;
 use crate::refused_file::RefusedFile;
 use crate::snapshot_error::SnapshotError;
 use gitio::Exclude;
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
 fn refused(path: PathBuf) -> RefusedFile {
@@ -13,13 +11,25 @@ fn refused(path: PathBuf) -> RefusedFile {
 /// (case, folders, refused paths, the excludes, or the path PathNotUtf8 names).
 type Row = (&'static str, Vec<&'static str>, Vec<PathBuf>, Result<Vec<Exclude>, PathBuf>);
 
+/// A name `to_str` cannot convert: a lone 0xFF byte on Unix, a lone surrogate on Windows.
+#[cfg(unix)]
+fn not_unicode_name() -> PathBuf {
+    use std::os::unix::ffi::OsStrExt;
+    PathBuf::from(std::ffi::OsStr::from_bytes(b"a\xffb"))
+}
+
+#[cfg(windows)]
+fn not_unicode_name() -> PathBuf {
+    use std::os::windows::ffi::OsStringExt;
+    PathBuf::from(std::ffi::OsString::from_wide(&[0x61, 0xD800, 0x62]))
+}
+
 fn folder(name: &str) -> Exclude {
     Exclude::Folder(name.to_string())
 }
 
 #[test]
 fn folder_excludes_lists_built_ins_then_folders_then_refused_paths() {
-    let bad = || PathBuf::from(OsStr::from_bytes(b"a\xffb"));
     let rows: Vec<Row> = vec![
         ("nothing extra", vec![], vec![], Ok(vec![folder("target"), folder("node_modules"), folder(".build")])),
         (
@@ -47,7 +57,12 @@ fn folder_excludes_lists_built_ins_then_folders_then_refused_paths() {
                 Exclude::Path("sub/target".to_string()),
             ]),
         ),
-        ("a refused path not UTF-8 is named", vec![], vec![PathBuf::from("ok.bin"), bad()], Err(bad())),
+        (
+            "a refused path not UTF-8 is named",
+            vec![],
+            vec![PathBuf::from("ok.bin"), not_unicode_name()],
+            Err(not_unicode_name()),
+        ),
     ];
     for (name, folders, paths, expected) in rows {
         let folders: Vec<String> = folders.into_iter().map(String::from).collect();

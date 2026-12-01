@@ -3,11 +3,18 @@
 //! written, and an over-cap file replacing a HEAD directory.
 //! Private sizing/tree decisions are exercised through snapshot_folder/folder_saved_state, real gitio and oplog, not
 //! source includes.
-use crate::support::{assert_snapshot_written, blob, child_repo, fixture_target, run, shim_child, tree_names, write, write_child_outcome, Fixture};
-use oplog::{oplog_path, read_op_log, OpPhase, OpResult};
+use crate::support::{assert_snapshot_written, blob, run, tree_names, write, Fixture};
+use oplog::{oplog_path, read_op_log};
 use snapshot::{folder_saved_state, snapshot_folder,RefusedFile, SnapshotError, DEFAULT_SIZE_CAP};
-use std::{fs, io::ErrorKind, os::unix::fs::symlink, path::PathBuf};
+use std::{fs, path::PathBuf};
+// Unix only: these serve the tests below that run a git shim script or make a symlink (Windows needs Developer
+// Mode or admin).
+#[cfg(unix)]
+use {crate::support::{child_repo, fixture_target, shim_child, write_child_outcome}, oplog::{OpPhase, OpResult},
+    std::{io::ErrorKind, os::unix::fs::symlink}};
 
+// Unix only: runs its child behind a git shim script and makes a symlink loop (Windows needs Developer Mode or admin).
+#[cfg(unix)]
 #[test]
 fn real_metadata_symlink_loop_is_file_size_error_before_commit_ref_or_log_and_retry_preserves_work() {
     // Joins snapshot_folder -> real diff paths -> filesystem event -> file_size's actual ELOOP -> no oplog apply.
@@ -46,6 +53,8 @@ fn real_metadata_symlink_loop_is_file_size_error_before_commit_ref_or_log_and_re
 
 /// Child half of the test above: a snapshot through the shim that must fail with FileSize, answered as its path,
 /// error kind and raw OS error, one per line.
+// Unix only: the child half of a test that needs a git shim script.
+#[cfg(unix)]
 #[test]
 #[ignore = "run only as a shim_child child"]
 fn file_size_error_child() {
@@ -57,6 +66,8 @@ fn file_size_error_child() {
     }
 }
 
+// Unix only: a symlink (Windows needs Developer Mode or admin).
+#[cfg(unix)]
 #[test]
 fn symlink_cap_uses_its_own_eleven_byte_length_not_sixty_four_byte_target() {
     // Joins file_size symlink_metadata (via snapshot_folder) -> refused size -> exact-cap tree inclusion and logged move.

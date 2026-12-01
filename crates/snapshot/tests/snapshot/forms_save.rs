@@ -1,7 +1,11 @@
-use crate::support::{hook_script, run, tree_names, write, Fixture};
-use snapshot::{save, save_from_snapshot, snapshot_folder, SaveError, DEFAULT_SIZE_CAP};
-use std::fs;
+use crate::support::{run, tree_names, write, Fixture};
+use snapshot::{save, save_from_snapshot, snapshot_folder, DEFAULT_SIZE_CAP};
+// Unix only: these serve the tests below that install a /bin/sh hook script.
+#[cfg(unix)]
+use {crate::support::hook_script, snapshot::SaveError, std::fs};
 
+// Unix only: serves the hook-refusal cases below, which install a /bin/sh hook script.
+#[cfg(unix)]
 fn commits(f: &Fixture) -> usize {
     let objects = run(&f.git, &["cat-file", "--batch-all-objects", "--batch-check=%(objecttype)"]);
     std::str::from_utf8(&objects).unwrap().lines().filter(|line| *line == "commit").count()
@@ -44,6 +48,8 @@ fn save_excludes_folder_names_at_any_depth() {
     assert_eq!(tree_names(&f.git, &saved.tree), ["gen2/out", "root.txt"]);
 }
 
+// Unix only: each case installs a /bin/sh hook script with its exec bit.
+#[cfg(unix)]
 macro_rules! refusing_save_case {
     ($name:ident, $hook:literal) => {
         #[test]
@@ -68,8 +74,12 @@ macro_rules! refusing_save_case {
         }
     };
 }
+// Unix only: installs a /bin/sh hook script with its exec bit.
+#[cfg(unix)]
 refusing_save_case!(save_refusing_commit_msg, "commit-msg");
 
+// Unix only: installs a /bin/sh hook script with its exec bit.
+#[cfg(unix)]
 #[test]
 fn save_restores_dropped_trailers_and_reuses_change_id() {
     let f = Fixture::new(&[]);
@@ -108,6 +118,8 @@ fn save_from_snapshot_uses_captured_tree_without_resnapshotting() {
     assert_eq!(run(&f.git, &["status", "--porcelain=v1", "-z"]), b"?? later.txt\0");
 }
 
+// Unix only: installs a /bin/sh hook script with its exec bit.
+#[cfg(unix)]
 #[test]
 fn save_from_snapshot_refusing_pre_commit_leaves_branch() {
     let f = Fixture::new(&[]);

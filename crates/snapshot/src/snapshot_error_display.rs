@@ -46,7 +46,8 @@ impl fmt::Display for SnapshotError {
                 "the size of {} could not be read: {error}; no commit was written",
                 path.display()
             ),
-            // Debug on purpose: a name that is not UTF-8 shows its bytes escaped rather than replaced.
+            // Debug on purpose: a name that is not Unicode shows escaped rather than replaced (its bytes on Unix, its
+            // UTF-16 units on Windows).
             SnapshotError::PathNotUtf8 { path } => write!(
                 f,
                 "the refused file {path:?} has a name that is not UTF-8, so it cannot be passed to git as an \
