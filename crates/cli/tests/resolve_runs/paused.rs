@@ -3,7 +3,16 @@ use crate::{json::Report, objects::set_zone, support::{Fixture, REQUEST, ZONE}};
 use gitio::{MergeTreeOutcome, Oid};
 use std::{fs, path::PathBuf};
 
-pub struct Paused { pub f: Fixture, pub old: Oid, pub zone: Oid, pub bad: Oid, pub state: PathBuf, pub tree: Oid }
+pub struct Paused {
+    pub f: Fixture, pub old: Oid, pub zone: Oid,
+    // An exec bit: read only by resolve_first_runs' first_resolve test, whose formatter is a #!/bin/sh script.
+    #[cfg(unix)]
+    pub bad: Oid,
+    pub state: PathBuf,
+    // An exec bit: read only by the same first_resolve test.
+    #[cfg(unix)]
+    pub tree: Oid,
+}
 impl Paused {
     pub fn new(zone_changes_keep: bool) -> Self {
         let f = Fixture::new(); let old = f.save_topic(); let base = f.base.clone();
@@ -14,7 +23,8 @@ impl Paused {
     }
     pub fn start(f: Fixture, base: &Oid, bad: &Oid) -> Self {
         let old = f.head(); let zone = f.git.read_ref(ZONE).unwrap().unwrap();
-        let MergeTreeOutcome::Conflicted { tree, files } = f.git.merge_tree(&zone, Some(base), &zone, bad).unwrap() else {
+        // The tree is kept only where the field is: Unix.
+        let MergeTreeOutcome::Conflicted { #[cfg(unix)] tree, files, .. } = f.git.merge_tree(&zone, Some(base), &zone, bad).unwrap() else {
             panic!("fixture must have a real conflict");
         };
         let report = f.report(&["--json", "join"], "join", 1, "conflicted");
@@ -22,7 +32,7 @@ impl Paused {
         assert_eq!(report.strings("files"), files.iter().map(|p| p.to_str().unwrap().to_string()).collect::<Vec<_>>());
         let state = f.local().git_dir(&f.request).unwrap().join("mortar-join.json");
         assert_eq!(report.text("state"), state.to_str().unwrap()); assert!(state.is_file());
-        let this = Self { f, old, zone, bad: bad.clone(), state, tree };
+        let this = Self { f, old, zone, #[cfg(unix)] bad: bad.clone(), state, #[cfg(unix)] tree };
         this.assert_unmoved(); this
     }
     pub fn first(&self) -> Report { self.f.report(&["--json", "resolve"], "resolve", 1, "files-written") }

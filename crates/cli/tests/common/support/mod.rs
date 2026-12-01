@@ -151,7 +151,7 @@ impl OwnDir {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         loop {
             let path = std::env::temp_dir().join(format!("mortar-cli-validation-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-            match fs::create_dir(&path) { Ok(()) => return Self(path.canonicalize().unwrap()), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue, Err(e) => panic!("temp directory: {e}") }
+            match fs::create_dir(&path) { Ok(()) => return Self(gitio::git_path(&path.canonicalize().unwrap())), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue, Err(e) => panic!("temp directory: {e}") }
         }
     }
 }

@@ -16,6 +16,7 @@ pub fn writable_copy(world: &World) -> Result<(PathBuf, usize), String> {
     let given = Path::new(&given);
     let copy = given
         .canonicalize()
+        .map(|copy| gitio::git_path(&copy))
         .map_err(|error| format!("cannot canonicalize ACCEPT_MOOT_COPY {}: {error}", given.display()))?;
     let common = git_common_dir(world, &copy)?;
     let registered = registered_repos(world)?;

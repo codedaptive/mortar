@@ -15,6 +15,7 @@ fn build_output_json_cases() {
         ("shared", vec![BuildDirClone::Shared { dir: dir("target") }], vec![r#"{"dir":"target","outcome":"shared"}"#]),
         ("absent", vec![BuildDirClone::Absent { dir: dir("build") }], vec![r#"{"dir":"build","outcome":"absent"}"#]),
         ("kept", vec![BuildDirClone::Kept { dir: dir("target") }], vec![r#"{"dir":"target","outcome":"kept"}"#]),
+        ("copied", vec![BuildDirClone::Copied { dir: dir("target") }], vec![r#"{"dir":"target","outcome":"copied"}"#]),
         (
             "refused with a quote and a backslash",
             vec![BuildDirClone::Refused { dir: dir("target"), why: dir(r#"the dir "target" is at C:\out"#) }],

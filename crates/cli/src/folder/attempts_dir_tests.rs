@@ -1,17 +1,29 @@
 //! Unit tests for attempts_dir: relative dirs taken from the toplevel, lexical normalization, and the inside refusal.
 
-use std::path::{Path, PathBuf};
+use std::path::{Path, PathBuf, MAIN_SEPARATOR_STR};
 
 use super::attempts_dir;
 
-const TOP: &str = "/work/request";
-
-fn resolved(dir: &str) -> Result<PathBuf, String> {
-    attempts_dir(Path::new(TOP), Path::new(dir))
+/// The path `<root>/<parts...>` in the platform's own form, built with Path::join from the root separator, so the
+/// message's displayed paths read the way the platform writes them (`\work\request` on Windows).
+fn rooted(parts: &[&str]) -> PathBuf {
+    parts.iter().fold(PathBuf::from(MAIN_SEPARATOR_STR), |path, part| path.join(part))
 }
 
-fn inside(dir: &str) -> String {
-    format!("<dir> {dir} is inside the request folder /work/request; attempts go outside it")
+fn top() -> PathBuf {
+    rooted(&["work", "request"])
+}
+
+fn resolved(dir: &str) -> Result<PathBuf, String> {
+    attempts_dir(&top(), Path::new(dir))
+}
+
+fn inside(parts: &[&str]) -> String {
+    format!(
+        "<dir> {} is inside the request folder {}; attempts go outside it",
+        rooted(parts).display(),
+        top().display()
+    )
 }
 
 #[test]
@@ -26,12 +38,12 @@ fn a_relative_dir_climbing_two_levels_lands_above_the_parent() {
 
 #[test]
 fn a_relative_dir_inside_the_toplevel_is_refused() {
-    assert_eq!(resolved("tries"), Err(inside("/work/request/tries")));
+    assert_eq!(resolved("tries"), Err(inside(&["work", "request", "tries"])));
 }
 
 #[test]
 fn dot_and_dot_dot_that_stay_inside_are_refused() {
-    assert_eq!(resolved("./sub/../tries"), Err(inside("/work/request/tries")));
+    assert_eq!(resolved("./sub/../tries"), Err(inside(&["work", "request", "tries"])));
 }
 
 #[test]
@@ -41,7 +53,7 @@ fn dot_and_dot_dot_that_leave_are_accepted() {
 
 #[test]
 fn a_relative_dir_that_leaves_and_comes_back_in_is_refused() {
-    assert_eq!(resolved("../request/tries"), Err(inside("/work/request/tries")));
+    assert_eq!(resolved("../request/tries"), Err(inside(&["work", "request", "tries"])));
 }
 
 #[test]
@@ -61,12 +73,12 @@ fn an_absolute_dir_is_normalized() {
 
 #[test]
 fn an_absolute_dir_inside_is_refused() {
-    assert_eq!(resolved("/work/request/src/tries"), Err(inside("/work/request/src/tries")));
+    assert_eq!(resolved("/work/request/src/tries"), Err(inside(&["work", "request", "src", "tries"])));
 }
 
 #[test]
 fn the_toplevel_itself_is_refused() {
-    assert_eq!(resolved("."), Err(inside("/work/request")));
-    assert_eq!(resolved("/work/request"), Err(inside("/work/request")));
-    assert_eq!(resolved("src/.."), Err(inside("/work/request")));
+    assert_eq!(resolved("."), Err(inside(&["work", "request"])));
+    assert_eq!(resolved("/work/request"), Err(inside(&["work", "request"])));
+    assert_eq!(resolved("src/.."), Err(inside(&["work", "request"])));
 }

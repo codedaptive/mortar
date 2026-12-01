@@ -28,7 +28,7 @@ fn git(root: &Path, args: &[&str]) -> String {
 #[test]
 fn installed_guard_allows_real_worktree_and_head_symrefs_but_refuses_an_unintended_integration_move() {
     let repo = TestRepo::new().unwrap();
-    let root = repo.path.canonicalize().unwrap();
+    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
     let branch = git(&root, &["symbolic-ref", "HEAD"]);
     let origin_branch = branch.strip_prefix("refs/heads/").unwrap().to_string();
     git(&root, &["commit", "--allow-empty", "-m", "first"]);
@@ -57,7 +57,7 @@ fn installed_guard_allows_real_worktree_and_head_symrefs_but_refuses_an_unintend
 
 #[test]
 fn installed_guard_allows_no_move_checkouts_of_both_guarded_branches_but_refuses_real_commits() {
-    let repo = TestRepo::new().unwrap(); let root = repo.path.canonicalize().unwrap();
+    let repo = TestRepo::new().unwrap(); let root = gitio::git_path(&repo.path.canonicalize().unwrap());
     assert_eq!(git(&root, &["symbolic-ref", "HEAD"]), "refs/heads/main");
     git(&root, &["commit", "--allow-empty", "-m", "first"]);
     let old = git(&root, &["rev-parse", "HEAD"]);

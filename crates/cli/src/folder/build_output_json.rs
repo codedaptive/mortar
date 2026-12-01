@@ -4,7 +4,7 @@ use folders::BuildDirClone;
 use oplog::write_json_string;
 
 /// One encoded object per clone, in the order given, for `OutValue::Raw`: `{"dir":..,"outcome":..}` with outcome
-/// "shared", "absent", "kept" or "refused"; a refused dir adds `"why":..` after the outcome.
+/// "shared", "absent", "kept", "copied" or "refused"; a refused dir adds `"why":..` after the outcome.
 pub fn build_output_json(clones: &[BuildDirClone]) -> Vec<String> {
     clones
         .iter()
@@ -13,6 +13,7 @@ pub fn build_output_json(clones: &[BuildDirClone]) -> Vec<String> {
                 BuildDirClone::Shared { dir } => (dir, "shared", None),
                 BuildDirClone::Absent { dir } => (dir, "absent", None),
                 BuildDirClone::Kept { dir } => (dir, "kept", None),
+                BuildDirClone::Copied { dir } => (dir, "copied", None),
                 BuildDirClone::Refused { dir, why } => (dir, "refused", Some(why)),
             };
             let mut out = String::from("{\"dir\":");

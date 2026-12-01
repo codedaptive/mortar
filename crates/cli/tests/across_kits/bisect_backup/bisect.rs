@@ -65,8 +65,12 @@ fn a_real_commit_without_mortar_trailers_is_named_without_inventing_a_change_id_
 fn both_not_found_reasons_preserve_history_and_remove_probe_worktrees() {
     for passes in [true, false] {
         let s = Harness::new(); let (_, failed) = s.failing_landing(false);
-        let command = if passes { "exit 0" } else { "exit 1" };
-        let r = run(&s, &mut s.bisect_command(&s.f.base, &failed, "60", Path::new("/bin/sh"), &["-c", command]), 3, "not-found");
+        // git, on every platform's PATH, as the probe: `diff --no-index --quiet` exits 0 for equal files, 1 for different.
+        let (left, same, right) = (s.f.root.join("probe-left"), s.f.root.join("probe-same"), s.f.root.join("probe-right"));
+        std::fs::write(&left, b"left\n").unwrap(); std::fs::write(&same, b"left\n").unwrap(); std::fs::write(&right, b"right\n").unwrap();
+        let other = if passes { &same } else { &right };
+        let args = ["diff", "--no-index", "--quiet", left.to_str().unwrap(), other.to_str().unwrap()];
+        let r = run(&s, &mut s.bisect_command(&s.f.base, &failed, "60", Path::new("git"), &args), 3, "not-found");
         assert_eq!(r.text("last_pass"), s.f.base.as_str()); assert_eq!(r.text("failed"), failed.as_str());
         assert_eq!(r.text("owner"), "the test command");
         if passes {

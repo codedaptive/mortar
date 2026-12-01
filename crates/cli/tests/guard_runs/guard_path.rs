@@ -1,7 +1,7 @@
 //! `mr guard install` joins CLI PATH/marker reads with Land's real guard installation,
 //! Gitio and Oplog locks. Each Fixture owns/removes its repository and candidates. Only child PATH changes.
-//! The lookup cases and the unset-PATH row need symlinks or exec bits, which Windows lacks, so they are Unix-only;
-//! the empty-PATH and sub-verb rows run everywhere.
+//! The lookup cases need symlinks or exec bits, which Windows lacks, so they are Unix-only; the empty-PATH,
+//! unset-PATH and no-git sub-verb rows run everywhere.
 //! The 22-case inventory's directory/missing-path marker-reader cases cannot reach that reader through the binary:
 //! PATH lookup rejects them first. The marked-symlink case proves recognition after canonicalization, not that
 //! file_has_marker follows a symlink itself. An empty or unset PATH holds no absolute entry, so no git runs and the
@@ -21,8 +21,7 @@ use {
 #[cfg(unix)]
 // The binary's actual 37-byte signature is protocol input, not an import of CLI's private marker implementation.
 const MARKER: &[u8] = b"\0mortar-binary-marker/5e3a9d7c1e4b9a\0";
-// An exec bit: only the lookup cases write this script as a candidate with mode bits.
-#[cfg(unix)]
+// A foreign mr: the lookup cases write it as a candidate, the unset-PATH row as a plain file in cwd.
 const FOREIGN: &[u8] = b"#!/bin/sh\nprintf 'candidate ran\\n' >\"$GUARD_PATH_CANDIDATE_RAN\"\nexit 97\n";
 
 /// The verb table's usage lines for guard and folder (args/verbs.rs, args/folder_spec.rs), each usage report's next.
@@ -304,13 +303,12 @@ fn a_dir_that_does_not_exist_is_skipped() {
     install(&f, Some(&path(&[&f.root.join("missing-dir"), &a])), Warning::Foreign(&first));
 }
 
-// An exec bit: its foreign mr in cwd is written executable by mode bits, which Windows does not have.
-#[cfg(unix)]
 #[test]
 fn an_unset_path_is_refused_by_the_floor_with_nothing_written() {
     // An unset PATH holds no absolute entry, so no git runs and the floor refuses before guard install (SPEC-cli 01,
-    // Folder context); the foreign mr in cwd is never run.
-    let f = Fixture::plain(); foreign(&f.request, true);
+    // Folder context); the foreign mr in cwd, under the platform's program name, is never run.
+    let f = Fixture::plain();
+    std::fs::write(f.request.join(format!("mr{}", std::env::consts::EXE_SUFFIX)), FOREIGN).unwrap();
     refused_by_the_floor(&f, None);
 }
 

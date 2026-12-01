@@ -43,7 +43,9 @@ fn registered_repo(world: &World, path: &Path) -> Result<Registered, String> {
     if !exists {
         return Ok(Registered { path: path.to_path_buf(), common: None });
     }
-    let path = path.canonicalize().map_err(|error| format!("cannot canonicalize {}: {error}", path.display()))?;
+    let path = gitio::git_path(
+        &path.canonicalize().map_err(|error| format!("cannot canonicalize {}: {error}", path.display()))?,
+    );
     let common = git_common_dir(world, &path)?;
     Ok(Registered { path, common: Some(common) })
 }

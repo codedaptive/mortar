@@ -19,5 +19,6 @@ pub fn git_common_dir(world: &World, path: &Path) -> Result<PathBuf, String> {
     let common = path.join(ran.stdout.trim());
     common
         .canonicalize()
+        .map(|common| gitio::git_path(&common))
         .map_err(|error| format!("cannot canonicalize the git common dir {}: {error}", common.display()))
 }

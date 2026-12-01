@@ -32,7 +32,7 @@ const INSTALLED_NEXT: &str = "nothing to do: git now refuses moves of integratio
 /// config, and its canonical root, the form git prints its absolute paths in.
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
-    let root = repo.path.canonicalize().unwrap();
+    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
     write_fixture_config(&root, &Config {
         origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into(),
         zones: BTreeMap::from([("core".into(), ZoneConfig { paths: vec!["src/a".into()] })]),

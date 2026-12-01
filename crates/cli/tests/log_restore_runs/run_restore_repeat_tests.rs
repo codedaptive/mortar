@@ -14,7 +14,10 @@ use std::process::{Command, Output, Stdio};
 
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
-use oplog::{KillPidProbe, OpPhase};
+use oplog::KillPidProbe;
+// A signal: only the crash tests, which read the killed restore's op-log phases, use it.
+#[cfg(unix)]
+use oplog::OpPhase;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 // A signal: only the crash tests, which SIGKILL the worker at testkit's #!/bin/sh git shim, use these.
 #[cfg(unix)]
@@ -37,6 +40,8 @@ struct Fixture {
     checkpoint: String,
     later: String,
     branch_at_checkpoint: Oid,
+    // A signal: read only by the crash tests, which SIGKILL the worker.
+    #[cfg(unix)]
     snap_at_checkpoint: Oid,
     branch_saved: Oid,
     snap_saved: Oid,
@@ -84,7 +89,11 @@ impl Fixture {
         let snap_saved = git.read_ref(SNAP).unwrap().unwrap();
         assert_ne!(branch_at_checkpoint, branch_saved);
         assert_ne!(snap_at_checkpoint, snap_saved);
-        Self { repo, tmp, git, common, request, checkpoint, later, branch_at_checkpoint, snap_at_checkpoint, branch_saved, snap_saved }
+        Self {
+            repo, tmp, git, common, request, checkpoint, later, branch_at_checkpoint,
+            #[cfg(unix)] snap_at_checkpoint,
+            branch_saved, snap_saved,
+        }
     }
 
     fn restore(&self) -> Output {

@@ -2,14 +2,10 @@
 
 use std::cell::Cell;
 
-use gitio::{GitError, Version};
+use gitio::Version;
 
+use super::below_floor::below_floor;
 use super::{git_floor, git_floor_report};
-
-/// The refusal gitio gives for git 2.45.2, below the 2.46 floor.
-fn below_floor() -> GitError {
-    GitError::refusal(Vec::new(), "git 2.45.2 found; mortar needs git 2.46 or newer")
-}
 
 macro_rules! exempt_verb_test {
     ($name:ident, $verb:literal) => {

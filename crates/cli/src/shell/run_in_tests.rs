@@ -3,16 +3,12 @@
 use std::cell::Cell;
 use std::path::Path;
 
-use gitio::{GitError, Version};
+use gitio::Version;
 
+use super::below_floor::below_floor;
 use super::{git_floor_report, run_in, ShellIo};
 use crate::context::{context_report, ContextError};
 use crate::report::{ExitCode, Report};
-
-/// The refusal gitio gives for git 2.45.2, below the 2.46 floor.
-fn below_floor() -> GitError {
-    GitError::refusal(Vec::new(), "git 2.45.2 found; mortar needs git 2.46 or newer")
-}
 
 /// A floor refusal must precede the folder read, even if its report would still win afterward.
 #[test]
