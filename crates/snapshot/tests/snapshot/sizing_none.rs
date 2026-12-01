@@ -1,12 +1,12 @@
 //! Metadata absence/directory outcomes on NEW candidates, not paths exempted by HEAD.
 use crate::support::{blob, child_repo, fixture_target, shim_child, write, write_child_outcome, Fixture};
-use gitio::{Git, Oid};
-use snapshot::snapshot;
+use gitio::Oid;
+use snapshot::snapshot_folder;
 use std::fs;
 
 #[test]
 fn new_candidates_deleted_under_a_replaced_parent_or_now_plain_directories_do_not_become_size_refusals() {
-    // Joins real snapshot_tree -> real changed-path output -> filesystem event -> file_size -> capped snapshot.
+    // Joins real snapshot_tree_excluding -> real changed-path output -> filesystem event -> file_size -> capped snapshot.
     // Git cannot list an empty plain directory by itself. After real diff lists a new file we preserve it in .git,
     // then make its metadata missing, under a regular-file parent, or an ordinary directory before the size probe.
     for kind in ["deleted", "under-file", "directory"] {
@@ -49,6 +49,6 @@ fn new_candidates_deleted_under_a_replaced_parent_or_now_plain_directories_do_no
 #[test]
 #[ignore = "run only as a shim_child child"]
 fn zero_cap_snapshot_child() {
-    let saved = snapshot(&Git::new(child_repo()), &child_repo(), &fixture_target(), &[], 0).unwrap();
+    let saved = snapshot_folder(&child_repo(),&fixture_target(), &[], 0).unwrap();
     write_child_outcome(&format!("{} {} {:?}", saved.written, saved.tree, saved.refused));
 }

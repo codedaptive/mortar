@@ -1,5 +1,5 @@
-//! hook_refusal_text: the sentence naming a commit hook that refused, shared by SaveHooksError's and
-//! CommitPathsHooksError's Display. hook_refusal_text_tests.rs checks its text.
+//! hook_refusal_text: the sentence naming a commit hook that refused, for CommitPathsHooksError's Display only.
+//! hook_refusal_text_tests.rs checks its text.
 
 use gitio::HookRefusal;
 

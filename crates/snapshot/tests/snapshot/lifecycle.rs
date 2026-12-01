@@ -1,18 +1,18 @@
 use crate::support::{assert_snapshot_written, blob, hook_script, run, tree_names, write, Fixture};
 use gitio::Git;
 use oplog::{oplog_path, read_op_log, OpPhase, OpResult, RefMove};
-use snapshot::{saved_state, snapshot, DEFAULT_SIZE_CAP};
+use snapshot::{folder_saved_state, snapshot_folder, DEFAULT_SIZE_CAP};
 use std::fs;
 
 #[test]
 fn first_snapshot_saves_real_tree_parent_trailers_ref_and_attributed_op() {
-    // Joins snapshot/saved_state -> gitio tree/commit/ref operations -> oplog apply/read_op_log.
+    // Joins snapshot_folder/folder_saved_state -> gitio tree/commit/ref operations -> oplog apply/read_op_log.
     let f = Fixture::new(&[]);
-    assert!(!saved_state(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
+    assert!(!folder_saved_state(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
     assert!(!oplog_path(&f.common).exists());
     write(&f.repo.path, "root.txt", b"first change\n");
     write(&f.repo.path, "new.txt", b"new file\n");
-    let saved = snapshot(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
+    let saved = snapshot_folder(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
     assert!(saved.written);
     assert!(saved.refused.is_empty());
     assert_eq!(tree_names(&f.git, &saved.tree), ["new.txt", "root.txt"]);
@@ -41,18 +41,18 @@ fn first_snapshot_saves_real_tree_parent_trailers_ref_and_attributed_op() {
     assert_eq!(log.records[0].op_id, log.records[1].op_id);
     assert_eq!(log.records[0].key, log.records[1].key);
     let before = fs::read(oplog_path(&f.common)).unwrap();
-    assert!(saved_state(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
+    assert!(folder_saved_state(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before);
 }
 
 #[test]
 fn unchanged_writes_nothing_then_changed_snapshot_chains_head_and_previous() {
-    // Joins snapshot's tree equality -> immutable object/ref/log observation -> subsequent oplog apply.
+    // Joins snapshot_folder's tree equality -> immutable object/ref/log observation -> subsequent oplog apply.
     let f = Fixture::new(&[]);
-    let first = snapshot(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
+    let first = snapshot_folder(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
     let log_before = fs::read(oplog_path(&f.common)).unwrap();
     let objects_before = object_ids(&f.git);
-    let again = snapshot(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
+    let again = snapshot_folder(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
     assert!(!again.written);
     assert_eq!(again.commit, first.commit);
     assert_eq!(again.tree, first.tree);
@@ -61,9 +61,9 @@ fn unchanged_writes_nothing_then_changed_snapshot_chains_head_and_previous() {
     assert_eq!(object_ids(&f.git), objects_before);
     assert_eq!(f.git.read_ref(&f.refname).unwrap(), Some(first.commit.clone()));
     write(&f.repo.path, "root.txt", b"second change\n");
-    assert!(!saved_state(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
+    assert!(!folder_saved_state(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log_before);
-    let second = snapshot(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
+    let second = snapshot_folder(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
     assert!(second.written);
     assert_ne!(second.commit, first.commit);
     assert_eq!(blob(&f.git, &second.tree, "root.txt"), b"second change\n");
@@ -75,16 +75,16 @@ fn unchanged_writes_nothing_then_changed_snapshot_chains_head_and_previous() {
     assert_eq!(records[3].phase, OpPhase::Done);
     assert_eq!(records[3].result, Some(OpResult::Moved));
     assert_eq!(records[3].moves, vec![RefMove { refname: f.refname.clone(), old: Some(first.commit), new: second.commit }]);
-    assert!(saved_state(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
+    assert!(folder_saved_state(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap().saved);
 }
 
 #[test]
 fn hooks_snapshot_writes_its_snapshot_with_a_refusing_pre_commit_installed() {
-    // Case 5: snapshot runs no hooks.
+    // Case 5: snapshot_folder runs no hooks.
     let f = Fixture::new(&[]);
     hook_script(&f, "pre-commit", b"exit 1\n");
     write(&f.repo.path, "root.txt", b"snapshot past the hook\n");
-    let saved = snapshot(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
+    let saved = snapshot_folder(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP).unwrap();
     assert_snapshot_written(&f, &saved, &f.head);
     assert_eq!(blob(&f.git, &saved.tree, "root.txt"), b"snapshot past the hook\n");
 }

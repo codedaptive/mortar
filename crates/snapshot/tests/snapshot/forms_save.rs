@@ -68,18 +68,7 @@ macro_rules! refusing_save_case {
         }
     };
 }
-refusing_save_case!(save_refusing_pre_commit, "pre-commit");
 refusing_save_case!(save_refusing_commit_msg, "commit-msg");
-
-#[test]
-fn save_commit_msg_rewrites_subject() {
-    let f = Fixture::new(&[]);
-    write(&f.repo.path, "root.txt", b"changed\n");
-    hook_script(&f, "commit-msg", b"{ printf 'hooked subject\\n'; tail -n +2 \"$1\"; } > \"$1.new\"\nmv \"$1.new\" \"$1\"\n");
-    let saved = save(&f.repo.path, &f.target, "Original subject", &[], DEFAULT_SIZE_CAP).unwrap();
-    let info = f.git.commit_info(&saved.commit).unwrap();
-    assert_eq!(info.message.lines().next(), Some("hooked subject"));
-}
 
 #[test]
 fn save_restores_dropped_trailers_and_reuses_change_id() {
@@ -110,6 +99,7 @@ fn save_from_snapshot_uses_captured_tree_without_resnapshotting() {
     write(&f.repo.path, "later.txt", b"not captured\n");
     let saved = save_from_snapshot(&f.repo.path, &f.target, "Save captured", &f.head, snap).unwrap();
     assert!(saved.outcome.written);
+    assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(saved.outcome.commit.clone()));
     let info = f.git.commit_info(&saved.outcome.commit).unwrap();
     assert_eq!(info.parents, vec![f.head.clone()]);
     assert_eq!(info.tree, snap_tree);

@@ -1,4 +1,4 @@
-//! hooked_save_commit: the hook step save and save_from_snapshot pass to save_snapshot_onto: commit the tree through
+//! hooked_save_commit: save_snapshot_onto's commit step, for save and save_from_snapshot: commit the tree through
 //! Git::commit_with_hooks, and commit it again with the Mortar trailers when commit-msg dropped or changed them.
 //! No unit test: it runs git and the hooks; keeps_save_trailers is its decision and has its tests. The integration
 //! cases are listed in save.rs (tests/snapshot/forms_save.rs).

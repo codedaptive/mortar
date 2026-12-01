@@ -1,6 +1,6 @@
 use crate::support::{assert_snapshot_written, blob, formatter_script, run, run_with_input, tree_names, write, Fixture};
 use gitio::Git;
-use snapshot::{snapshot_formatted, FormatterResult, RefusedFile, DEFAULT_SIZE_CAP};
+use snapshot::{snapshot_folder_formatted,FormatterResult, RefusedFile, DEFAULT_SIZE_CAP};
 use std::{fs, os::unix::fs::symlink, path::PathBuf};
 use testkit::TestRepo;
 
@@ -41,7 +41,7 @@ fn formatter_gets_only_regular_saved_nonconflicted_changes_not_deleted_refused_e
     assert!(!unmerged.is_empty());
     let index_before = fs::read(f.common.join("index")).unwrap();
     let (formatter, trace) = formatter_script(&f, b"for path in \"$@\"; do printf 'formatted\\n' >\"$path\"; done\n");
-    let saved = snapshot_formatted(&f.git, &f.repo.path, &f.target, &["private/".into()], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
+    let saved = snapshot_folder_formatted(&f.repo.path, &f.target, &["private".into()], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
     assert_snapshot_written(&f, &saved, &head);
     let formatted = saved.formatted.as_ref().unwrap();
     assert_eq!(formatted.result, FormatterResult::Formatted);

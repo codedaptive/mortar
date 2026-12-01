@@ -1,15 +1,15 @@
 //! Real shell descendants, held stderr and post-exit write fencing.
 //! FIFO control/EOF and kernel process state prove outcomes; no elapsed-time assertion, sleep or polling.
 use crate::support::{assert_snapshot_written, blob, child_repo, fifo_hang_guard, fixture_target, shim_child, write, write_child_outcome, Fixture};
-use gitio::{Git, Oid};
+use gitio::Oid;
 use oplog::{KillPidProbe, PidProbe};
-use snapshot::{snapshot_formatted, Formatter, FormatterResult, SnapshotOutcome, DEFAULT_SIZE_CAP};
+use snapshot::{snapshot_folder_formatted,Formatter, FormatterResult, SnapshotOutcome, DEFAULT_SIZE_CAP};
 use std::{fs::{self, File, OpenOptions}, io::{BufRead, BufReader, Read, Write}, path::{Path, PathBuf}, process::Command, thread, time::Duration};
 use testkit::write_git_shim;
 
 #[test]
 fn wrapper_and_its_fifo_blocked_child_are_terminated_on_timeout_and_snapshot_is_written() {
-    // Joins snapshot_formatted -> sh wrapper/real background sh -> group kill -> EOF/process state -> gitio/oplog.
+    // Joins snapshot_folder_formatted -> sh wrapper/real background sh -> group kill -> EOF/process state -> gitio/oplog.
     // Allow startup under load to reach the hang; the FIFO, not the clock, holds it.
     exercise_group("timeout", Duration::from_secs(20));
 }
@@ -43,7 +43,7 @@ fn background_write_released_after_leader_exit_cannot_enter_snapshot_tree() {
     ];
     let index_before = fs::read(f.common.join("index")).unwrap();
     let (outcome, pid, pgid, tail, boundary) = thread::scope(|scope| {
-        // The child process runs snapshot_formatted; this thread waits for it to exit and returns its outcome.
+        // The child process runs snapshot_folder_formatted; this thread waits for it to exit and returns its outcome.
         let job = scope.spawn(|| shim_child(&f, b"if has_arg read-tree \"$@\" && [ -f \"$MORTAR_GROUP_EXITING\" ] && mkdir \"$MORTAR_GROUP_ONCE\" 2>/dev/null; then\n  exec 5<>\"$MORTAR_GROUP_RESUME\"\n  printf 'TREE\\n' >\"$MORTAR_GROUP_BOUNDARY\"\n  IFS= read -r resume <&5\n  exec 5>&-\nfi\nexec \"$real_git\" \"$@\"\n",
             "formatter_group::post_exit_write_snapshot_child", &env));
         let (mut channel, pid, pgid) = child_channel(&group.death);
@@ -62,7 +62,7 @@ fn background_write_released_after_leader_exit_cannot_enter_snapshot_tree() {
     assert!(!group.fired.exists(), "watchdog had to release a stalled fixture");
     assert_eq!(tail, "", "surviving background child ran after the leader exited");
     // The leader is the child process's child; only that process can see it unreaped, so it checked on return.
-    assert_eq!(leader_alive, "false", "leader still running or unreaped when snapshot_formatted returned");
+    assert_eq!(leader_alive, "false", "leader still running or unreaped when snapshot_folder_formatted returned");
     assert_group_terminated(&group, pid, pgid);
     assert_eq!(result, format!("{:?}", FormatterResult::Formatted));
     let saved = SnapshotOutcome {
@@ -74,7 +74,7 @@ fn background_write_released_after_leader_exit_cannot_enter_snapshot_tree() {
     assert_eq!(fs::read(f.common.join("index")).unwrap(), index_before);
 }
 
-/// Child half of the test above: snapshot_formatted through the shim with the formatter rebuilt from the parent's
+/// Child half of the test above: snapshot_folder_formatted through the shim with the formatter rebuilt from the parent's
 /// environment, answered as "<written> <commit> <tree> <leader alive> <formatter result>".
 #[test]
 #[ignore = "run only as a shim_child child"]
@@ -85,7 +85,7 @@ fn post_exit_write_snapshot_child() {
         args: var("MORTAR_FORMATTER_ARGS").split('\n').map(Into::into).collect(),
         timeout: Duration::from_nanos(var("MORTAR_FORMATTER_TIMEOUT").parse::<u64>().unwrap()),
     };
-    let saved = snapshot_formatted(&Git::new(child_repo()), &child_repo(), &fixture_target(), &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
+    let saved = snapshot_folder_formatted(&child_repo(),&fixture_target(), &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
     let leader: u32 = fs::read_to_string(var("MORTAR_GROUP_LEADER")).unwrap().trim().parse().unwrap();
     write_child_outcome(&format!("{} {} {} {} {:?}", saved.written, saved.commit, saved.tree,
         KillPidProbe.pid_alive(leader), saved.formatted.as_ref().unwrap().result));
@@ -115,7 +115,7 @@ fn exercise_group(mode: &str, limit: Duration) {
     let _guard = fifo_hang_guard(group.fifos(), group.fired.clone(), limit + Duration::from_secs(30));
     let index_before = fs::read(f.common.join("index")).unwrap();
     let (saved, pid, pgid, tail) = thread::scope(|scope| {
-        let job = scope.spawn(|| snapshot_formatted(&f.git, &f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP, Some(&group.formatter)));
+        let job = scope.spawn(|| snapshot_folder_formatted(&f.repo.path, &f.target, &[], DEFAULT_SIZE_CAP, Some(&group.formatter)));
         let (mut channel, pid, pgid) = child_channel(&group.death);
         let mut tail = String::new();
         channel.read_to_string(&mut tail).unwrap();

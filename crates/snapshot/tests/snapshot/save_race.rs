@@ -1,13 +1,13 @@
-//! save_with_hooks's branch CAS joins a real competing oplog writer under the caller's existing lock.
+//! save's branch CAS joins a real competing oplog writer under the caller's existing lock.
 use crate::support::{blob, child_repo, fixture_target, run, shim_child, write, write_child_outcome, Fixture};
 use gitio::{Git, Oid};
 use oplog::{apply, decode_lock_record, read_op_log, ApplyOutcome, Op, OpPhase, OpResult, RefMove};
-use snapshot::{save_with_hooks, SaveHooksError, SnapshotError, DEFAULT_SIZE_CAP};
+use snapshot::{save, SaveError, SnapshotError, DEFAULT_SIZE_CAP};
 use std::{env, fs, path::PathBuf};
 
 #[test]
 fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work_or_caller_lock() {
-    // Joins save_with_hooks's captured HEAD -> actual foreign apply -> branch expected-old refusal and durable failed record.
+    // Joins save's captured HEAD -> actual foreign apply -> branch expected-old refusal and durable failed record.
     let f = Fixture::new(&[]);
     let tree = Oid::parse(std::str::from_utf8(&run(&f.git, &["rev-parse", "HEAD^{tree}"])).unwrap().trim_end()).unwrap();
     let foreign = f.git.commit_tree(&tree, std::slice::from_ref(&f.head), "foreign branch commit\n", None, None).unwrap();
@@ -15,7 +15,7 @@ fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work
     let index = fs::read(f.common.join("index")).unwrap();
     let lock = fs::read(&f.lock.path).unwrap();
     let worker_log = f.common.join("save-race-worker.log");
-    // The first commit-tree writes the snapshot; the second is save_with_hooks's branch candidate, after its HEAD read
+    // The first commit-tree writes the snapshot; the second is save's branch candidate, after its HEAD read
     // and the commit hooks, which run no commit-tree. Both runs carry the same argv (the ref's first snapshot has HEAD
     // as its only parent, and the candidate commits the snapshot's tree onto HEAD), so the shim counts them.
     // The worker's own git runs pass through this shim too; they run no commit-tree, and both markers exist by then.
@@ -67,8 +67,8 @@ fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work
 #[ignore = "the racing save, run by its parent in a child whose PATH finds the save-race shim's git first"]
 fn racing_save_child() {
     let repo = child_repo();
-    match save_with_hooks(&Git::new(&repo), &repo, &fixture_target(), "Save with a racing branch", &[], DEFAULT_SIZE_CAP) {
-        Err(SaveHooksError::Snapshot(SnapshotError::BranchMoved(record))) => write_child_outcome(&format!("{record:?}")),
+    match save(&repo, &fixture_target(), "Save with a racing branch", &[], DEFAULT_SIZE_CAP) {
+        Err(SaveError::Snapshot(SnapshotError::BranchMoved(record))) => write_child_outcome(&format!("{record:?}")),
         other => panic!("expected BranchMoved, got {other:?}"),
     }
 }

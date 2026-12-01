@@ -1,23 +1,10 @@
 //! saved_state_of: whether a folder's files equal the target's last snapshot, with the folder's tree (built without
-//! a formatter) and the files the size cap refused; the body of saved_state (Pathspecs) and folder_saved_state
-//! (Folders).
+//! a formatter) and the files the size cap refused; the body of folder_saved_state.
 //! No unit test: it only runs git, reads file sizes and composes decide_snapshot and folder_tree's cap decisions
-//! (cap_candidates, cap_refusals, capped_excludes, cap_mismatch), which have their own tests. The
-//! integration tests in tests/snapshot (lifecycle, caps, attempts, sizing_edges, sparse_excludes, formatter) read it
-//! through saved_state before and after a snapshot, and directly in
-//! tests/snapshot/saved_state_cases.rs::saved_state_tracks_the_snapshot_ref_and_lists_the_refused_new_file_without_moving_ref_or_log:
-//! - no snapshot yet: saved false, and tree is the tree the next snapshot of the unchanged folder records;
-//! - saved true after a snapshot, and tree is the snapshot ref's tree;
-//! - a new over-cap file: saved true, refused names that file with its size and the cap, and tree is still the
-//!   ref's tree, without that file;
-//! - a change: saved false, with refused still listed, and tree differs from the ref's; a fresh snapshot then
-//!   records that tree.
-//!
-//! The Folders form, through folder_saved_state:
-//! tests/snapshot/forms_excludes.rs::folder_saved_state_uses_the_same_excludes_and_reports_refusals_before_and_after_snapshot.
+//! (cap_candidates, cap_refusals, folder_excludes, cap_mismatch), which have their own tests. Its integration cases
+//! run through folder_saved_state; folder_saved_state.rs lists them.
 
 use crate::decide_snapshot::decide_snapshot;
-use crate::excludes::Excludes;
 use crate::folder_tree::folder_tree;
 use crate::read_previous_snapshot::read_previous_snapshot;
 use crate::snapshot_decision::SnapshotDecision;
@@ -26,7 +13,7 @@ use crate::{SavedState, SnapshotError, SnapshotTarget};
 use gitio::Git;
 use std::path::Path;
 
-/// Whether `folder`'s tree, built with `excludes` as folder_tree builds it, equals the tree of the target's
+/// Whether `folder`'s tree, built with `extra_folders` as folder_tree builds it, equals the tree of the target's
 /// snapshot ref (snapshot_ref_name), and each new file the size cap left out of that tree. `saved` is false when
 /// the trees differ or there is no snapshot yet; `refused` is reported whether or not the folder is saved. Every
 /// run uses git from PATH in `folder`, which must be the folder's top. It returns the tree it built as `tree`,
@@ -34,12 +21,12 @@ use std::path::Path;
 pub(crate) fn saved_state_of(
     folder: &Path,
     target: &SnapshotTarget,
-    excludes: Excludes,
+    extra_folders: &[String],
     size_cap: u64,
 ) -> Result<SavedState, SnapshotError> {
     let git = Git::new(folder);
     let refname = snapshot_ref_name(target)?;
-    let (_, tree, refused) = folder_tree(&git, folder, excludes, size_cap)?;
+    let (_, tree, refused) = folder_tree(&git, folder, extra_folders, size_cap)?;
     let previous = read_previous_snapshot(&git, &refname)?;
     let saved = matches!(decide_snapshot(&tree, previous.as_ref()), SnapshotDecision::Unchanged(_));
     Ok(SavedState { saved, tree, refused })

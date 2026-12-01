@@ -1,12 +1,12 @@
-//! Real IndexNotSet -> unchanged save_with_hooks repairs actual index without more history.
+//! Real IndexNotSet -> unchanged save repairs actual index without more history.
 use crate::support::{blob, run, write, Fixture};
 use oplog::{oplog_path, read_op_log, OpPhase, OpResult};
-use snapshot::{save_with_hooks, SaveHooksError, SnapshotError, DEFAULT_SIZE_CAP};
+use snapshot::{save, SaveError, SnapshotError, DEFAULT_SIZE_CAP};
 use std::fs;
 
 #[test]
 fn save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_log_movement() {
-    // Joins save_with_hooks -> logged branch apply -> actual index.lock error -> retry's set_index -> exact tree/status.
+    // Joins save -> logged branch apply -> actual index.lock error -> retry's set_index -> exact tree/status.
     let f = Fixture::new(&[("removed.txt", b"old tracked file\n")]);
     write(&f.repo.path, "root.txt", b"new saved bytes\n");
     write(&f.repo.path, "added.txt", b"added saved bytes\n");
@@ -15,8 +15,8 @@ fn save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_
     let old_tree = run(&f.git, &["write-tree"]);
     let lock_path = f.common.join("index.lock");
     fs::write(&lock_path, b"test-owned index lock\n").unwrap();
-    let commit = match save_with_hooks(&f.git, &f.repo.path, &f.target, "Save before index repair", &[], DEFAULT_SIZE_CAP).unwrap_err() {
-        SaveHooksError::Snapshot(SnapshotError::IndexNotSet { commit, error }) => {
+    let commit = match save(&f.repo.path, &f.target, "Save before index repair", &[], DEFAULT_SIZE_CAP).unwrap_err() {
+        SaveError::Snapshot(SnapshotError::IndexNotSet { commit, error }) => {
             assert!(error.code.is_some_and(|code| code != 0));
             assert!(error.stderr.contains("index.lock"), "{error:?}");
             commit
@@ -43,7 +43,7 @@ fn save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_
     assert_eq!(records[3].moves[0].new, commit);
     let commits = commit_ids(&f);
     let expected_entries = run(&f.git, &["ls-tree", "-r", "--format=%(objectmode) %(objectname) 0\t%(path)", "HEAD"]);
-    let repaired = save_with_hooks(&f.git, &f.repo.path, &f.target, "Retry without new history", &[], DEFAULT_SIZE_CAP).unwrap();
+    let repaired = save(&f.repo.path, &f.target, "Retry without new history", &[], DEFAULT_SIZE_CAP).unwrap();
     assert!(!repaired.written);
     assert_eq!(repaired.commit, commit);
     assert_eq!(repaired.tree, info.tree);
