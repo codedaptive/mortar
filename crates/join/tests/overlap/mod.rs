@@ -49,13 +49,13 @@ fn disjoint_requests_use_each_callers_base_and_empty_or_unchanged_requests_add_n
 
 #[test]
 fn supplied_snapshot_commit_finds_unsaved_overlap_while_request_branch_tip_does_not() {
-    // Caller gitio::snapshot_tree -> real snapshot commit -> overlap; join must not rediscover a branch tip.
+    // Caller gitio::snapshot_tree_excluding -> real snapshot commit -> overlap; join must not rediscover a branch tip.
     let f = Fixture::new();
     let base = commit(&f, &[("shared", b"base\n")], &[], "base\n");
     let other = commit(&f, &[("shared", b"other request\n")], std::slice::from_ref(&base), "other\n");
     f.anchor(&base, &base); // Both actual branch tips deliberately precede the unsaved edit.
     fs::write(f.repo.path.join("shared"), b"unsaved snapshot bytes\n").unwrap();
-    let tree = f.git.snapshot_tree(&base, &[]).unwrap();
+    let tree = f.git.snapshot_tree_excluding(&base, &[]).unwrap();
     let snapshot = f.commit(&tree, std::slice::from_ref(&base), "caller snapshot\n", &author("Snapshot", "1700000100 +0000"));
     assert_eq!(f.blob(&snapshot, "shared"), b"unsaved snapshot bytes\n");
     assert_eq!(f.run(&["rev-parse", "refs/heads/topic"]), format!("{base}\n").as_bytes());
