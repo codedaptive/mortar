@@ -1,6 +1,6 @@
 //! outside_path: the pure check that a named path stays inside the folder by its text alone. Its tests are in
 //! outside_path_tests.rs; the integration tests in tests/snapshot/commit_paths_cases.rs (commit_paths_refuses_absolute,
-//! commit_paths_refuses_parent_part) get both refusals through commit_paths_with_hooks.
+//! commit_paths_refuses_parent_part) get both refusals through commit_paths.
 
 use crate::CommitPathsError;
 use std::path::{Component, Path};

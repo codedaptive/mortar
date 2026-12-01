@@ -16,11 +16,7 @@ mod commit_paths_failure;
 mod commit_paths_failure_display;
 mod commit_paths_failure_error;
 mod commit_paths_failure_from;
-mod commit_paths_hooks_error;
-mod commit_paths_hooks_error_display;
 mod commit_paths_outcome;
-mod commit_paths_through;
-mod commit_paths_with_hooks;
 mod decide_formatter_end;
 mod decide_formatter_result;
 mod decide_formatter_wait;
@@ -44,7 +40,6 @@ mod formatter_stderr_cap;
 mod formatter_wait;
 mod group_kill_target;
 mod group_run_end;
-mod hook_refusal_text;
 mod hooked_refusal_text;
 mod hooked_save_commit;
 mod keeps_save_trailers;
@@ -99,9 +94,7 @@ mod waitid_args;
 pub use commit_paths::commit_paths;
 pub use commit_paths_error::CommitPathsError;
 pub use commit_paths_failure::CommitPathsFailure;
-pub use commit_paths_hooks_error::CommitPathsHooksError;
 pub use commit_paths_outcome::CommitPathsOutcome;
-pub use commit_paths_with_hooks::commit_paths_with_hooks;
 pub use default_size_cap::DEFAULT_SIZE_CAP;
 pub use folder_saved_state::folder_saved_state;
 pub use formatter::Formatter;
@@ -141,8 +134,6 @@ mod commit_paths_failure_error_tests;
 #[cfg(test)]
 mod commit_paths_failure_from_tests;
 #[cfg(test)]
-mod commit_paths_hooks_error_display_tests;
-#[cfg(test)]
 mod decide_formatter_end_tests;
 #[cfg(test)]
 mod decide_formatter_result_tests;
@@ -164,8 +155,6 @@ mod formatter_argv_tests;
 mod formatter_paths_tests;
 #[cfg(test)]
 mod group_kill_target_tests;
-#[cfg(test)]
-mod hook_refusal_text_tests;
 #[cfg(test)]
 mod hooked_refusal_text_tests;
 #[cfg(test)]

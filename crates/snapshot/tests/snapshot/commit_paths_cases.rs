@@ -1,7 +1,6 @@
 use crate::support::{blob, hook_script, run, tree_names, write, Fixture};
-use gitio::HookRefusal;
 use oplog::oplog_path;
-use snapshot::{commit_paths_with_hooks, CommitPathsError, CommitPathsHooksError, CommitPathsOutcome};
+use snapshot::{commit_paths, CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
 use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::PathBuf;
@@ -39,7 +38,7 @@ fn commit_paths_added_changed_deleted_and_explicit_excluded_files() {
     write(&f.repo.path, "large.bin", &large);
     let paths: Vec<PathBuf> = ["added.txt", "changed.txt", "deleted.txt", "target/named.txt", "large.bin"]
         .into_iter().map(PathBuf::from).collect();
-    let (commit, tree) = match commit_paths_with_hooks(&f.git, &f.repo.path, &f.head, &paths, "Named paths\n").unwrap() {
+    let (commit, tree) = match commit_paths(&f.repo.path, &f.head, &paths, "Named paths\n").unwrap() {
         CommitPathsOutcome::Committed { commit, tree } => (commit, tree),
         CommitPathsOutcome::Same => panic!("changed paths must produce a commit"),
     };
@@ -64,7 +63,7 @@ fn commit_paths_preserves_unnamed_worktree_and_index_edits() {
     write(&f.repo.path, "staged.txt", b"staged content\n");
     run(&f.git, &["add", "staged.txt"]);
     write(&f.repo.path, "named.txt", b"new named\n");
-    let tree = match commit_paths_with_hooks(&f.git, &f.repo.path, &f.head, &["named.txt".into()], "Only named\n").unwrap() {
+    let tree = match commit_paths(&f.repo.path, &f.head, &["named.txt".into()], "Only named\n").unwrap() {
         CommitPathsOutcome::Committed { tree, .. } => tree,
         CommitPathsOutcome::Same => panic!("named change must produce a commit"),
     };
@@ -89,7 +88,7 @@ fn commit_paths_same_leaves_refs_head_index_and_objects_unchanged() {
     let before_index = fs::read(f.common.join("index")).unwrap();
     let before_objects = objects(&f);
     let before_log = log(&f);
-    assert!(matches!(commit_paths_with_hooks(&f.git, &f.repo.path, &f.head, &["root.txt".into()], "No change\n").unwrap(), CommitPathsOutcome::Same));
+    assert!(matches!(commit_paths(&f.repo.path, &f.head, &["root.txt".into()], "No change\n").unwrap(), CommitPathsOutcome::Same));
     assert_eq!(refs(&f), before_refs);
     assert_eq!(run(&f.git, &["rev-parse", "HEAD"]), before_head);
     assert_eq!(fs::read(f.common.join("index")).unwrap(), before_index);
@@ -110,7 +109,7 @@ macro_rules! outside_case {
             let before_index = fs::read(f.common.join("index")).unwrap();
             let before_log = log(&f);
             let before_objects = objects(&f);
-            match commit_paths_with_hooks(&f.git, &f.repo.path, &f.head, std::slice::from_ref(&path), "Refused\n") {
+            match commit_paths(&f.repo.path, &f.head, std::slice::from_ref(&path), "Refused\n") {
                 Err($pattern) => $check(&path),
                 Err(other) => panic!("wrong refusal: {other:?}"),
                 Ok(_) => panic!("outside path was accepted"),
@@ -125,11 +124,11 @@ macro_rules! outside_case {
 }
 
 outside_case!(commit_paths_refuses_absolute, |f: &Fixture| f.repo.path.join("x"),
-    CommitPathsHooksError::Paths(CommitPathsError::Absolute { path: actual }), |path: &PathBuf| assert_eq!(&actual, path));
+    CommitPathsFailure::Paths(CommitPathsError::Absolute { path: actual }), |path: &PathBuf| assert_eq!(&actual, path));
 outside_case!(commit_paths_refuses_parent_part, |_f: &Fixture| PathBuf::from("../x"),
-    CommitPathsHooksError::Paths(CommitPathsError::ParentPart { path: actual }), |path: &PathBuf| assert_eq!(&actual, path));
+    CommitPathsFailure::Paths(CommitPathsError::ParentPart { path: actual }), |path: &PathBuf| assert_eq!(&actual, path));
 outside_case!(commit_paths_refuses_symlink_ancestor, |_f: &Fixture| PathBuf::from("link/x"),
-    CommitPathsHooksError::Paths(CommitPathsError::ThroughSymlink { path: actual, link }), |path: &PathBuf| {
+    CommitPathsFailure::Paths(CommitPathsError::ThroughSymlink { path: actual, link }), |path: &PathBuf| {
         assert_eq!(&actual, path);
         assert_eq!(link, PathBuf::from("link"));
     });
@@ -142,7 +141,7 @@ fn commit_paths_committed_moves_no_refs_and_writes_no_oplog_entry() {
     let before_refs = refs(&f);
     let before_head = run(&f.git, &["rev-parse", "HEAD"]);
     let before_log = log(&f);
-    assert!(matches!(commit_paths_with_hooks(&f.git, &f.repo.path, &f.head, &["root.txt".into()], "Objects only\n").unwrap(), CommitPathsOutcome::Committed { .. }));
+    assert!(matches!(commit_paths(&f.repo.path, &f.head, &["root.txt".into()], "Objects only\n").unwrap(), CommitPathsOutcome::Committed { .. }));
     assert_eq!(refs(&f), before_refs);
     assert_eq!(run(&f.git, &["rev-parse", "HEAD"]), before_head);
     assert_eq!(log(&f), before_log);
@@ -153,8 +152,8 @@ fn commit_paths_refuses_ignored_named_file_without_a_commit() {
     let f = Fixture::new(&[(".gitignore", b"ignored.txt\n")]);
     write(&f.repo.path, "ignored.txt", b"ignored content\n");
     let before = commits(&f);
-    match commit_paths_with_hooks(&f.git, &f.repo.path, &f.head, &["ignored.txt".into()], "Ignored\n") {
-        Err(CommitPathsHooksError::Paths(CommitPathsError::NotAdded { path })) => assert_eq!(path, PathBuf::from("ignored.txt")),
+    match commit_paths(&f.repo.path, &f.head, &["ignored.txt".into()], "Ignored\n") {
+        Err(CommitPathsFailure::Paths(CommitPathsError::NotAdded { path })) => assert_eq!(path, PathBuf::from("ignored.txt")),
         Err(other) => panic!("wrong refusal: {other:?}"),
         Ok(_) => panic!("ignored path was accepted"),
     }
@@ -162,49 +161,16 @@ fn commit_paths_refuses_ignored_named_file_without_a_commit() {
 }
 
 #[test]
-fn hooks_refusing_pre_commit_stops_commit_paths_with_its_output_and_leaves_index_and_commits() {
-    // Case 2.
-    let f = Fixture::new(&[]);
-    write(&f.repo.path, "root.txt", b"refused path\n");
-    hook_script(&f, "pre-commit", b"printf 'out-text\\n'\nprintf 'err-text\\n' >&2\nexit 3\n");
-    let before_index = fs::read(f.common.join("index")).unwrap();
-    let before_commits = commits(&f);
-    let before_refs = refs(&f);
-    match commit_paths_with_hooks(&f.git, &f.repo.path, &f.head, &["root.txt".into()], "Refused\n") {
-        Err(CommitPathsHooksError::HookRefused(refusal)) => assert_eq!(refusal,
-            HookRefusal { hook: "pre-commit", code: Some(3), stdout: b"out-text\n".to_vec(), stderr: b"err-text\n".to_vec() }),
-        other => panic!("expected HookRefused, got {other:?}"),
-    }
-    assert_eq!(commits(&f), before_commits);
-    assert_eq!(fs::read(f.common.join("index")).unwrap(), before_index);
-    assert_eq!(refs(&f), before_refs);
-}
-
-#[test]
-fn hooks_refusing_commit_msg_stops_commit_paths_without_a_commit() {
-    // Case 3 (commit_paths_with_hooks).
+fn commit_paths_refusing_commit_msg_writes_no_commit() {
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"refused message\n");
     hook_script(&f, "commit-msg", b"exit 1\n");
     let before_index = fs::read(f.common.join("index")).unwrap();
     let before_commits = commits(&f);
-    match commit_paths_with_hooks(&f.git, &f.repo.path, &f.head, &["root.txt".into()], "Refused message\n") {
-        Err(CommitPathsHooksError::HookRefused(refusal)) => assert_eq!((refusal.hook, refusal.code), ("commit-msg", Some(1))),
+    match commit_paths(&f.repo.path, &f.head, &["root.txt".into()], "Refused message\n") {
+        Err(CommitPathsFailure::HookRefused(refusal)) => assert_eq!((refusal.hook, refusal.code), ("commit-msg", 1)),
         other => panic!("expected HookRefused, got {other:?}"),
     }
     assert_eq!(commits(&f), before_commits);
     assert_eq!(fs::read(f.common.join("index")).unwrap(), before_index);
-}
-
-#[test]
-fn hooks_commit_msg_rewrite_is_commit_paths_commit_message() {
-    // Case 4 (commit_paths_with_hooks).
-    let f = Fixture::new(&[]);
-    write(&f.repo.path, "root.txt", b"rewritten path\n");
-    hook_script(&f, "commit-msg", b"printf 'rewritten by hook\\n' > \"$1\"\n");
-    let commit = match commit_paths_with_hooks(&f.git, &f.repo.path, &f.head, &["root.txt".into()], "Built message\n").unwrap() {
-        CommitPathsOutcome::Committed { commit, .. } => commit,
-        CommitPathsOutcome::Same => panic!("a changed path must produce a commit"),
-    };
-    assert_eq!(f.git.commit_info(&commit).unwrap().message, "rewritten by hook\n");
 }

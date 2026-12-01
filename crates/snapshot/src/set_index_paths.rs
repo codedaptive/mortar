@@ -1,6 +1,6 @@
 //! set_index_paths: set a folder's own index entries for some paths to a tree's, leaving every other entry as staged.
 //! No unit test: it only runs git and holds no decision of its own. The integration
-//! tests in tests/snapshot/commit_paths_cases.rs cover it through commit_paths_with_hooks:
+//! tests in tests/snapshot/commit_paths_cases.rs cover it through commit_paths:
 //! commit_paths_added_changed_deleted_and_explicit_excluded_files (the named paths staged as the commit has them,
 //! a deleted one removed) and commit_paths_preserves_unnamed_worktree_and_index_edits (other staged content kept).
 
