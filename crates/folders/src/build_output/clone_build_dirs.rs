@@ -1,4 +1,4 @@
-//! Shares a parent folder's build dirs with a newly made folder.
+//! Shares a parent folder's build dirs with a newly made folder (on Windows, copies them).
 //! No unit test: it reads and writes the filesystem; tests/folders/build_output.rs covers it.
 
 use std::ffi::OsStr;
@@ -10,9 +10,9 @@ use super::{
     ancestor_link_why, ancestor_refusal, build_dir_outcome, walk_ancestors, AncestorWalk, BuildDirClone, DirFd, Entry,
 };
 
-/// Clones each of `build_dirs` from `parent` into `folder` with clonefile(2), in order, and answers one
-/// outcome per dir. `parent` is the folder whose build output is shared (for a request folder, its zone
-/// folder); `folder` is the newly made one: call this after make_request_folder or make_zone_folder returns.
+/// Clones each of `build_dirs` from `parent` into `folder` (with clonefile(2) on macOS, by a copy on Windows), in
+/// order, and answers one outcome per dir. `parent` is the folder whose build output is shared (for a request folder,
+/// its zone folder); `folder` is the newly made one: call this after make_request_folder or make_zone_folder returns.
 /// `build_dirs` are the caller's, relative to both folders (a caller with no list passes DEFAULT_BUILD_DIR).
 /// On macOS only: the two folders, which are trusted, are opened once by path, and a missing `folder` is made by path
 /// when a dir is cloned into it; below them every ancestor of a dir, on both sides, is opened by descriptor,
@@ -22,8 +22,14 @@ use super::{
 /// made with fclonefileat from the file that look opened (a directory is reopened for reading through its own
 /// descriptor) into the folder ancestor's descriptor, so nothing put in place by name afterwards is cloned. A dir
 /// already in `folder` is Kept, never overwritten or merged, so a repeat make is safe. A refused dir has nothing
-/// copied: there is never a byte copy. Off macOS nothing is opened or made: the looks are by path, the outcomes other
-/// than a clone are the same, and every clone is Refused.
+/// copied; on macOS and Linux there is never a byte copy.
+/// On Windows, which has no clonefile, nothing is opened: the looks are by path, a link (a symlink, a junction or any
+/// other reparse point) at an ancestor or at the dir is met as a symlink is, and the outcomes other than a clone are
+/// the same. A missing `folder` is made by path as on macOS, a missing folder ancestor with create_dir, only when the
+/// dir is copied, and the dir is copied by path (Copied): its directories and files, with a link inside left out and
+/// never followed. A copy that fails part way removes what it made and is Refused with the error, so a repeat copies
+/// again.
+/// On Linux the looks are by path as on Windows, nothing is made, and every clone is Refused.
 pub fn clone_build_dirs(parent: &Path, folder: &Path, build_dirs: &[String]) -> Vec<BuildDirClone> {
     let parent_root = DirFd::open(parent);
     let folder_root = DirFd::open(folder);
@@ -66,7 +72,8 @@ fn clone_build_dir(
             source.clone_into(&target, name)
         }
     });
-    build_dir_outcome(dir, parent_is_symlink, in_folder, clone)
+    // Windows only: it has no clonefile(2), so its clone is a copy.
+    build_dir_outcome(dir, parent_is_symlink, in_folder, cfg!(windows), clone)
 }
 
 /// What a clone is made from, with its name, or why it is refused.
@@ -75,7 +82,8 @@ type CloneSource<'a> = Result<(DirFd, &'a OsStr), String>;
 /// What the parent holds at `dir`'s last name: whether it is a symlink, and what a clone would be made from (the file
 /// the look opened, or the directory it opened reopened for reading, with its name); None when there is nothing to
 /// clone from (nothing there, or a symlink). A directory or file that is there but cannot be opened has a source whose
-/// clone is refused with the open's error, as clonefile met it.
+/// clone is refused with the open's error, as clonefile met it. Only macOS reaches those "clonefile refused:" texts:
+/// by path nothing is opened, so no look is Other or Unreadable and readable never fails.
 fn parent_facts(found: Option<(Entry, &OsStr)>) -> (bool, Option<CloneSource<'_>>) {
     let refused = |why: String| format!("clonefile refused: {why}");
     match found {
@@ -93,9 +101,9 @@ fn parent_facts(found: Option<(Entry, &OsStr)>) -> (bool, Option<CloneSource<'_>
 /// made, each opened without following a symlink. A root that is missing is first made by path with create_dir_all
 /// (it is trusted, as its open is); one that cannot be opened is reported against itself. A holder (the dir's last
 /// ancestor) that is a directory there but cannot be opened refuses the clone as clonefile would ("clonefile refused:
-/// <os error>"); a symlinked ancestor is refused in ancestor_link_why's words; any other make or walk that fails, an
-/// unopenable ancestor further up or a holder that is a file included, is reported against the dir's holder in the
-/// folder, whatever ancestor failed.
+/// <os error>"; macOS only, since by path no walk ends Unopened); a symlinked ancestor is refused in
+/// ancestor_link_why's words; any other make or walk that fails, an unopenable ancestor further up or a holder that is
+/// a file included, is reported against the dir's holder in the folder, whatever ancestor failed.
 fn clone_target(folder_root: &io::Result<DirFd>, folder: &Path, dir: &str) -> Result<DirFd, String> {
     let target = folder.join(dir);
     let holder = target.parent().unwrap_or(folder);

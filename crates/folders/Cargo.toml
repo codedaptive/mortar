@@ -8,5 +8,8 @@ publish.workspace = true
 gitio = { path = "../gitio" }
 oplog = { path = "../oplog" }
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true }
+
 [dev-dependencies]
 testkit = { path = "../testkit" }

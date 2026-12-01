@@ -1,4 +1,5 @@
-//! build_dir_outcome: each check in its order, and the clone runs only when every check passes.
+//! build_dir_outcome: each check in its order, the clone runs only when every check passes, and a clone that
+//! works is Copied when it copies and Shared when it does not.
 
 use std::cell::Cell;
 
@@ -10,6 +11,7 @@ struct Row {
     in_parent: bool,
     parent_is_symlink: bool,
     in_folder: bool,
+    copies: bool,
     clone_gives: Result<(), &'static str>,
     want: BuildDirClone,
     want_cloned: bool,
@@ -28,6 +30,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: true,
             parent_is_symlink: false,
             in_folder: false,
+            copies: false,
             clone_gives: Ok(()),
             want: refused("../x", r#"build dir "../x" is not a relative path inside the folder"#),
             want_cloned: false,
@@ -38,6 +41,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: true,
             parent_is_symlink: false,
             in_folder: false,
+            copies: false,
             clone_gives: Ok(()),
             want: refused("/abs", r#"build dir "/abs" is not a relative path inside the folder"#),
             want_cloned: false,
@@ -48,6 +52,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: true,
             parent_is_symlink: false,
             in_folder: false,
+            copies: false,
             clone_gives: Ok(()),
             want: refused(".", r#"build dir "." is not a relative path inside the folder"#),
             want_cloned: false,
@@ -58,6 +63,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: true,
             parent_is_symlink: false,
             in_folder: false,
+            copies: false,
             clone_gives: Ok(()),
             want: refused("", r#"build dir "" is not a relative path inside the folder"#),
             want_cloned: false,
@@ -68,6 +74,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: false,
             parent_is_symlink: false,
             in_folder: false,
+            copies: false,
             clone_gives: Ok(()),
             want: BuildDirClone::Absent { dir: "target".to_string() },
             want_cloned: false,
@@ -78,6 +85,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: false,
             parent_is_symlink: false,
             in_folder: true,
+            copies: false,
             clone_gives: Ok(()),
             want: BuildDirClone::Absent { dir: "target".to_string() },
             want_cloned: false,
@@ -88,6 +96,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: false,
             parent_is_symlink: true,
             in_folder: false,
+            copies: false,
             clone_gives: Ok(()),
             want: refused("target", r#"the parent's build dir "target" is a symlink; a clone would point into the parent"#),
             want_cloned: false,
@@ -98,6 +107,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: true,
             parent_is_symlink: false,
             in_folder: true,
+            copies: false,
             clone_gives: Ok(()),
             want: BuildDirClone::Kept { dir: "target".to_string() },
             want_cloned: false,
@@ -108,8 +118,20 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: true,
             parent_is_symlink: false,
             in_folder: false,
+            copies: false,
             clone_gives: Ok(()),
             want: BuildDirClone::Shared { dir: "build/out".to_string() },
+            want_cloned: true,
+        },
+        Row {
+            name: "a copy that works is copied",
+            dir: "build/out",
+            in_parent: true,
+            parent_is_symlink: false,
+            in_folder: false,
+            copies: true,
+            clone_gives: Ok(()),
+            want: BuildDirClone::Copied { dir: "build/out".to_string() },
             want_cloned: true,
         },
         Row {
@@ -118,6 +140,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             in_parent: true,
             parent_is_symlink: false,
             in_folder: false,
+            copies: false,
             clone_gives: Err("clonefile refused: cross-device link"),
             want: refused("target", "clonefile refused: cross-device link"),
             want_cloned: true,
@@ -129,7 +152,7 @@ fn build_dir_outcome_follows_its_checks_in_order() {
             cloned.set(true);
             row.clone_gives.map_err(str::to_string)
         });
-        let got = build_dir_outcome(row.dir, row.parent_is_symlink, row.in_folder, clone);
+        let got = build_dir_outcome(row.dir, row.parent_is_symlink, row.in_folder, row.copies, clone);
         assert_eq!(got, row.want, "{}", row.name);
         assert_eq!(cloned.get(), row.want_cloned, "{}: clone called", row.name);
     }

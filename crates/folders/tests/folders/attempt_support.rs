@@ -33,14 +33,14 @@ pub fn make(f: &Fixture, dir: &Path, n: u32) -> Result<Vec<FolderRecord>, Folder
     make_attempts(&setup(&f.git, dir), "red", "one", &["kit/zone".into()], n)
 }
 
-/// A repository with zone branch red at the fixture head and request folder one cut from it; paths are canonical, as
-/// git's worktree list prints them.
+/// A repository with zone branch red at the fixture head and request folder one cut from it; paths are canonical and in
+/// the form git takes (gitio::git_path), as git's worktree list prints them.
 pub struct Attempts { pub f: Fixture, pub request: PathBuf, pub dir: PathBuf }
 impl Attempts {
     pub fn new() -> Self {
         let f = Fixture::new();
         run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
-        let root = fs::canonicalize(&f.repo.path).unwrap();
+        let root = gitio::git_path(&fs::canonicalize(&f.repo.path).unwrap());
         let request = root.join("request");
         make_request_folder(&setup(&f.git, &request), "red", "one", &["kit/zone".into()]).unwrap();
         Self { f, request, dir: root.join("attempts") }

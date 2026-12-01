@@ -1,4 +1,5 @@
 #[test]
+// macOS only: clonefile(2), which the other platforms lack.
 #[cfg(target_os = "macos")]
 fn clone_build_dirs_shares_output_and_keeps_request_changes() {
     use crate::support::{setup, write, Fixture};
@@ -32,7 +33,8 @@ fn clone_build_dirs_shares_output_and_keeps_request_changes() {
 }
 
 #[test]
-#[cfg(target_os = "macos")]
+// Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
+#[cfg(unix)]
 fn clone_build_dirs_refuses_request_ancestor_symlink() {
     use crate::support::{setup, write, Fixture};
     use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
@@ -57,7 +59,8 @@ fn clone_build_dirs_refuses_request_ancestor_symlink() {
 }
 
 #[test]
-#[cfg(target_os = "macos")]
+// Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
+#[cfg(unix)]
 fn clone_build_dirs_refuses_deep_request_ancestor_symlink() {
     use crate::support::{setup, write, Fixture};
     use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
@@ -83,7 +86,8 @@ fn clone_build_dirs_refuses_deep_request_ancestor_symlink() {
 }
 
 #[test]
-#[cfg(target_os = "macos")]
+// Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
+#[cfg(unix)]
 fn clone_build_dirs_refuses_parent_ancestor_symlink() {
     use crate::support::{setup, write, Fixture};
     use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
@@ -107,6 +111,7 @@ fn clone_build_dirs_refuses_parent_ancestor_symlink() {
 }
 
 #[test]
+// macOS only: clonefile(2), which the other platforms lack.
 #[cfg(target_os = "macos")]
 fn clone_build_dirs_keeps_todays_edge_outcomes() {
     use crate::support::{setup, write, Fixture};
@@ -150,6 +155,7 @@ fn clone_build_dirs_keeps_todays_edge_outcomes() {
 }
 
 #[test]
+// macOS only: clonefile(2), and Unix permission modes, which Windows lacks.
 #[cfg(target_os = "macos")]
 fn clone_build_dirs_keeps_todays_permission_outcomes() {
     use crate::support::{setup, write, Fixture};
@@ -223,4 +229,54 @@ fn clone_build_dirs_keeps_todays_permission_outcomes() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+// Windows only: a junction (mklink /J) and a file held open with no sharing, which Unix lacks; and the copy itself,
+// which is a clone on macOS.
+#[cfg(windows)]
+fn clone_build_dirs_copies_output_on_windows() {
+    use crate::support::{setup, write, Fixture};
+    use folders::{clone_build_dirs, make_request_folder, make_zone_folder, BuildDirClone};
+    use std::{fs, os::windows::fs::OpenOptionsExt, process::Command};
+    use testkit::TestRepo;
+
+    let f = Fixture::new();
+    let outside = TestRepo::new().unwrap();
+    let outside_dir = outside.path.join("outside");
+    write(&outside_dir, "kept.txt", b"outside file");
+    let zone_path = f.repo.path.join("zone-folder");
+    let req_path = f.repo.path.join("request-folder");
+    make_zone_folder(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head)).unwrap();
+    write(&zone_path, "target/debug/app.bin", b"original app");
+    write(&zone_path, "target/note.txt", b"original note");
+    let junction = zone_path.join("target/outside");
+    let made = Command::new("cmd").args(["/C", "mklink", "/J"]).arg(&junction).arg(&outside_dir).status().unwrap();
+    assert!(made.success(), "mklink /J: {made}");
+    make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
+
+    // A copy that fails part way: a parent file held open with no sharing cannot be read.
+    let held = fs::OpenOptions::new().read(true).share_mode(0).open(zone_path.join("target/note.txt")).unwrap();
+    let outcomes = clone_build_dirs(&zone_path, &req_path, &["target".into()]);
+    assert!(matches!(outcomes.as_slice(), [BuildDirClone::Refused { dir, why }]
+        if dir == "target" && why.contains("nothing copied")), "{outcomes:?}");
+    assert!(fs::symlink_metadata(req_path.join("target")).is_err());
+    drop(held);
+
+    assert_eq!(
+        clone_build_dirs(&zone_path, &req_path, &["target".into(), "absent-build".into()]),
+        vec![BuildDirClone::Copied { dir: "target".into() }, BuildDirClone::Absent { dir: "absent-build".into() }],
+    );
+    assert_eq!(fs::read(req_path.join("target/debug/app.bin")).unwrap(), b"original app");
+    assert_eq!(fs::read(req_path.join("target/note.txt")).unwrap(), b"original note");
+    assert!(fs::symlink_metadata(req_path.join("target/outside")).is_err());
+    assert!(!req_path.join("absent-build").exists());
+    assert_eq!(fs::read_dir(&outside_dir).unwrap().count(), 1);
+    assert_eq!(fs::read(outside_dir.join("kept.txt")).unwrap(), b"outside file");
+    write(&zone_path, "target/note.txt", b"zone note");
+    assert_eq!(fs::read(req_path.join("target/note.txt")).unwrap(), b"original note");
+    assert_eq!(
+        clone_build_dirs(&zone_path, &req_path, &["target".into()]),
+        vec![BuildDirClone::Kept { dir: "target".into() }],
+    );
 }

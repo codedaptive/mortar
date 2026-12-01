@@ -4,6 +4,8 @@
 /// bytes. Refuses output with no data line, a 4th column that is missing or not a number, and a
 /// figure too large for u64 bytes. A filesystem name holding spaces would shift the columns; df
 /// output with such a name is read wrongly or refused.
+// Only the df path calls it, and Windows has no df; it and its tests stay portable.
+#[cfg_attr(windows, allow(dead_code))]
 pub fn read_df_available(stdout: &[u8]) -> Result<u64, String> {
     let text = String::from_utf8_lossy(stdout);
     let data = text

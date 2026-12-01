@@ -10,7 +10,7 @@ pub(crate) enum Entry {
     Dir(DirFd),
     /// Any other file that is not a symlink: a regular file, a fifo.
     File(DirFd),
-    /// A symlink: neither followed nor opened.
+    /// A symlink (on Windows, any link: see is_link): neither followed nor opened.
     Symlink,
     /// Nothing by that name.
     Missing,

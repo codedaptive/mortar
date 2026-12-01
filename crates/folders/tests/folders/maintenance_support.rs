@@ -121,12 +121,12 @@ exec "$real_git" "$@"
 }
 
 /// In an `instrument` child: the value its parent set for `name`.
-// Unix only: read only in a git shim script child.
+// Unix only: a git shim script (an exec bit); its only callers are gated with it.
 #[cfg(unix)]
 pub fn given(name: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| panic!("{name} unset: this runs only as instrument's child"))
 }
 /// In an `instrument` child: the fixture's repository, through the shim on PATH, and its common dir.
-// Unix only: read only in a git shim script child.
+// Unix only: a git shim script (an exec bit); its only callers are gated with it.
 #[cfg(unix)]
 pub fn worker_git() -> (Git, PathBuf) { (Git::new(given("MORTAR_TEST_REPO")), given("MORTAR_TEST_COMMON").into()) }

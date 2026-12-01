@@ -13,6 +13,9 @@ mod default_floor_bytes;
 mod df_free_disk;
 mod floor_check;
 mod free_disk;
+// Windows has no df: its free disk comes from GetDiskFreeSpaceExW.
+#[cfg(windows)]
+mod free_bytes_available_to_caller;
 mod plan_error;
 mod plan_error_display;
 mod read_df_available;
@@ -64,7 +67,12 @@ pub use default_floor_bytes::DEFAULT_FLOOR_BYTES;
 pub use df_free_disk::DfFreeDisk;
 pub(crate) use floor_check::floor_check;
 pub use free_disk::FreeDisk;
+// Windows has no df: its free disk comes from GetDiskFreeSpaceExW.
+#[cfg(windows)]
+pub(crate) use free_bytes_available_to_caller::free_bytes_available_to_caller;
 pub use plan_error::PlanError;
+// Only the df path reads df output, and Windows has no df.
+#[cfg_attr(windows, allow(unused_imports))]
 pub(crate) use read_df_available::read_df_available;
 pub use request_branch::request_branch;
 pub use snap_ref::snap_ref;
