@@ -1,4 +1,4 @@
-//! gitio: see the Mortar mission (Layout).
+//! gitio: see the Wuji mission (Layout).
 //! Past the 150-line limit because it is the crate's only bridge: one line per file of a flat crate, and nothing else.
 
 mod baseline_query;

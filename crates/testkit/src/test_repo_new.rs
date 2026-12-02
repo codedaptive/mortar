@@ -6,12 +6,12 @@ use std::path::Path;
 
 impl TestRepo {
     /// Makes a SHA-1 repository on branch main, independent of a caller's git-hook environment, whose own config
-    /// holds the identity `Mortar Test <test@example.invalid>` so commits in it need no user or global config.
+    /// holds the identity `Wuji Test <test@example.invalid>` so commits in it need no user or global config.
     pub fn new() -> io::Result<Self> {
-        let directory = tempfile::Builder::new().prefix("mortar-test-").tempdir()?;
+        let directory = tempfile::Builder::new().prefix("wuji-test-").tempdir()?;
         let path = directory.path().to_path_buf();
         setup_git(&path, &["init", "-b", "main", "--object-format=sha1"])?;
-        setup_git(&path, &["config", "--local", "user.name", "Mortar Test"])?;
+        setup_git(&path, &["config", "--local", "user.name", "Wuji Test"])?;
         setup_git(&path, &["config", "--local", "user.email", "test@example.invalid"])?;
         Ok(Self { path, directory })
     }

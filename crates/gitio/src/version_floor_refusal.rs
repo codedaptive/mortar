@@ -1,4 +1,4 @@
-//! Version::floor_refusal: the refusal for a git below mortar's floor, used by Git::version. Its text is proven by
+//! Version::floor_refusal: the refusal for a git below ccwuji's floor, used by Git::version. Its text is proven by
 //! version_floor_refusal_tests.rs.
 
 use crate::{GitError, Version};
@@ -9,7 +9,7 @@ impl Version {
         GitError::refusal(
             Vec::new(),
             format!(
-                "git {}.{}.{} found; mortar needs git {}.{} or newer",
+                "git {}.{}.{} found; ccwuji needs git {}.{} or newer",
                 self.major,
                 self.minor,
                 self.patch,

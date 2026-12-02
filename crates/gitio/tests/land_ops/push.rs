@@ -40,9 +40,9 @@ fn push_labelled_passes_the_label_to_local_and_remote_hooks() {
     let remote = path.to_str().unwrap();
     let local_seen = local.path.join("local-label");
     let remote_seen = local.path.join("remote-label");
-    hook(&local.path.join(".git/hooks"), "pre-push", &format!("printf '%s\\n' \"$MORTAR_OP\" >> '{}'\n", local_seen.display()));
-    hook(&bare.repo.join("hooks"), "pre-receive", &format!("printf '%s\\n' \"$MORTAR_OP\" >> '{}'\n", remote_seen.display()));
-    let label = OperationLabel { name: "MORTAR_OP".into(), value: "op-123".into() };
+    hook(&local.path.join(".git/hooks"), "pre-push", &format!("printf '%s\\n' \"$WUJI_OP\" >> '{}'\n", local_seen.display()));
+    hook(&bare.repo.join("hooks"), "pre-receive", &format!("printf '%s\\n' \"$WUJI_OP\" >> '{}'\n", remote_seen.display()));
+    let label = OperationLabel { name: "WUJI_OP".into(), value: "op-123".into() };
     for (refname, label, expected) in [
         ("refs/heads/labelled", Some(&label), "op-123\n"),
         ("refs/heads/unlabelled", None, "\n"),

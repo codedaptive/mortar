@@ -1,7 +1,7 @@
-//! Git::write_blob_paths: write a tree's version of named paths into a folder. It peels the id to its tree (ccvcslib's
-//! question 59, `tree_with_paths`, with no paths, read by peeled_tree) and asks ccvcslib's question 63
-//! (`write_paths_from`) in the folder, each path given as text by path_text. cli's tests of `mr resolve` cover it: the
-//! named file and its index entry are written, and unrelated index entries stay unchanged; gitio's
+//! Git::write_blob_paths: write a tree's version of named paths into a folder. It peels the id to its tree
+//! (ccvcslib's question 59, `tree_with_paths`, with no paths, read by peeled_tree) and asks ccvcslib's question 63
+//! (`write_paths_from`) in the folder, each path given as text by path_text. cli's tests of `ccwuji resolve` cover
+//! it: the named file and its index entry are written, and unrelated index entries stay unchanged; gitio's
 //! tests/typed/tree_ish_writes.rs covers it given a commit, an annotated tag, a commit whose text is not UTF-8 and a
 //! tree.
 

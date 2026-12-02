@@ -32,8 +32,7 @@ fn path_first_call_kill_shim_kills_the_first_call_after_the_gate_opens() {
             shim_dir.path().join("git"));
         let mut worker = test_child("path_git_first_call_worker").unwrap();
         worker.env("PATH", path_with_first(shim_dir.path())).env("TESTKIT_WORKER_REPO", &repo.path)
-            .env("TESTKIT_COMMIT", &oid).env("TESTKIT_GATE_LOG", &gate).env("TESTKIT_VERB", verb)
-            .env_remove("MORTAR_TEST_WORKER_PID");
+            .env("TESTKIT_COMMIT", &oid).env("TESTKIT_GATE_LOG", &gate).env("TESTKIT_VERB", verb);
         for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX",
             "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"] {
             worker.env_remove(name);
