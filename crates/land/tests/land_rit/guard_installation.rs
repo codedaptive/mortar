@@ -16,8 +16,8 @@ use land::{guard_install, guard_status, read_guard_config, GuardError, GuardStat
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const CONFIG: &str = "{\"origin_branch\":\"main\",\"integration_branch\":\"integration\",\"remote\":\"origin\"}\n";
-const REFERENCE_TRANSACTION: &str = "#!/bin/sh\nexec mortar guard-hook reference-transaction \"$@\"\n";
-const PRE_PUSH: &str = "#!/bin/sh\nexec mortar guard-hook pre-push \"$@\"\n";
+const REFERENCE_TRANSACTION: &str = "#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n";
+const PRE_PUSH: &str = "#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n";
 const FOREIGN: &str = "#!/bin/sh\nexit 0\n";
 
 fn git(dir: &Path) -> Git {
@@ -47,15 +47,15 @@ fn hook_mode(path: &Path) -> u32 {
 }
 
 fn installed(hooks_dir: PathBuf) -> GuardState {
-    GuardState { refs: Some(refs()), hooks_dir, reference_transaction: HookState::Mortar, pre_push: HookState::Mortar }
+    GuardState { refs: Some(refs()), hooks_dir, reference_transaction: HookState::Wuji, pre_push: HookState::Wuji }
 }
 
 #[test]
 fn fresh_install_writes_config_and_hooks() {
     let (_repo, root) = repo();
     guard_install(&git(&root), &refs()).unwrap();
-    assert_eq!(fs::read_to_string(root.join(".git/mortar/guard.json")).unwrap(), CONFIG);
-    let hooks = root.join(".git/hooks");
+    assert_eq!(fs::read_to_string(root.join(".git").join("wuji").join("guard.json")).unwrap(), CONFIG);
+    let hooks = root.join(".git").join("hooks");
     assert_eq!(fs::read_to_string(hooks.join("reference-transaction")).unwrap(), REFERENCE_TRANSACTION);
     assert_eq!(fs::read_to_string(hooks.join("pre-push")).unwrap(), PRE_PUSH);
     // Windows lacks an exec bit.
@@ -72,34 +72,34 @@ fn repeat_install_changes_nothing() {
     let (_repo, root) = repo();
     guard_install(&git(&root), &refs()).unwrap();
     guard_install(&git(&root), &refs()).unwrap();
-    assert_eq!(fs::read_to_string(root.join(".git/mortar/guard.json")).unwrap(), CONFIG);
-    assert_eq!(fs::read_to_string(root.join(".git/hooks/reference-transaction")).unwrap(), REFERENCE_TRANSACTION);
-    assert_eq!(fs::read_to_string(root.join(".git/hooks/pre-push")).unwrap(), PRE_PUSH);
-    assert_eq!(guard_status(&git(&root)).unwrap(), installed(root.join(".git/hooks")));
+    assert_eq!(fs::read_to_string(root.join(".git").join("wuji").join("guard.json")).unwrap(), CONFIG);
+    assert_eq!(fs::read_to_string(root.join(".git").join("hooks").join("reference-transaction")).unwrap(), REFERENCE_TRANSACTION);
+    assert_eq!(fs::read_to_string(root.join(".git").join("hooks").join("pre-push")).unwrap(), PRE_PUSH);
+    assert_eq!(guard_status(&git(&root)).unwrap(), installed(root.join(".git").join("hooks")));
 }
 
 #[test]
 fn a_foreign_pre_push_is_refused_and_nothing_written() {
     let (_repo, root) = repo();
-    let foreign = root.join(".git/hooks/pre-push");
+    let foreign = root.join(".git").join("hooks").join("pre-push");
     fs::write(&foreign, FOREIGN).unwrap();
     let result = guard_install(&git(&root), &refs());
     assert!(matches!(&result, Err(GuardError::ForeignHook { path }) if *path == foreign), "{result:?}");
     assert_eq!(fs::read_to_string(&foreign).unwrap(), FOREIGN);
-    assert!(!root.join(".git/hooks/reference-transaction").exists());
-    assert!(!root.join(".git/mortar/guard.json").exists());
+    assert!(!root.join(".git").join("hooks").join("reference-transaction").exists());
+    assert!(!root.join(".git").join("wuji").join("guard.json").exists());
 }
 
 #[test]
 fn a_foreign_reference_transaction_is_refused_and_nothing_written() {
     let (_repo, root) = repo();
-    let foreign = root.join(".git/hooks/reference-transaction");
+    let foreign = root.join(".git").join("hooks").join("reference-transaction");
     fs::write(&foreign, FOREIGN).unwrap();
     let result = guard_install(&git(&root), &refs());
     assert!(matches!(&result, Err(GuardError::ForeignHook { path }) if *path == foreign), "{result:?}");
     assert_eq!(fs::read_to_string(&foreign).unwrap(), FOREIGN);
-    assert!(!root.join(".git/hooks/pre-push").exists());
-    assert!(!root.join(".git/mortar/guard.json").exists());
+    assert!(!root.join(".git").join("hooks").join("pre-push").exists());
+    assert!(!root.join(".git").join("wuji").join("guard.json").exists());
 }
 
 #[test]
@@ -109,14 +109,14 @@ fn install_from_a_linked_worktree_covers_the_main_repo() {
     let linked = root.join("linked");
     raw_git(&root, &["worktree", "add", "-b", "side", linked.to_str().unwrap()], &RawGitOpts::default());
     guard_install(&git(&linked), &refs()).unwrap();
-    assert_eq!(fs::read_to_string(root.join(".git/hooks/pre-push")).unwrap(), PRE_PUSH);
-    assert_eq!(guard_status(&git(&root)).unwrap(), installed(root.join(".git/hooks")));
+    assert_eq!(fs::read_to_string(root.join(".git").join("hooks").join("pre-push")).unwrap(), PRE_PUSH);
+    assert_eq!(guard_status(&git(&root)).unwrap(), installed(root.join(".git").join("hooks")));
 }
 
 #[test]
 fn status_of_an_untouched_repo_and_of_a_foreign_hook() {
     let (_repo, root) = repo();
-    let hooks_dir = root.join(".git/hooks");
+    let hooks_dir = root.join(".git").join("hooks");
     let untouched = GuardState {
         refs: None,
         hooks_dir: hooks_dir.clone(),
@@ -133,7 +133,7 @@ fn status_of_an_untouched_repo_and_of_a_foreign_hook() {
 fn read_guard_config_missing_or_bad() {
     let (_repo, root) = repo();
     assert!(matches!(read_guard_config(&git(&root)), Ok(None)));
-    let config = root.join(".git/mortar/guard.json");
+    let config = root.join(".git").join("wuji").join("guard.json");
     fs::create_dir_all(config.parent().unwrap()).unwrap();
     fs::write(&config, "{\"remote\":\"origin\"}").unwrap();
     let result = read_guard_config(&git(&root));
@@ -143,7 +143,7 @@ fn read_guard_config_missing_or_bad() {
 /// A pre-push file holding `content` reads as Foreign, and install refuses it and writes nothing.
 fn foreign_pre_push_is_reported_and_refused(content: &[u8]) {
     let (_repo, root) = repo();
-    let hooks_dir = root.join(".git/hooks");
+    let hooks_dir = root.join(".git").join("hooks");
     let pre_push = hooks_dir.join("pre-push");
     fs::write(&pre_push, content).unwrap();
     let expected = GuardState {
@@ -156,8 +156,8 @@ fn foreign_pre_push_is_reported_and_refused(content: &[u8]) {
     let result = guard_install(&git(&root), &refs());
     assert!(matches!(&result, Err(GuardError::ForeignHook { path }) if *path == pre_push), "{result:?}");
     assert_eq!(fs::read(&pre_push).unwrap(), content);
-    assert!(!root.join(".git/hooks/reference-transaction").exists());
-    assert!(!root.join(".git/mortar/guard.json").exists());
+    assert!(!root.join(".git").join("hooks").join("reference-transaction").exists());
+    assert!(!root.join(".git").join("wuji").join("guard.json").exists());
 }
 
 #[test]
@@ -181,14 +181,14 @@ fn foreign_pre_push_that_is_empty() {
 fn guard_install_preserves_victims_and_links_at_old_fixed_temp_names() {
     // Joins Land guard_install/write_replacing -> Gitio common_dir/hooks_path -> real file replacement.
     let (_repo, root) = repo();
-    let hooks = root.join(".git/hooks");
-    let mortar = root.join(".git/mortar");
+    let hooks = root.join(".git").join("hooks");
+    let wuji = root.join(".git").join("wuji");
     fs::create_dir_all(&hooks).unwrap();
-    fs::create_dir_all(&mortar).unwrap();
+    fs::create_dir_all(&wuji).unwrap();
     let planted = [
         (hooks.join("pre-push.mortar-tmp"), root.join("victim-pre-push")),
         (hooks.join("reference-transaction.mortar-tmp"), root.join("victim-reference-transaction")),
-        (mortar.join("guard.json.mortar-tmp"), root.join("victim-guard-json")),
+        (wuji.join("guard.json.mortar-tmp"), root.join("victim-guard-json")),
     ];
     for (link, victim) in &planted {
         fs::write(victim, b"untouched\n").unwrap();
@@ -202,12 +202,12 @@ fn guard_install_preserves_victims_and_links_at_old_fixed_temp_names() {
         assert!(fs::symlink_metadata(link).unwrap().file_type().is_symlink(), "{} was replaced", link.display());
         assert_eq!(fs::read_link(link).unwrap(), *victim);
     }
-    assert_eq!(fs::read_to_string(mortar.join("guard.json")).unwrap(), CONFIG);
+    assert_eq!(fs::read_to_string(wuji.join("guard.json")).unwrap(), CONFIG);
     assert_eq!(fs::read_to_string(hooks.join("pre-push")).unwrap(), PRE_PUSH);
     assert_eq!(fs::read_to_string(hooks.join("reference-transaction")).unwrap(), REFERENCE_TRANSACTION);
     assert_eq!(hook_mode(&hooks.join("pre-push")), 0o755);
     assert_eq!(hook_mode(&hooks.join("reference-transaction")), 0o755);
-    for path in [hooks.join("pre-push"), hooks.join("reference-transaction"), mortar.join("guard.json")] {
+    for path in [hooks.join("pre-push"), hooks.join("reference-transaction"), wuji.join("guard.json")] {
         assert!(fs::symlink_metadata(&path).unwrap().file_type().is_file(), "{} is not a regular file", path.display());
     }
 }
@@ -219,11 +219,11 @@ fn guard_install_leaves_no_temp_entries_after_clean_install() {
 
     guard_install(&git(&root), &refs()).unwrap();
 
-    assert_eq!(fs::read_to_string(root.join(".git/mortar/guard.json")).unwrap(), CONFIG);
-    for directory in [root.join(".git/hooks"), root.join(".git/mortar")] {
+    assert_eq!(fs::read_to_string(root.join(".git").join("wuji").join("guard.json")).unwrap(), CONFIG);
+    for directory in [root.join(".git").join("hooks"), root.join(".git").join("wuji")] {
         for entry in fs::read_dir(&directory).unwrap() {
             let path = entry.unwrap().path();
-            assert!(!path.file_name().unwrap().to_string_lossy().contains(".mortar-tmp"), "temp entry remains: {}", path.display());
+            assert!(!path.file_name().unwrap().to_string_lossy().contains(".wuji-tmp"), "temp entry remains: {}", path.display());
         }
     }
 }
@@ -232,7 +232,7 @@ fn guard_install_leaves_no_temp_entries_after_clean_install() {
 fn guard_install_does_not_reuse_crash_left_fixed_temp() {
     // Joins Land guard_install/write_replacing -> Gitio common_dir/hooks_path -> stale-file preservation.
     let (_repo, root) = repo();
-    let hooks = root.join(".git/hooks");
+    let hooks = root.join(".git").join("hooks");
     fs::create_dir_all(&hooks).unwrap();
     let stale = hooks.join("pre-push.mortar-tmp");
     fs::write(&stale, b"stale\n").unwrap();

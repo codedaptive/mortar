@@ -14,7 +14,7 @@ struct Guard { git: Git, path: PathBuf, _repo: TestRepo }
 impl Guard {
     fn new() -> Self {
         let repo = TestRepo::new().unwrap(); let git = Git::new(&repo.path);
-        let path = git.common_dir().unwrap().join("mortar/guard.json");
+        let path = git.common_dir().unwrap().join("wuji").join("guard.json");
         Self { git, path, _repo: repo }
     }
     fn write(&self, text: &str) {

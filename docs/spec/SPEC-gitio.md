@@ -8,7 +8,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
   "v0.4.1" }` (ADR 0009). Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the
-  contract for each question below; this spec does not repeat it.
+  contract for each question below; this spec does not repeat it. gitio's atomic-push order moves the pin to
+  ccvcslib v0.5.0, the first tag whose push question takes the atomic option (ADR 0031; "An atomic push" below).
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. The one text from git it reads
@@ -83,11 +84,20 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   branches, never HEAD.
 - **An atomic push** (ADR 0031; Coord-gitio's form, #7820). `push_labelled`'s request takes `atomic`: true pushes
   every ref in `refs` or none, as `git push --atomic` does, through ccvcslib's push question with its atomic option
-  (the ccvcslib tag that carries it is pinned with this change). One ref refused is every ref refused, and each
+  (ccvcslib v0.5.0 carries it; gitio's atomic-push order pins that tag, and until it lands the pin stays at
+  v0.4.1 and nothing pushes atomically). One ref refused is every ref refused, and each
   ref's outcome says so. A remote that does not take atomic pushes is a Git failure naming that, never a push of
   the refs one by one. publish uses it for the branch and its evidence refs (SPEC-land 04, 10); every other push
   is as before, `atomic` false. The guard hook reads the label as before. The guard hook's own git calls take no slot,
   since ccvcslib marks the git it starts (`CCVCSLIB_IN_GIT`), so a guarded write cannot deadlock on the cap.
+- **`object_bytes` reads stored objects** (ADR 0031; for SPEC-land 10's `evidence_for`).
+  `object_bytes(ids: &[Oid]) -> Result<Vec<Vec<u8>>, GitError>` asks q14 `stored_contents`. Returns: the bytes of
+  each id's stored object, in the order given, a repeated id answered each time; no ids is an empty answer and
+  runs nothing; an id with no stored object is a GitError (git's message as its stderr) and fails the whole call,
+  so a caller that must tell one unreadable object from the rest asks once per object. Tests: a ZIT
+  (`tests/typed/object_bytes.rs`): bytes that are not UTF-8 come back exactly; order and repeats are kept; an
+  empty list is empty; an absent id is a GitError. No ZUT: it converts nothing of its own (errors through
+  `From<VcsError>`).
 - **The version.** `version()` becomes q71 `system_version`, and its `meets_write_floor` is the floor check. cli
   still checks once per run as SPEC-cli 01 says: before any verb that runs git, and exit 3 under 2.46.0.
 - **The two runs outside gitio move in.** folders' `make/attach_head.rs` asks q53 `put_on_branch`, and land's
@@ -137,6 +147,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | update_refs | 52 `move_refs` |
 | merge_tree | 55 `merge_trees` |
 | commit_tree | 54 `commit_tree` |
+| object_bytes | 14 `stored_contents` |
 | commit_info, rev_list, first_parent_list | 39 `commit_details`, 40 `commits_between`, 41 `first_parent_line` |
 | merge_base, is_ancestor | 42 `merge_base`, 43 `is_ancestor` |
 | patch_id | 44 `change_identity` |

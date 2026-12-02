@@ -8,7 +8,7 @@ use oplog::{KillPidProbe, LockName, OpPhase, OpRecord, OpResult, RefMove};
 use std::{fmt::Debug, time::{SystemTime, UNIX_EPOCH}};
 
 const ACTOR: &str = "land-rit-2";
-const SQUASH_REF: &str = "refs/mortar/squash/core";
+const SQUASH_REF: &str = "refs/wuji/squash/core";
 const INTEGRATION: &str = "refs/heads/integration";
 pub(super) fn refs() -> LandRefs { LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() } }
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() }
@@ -54,8 +54,8 @@ fn rit_a_remade_squash_moves_the_ref_from_the_prior_commit() {
     let f = Fixture::new(); let old = f.git.read_ref(SQUASH_REF).unwrap().unwrap();
     let before = now(); let squash = made(&f); let after = now();
     assert_eq!(squash.change_id.as_str(), CHANGE_ID);
-    assert_op(&f, "land-squash", &format!("land-squash:refs/mortar/squash/core:{old}:{}", squash.commit),
-        &format!("squash moves refs/mortar/squash/core from {old} to {}", squash.commit),
+    assert_op(&f, "land-squash", &format!("land-squash:refs/wuji/squash/core:{old}:{}", squash.commit),
+        &format!("squash moves refs/wuji/squash/core from {old} to {}", squash.commit),
         RefMove { refname: SQUASH_REF.into(), old: Some(old), new: squash.commit.clone() }, before, after);
     assert_eq!(f.git.read_ref(SQUASH_REF).unwrap(), Some(squash.commit));
 }
@@ -64,8 +64,8 @@ fn rit_a_remade_squash_moves_the_ref_from_the_prior_commit() {
 fn rit_a_first_squash_creates_the_ref() {
     let f = Fixture::new(); raw(&f, &["update-ref", "-d", SQUASH_REF]);
     let before = now(); let squash = made(&f); let after = now();
-    assert_op(&f, "land-squash", &format!("land-squash:refs/mortar/squash/core:none:{}", squash.commit),
-        &format!("squash moves refs/mortar/squash/core from nothing to {}", squash.commit),
+    assert_op(&f, "land-squash", &format!("land-squash:refs/wuji/squash/core:none:{}", squash.commit),
+        &format!("squash moves refs/wuji/squash/core from nothing to {}", squash.commit),
         RefMove { refname: SQUASH_REF.into(), old: None, new: squash.commit.clone() }, before, after);
     assert_eq!(f.git.read_ref(SQUASH_REF).unwrap(), Some(squash.commit));
 }
@@ -81,7 +81,7 @@ fn rit_two_squash_attempts_from_the_same_ref_get_their_own_op_ids_and_keys() {
     let read = records(&f, "land-squash"); assert_eq!(read.len(), 4);
     assert_ne!(read[0].op_id, read[2].op_id); assert_ne!(read[0].key, read[2].key);
     for (record, squash) in [(&read[0], &first), (&read[2], &second)] {
-        assert_eq!(record.key, format!("land-squash:refs/mortar/squash/core:{old}:{}:{}", squash.commit, record.op_id));
+        assert_eq!(record.key, format!("land-squash:refs/wuji/squash/core:{old}:{}:{}", squash.commit, record.op_id));
         assert_eq!(record.moves, vec![RefMove { refname: SQUASH_REF.into(), old: Some(old.clone()), new: squash.commit.clone() }]);
     }
 }

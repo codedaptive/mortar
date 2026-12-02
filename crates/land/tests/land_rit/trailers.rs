@@ -15,20 +15,20 @@ fn rit_squash_writes_change_id_zone_and_squash_of_in_that_exact_order_without_a_
     assert_eq!(made.change_id.as_str(), CHANGE_ID); assert_eq!(made.source, f.source);
     let info = f.git.commit_info(&made.commit).unwrap();
     let expected = vec![
-        format!("Mortar-Change-Id: {CHANGE_ID}"),
-        "Mortar-Zone: core".to_string(),
-        format!("Mortar-Squash-Of: {}", f.source),
+        format!("Wuji-Change-Id: {CHANGE_ID}"),
+        "Wuji-Zone: core".to_string(),
+        format!("Wuji-Squash-Of: {}", f.source),
     ];
-    let written: Vec<&str> = info.message.lines().filter(|line| line.starts_with("Mortar-")).collect();
+    let written: Vec<&str> = info.message.lines().filter(|line| line.starts_with("Wuji-")).collect();
     assert_eq!(written, expected);
     assert!(info.message.ends_with(&format!("\n\n{}\n", expected.join("\n"))));
     // Read the actual persisted footer through the two lower kits, not the helper that produced its pairs.
     assert_eq!(f.git.trailers(&info.message).unwrap(), vec![
-        ("Mortar-Change-Id".into(), CHANGE_ID.into()),
-        ("Mortar-Zone".into(), "core".into()),
-        ("Mortar-Squash-Of".into(), f.source.to_string()),
+        ("Wuji-Change-Id".into(), CHANGE_ID.into()),
+        ("Wuji-Zone".into(), "core".into()),
+        ("Wuji-Squash-Of".into(), f.source.to_string()),
     ]);
-    let read = oplog::read_mortar_trailers(&f.git, &info.message).unwrap();
+    let read = oplog::read_wuji_trailers(&f.git, &info.message).unwrap();
     assert_eq!(read.change_id.unwrap().as_str(), CHANGE_ID); assert_eq!(read.zone.as_deref(), Some("core"));
     assert_eq!(read.request, None);
 }

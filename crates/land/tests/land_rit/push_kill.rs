@@ -59,7 +59,7 @@ fn rit_recover_worker() {
 /// This is an outcome assertion on a real durable intent, not a fake publish result.
 pub fn recover_leaves_open(p: &Prepared) {
     with_lock(p, || Ok::<_, oplog::OplogError>(()));
-    let path = p.f.common.join("mortar/oplog.jsonl");
+    let path = p.f.common.join("wuji").join("oplog.jsonl");
     let before = fs::read(&path).unwrap();
     let no_git = p.f.git.repo.join("rit3-no-git");
     let called = p.f.git.repo.join("rit3-recovery-called");

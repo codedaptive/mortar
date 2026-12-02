@@ -114,7 +114,10 @@ files and the folders it created. Wuji has no MCP entries.
   Install then uninstall leaves the HOME as it was.
 - **RIT (Nagatha, cli_rit; S-136):** the built binary with HOME set to a temporary folder runs `ccwuji install -y`,
   then `ccwuji uninstall`.
-- No test touches the real HOME or PATH. Each makes its own temporary HOME and removes it.
+- No test touches the real HOME or PATH: none writes into the real HOME or into a folder on the real PATH, and
+  none changes the environment of the process running the tests. Each install and uninstall test makes its own
+  temporary HOME and removes it. This holds for every cli test, not install's alone. Reading is not touching: a
+  test may hand the program it runs the real PATH after its own folders, so git is found.
 
 ## Done (creator #3116)
 WO-cli-install has landed, and Orc has run `ccwuji install -y` on this Mac and reported to creator. Orc installs from

@@ -38,7 +38,7 @@ script-test:
 test:
 	@$(MAKE) --no-print-directory test-group GROUP=$(GROUP)
 
-# The acceptance drive, on throwaway repositories: builds every binary of the cli package (mortar and mr), runs
+# The acceptance drive, on throwaway repositories: builds the cli package's binary (ccwuji), runs
 # the cli package's ignored tests in the test target accept (crates/cli/tests/accept) one at a time, and prints the
 # report found at $(ACCEPT_REPORT). ACCEPT_AGENT, ACCEPT_MOOT_COPY and ACCEPT_TEAMS pass through from the environment
 # for the drive to read; a step whose variable is unset is reported as not run. ACCEPT_TEAMS is the folder of team

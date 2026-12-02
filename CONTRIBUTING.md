@@ -1,23 +1,23 @@
-# Contributing to Mortar
+# Contributing to Wuji
 
-Thank you for your interest in Mortar. This document says how to report a problem, how the code is laid out, and how to build and test a change.
+Thank you for your interest in Wuji. This document says how to report a problem, how the code is laid out, and how to build and test a change.
 
-The short version: open an issue to report a problem or propose an idea, and open one before you write a large change. Mortar is licensed under the MIT License (see [`LICENSE`](LICENSE)).
+The short version: open an issue to report a problem or propose an idea, and open one before you write a large change. Wuji is licensed under the MIT License (see [`LICENSE`](LICENSE)).
 
 ---
 
 ## Issues: tell us what you know
 
-If you have found a bug, seen a wrong answer, or know a case Mortar handles badly, open an issue. You do not need a fix in hand.
+If you have found a bug, seen a wrong answer, or know a case Wuji handles badly, open an issue. You do not need a fix in hand.
 
 A good issue includes:
 
 - the command you ran, with `--json` added, and all of its output;
 - the exit code;
-- `mortar --version` and `git --version`;
+- `ccwuji --version` and `git --version`;
 - what you expected instead.
 
-Mortar's output is written to be pasted: every refusal says why, who owns the thing in the way, and the next step. If that text was wrong or unhelpful, that is a bug too.
+Wuji's output is written to be pasted: every refusal says why, who owns the thing in the way, and the next step. If that text was wrong or unhelpful, that is a bug too.
 
 For a problem with security consequences, do not open an issue. See "Reporting security issues" below.
 
@@ -25,7 +25,7 @@ For a problem with security consequences, do not open an issue. See "Reporting s
 
 ## The code
 
-Mortar is a Cargo workspace that ships one program, `mortar` (also built as `mr`). It needs a Rust toolchain with Cargo and `git` 2.46 or newer.
+Wuji is a Cargo workspace that ships one program, `ccwuji`. It needs a Rust toolchain with Cargo and `git` 2.46 or newer.
 
 | Crate | What it holds | Depends on |
 |---|---|---|
@@ -61,10 +61,7 @@ make test-one DIR=crates/join GROUP=integration
 make test-one DIR=crates/cli/src/status     # one module's unit tests
 make test-one DIR=crates/cli/tests/across_kits  # one integration test target
 make accept                                 # the acceptance drive
-make check-cross                            # type-check for Linux and Windows (needs `rustup target add`)
-make windows-run                            # unit and integration groups on Windows at COMMIT (default develop)
-make script-test                            # checks test_one.sh's DIR handling and the Windows run's suite line,
-                                            # result reading and accept line; reaches no machine
+make script-test                            # checks scripts/test_one.sh's handling of DIR
 ```
 
 `CARGO_TEST_ARGS=<name>` narrows a unit-group `test-one` run to the tests whose name matches. For `GROUP=integration` on a whole crate it narrows the `tests/` targets, but not the library's `integration::` modules: there libtest keeps the tests that match either the name or `integration::`.
@@ -77,7 +74,7 @@ There are three groups of test, chosen with `GROUP`:
 | `integration` | The library's `integration` modules, and every target under `tests/` except `validation` | A test that runs real git, or the built program, in a throwaway repository |
 | `validation` | A crate's `tests/validation` target, built in release mode (no crate has one yet) | A drive of the whole program measured against a threshold |
 
-`make accept` builds the program under both its names and drives it, as a black box, through whole flows on throwaway repositories: the set-up and agent verbs, a full landing, the guard, and kills in the middle of ref moves. It prints a plain-text report and leaves it at `target/accept/report.txt`. Two further steps run only when the environment variable each one names is set; the report says which were not run. Then it runs the Windows run at HEAD and adds the report's last line, `windows: Windows run green at the commit <commit>: PASS`, FAIL or NOT RUN; when the drive itself passed, it exits 1 on FAIL and 3 on NOT RUN.
+`make accept` builds the program and drives it, as a black box, through whole flows on throwaway repositories: the set-up and agent verbs, a full landing, the guard, and kills in the middle of ref moves. It prints a plain-text report and leaves it at `target/accept/report.txt`. Two further steps run only when the environment variable each one names is set; the report says which were not run.
 
 Rules for tests:
 
@@ -85,13 +82,15 @@ Rules for tests:
 - **A test proves an outcome, never a speed.** A test that fails on a busy machine is in the wrong group or is wrong.
 - **Put a test in the group that matches what it reaches.** A unit test that runs git is an integration test; move it.
 
-The repository carries a rule file, `tao.toml`: clippy over every target with every warning an error, except `clippy::result_large_err` and `clippy::module_inception`. If you have Temperare installed, `tm check` runs it.
+Lints: clippy over every target, with every warning an error except `clippy::result_large_err` and `clippy::module_inception`.
+
+Development happens on the `develop` branch; `main` is the stable line and moves only at a release. An accepted patch may be carried to `develop` first and reach `main` with the next release.
 
 ---
 
 ## Changing what a verb says or does
 
-Mortar's text is part of its interface: agents act on the `next:` line and scripts read the `--json` fields and exit codes.
+Wuji's text is part of its interface: agents act on the `next:` line and scripts read the `--json` fields and exit codes.
 
 - A change to a verb's arguments, output, `--json` fields or exit code needs a test that shows the new behaviour, and a line in [`CHANGELOG.md`](CHANGELOG.md).
 - Every refusal says why, who owns the thing in the way, and one next step.
@@ -114,9 +113,9 @@ Keep a change focused: one behaviour per pull request, with its tests. Say what 
 
 **Do not report security-sensitive issues in public.**
 
-Mortar moves the branches that hold a team's proven code. A problem disclosed in a public issue is disclosed to everyone before it can be fixed.
+Wuji moves the branches that hold a team's proven code. A problem disclosed in a public issue is disclosed to everyone before it can be fixed.
 
-> **Security contact:** report privately via GitHub's [Report a vulnerability](https://github.com/codedaptive/mortar/security/advisories/new) form, or email <security@codedaptive.com>. See [`SECURITY.md`](SECURITY.md) for the full policy.
+> **Security contact:** report privately via GitHub's [Report a vulnerability](https://github.com/codedaptive/wuji/security/advisories/new) form, or email <security@codedaptive.com>. See [`SECURITY.md`](SECURITY.md) for the full policy.
 
 ---
 

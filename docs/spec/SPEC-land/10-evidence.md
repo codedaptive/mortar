@@ -21,7 +21,9 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
   for one name and commit cannot both win.
 - `evidence_for(git, commit) -> Vec<Record>`: reads every record under `refs/wuji/evidence/<commit>/`. A record
   whose `commit` or `tree` does not match its ref's commit and that commit's tree is not evidence: it is listed as
-  unreadable and counts as missing.
+  unreadable and counts as missing. Each record's objects are read with their own gitio `object_bytes` call, so a
+  record whose objects are gone, or whose `evidence.json` cannot be parsed, is that record unreadable (counted as
+  missing), never a failure of the whole answer.
 
 ## The rule
 - Repository config (SPEC-cli 01 "Config") key `evidence`: `{"land": [<name>...], "publish": [<name>...]}`.
