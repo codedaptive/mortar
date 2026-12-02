@@ -26,6 +26,12 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
 ## WO-folders-2: need and the gap
 - `need(folder, path)`: sparse_add, and the path added to the record's `needed` list; `gaps()` = needed minus
   work-order paths. Repeat-safe.
+- **Every widening is recorded** (ADR 0031; Bob, creator #7777: "record every 'need' widening and report the
+  count"). A `need` that adds a path not already in the folder appends one line to `<git-common-dir>/wuji/needs.jsonl`
+  under the `folders` lock: `{"time", "zone", "request", "path", "gap": true|false, "actor"}`. A repeat that adds
+  nothing appends nothing. The file outlives the folder record, so `ccwuji stats` (SPEC-cli 05) counts requests that
+  are long gone. `need_records(git) -> Vec<NeedRecord>` reads it; a line that cannot be read is skipped and counted
+  as unreadable in the answer. Sweep leaves the file alone.
 
 ## WO-folders-3: copy-on-write build output
 - On make, on macOS, the parent's build dir (`target/` by default; caller list) is cloned with `clonefile(2)`

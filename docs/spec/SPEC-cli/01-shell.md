@@ -27,7 +27,15 @@
 ## Config (S-70)
 - `<git-common-dir>/wuji/config.json`, read with oplog's JSON reader, written by `ccwuji init`:
   {origin_branch, integration_branch, remote, zones: {<zone>: {paths: [...]}}, root_files: [...],
-   build_dirs: [...], cap_bytes, floor_bytes, formatter: {command: [...], timeout_seconds} | null}.
+   build_dirs: [...], cap_bytes, floor_bytes, formatter: {command: [...], timeout_seconds} | null,
+   evidence: {land: [...], publish: [...]}, save_refuse: [<pattern>...]} (the last two: ADR 0031).
+- `evidence` is the rule of SPEC-land 10. It has no default: without it land and publish refuse. `ccwuji init`
+  writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or both lists empty from
+  `--require-none` (refused with either of the others, exit 2). A config written before ADR 0031 has no rule;
+  `ccwuji init ... --require-... --replace` adds one.
+- `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns, git's wildmatch with `**`, matched against
+  the path from the folder's top. Unset, it is the default list in 02; `--save-refuse <pattern>` (repeatable)
+  replaces that list, and `--save-refuse-none` empties it.
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.
@@ -109,3 +117,8 @@
 - Each line carries `session`, the value of `CODETEAM_SESSION`. With `CODETEAM_SESSION` unset or empty, no line is
   written. codeteam-jj's deck totals only lines whose `session` matches.
 - Gortex's per-file caps (each file once per session, at most 8 per call) do not apply: the count has no files.
+- The line an answer opens with (ADR 0031) gives the number only: `[ccwuji] tokens saved ≈ <N> (<P>%), estimate`.
+  It never asks or tells the agent to say, sum or report anything; what an agent says in its reply is its harness's
+  business. The baseline and the output count stay in `--json`'s `savings` object and in `ccwuji help <verb>`
+  ("tokens saved is counted against: ..."). The switch stays: `{"savings_line": false}` in the user config file
+  above turns the line off; `--json` keeps `savings`.

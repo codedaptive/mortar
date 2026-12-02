@@ -53,6 +53,11 @@ binary; the decision is a pure function in land.
   WUJI_OP rule (publish's op). The push is to `remote` when the hook's first argument is its name or its second
   (the URL) equals one of its push URLs (`git remote get-url --push --all`), exact text (S-100). Other remotes and
   refs: allowed.
+- Evidence (10-evidence.md, ADR 0031): a line moving the origin branch, in either hook, to a commit that is not
+  an ancestor of its old value is refused unless the rule's `publish` names are recorded for that commit, even
+  under WUJI_OP; with no rule in the config it is refused too. A line on a ref under `refs/wuji/evidence/` is
+  allowed only as a creation (old all-zero) under WUJI_OP; every other move of one is refused. guard_decide gets
+  the rule and the evidence names recorded for each new value from its caller, so it stays pure.
 - Refusal text: why (only Wuji moves <ref>), who owns it (the landing surface), what to do (`ccwuji join`, or
   ask for a landing). Exit non-zero, so git aborts the transaction or the push.
 - So a direct `git update-ref`, `git commit` on those branches, and `git push` to them are each refused, and
