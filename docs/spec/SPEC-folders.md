@@ -32,6 +32,10 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   nothing appends nothing. The file outlives the folder record, so `ccwuji stats` (SPEC-cli 05) counts requests that
   are long gone. `need_records(git) -> Vec<NeedRecord>` reads it; a line that cannot be read is skipped and counted
   as unreadable in the answer. Sweep leaves the file alone.
+  - Order (Coord-folders #7841): the record's `needed` list is written first, then the line. A repeat that finds
+    the path already needed appends the line only when `needs.jsonl` has none for this zone, request and path. So
+    a kill between the two is mended by the repeat, and no widening is counted twice. A request name used again
+    later for a new request can be undercounted by that check; a count may be low, never invented.
 
 ## WO-folders-3: copy-on-write build output
 - On make, on macOS, the parent's build dir (`target/` by default; caller list) is cloned with `clonefile(2)`

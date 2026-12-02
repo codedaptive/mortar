@@ -80,7 +80,13 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `WUJI_OP=<op id>` on
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
   with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
-  branches, never HEAD. The guard hook reads the label as before. The guard hook's own git calls take no slot,
+  branches, never HEAD.
+- **An atomic push** (ADR 0031; Coord-gitio's form, #7820). `push_labelled`'s request takes `atomic`: true pushes
+  every ref in `refs` or none, as `git push --atomic` does, through ccvcslib's push question with its atomic option
+  (the ccvcslib tag that carries it is pinned with this change). One ref refused is every ref refused, and each
+  ref's outcome says so. A remote that does not take atomic pushes is a Git failure naming that, never a push of
+  the refs one by one. publish uses it for the branch and its evidence refs (SPEC-land 04, 10); every other push
+  is as before, `atomic` false. The guard hook reads the label as before. The guard hook's own git calls take no slot,
   since ccvcslib marks the git it starts (`CCVCSLIB_IN_GIT`), so a guarded write cannot deadlock on the cap.
 - **The version.** `version()` becomes q71 `system_version`, and its `meets_write_floor` is the floor check. cli
   still checks once per run as SPEC-cli 01 says: before any verb that runs git, and exit 3 under 2.46.0.

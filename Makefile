@@ -1,4 +1,4 @@
-# Mortar workspace targets: test-one, test-group, check, check-cross, test, accept, windows-run, linux-run and script-test. A make
+# Wuji workspace targets: test-one, test-group, check, check-cross, test, accept, windows-run, linux-run and script-test. A make
 # file named in MAKEFILES may add its own targets beside them.
 CARGO ?= cargo
 # Every test runs git against throwaway repositories only, so no developer's or machine's git config reaches it

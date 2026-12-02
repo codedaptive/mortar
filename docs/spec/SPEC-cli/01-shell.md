@@ -33,9 +33,13 @@
   writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or both lists empty from
   `--require-none` (refused with either of the others, exit 2). A config written before ADR 0031 has no rule;
   `ccwuji init ... --require-... --replace` adds one.
-- `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns, git's wildmatch with `**`, matched against
-  the path from the folder's top. Unset, it is the default list in 02; `--save-refuse <pattern>` (repeatable)
-  replaces that list, and `--save-refuse-none` empties it.
+- `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns matched against the path from the folder's
+  top, read as `.gitignore` reads its lines (Coord-snapshot #7843). Each is git's wildmatch with WM_PATHNAME: `*`
+  and `?` never cross `/`; a leading `**/` matches zero or more folders, so `**/.env` matches a root `.env`; a
+  trailing `/**` matches everything inside; `/**/` matches zero or more folders. A leading `!` negates. The list is
+  read in order and the last pattern that matches decides: a path is refused when that pattern is not negated.
+  Unset, it is the default list in 02; `--save-refuse <pattern>` (repeatable, in order) replaces that list, and
+  `--save-refuse-none` empties it.
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# windows_run.sh: Mortar's unit and integration groups run for real on the Windows machine, from this Mac.
+# windows_run.sh: Wuji's unit and integration groups run for real on the Windows machine, from this Mac.
 # Usage: sh scripts/windows_run.sh [<commit>] (default develop). Below, <short> is the commit's first 12 hex digits.
 #
 # The machine clones from GitHub: the commit is pushed to origin as a throwaway branch, ci/<short>, so a commit on no
@@ -13,12 +13,12 @@
 #
 # Exit 0 when the suite passes; 1 when a test fails there; 2 when the run could not be made (no machine, no push, a
 # setup step on the machine failed, or no cargo test exit code came back).
-# Settings: WINDOWS_HOST (default gammaAI), MORTAR_REPO (default this checkout).
+# Settings: WINDOWS_HOST (default gammaAI), WUJI_REPO (default this checkout).
 set -eu
 
 here=$(dirname "$0")
 host=${WINDOWS_HOST:-gammaAI}
-repo=${MORTAR_REPO:-$(git rev-parse --show-toplevel)}
+repo=${WUJI_REPO:-$(git rev-parse --show-toplevel)}
 sha=$(git -C "$repo" rev-parse --verify "${1:-develop}^{commit}") || exit 2
 short=$(printf '%s' "$sha" | cut -c1-12)
 url=$(git -C "$repo" remote get-url origin) || exit 2
