@@ -2,10 +2,17 @@
 
 use std::fs;
 use std::io::ErrorKind;
+// Unix only: a symlink needs Developer Mode or admin on Windows
+#[cfg(unix)]
 use std::os::unix::fs::{symlink, PermissionsExt};
-use super::super::{apply_step, temp_path, write_record, InstallStep};
+use super::super::{temp_path, write_record};
+// Unix only: a symlink needs Developer Mode or admin on Windows
+#[cfg(unix)]
+use super::super::{apply_step, InstallStep};
 use super::support::{snapshot, Tree};
 
+// Unix only: a symlink needs Developer Mode or admin on Windows
+#[cfg(unix)]
 #[test]
 fn record_creator_does_not_follow_planted_link() {
     let tree = Tree::new();
@@ -21,6 +28,8 @@ fn record_creator_does_not_follow_planted_link() {
     assert_eq!(fs::read_link(&planted).unwrap(), victim);
 }
 
+// Unix only: a symlink needs Developer Mode or admin on Windows
+#[cfg(unix)]
 #[test]
 fn skill_creator_does_not_follow_planted_link() {
     let tree = Tree::new();
@@ -36,6 +45,8 @@ fn skill_creator_does_not_follow_planted_link() {
     assert_eq!(fs::read_link(&planted).unwrap(), victim);
 }
 
+// Unix only: a symlink needs Developer Mode or admin on Windows
+#[cfg(unix)]
 #[test]
 fn binary_creator_does_not_follow_planted_link() {
     let tree = Tree::new();
@@ -50,22 +61,6 @@ fn binary_creator_does_not_follow_planted_link() {
     apply_step(&InstallStep::PlaceBinary { from: source, to: target.clone() }, &mut || tokens.next().unwrap()).unwrap();
     assert_eq!(fs::read(&target).unwrap(), b"binary bytes");
     assert_eq!(fs::metadata(&target).unwrap().permissions().mode() & 0o777, 0o755);
-    assert_eq!(fs::read(&victim).unwrap(), b"victim bytes");
-    assert_eq!(fs::read_link(&planted).unwrap(), victim);
-}
-
-#[test]
-fn link_creator_does_not_replace_planted_link() {
-    let tree = Tree::new();
-    let target = tree.root.join("link");
-    let victim = tree.root.join("victim");
-    let destination = tree.root.join("destination");
-    fs::write(&victim, b"victim bytes").unwrap();
-    let planted = temp_path(&target, 1);
-    symlink(&victim, &planted).unwrap();
-    let mut tokens = [1, 2].into_iter();
-    apply_step(&InstallStep::Link { at: target.clone(), target: destination.clone() }, &mut || tokens.next().unwrap()).unwrap();
-    assert_eq!(fs::read_link(&target).unwrap(), destination);
     assert_eq!(fs::read(&victim).unwrap(), b"victim bytes");
     assert_eq!(fs::read_link(&planted).unwrap(), victim);
 }

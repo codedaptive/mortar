@@ -1,5 +1,5 @@
-//! read_branch_reads: the git reads a request or attempt folder's joined answer is made from, shared by `mr status`
-//! (read_progress) and `mr disk` (read_folder_holds).
+//! read_branch_reads: the git reads a request or attempt folder's joined answer is made from, shared by `ccwuji status`
+//! (read_progress) and `ccwuji disk` (read_folder_holds).
 //! No unit test: it runs git and builds the folder's tree; joined_from_reads_tests, is_saved_tests and
 //! missing_branch_report_tests cover the decisions made from what it reads, and the integration tests
 //! crates/cli/tests/status_need_runs/status_joined_tests.rs and

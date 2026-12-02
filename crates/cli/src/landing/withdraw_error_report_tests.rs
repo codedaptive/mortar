@@ -17,7 +17,7 @@ const CHANGE: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";
 fn record(phase: OpPhase) -> OpRecord {
     OpRecord {
         op_id: "op-7".to_string(),
-        key: "land-withdraw:refs/mortar/squash/core:op-7".to_string(),
+        key: "land-withdraw:refs/wuji/squash/core:op-7".to_string(),
         kind: "land-withdraw".to_string(),
         actor: "42@host".to_string(),
         reason: "r".to_string(),
@@ -76,10 +76,10 @@ fn each_error_is_its_report() {
         ),
         (
             WithdrawError::State(LandingStateError::Read {
-                path: PathBuf::from("/r/.git/mortar/landing.json"),
+                path: PathBuf::from("/r/.git/wuji/landing.json"),
                 source: std::io::Error::other("disk gone"),
             }),
-            failed("reading /r/.git/mortar/landing.json failed"),
+            failed("reading /r/.git/wuji/landing.json failed"),
         ),
         (
             WithdrawError::Published {
@@ -94,7 +94,7 @@ fn each_error_is_its_report() {
                     "nothing was moved",
                 ],
                 "the squash ref",
-                "commit new work on zone core, then mr squash core --actor <name> starts a new change",
+                "commit new work on zone core, then ccwuji squash core --actor <name> starts a new change",
             ),
         ),
         (
@@ -110,7 +110,7 @@ fn each_error_is_its_report() {
                     "nothing was moved",
                 ],
                 "the landing in flight",
-                "mr back-out --actor <name>, then mr withdraw core --actor <name>",
+                "ccwuji back-out --actor <name>, then ccwuji withdraw core --actor <name>",
             ),
         ),
         (
@@ -124,7 +124,7 @@ fn each_error_is_its_report() {
         (
             WithdrawError::OpRepeated(record(OpPhase::Done)),
             refused(
-                &["op key land-withdraw:refs/mortar/squash/core:op-7 is already done in the op log, so nothing moved"],
+                &["op key land-withdraw:refs/wuji/squash/core:op-7 is already done in the op log, so nothing moved"],
                 "the op log",
                 "repeat the same command",
             ),

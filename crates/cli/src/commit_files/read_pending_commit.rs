@@ -1,4 +1,4 @@
-//! read_pending_commit: the commit a stopped `mr commit-files` run in a zone folder staged its named paths on, read
+//! read_pending_commit: the commit a stopped `ccwuji commit-files` run in a zone folder staged its named paths on, read
 //! from the folder's pending marker when that marker accounts for the folder's index.
 //! No sibling test: it reads a file and runs git; parse_pending_commit_tests covers the marker's parsing. The
 //! integration tests in crates/cli/tests/folder_runs/run_commit_files_tests.rs cover it through the binary:

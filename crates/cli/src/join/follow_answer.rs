@@ -1,14 +1,14 @@
-//! follow_answer: what `mr join` does after the join answers: rewrites the folder record and moves the folder after a
+//! follow_answer: what `ccwuji join` does after the join answers: rewrites the folder record and moves the folder after a
 //! rebase, a joined partner request or a rebase onto a new merge, and reports a conflicting new merge.
 //! No unit test: it runs git, reads the op log (read_pending_move), rewrites the folder record (rewrite_record_to) and
 //! moves the folder; pending_base_tests, base_answer_part_tests and move_refusal_report_tests cover its decisions and
 //! reports. The integration tests
-//! crates/cli/tests/save_join_runs/{joins,partner_join_tests,plain_base_tests}.rs cover it through mr join, with the
-//! mortar binary as a child process in a throwaway repository and a request folder. plain_base_tests.rs covers a plain
+//! crates/cli/tests/save_join_runs/{joins,partner_join_tests,plain_base_tests}.rs cover it through ccwuji join, with the
+//! ccwuji binary as a child process in a throwaway repository and a request folder. plain_base_tests.rs covers a plain
 //! rebase, the record naming the zone tip with no partners, and a fast-forward, the record unchanged.
 //! partner_join_tests.rs covers a request cut on a merge with a partner: unmoved, the zone takes only the request's
 //! commits, the record naming the zone's tip before the join, with no partners; a moved partner rebases onto a new
-//! merge the record names, next "run the unit tests, then mr join", and with every partner already in the zone it is
+//! merge the record names, next "run the unit tests, then ccwuji join", and with every partner already in the zone it is
 //! the plain rebase, the record naming the zone tip with no partners; a conflicting new merge is exit 3 naming the
 //! partner and files, nothing moved.
 

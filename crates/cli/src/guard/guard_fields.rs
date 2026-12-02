@@ -1,11 +1,11 @@
-//! The --json fields every `mr guard` report of a GuardState carries (guard_state_report and
+//! The --json fields every `ccwuji guard` report of a GuardState carries (guard_state_report and
 //! guard_installed_report), so both name the hooks folder, each hook and guard.json's branches alike.
 
 use land::{GuardState, HookState, LandRefs};
 
 use crate::report::OutValue;
 
-/// In order: hooks_dir; reference_transaction and pre_push, each "missing", "mortar" or "foreign"; then
+/// In order: hooks_dir; reference_transaction and pre_push, each "missing", "wuji" or "foreign"; then
 /// origin_branch, integration_branch and remote from guard.json, each null when there is no guard.json.
 pub fn guard_fields(state: &GuardState) -> Vec<(String, OutValue)> {
     let from_config = |name: fn(&LandRefs) -> &String| {
@@ -24,7 +24,7 @@ pub fn guard_fields(state: &GuardState) -> Vec<(String, OutValue)> {
 fn hook_text(hook: HookState) -> OutValue {
     let text = match hook {
         HookState::Missing => "missing",
-        HookState::Mortar => "mortar",
+        HookState::Wuji => "wuji",
         HookState::Foreign => "foreign",
     };
     OutValue::Text(text.to_string())

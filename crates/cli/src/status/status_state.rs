@@ -1,4 +1,4 @@
-//! StatusState: everything `mr status` reports about one request folder, read before the report is made.
+//! StatusState: everything `ccwuji status` reports about one request folder, read before the report is made.
 //! A bare type; status_next_tests, status_outcome_tests, status_lines_tests and status_fields_tests build
 //! it, and status_report_tests reports and renders it.
 

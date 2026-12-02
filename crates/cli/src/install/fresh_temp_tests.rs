@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 
 use super::fresh_temp;
 
-const TARGET: &str = "/h/.local/bin/mortar";
+const TARGET: &str = "/h/.local/bin/ccwuji";
 
 fn name(hex: &str) -> PathBuf {
-    PathBuf::from(format!("/h/.local/bin/.mortar.{hex}.mortar-install"))
+    PathBuf::from(format!("/h/.local/bin/.ccwuji.{hex}.ccwuji-install"))
 }
 
 /// Runs fresh_temp with tokens 1, 2, ... (a 9th token panics) and a `make` that answers `answer` for each path it
@@ -71,7 +71,7 @@ fn eight_taken_names_give_already_exists_naming_the_path() {
     let error = result.unwrap_err();
 
     assert_eq!(error.kind(), ErrorKind::AlreadyExists);
-    assert!(error.to_string().contains("/h/.local/bin/mortar"), "{error}");
+    assert!(error.to_string().contains("/h/.local/bin/ccwuji"), "{error}");
     assert_eq!(asked.len(), 8);
     assert_eq!(drawn, 8);
 }

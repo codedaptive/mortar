@@ -1,27 +1,27 @@
-//! `mortar withdraw <zone>`: a zone's squash withdrawn before it lands, its squash ref deleted and its commit and
+//! `ccwuji withdraw <zone>`: a zone's squash withdrawn before it lands, its squash ref deleted and its commit and
 //! change ID answered; a repeat has nothing to withdraw; a squash already in origin and the squash that is the
 //! landing in flight are refused with the ref left; no zone, a second word and an unknown zone are usage errors; a
 //! squash after a withdraw draws a new change ID.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it. The squash and the
-//! landing are made through the binary too (mr squash, mr land).
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it. The squash and the
+//! landing are made through the binary too (ccwuji squash, ccwuji land).
 
 use crate::json::{check, Report};
 use crate::support::{raw, Fixture, ZONE};
 use gitio::Oid;
 
-const SQUASH_CORE: &str = "refs/mortar/squash/core";
+const SQUASH_CORE: &str = "refs/wuji/squash/core";
 
 /// The main repository with HEAD detached, integration at the base and zone/core one commit ahead of main.
 fn setup() -> Fixture {
     let f = Fixture::plain();
     raw(&f.git, &["checkout", "-q", "--detach"]);
     raw(&f.git, &["branch", "integration", f.base.as_str()]);
-    let zone = f.commit(&f.base, &[("src/file", b"zone work\n")], "zone work\n\nMortar-Request: r1\n");
+    let zone = f.commit(&f.base, &[("src/file", b"zone work\n")], "zone work\n\nWuji-Request: r1\n");
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
     f
 }
 
-/// `mortar --json --actor land-runs <words>` in the main repository, checked for verb words[0], exit and outcome.
+/// `ccwuji --json --actor land-runs <words>` in the main repository, checked for verb words[0], exit and outcome.
 fn run(f: &Fixture, words: &[&str], exit: i32, outcome: &str) -> Report {
     let mut command = f.command(&f.git.repo, &["--json", "--actor", "land-runs"]);
     check(command.args(words).output().unwrap(), words[0], exit, outcome)
@@ -70,7 +70,7 @@ fn withdraw_of_a_squash_already_in_origin_is_refused_with_squash_next() {
     raw(&f.git, &["update-ref", "refs/heads/main", past.as_str()]);
     let before = refs(&f);
     let r = run(&f, &["withdraw", "core"], 3, "refused");
-    assert!(r.text("next").contains("mr squash core"), "{}", r.text("next"));
+    assert!(r.text("next").contains("ccwuji squash core"), "{}", r.text("next"));
     assert_eq!(squash_ref(&f), Some(commit));
     assert_eq!(refs(&f), before);
 }
@@ -83,8 +83,8 @@ fn withdraw_of_the_landing_in_flight_is_refused_with_back_out_then_withdraw_next
     let before = refs(&f);
     let r = run(&f, &["withdraw", "core"], 3, "refused");
     let next = r.text("next");
-    assert!(next.contains("mr back-out"), "{next}");
-    assert!(next.contains("mr withdraw core"), "{next}");
+    assert!(next.contains("ccwuji back-out"), "{next}");
+    assert!(next.contains("ccwuji withdraw core"), "{next}");
     assert_eq!(squash_ref(&f).unwrap().as_str(), made.text("commit"));
     assert_eq!(refs(&f), before);
 }
@@ -96,7 +96,7 @@ fn withdraw_usage_errors_name_withdraws_usage_and_leave_the_squash_ref() {
     let before = refs(&f);
     for words in [&["withdraw"][..], &["withdraw", "core", "extra"], &["withdraw", "nope"]] {
         let r = run(&f, words, 2, "usage");
-        assert!(r.text("next").starts_with("mr withdraw <zone>"), "{words:?}: {}", r.text("next"));
+        assert!(r.text("next").starts_with("ccwuji withdraw <zone>"), "{words:?}: {}", r.text("next"));
         assert_eq!(refs(&f), before, "{words:?}");
     }
 }

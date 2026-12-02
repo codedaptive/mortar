@@ -25,7 +25,7 @@ pub(crate) fn hooked_commit_refusal_report(
         outcome: "refused".to_string(),
         lines,
         owner: Some(format!("whoever maintains the {hook} hook")),
-        next: format!("fix what the {hook} hook reports, then mr {verb} again"),
+        next: format!("fix what the {hook} hook reports, then ccwuji {verb} again"),
         fields: vec![
             ("hook".to_string(), OutValue::Text(hook.to_string())),
             ("code".to_string(), OutValue::Number(code)),

@@ -1,10 +1,10 @@
-//! run_backup: `mr backup`, this host's in-flight refs pushed to its backup namespace on the remote, under the
+//! run_backup: `ccwuji backup`, this host's in-flight refs pushed to its backup namespace on the remote, under the
 //! land lock (land's backup). --key names the lock holder only, never passed to the op log.
 //! No sibling test: it takes a real lock and runs git, the op log and land; backup_report_tests and
 //! backup_error_report_tests cover its decisions.
 //! The integration tests in crates/cli/tests/across_kits/bisect_backup/ cover it through the binary: backup.rs backup
 //! then restore-backup round trip into a fresh clone; a second backup updates nothing; a remote hook refusing
-//! refs/mortar-backup/ (Refused); guards.rs the land lock held by a live pid, exit 4, and without a config, exit 2.
+//! refs/wuji-backup/ (Refused); guards.rs the land lock held by a live pid, exit 4, and without a config, exit 2.
 
 use std::path::Path;
 

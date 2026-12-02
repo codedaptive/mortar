@@ -1,4 +1,4 @@
-//! One `--zone <zone>=<path>[,<path>...]` of `mr init`.
+//! One `--zone <zone>=<path>[,<path>...]` of `ccwuji init`.
 
 use std::collections::BTreeMap;
 

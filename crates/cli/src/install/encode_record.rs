@@ -19,11 +19,6 @@ pub fn encode_record(items: &[RecordItem]) -> Result<String, PathBuf> {
                 push_member(&mut out, "path", utf8(path)?);
                 push_member(&mut out, "hash", hash);
             }
-            RecordItem::Link { path, target } => {
-                out.push_str("{\"kind\":\"link\"");
-                push_member(&mut out, "path", utf8(path)?);
-                push_member(&mut out, "target", utf8(target)?);
-            }
             RecordItem::Dir { path } => {
                 out.push_str("{\"kind\":\"dir\"");
                 push_member(&mut out, "path", utf8(path)?);

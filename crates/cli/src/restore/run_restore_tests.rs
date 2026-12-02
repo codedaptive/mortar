@@ -15,7 +15,7 @@ use crate::report::{ExitCode, Report};
 use crate::shell::ShellContext;
 
 const RESTORE_USAGE: &str =
-    "mr restore <op id> <full ref name>... --actor <name> [--key <operation key>] [--json]";
+    "ccwuji restore <op id> <full ref name>... --actor <name> [--key <operation key>] [--json]";
 
 fn context(rest: &[&str]) -> ShellContext {
     let config = Config {
@@ -28,6 +28,8 @@ fn context(rest: &[&str]) -> ShellContext {
         cap_bytes: 5_242_880,
         floor_bytes: 0,
         formatter: None,
+        evidence: None,
+        save_refuse: None,
     };
     ShellContext {
         args: ParsedArgs {
@@ -46,7 +48,7 @@ fn context(rest: &[&str]) -> ShellContext {
 }
 
 fn usage(rest: &[&str]) -> Report {
-    let report = run_restore(&context(rest), Path::new("/nonexistent/mortar-run-restore-zut"));
+    let report = run_restore(&context(rest), Path::new("/nonexistent/wuji-run-restore-zut"));
     assert_eq!(report.verb, "restore");
     assert_eq!(report.exit, ExitCode::Usage);
     assert_eq!(report.outcome, "usage");
@@ -75,9 +77,9 @@ fn refs_of_two_zones_are_restores_usage_naming_both() {
 
 #[test]
 fn a_zone_ref_with_a_landing_ref_is_restores_usage_naming_both() {
-    let line = &usage(&["op-1", "refs/heads/integration", "refs/mortar/snap/core/fix-1"]).lines[0];
+    let line = &usage(&["op-1", "refs/heads/integration", "refs/wuji/snap/core/fix-1"]).lines[0];
     assert!(line.contains("refs/heads/integration"), "{line}");
-    assert!(line.contains("refs/mortar/snap/core/fix-1"), "{line}");
+    assert!(line.contains("refs/wuji/snap/core/fix-1"), "{line}");
 }
 
 #[test]

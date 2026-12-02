@@ -1,12 +1,12 @@
 //! CLI restore's crash-repeat, unsaved-work and repeat-after-a-later-restore outcomes, and a crash-repeat refusing
 //! work added after the kill.
-//! The mortar binary runs as a child in a throwaway repository (testkit's TestRepo) with a zone
-//! folder, a request folder and the config `mr init` writes (zone core=src, floor 0, the default build dir),
+//! The ccwuji binary runs as a child in a throwaway repository (testkit's TestRepo) with a zone
+//! folder, a request folder and the config `ccwuji init` writes (zone core=src, floor 0, the default build dir),
 //! reaching folders, snapshot, gitio and oplog below cli; the cli lane owns it. The crash cases kill
 //! the worker (`run_restore_repeat_tests::restore_worker`, run by testkit's test_child) at testkit's PATH kill shim.
 
 use std::fs;
-// A signal and exec: the crash tests read the worker's kill signal, and the worker execs mortar.
+// A signal and exec: the crash tests read the worker's kill signal, and the worker execs ccwuji.
 #[cfg(unix)]
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
@@ -23,12 +23,16 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 #[cfg(unix)]
 use testkit::{path_with_first, run_with_kill_gate, test_child, write_git_path_kill_shim, KillPoint};
 use crate::support::{OwnDir, CHILD_ENV};
-// Exec: only the worker, which execs mortar, uses it.
+// Exec: only the worker, which execs ccwuji, uses it.
 #[cfg(unix)]
 use crate::support::pass_testkit_real_git;
 
 const REQUEST: &str = "refs/heads/req/core/task";
-const SNAP: &str = "refs/mortar/snap/core/task";
+
+/// The request's snapshot ref, named by folders' own builder.
+fn snap() -> String {
+    folders::plan::snap_ref("core", "task").unwrap()
+}
 
 struct Fixture {
     repo: TestRepo,
@@ -80,13 +84,13 @@ impl Fixture {
         assert!(output.status.success(), "checkpoint save: {output:?}");
         let checkpoint = oplog::read_op_log(&common).unwrap().records.last().unwrap().op_id.clone();
         let branch_at_checkpoint = git.read_ref(REQUEST).unwrap().unwrap();
-        let snap_at_checkpoint = git.read_ref(SNAP).unwrap().unwrap();
+        let snap_at_checkpoint = git.read_ref(&snap()).unwrap().unwrap();
         fs::write(request.join("src/file"), b"saved later\n").unwrap();
         let output = command(&repo.path, &tmp.0, &request).args(["save", "Later work"]).output().unwrap();
         assert!(output.status.success(), "later save: {output:?}");
         let later = oplog::read_op_log(&common).unwrap().records.last().unwrap().op_id.clone();
         let branch_saved = git.read_ref(REQUEST).unwrap().unwrap();
-        let snap_saved = git.read_ref(SNAP).unwrap().unwrap();
+        let snap_saved = git.read_ref(&snap()).unwrap().unwrap();
         assert_ne!(branch_at_checkpoint, branch_saved);
         assert_ne!(snap_at_checkpoint, snap_saved);
         Self {
@@ -98,14 +102,14 @@ impl Fixture {
 
     fn restore(&self) -> Output {
         command(&self.repo.path, &self.tmp.0, &self.request)
-            .args(["--actor", "harness", "restore", &self.checkpoint, REQUEST, SNAP]).output().unwrap()
+            .args(["--actor", "harness", "restore", &self.checkpoint, REQUEST, snap().as_str()]).output().unwrap()
     }
 }
 
 fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "restore-test").stdin(Stdio::null());
     command
 }
@@ -120,13 +124,13 @@ fn repeat_after_ref_transaction_finishes_the_folder_move_once() {
     // Restore's first update-ref is its own ref transaction; the worker dies after it, before the folder move.
     write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let mut worker = test_child("run_restore_repeat_tests::restore_worker").unwrap();
-    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_TMP", &fx.tmp.0)
-        .env("MORTAR_TEST_REQUEST", &fx.request)
-        .env("MORTAR_TEST_CHECKPOINT", &fx.checkpoint).env("MORTAR_TEST_PATH", path_with_first(&shimbin));
+    worker.env("WUJI_TEST_ROOT", &fx.repo.path).env("WUJI_TEST_TMP", &fx.tmp.0)
+        .env("WUJI_TEST_REQUEST", &fx.request)
+        .env("WUJI_TEST_CHECKPOINT", &fx.checkpoint).env("WUJI_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "worker: {killed:?}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
-    assert_eq!(fx.git.read_ref(SNAP).unwrap(), Some(fx.snap_at_checkpoint.clone()));
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap_at_checkpoint.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"saved later\n");
     let records = oplog::read_op_log(&fx.common).unwrap().records;
     let intent = records.iter().find(|r| r.kind == "restore" && r.phase == OpPhase::Intent).unwrap();
@@ -153,13 +157,13 @@ fn crash_repeat_with_work_added_after_the_kill_refuses_and_moves_nothing() {
     // Restore's first update-ref is its own ref transaction; the worker dies after it, before the folder move.
     write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let mut worker = test_child("run_restore_repeat_tests::restore_worker").unwrap();
-    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_TMP", &fx.tmp.0)
-        .env("MORTAR_TEST_REQUEST", &fx.request)
-        .env("MORTAR_TEST_CHECKPOINT", &fx.checkpoint).env("MORTAR_TEST_PATH", path_with_first(&shimbin));
+    worker.env("WUJI_TEST_ROOT", &fx.repo.path).env("WUJI_TEST_TMP", &fx.tmp.0)
+        .env("WUJI_TEST_REQUEST", &fx.request)
+        .env("WUJI_TEST_CHECKPOINT", &fx.checkpoint).env("WUJI_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     assert_eq!(killed.status.signal(), Some(9), "worker: {killed:?}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
-    assert_eq!(fx.git.read_ref(SNAP).unwrap(), Some(fx.snap_at_checkpoint.clone()));
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap_at_checkpoint.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"saved later\n");
     let records = oplog::read_op_log(&fx.common).unwrap().records;
     let intent = records.iter().find(|r| r.kind == "restore" && r.phase == OpPhase::Intent).unwrap();
@@ -177,7 +181,7 @@ fn crash_repeat_with_work_added_after_the_kill_refuses_and_moves_nothing() {
     assert!(out.lines().any(|l| l.contains(&path) && l.contains("holds work that is not saved")), "repeat: {out}");
     assert!(out.contains("nothing was moved"), "repeat: {out}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()), "repeat: {out}");
-    assert_eq!(fx.git.read_ref(SNAP).unwrap(), Some(fx.snap_at_checkpoint.clone()), "repeat: {out}");
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap_at_checkpoint.clone()), "repeat: {out}");
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"saved later\n", "repeat: {out}");
     assert_eq!(fs::read(fx.request.join("src/added")).unwrap(), b"added after the kill\n", "repeat: {out}");
     assert_eq!(folder_moves(), moves_before, "repeat: {out}");
@@ -198,10 +202,10 @@ fn repeat_after_a_later_restore_leaves_the_folder_and_its_ref() {
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_at_checkpoint.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"checkpoint\n");
     let later = command(&fx.repo.path, &fx.tmp.0, &fx.request)
-        .args(["--actor", "harness", "restore", &fx.later, REQUEST, SNAP]).output().unwrap();
+        .args(["--actor", "harness", "restore", &fx.later, REQUEST, snap().as_str()]).output().unwrap();
     assert_eq!(later.status.code(), Some(0), "R2: {}", text(&later));
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_saved.clone()));
-    assert_eq!(fx.git.read_ref(SNAP).unwrap(), Some(fx.snap_saved.clone()));
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap_saved.clone()));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"saved later\n");
     let folder_moves = || oplog::read_op_log(&fx.common).unwrap().records.iter().filter(|r| r.kind == "folder-move").count();
     let moves_before = folder_moves();
@@ -209,7 +213,7 @@ fn repeat_after_a_later_restore_leaves_the_folder_and_its_ref() {
     let out = text(&repeated);
     assert_eq!(repeated.status.code(), Some(0), "repeat: {out}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_saved.clone()), "repeat: {out}");
-    assert_eq!(fx.git.read_ref(SNAP).unwrap(), Some(fx.snap_saved.clone()), "repeat: {out}");
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap_saved.clone()), "repeat: {out}");
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"saved later\n", "repeat: {out}");
     assert_eq!(folder_moves(), moves_before, "repeat: {out}");
     let path = fx.request.display().to_string();
@@ -226,25 +230,25 @@ fn first_restore_refuses_unsaved_work_without_moving_refs() {
     assert!(text.lines().any(|line| line.contains(&fx.request.display().to_string()) && line.contains("holds work that is not saved")), "{text}");
     assert!(text.contains("nothing was moved"), "{text}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), Some(fx.branch_saved));
-    assert_eq!(fx.git.read_ref(SNAP).unwrap(), Some(fx.snap_saved));
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), Some(fx.snap_saved));
     assert_eq!(fs::read(fx.request.join("src/file")).unwrap(), b"unsaved edit\n");
 }
 
-// Exec: the worker replaces itself with mortar (CommandExt::exec), which Windows lacks.
+// Exec: the worker replaces itself with ccwuji (CommandExt::exec), which Windows lacks.
 #[cfg(unix)]
 #[test]
-#[ignore = "worker execs mortar under the crash gate"]
+#[ignore = "worker execs ccwuji under the crash gate"]
 fn restore_worker() {
-    let root = PathBuf::from(std::env::var_os("MORTAR_TEST_ROOT").unwrap());
-    let tmp = PathBuf::from(std::env::var_os("MORTAR_TEST_TMP").unwrap());
-    let request = PathBuf::from(std::env::var_os("MORTAR_TEST_REQUEST").unwrap());
-    let checkpoint = std::env::var("MORTAR_TEST_CHECKPOINT").unwrap();
-    let mut mortar = command(&root, &tmp, &request);
-    mortar.args(["--actor", "harness", "restore", &checkpoint, REQUEST, SNAP])
-        .env("PATH", std::env::var_os("MORTAR_TEST_PATH").unwrap());
+    let root = PathBuf::from(std::env::var_os("WUJI_TEST_ROOT").unwrap());
+    let tmp = PathBuf::from(std::env::var_os("WUJI_TEST_TMP").unwrap());
+    let request = PathBuf::from(std::env::var_os("WUJI_TEST_REQUEST").unwrap());
+    let checkpoint = std::env::var("WUJI_TEST_CHECKPOINT").unwrap();
+    let mut ccwuji = command(&root, &tmp, &request);
+    ccwuji.args(["--actor", "harness", "restore", &checkpoint, REQUEST, snap().as_str()])
+        .env("PATH", std::env::var_os("WUJI_TEST_PATH").unwrap());
     for name in ["TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {
-        mortar.env(name, std::env::var_os(name).unwrap());
+        ccwuji.env(name, std::env::var_os(name).unwrap());
     }
-    pass_testkit_real_git(&mut mortar);
-    panic!("exec mortar: {}", mortar.exec());
+    pass_testkit_real_git(&mut ccwuji);
+    panic!("exec ccwuji: {}", ccwuji.exec());
 }

@@ -1,4 +1,4 @@
-//! run_commit_files_integration: `mr commit-files` in the integration folder, named paths committed onto integration
+//! run_commit_files_integration: `ccwuji commit-files` in the integration folder, named paths committed onto integration
 //! inside the landing in flight by land's commit_files_with_commit_hooks, under the land lock.
 //! The pre-commit and commit-msg hooks (from the common dir's hooks folder, or core.hooksPath when set) run before the
 //! commit is written, as `git commit` runs them; the committed message is the one commit-msg leaves; a refusal is
@@ -27,7 +27,7 @@ use crate::report::{failure_report, hooked_commit_refusal_report, Report};
 use crate::shell::ShellContext;
 
 const VERB: &str = "commit-files";
-const NEXT: &str = "mr publish --actor <name> pushes it with the batch; mr back-out --actor <name> drops it with the batch";
+const NEXT: &str = "ccwuji publish --actor <name> pushes it with the batch; ccwuji back-out --actor <name> drops it with the batch";
 
 /// `top` is the integration folder's top. Under the land lock after recover (locked_act), keyed by --key or
 /// op_key("commit-files", the common dir): refs/heads/<integration>'s tip read (git failing or the branch missing is

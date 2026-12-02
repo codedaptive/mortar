@@ -74,7 +74,7 @@ fn batch_refuses_a_second_squash_of_the_same_zone_without_moving_state() {
         "integration and the batch were not moved".to_string(),
     ]);
     assert_eq!(r.text("owner"), format!("change {member}'s landing"));
-    assert_eq!(r.text("next"), format!("publish or back out the batch first (mr publish --actor <name>, or mr back-out --actor <name>), then mr land {commit} --actor <name>"));
+    assert_eq!(r.text("next"), format!("publish or back out the batch first (ccwuji publish --actor <name>, or ccwuji back-out --actor <name>), then ccwuji land {commit} --actor <name>"));
     assert_eq!(s.observe(), before);
 }
 
@@ -100,7 +100,7 @@ fn batch_publish_names_both_zones_in_landing_order() {
     s.kit_append(&peer);
     let r = s.run("publish", None, 0, "published");
     assert_eq!(r.strings("lines")[1], "the landing state and the squash refs of zones core, peer are removed");
-    assert_eq!(r.text("next"), "mr after-publish core --actor <name>, then mr after-publish peer --actor <name>");
+    assert_eq!(r.text("next"), "ccwuji after-publish core --actor <name>, then ccwuji after-publish peer --actor <name>");
 }
 
 #[test]
@@ -118,5 +118,5 @@ fn batch_one_keeps_text_and_adds_single_member_fields() {
     s.land();
     let r = s.run("publish", None, 0, "published");
     assert_eq!(r.strings("lines"), &[format!("published {commit}: origin's main and the local main are at it"), "the landing state and the zone's squash ref are removed".to_string()]);
-    assert_eq!(r.text("next"), "mr after-publish core --actor <name>");
+    assert_eq!(r.text("next"), "ccwuji after-publish core --actor <name>");
 }

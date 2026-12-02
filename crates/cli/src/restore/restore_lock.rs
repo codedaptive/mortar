@@ -1,5 +1,6 @@
-//! The one lock an `mr restore` holds, chosen from the refs it names before any lock or git run.
+//! The one lock a `ccwuji restore` holds, chosen from the refs it names before any lock or git run.
 
+use folders::plan::TRYSNAP_REF_PREFIX;
 use oplog::LockName;
 
 /// Whose a ref is: the landing refs' or one zone's.
@@ -11,7 +12,7 @@ enum Owner<'a> {
 
 /// Every ref one zone's takes `join-<zone>`; every ref a landing ref (exactly refs/heads/<integration> or
 /// refs/heads/<origin>, checked first) takes `land`. A zone's refs are refs/heads/req/<z>/<rest>,
-/// refs/heads/zone/<z>, refs/mortar/snap/<z>/<rest>, refs/heads/try/<z>/<rest> and refs/mortar/trysnap/<z>/<rest>,
+/// refs/heads/zone/<z>, refs/wuji/snap/<z>/<rest>, refs/heads/try/<z>/<rest> and refs/wuji/trysnap/<z>/<rest>,
 /// with <z> and <rest> non-empty. Err (a usage reason) for no refs, for the first ref that is neither, and
 /// for a landing ref with a zone's ref or refs of two zones, naming the first ref of each side.
 pub fn restore_lock(refs: &[String], origin_branch: &str, integration_branch: &str) -> Result<LockName, String> {
@@ -22,7 +23,7 @@ pub fn restore_lock(refs: &[String], origin_branch: &str, integration_branch: &s
         let Some(owner) = owner else {
             return Err(format!(
                 "{refname} is neither a zone's ref (refs/heads/req/<zone>/..., refs/heads/zone/<zone>, \
-                 refs/heads/try/<zone>/..., refs/mortar/snap/<zone>/..., refs/mortar/trysnap/<zone>/...) nor a \
+                 refs/heads/try/<zone>/..., refs/wuji/snap/<zone>/..., refs/wuji/trysnap/<zone>/...) nor a \
                  landing ref ({}, {})",
                 landing[0], landing[1]
             ));
@@ -46,7 +47,7 @@ fn zone_of(refname: &str) -> Option<&str> {
     if let Some(zone) = refname.strip_prefix("refs/heads/zone/") {
         return (!zone.is_empty() && !zone.contains('/')).then_some(zone);
     }
-    ["refs/heads/req/", "refs/mortar/snap/", "refs/heads/try/", "refs/mortar/trysnap/"].iter().find_map(|prefix| {
+    ["refs/heads/req/", "refs/wuji/snap/", "refs/heads/try/", TRYSNAP_REF_PREFIX].iter().find_map(|prefix| {
         let (zone, rest) = refname.strip_prefix(prefix)?.split_once('/')?;
         (!zone.is_empty() && !rest.is_empty()).then_some(zone)
     })

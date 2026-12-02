@@ -27,7 +27,7 @@ fn restore_backup_is_a_landing_verb() {
 
 #[test]
 fn other_words_are_none() {
-    for name in ["nosuch", "", "-h", "--help", "Save", "save "] {
+    for name in ["nosuch", "", "-h", "--help", "Save", "save ", "help operator"] {
         assert_eq!(find_help_entry(name), None, "{name:?}");
     }
 }

@@ -10,7 +10,7 @@ use oplog::RefMove;
 use super::{restore_refusal, FolderOnRef};
 use crate::report::{ExitCode, Report};
 
-const SAVE_NEXT: &str = "have the folder's agent run mr save, then repeat";
+const SAVE_NEXT: &str = "have the folder's agent run ccwuji save, then repeat";
 const DELETE_NEXT: &str =
     "restore without the refs those folders stand on, or have the harness remove those folders first, then repeat";
 
@@ -110,5 +110,5 @@ fn a_zone_folder_is_never_refused() {
 #[test]
 fn a_delete_of_a_ref_no_folder_stands_on_is_not_refused() {
     let folders = [folder("/w/a", "refs/heads/req/core/a", FolderKind::Request)];
-    assert_eq!(restore_refusal(&folders, &[], &[mv("refs/mortar/snap/core/a", '0')]), None);
+    assert_eq!(restore_refusal(&folders, &[], &[mv("refs/wuji/snap/core/a", '0')]), None);
 }

@@ -3,7 +3,7 @@
 use super::Savings;
 use crate::report::{ExitCode, OutValue, Report};
 
-/// The --json member name of the savings. Not "saved": mr status already has a "saved" boolean.
+/// The --json member name of the savings. Not "saved": ccwuji status already has a "saved" boolean.
 const SAVINGS_KEY: &str = "savings";
 
 /// The report with ("savings", Saved(savings)) appended as its last field when it is Done; a refusal, conflict,

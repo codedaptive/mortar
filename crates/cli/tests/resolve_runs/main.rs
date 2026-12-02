@@ -1,4 +1,4 @@
-//! resolve and the next join after it through the built mortar and mr binaries, against throwaway repositories with
+//! resolve and the next join after it through the built ccwuji binary, against throwaway repositories with
 //! real Git. objects and paused are the paused-join fixtures.
 #[allow(dead_code)]
 #[path = "../common/json.rs"]

@@ -20,6 +20,8 @@ fn config(build_dirs: &[&str], formatter: Option<FormatterConfig>) -> Config {
         cap_bytes: 1,
         floor_bytes: 1,
         formatter,
+        evidence: None,
+        save_refuse: None,
     }
 }
 

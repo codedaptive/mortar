@@ -24,12 +24,12 @@ pub fn commit_files_error_report(error: &CommitFilesError, integration_branch: &
     let (line, next) = match error {
         CommitFilesError::NotLanding => (
             format!("no landing is in flight on {integration_branch}: nothing has landed since the last publish"),
-            "mr land <commit> --actor <name> lands a squash; then commit-files adds to that landing".to_string(),
+            "ccwuji land <commit> --actor <name> lands a squash; then commit-files adds to that landing".to_string(),
         ),
         CommitFilesError::NotLanded { landed, integration } => (
             format!("the landing state names {landed}, but integration is at {integration}"),
             format!(
-                "find the op that moved it with mr log --ref {integration_ref}, then mr restore <op id> \
+                "find the op that moved it with ccwuji log --ref {integration_ref}, then ccwuji restore <op id> \
                  {integration_ref} --actor <name>"
             ),
         ),
@@ -37,8 +37,8 @@ pub fn commit_files_error_report(error: &CommitFilesError, integration_branch: &
             let folder = folder.as_ref().map_or("no commit".to_string(), ToString::to_string);
             (
                 format!("the integration folder stands on {folder}, not on integration's tip {integration}"),
-                "repeat the landing verb that last moved integration (mr land, mr back-out or mr publish finish a \
-                 stopped integration folder move), then mr commit-files again"
+                "repeat the landing verb that last moved integration (ccwuji land, ccwuji back-out or ccwuji publish finish a \
+                 stopped integration folder move), then ccwuji commit-files again"
                     .to_string(),
             )
         }

@@ -1,4 +1,4 @@
-//! The report of an `mr backup` or `mr restore-backup` that land refused, in the cli's own words: land's,
+//! The report of a `ccwuji backup` or `ccwuji restore-backup` that land refused, in the cli's own words: land's,
 //! gitio's and oplog's Display texts are never printed; only a host, a refname, the remote, an op id or key, and
 //! git's summary of a push refusal it did not classify, are.
 
@@ -26,7 +26,7 @@ pub fn backup_error_report(verb: &str, error: &BackupError, remote: &str) -> Rep
             let (owner, next) = if verb == RESTORE {
                 (
                     "the host named",
-                    "name the host as its backup is named on the remote (refs/mortar-backup/<host>/): mr \
+                    "name the host as its backup is named on the remote (refs/wuji-backup/<host>/): ccwuji \
                      restore-backup <host> --actor <name>",
                 )
             } else {
@@ -78,7 +78,7 @@ fn refusal_next(refusal: &PushRefusal, remote: &str) -> String {
     match refusal {
         PushRefusal::StaleLease => "repeat the same command; it lists the backup afresh".to_string(),
         PushRefusal::NonFastForward | PushRefusal::Hook | PushRefusal::Other(_) => {
-            format!("clear what the remote {remote} refuses for refs/mortar-backup/, then repeat the same command")
+            format!("clear what the remote {remote} refuses for refs/wuji-backup/, then repeat the same command")
         }
     }
 }

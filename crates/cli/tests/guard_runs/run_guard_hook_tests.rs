@@ -1,8 +1,8 @@
 //! run_guard_hook: hook input that is not UTF-8 is refused (exit 3) by run_guard_hook's read of its input, before
-//! land::guard_decide, with no ref moved. With MORTAR_OP set and the op log unreadable (its path a directory), a
+//! land::guard_decide, with no ref moved. With WUJI_OP set and the op log unreadable (its path a directory), a
 //! reference-transaction committed or aborted is let through (exit 0, nothing printed) without reading the op log,
 //! and a prepared one, guarded line or not, fails on the op log (exit 5), with no ref moved.
-//! Each test runs the mortar binary with the hook's words and input, as git would, in a
+//! Each test runs the ccwuji binary with the hook's words and input, as git would, in a
 //! throwaway repository whose guard land::guard_install put in; the cli lane owns it.
 //! The installed-hook and marked-op cases are in guard.rs.
 
@@ -21,10 +21,10 @@ fn guard_invalid_utf8_input_refuses_without_moving_any_ref() {
     assert_eq!(g.branches(), before);
 }
 
-/// A Guard whose MORTAR_OP names an op and whose op log path is a directory, so any read of the op log fails.
+/// A Guard whose WUJI_OP names an op and whose op log path is a directory, so any read of the op log fails.
 fn unreadable_log() -> Guard {
     let mut g = Guard::new();
-    g.env.push(("MORTAR_OP".into(), "op-guard-zit".into()));
+    g.env.push((oplog::WUJI_OP_ENV.into(), "op-guard-zit".into()));
     let log = oplog::oplog_path(&g.f.common);
     if log.exists() { fs::remove_file(&log).unwrap(); }
     fs::create_dir_all(&log).unwrap();
@@ -45,7 +45,8 @@ fn prepared_reads_the_log(refname: &str) {
     let g = unreadable_log(); let before = g.branches();
     let report = check(g.hook(&["--json", "guard-hook", "reference-transaction", "prepared"], &line(&g, refname)),
         "guard-hook", 5, "failed");
-    assert!(report.lines().contains("mortar/oplog.jsonl"), "{}", report.lines());
+    let tail = oplog::oplog_path(std::path::Path::new(""));
+    assert!(report.lines().contains(tail.to_str().unwrap()), "{}", report.lines());
     assert_eq!(g.branches(), before);
 }
 

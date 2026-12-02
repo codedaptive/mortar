@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-/// A fresh folder `mortar-accept-<pid>-<n>` under the system temp folder. It removes only the folder it made:
+/// A fresh folder `ccwuji-accept-<pid>-<n>` under the system temp folder. It removes only the folder it made:
 /// `close` removes it and reports an error; dropping it without `close` removes it best-effort. `path` is empty
 /// once `close` has taken it.
 pub struct Scratch {

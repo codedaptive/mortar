@@ -7,7 +7,7 @@ pub const FOLDER_GROUP: HelpGroup = HelpGroup {
     key: "folder",
     heading: "Folder and upkeep verbs (for the harness)",
     entries: &[
-        HelpEntry { name: "init", term: "init", line: "write this repository's Mortar config" },
+        HelpEntry { name: "init", term: "init", line: "write this repository's Wuji config" },
         HelpEntry {
             name: "folder",
             term: "folder zone|request|remove|attempts|keep|drop|refresh",

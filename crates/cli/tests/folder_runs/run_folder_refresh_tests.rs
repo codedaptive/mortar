@@ -1,11 +1,11 @@
-//! `mortar folder refresh <zone folder path>`: the zone folder's sparse paths set to the config's current zone paths
+//! `ccwuji folder refresh <zone folder path>`: the zone folder's sparse paths set to the config's current zone paths
 //! and root files, then the folder brought to its zone branch's tip by the zone-folder move; a repeat with nothing
-//! new is already-refreshed; a request or attempt folder is refused with mr join as next; an unstaged edit in the
+//! new is already-refreshed; a request or attempt folder is refused with ccwuji join as next; an unstaged edit in the
 //! way and a staged change matching no zone commit refuse the move with the work kept; no path is a usage error
 //! whose usage line names refresh; a plain directory and a plain git worktree are not-a-folder; a zone folder whose
-//! zone the config no longer names is refused with mr init --replace next; a live join-core lock is busy. Each
+//! zone the config no longer names is refused with ccwuji init --replace next; a live join-core lock is busy. Each
 //! refusal leaves the folder as it was.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it. The zone folder, the
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it. The zone folder, the
 //! request folder and the join are made through the binary, so the op log records every value zone/core held.
 
 use std::fs;
@@ -41,7 +41,7 @@ impl Refresh {
         s
     }
 
-    /// `mortar --json --actor harness <words>` in `cwd`, checked for verb words[0], exit and outcome.
+    /// `ccwuji --json --actor harness <words>` in `cwd`, checked for verb words[0], exit and outcome.
     fn harness(&self, cwd: &Path, words: &[&str], exit: i32, outcome: &str) -> Report {
         let mut command = self.f.command(cwd, &["--json", "--actor", "harness"]);
         check(command.args(words).output().unwrap(), words[0], exit, outcome)
@@ -51,14 +51,14 @@ impl Refresh {
         self.harness(cwd, &["folder", "refresh", path], exit, outcome)
     }
 
-    /// The edits written in the request folder and joined through `mr join`: the zone tip after it.
+    /// The edits written in the request folder and joined through `ccwuji join`: the zone tip after it.
     fn join(&self, edits: &[(&str, &[u8])]) -> Oid {
         for (path, bytes) in edits { write(&self.request, path, bytes); }
         check(self.f.command(&self.request, &["--json", "join"]).output().unwrap(), "join", 0, "joined");
         self.f.git.read_ref(ZONE).unwrap().unwrap()
     }
 
-    /// The config's zone core back to `src` and `sub`, through `mr init --replace`.
+    /// The config's zone core back to `src` and `sub`, through `ccwuji init --replace`.
     fn widen(&self) { self.f.configure(&self.f.init_args); }
 
     fn git(&self, folder: &Path) -> Git { Git::new(folder) }
@@ -114,7 +114,7 @@ fn refresh_of_a_request_folder_is_refused_with_mr_join_next() {
     let s = Refresh::new();
     let before = s.state(&s.request);
     let r = s.refresh(&s.f.git.repo, s.request.to_str().unwrap(), 3, "refused");
-    assert!(r.text("next").contains("mr join"), "{}", r.text("next"));
+    assert!(r.text("next").contains("ccwuji join"), "{}", r.text("next"));
     assert_eq!(s.state(&s.request), before);
 }
 
@@ -126,7 +126,7 @@ fn refresh_of_an_attempt_folder_is_refused_with_mr_join_next() {
     let attempt = tries.join("try-1");
     let before = s.state(&attempt);
     let r = s.refresh(&s.f.git.repo, attempt.to_str().unwrap(), 3, "refused");
-    assert!(r.text("next").contains("mr join"), "{}", r.text("next"));
+    assert!(r.text("next").contains("ccwuji join"), "{}", r.text("next"));
     assert_eq!(s.state(&attempt), before);
 }
 
@@ -138,7 +138,7 @@ fn an_unstaged_edit_in_the_way_refuses_the_move_and_keeps_the_edit() {
     let base_tree = s.f.git.commit_info(&s.f.base).unwrap().tree;
     let zone = s.zone.to_str().unwrap();
     let r = s.refresh(&s.f.git.repo, zone, 3, "folder-not-moved");
-    assert!(r.text("next").ends_with(&format!("mr folder refresh {zone} --actor <name>")), "{}", r.text("next"));
+    assert!(r.text("next").ends_with(&format!("ccwuji folder refresh {zone} --actor <name>")), "{}", r.text("next"));
     assert_eq!(fs::read(s.zone.join("src/file")).unwrap(), b"owner's unstaged edit\n");
     assert_eq!(s.f.git.index_tree(&s.zone).unwrap(), base_tree);
 }
@@ -167,7 +167,7 @@ fn refresh_with_no_path_is_a_usage_error_naming_refresh() {
 }
 
 #[test]
-fn refresh_of_a_path_that_is_not_a_mortar_folder_is_not_a_folder() {
+fn refresh_of_a_path_that_is_not_a_wuji_folder_is_not_a_folder() {
     let s = Refresh::new();
     let plain_dir = s.f.root.join("plain-dir");
     write(&plain_dir, "file", b"plain\n");
@@ -175,7 +175,7 @@ fn refresh_of_a_path_that_is_not_a_mortar_folder_is_not_a_folder() {
     s.refresh(&s.f.git.repo, plain_dir.to_str().unwrap(), 3, "not-a-folder");
     assert_eq!(fs::read(plain_dir.join("file")).unwrap(), b"plain\n");
     assert_eq!(s.state(&s.zone), before);
-    // A git worktree Mortar did not make: git finds it, but it holds no folder record.
+    // A git worktree Wuji did not make: git finds it, but it holds no folder record.
     let worktree = s.f.root.join("plain-worktree");
     raw(&s.f.git, &["worktree", "add", "-q", "--detach", worktree.to_str().unwrap(), s.f.base.as_str()]);
     let before = s.state(&worktree);
@@ -193,7 +193,7 @@ fn refresh_of_a_zone_folder_whose_zone_the_config_no_longer_names_is_refused_wit
     let before = s.state(&s.zone);
     let r = s.refresh(&s.f.git.repo, s.zone.to_str().unwrap(), 3, "refused");
     let next = r.text("next");
-    assert!(next.starts_with("mr init --replace"), "{next}");
+    assert!(next.starts_with("ccwuji init --replace"), "{next}");
     assert!(next.contains("--zone core="), "{next}");
     assert_eq!(s.state(&s.zone), before);
 }

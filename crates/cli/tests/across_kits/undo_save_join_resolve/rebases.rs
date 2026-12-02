@@ -16,7 +16,7 @@ fn undo_rebase_moves_the_actual_folder_back_and_the_repeat_is_not_a_redo() {
     assert!(moved.values.iter().all(|(key, _)| key != "folder_tree"));
     // The reverse folder move restored the branch's tree, so it is saved despite the newer snapshot.
     let before = observe(&w); let status = ours(&w, &["status"], 0, "saved");
-    assert!(status.flag("saved")); assert_eq!(status.text("next"), "mr join");
+    assert!(status.flag("saved")); assert_eq!(status.text("next"), "ccwuji join");
     assert!(status.is_null("stalled_from")); assert!(status.is_null("stalled_to")); assert_eq!(observe(&w), before);
     let files = w.folder_state(&w.s.f.request); let start = w.s.f.records().len();
     let repeat = ours(&w, &["undo"], 0, "already-done"); assert_eq!(repeat.text("undo_op"), undo.op_id);
@@ -57,7 +57,7 @@ fn refused_reverse_move_then_clear_and(finisher: &str) {
     assert_eq!(w.tip("core"), zone); assert_eq!(w.folder_state(&w.s.f.request), folder);
     let kept = ref_at(&w, SNAP).unwrap(); assert_eq!(w.s.f.blob(&kept, "src/upstream"), b"owner obstruction must survive\n");
     let before = observe(&w); let status = ours(&w, &["status"], 0, "stalled");
-    assert_eq!(status.text("next"), "mr undo"); assert_eq!(status.text("stalled_from"), new.as_str());
+    assert_eq!(status.text("next"), "ccwuji undo"); assert_eq!(status.text("stalled_from"), new.as_str());
     assert_eq!(status.text("stalled_to"), old.as_str());
     assert!(status.strings("lines").contains(&format!("an undo's folder move is stalled: the undo put {REQUEST} back at {old}, the folder at {new}")));
     assert_eq!(observe(&w), before);
@@ -122,7 +122,7 @@ fn an_obstructed_forward_pending_move_refuses_undo_before_the_undo_op_runs() {
     // The pending move's snapshot wrote the obstruction (below), but undo names no moves: no moved line.
     assert_eq!(r.strings("lines"), &[
         "the folder could not move; these files stand in the way:", "  src/upstream",
-        "the request branch already stands at the new tip; the next mr join, mr resolve, mr save or mr undo finishes the move first",
+        "the request branch already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo finishes the move first",
     ]);
     assert!(done(&w, "undo").is_empty()); assert_eq!(w.s.f.head(), new); assert_eq!(w.folder_state(&w.s.f.request), folder);
     index_at(&w, &w.s.f.request, &old); let snap = ref_at(&w, SNAP).unwrap();
@@ -148,12 +148,12 @@ fn join_saving_unsaved_work_then_rebasing_names_the_save_and_snapshot_moves_when
     let snap = ref_at(&w, SNAP).unwrap(); assert_ne!(Some(snap.clone()), snap_before);
     assert_eq!(f.blob(&snap, "src/file"), b"unsaved join work\n");
     assert_eq!(r.text("owner"), "this request's folder");
-    assert_eq!(r.text("next"), "move those files out of the way, then mr join");
+    assert_eq!(r.text("next"), "move those files out of the way, then ccwuji join");
     assert_eq!(r.strings("lines"), &[
         format!("{REQUEST} and the snapshot ref moved as the work was saved first"),
         format!("rebased: {REQUEST} moved from {old} to {new}, replayed onto the zone"),
         "the folder could not move; these files stand in the way:".to_string(), "  src/d/out".to_string(),
-        "the request branch already stands at the new tip; the next mr join, mr resolve, mr save or mr undo finishes the move first".to_string(),
+        "the request branch already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo finishes the move first".to_string(),
     ]);
     assert_eq!(fs::read(f.request.join("src/d/out")).unwrap(), b"local build output must survive\n");
     assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"unsaved join work\n");

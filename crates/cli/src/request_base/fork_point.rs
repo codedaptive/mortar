@@ -2,8 +2,8 @@
 //! after-publish verbs (after_publish's read_named_zones) read: the recorded base of a request cut with partners
 //! while it is an ancestor of the tip, else the merge base of the tip and the zone tip.
 //! No unit test: it runs git and reads the folder's recorded base. The integration tests
-//! crates/cli/tests/status_need_runs/status_partners_tests.rs cover, with the mortar binary in request folders made
-//! by `mr folder request`, plain and with --with, in a throwaway repository: a request cut with a partner, whose
+//! crates/cli/tests/status_need_runs/status_partners_tests.rs cover, with the ccwuji binary in request folders made
+//! by `ccwuji folder request`, plain and with --with, in a throwaway repository: a request cut with a partner, whose
 //! partner's changes are counted as its own neither by status's overlaps nor by the overlap verb.
 
 use std::path::Path;

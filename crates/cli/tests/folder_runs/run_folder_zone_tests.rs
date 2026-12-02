@@ -1,7 +1,7 @@
-//! `mortar folder zone`: a sparse zone folder from the config, its repeat, an unknown zone, a missing --actor, and
+//! `ccwuji folder zone`: a sparse zone folder from the config, its repeat, an unknown zone, a missing --actor, and
 //! --start making a new zone branch (or naming no commit). The no-start cases prove the origin tip, not HEAD,
 //! supplies a missing zone branch, and a missing origin is refused with --start next.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a folders lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks);
 //! - free disk under the floor: exit 3 with the cli's own facts, never folders' BelowFloor Display text;
@@ -21,7 +21,7 @@ use oplog::OpRecord;
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
-const USAGE: &str = "mr folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
+const USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
                      <path>... [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone \
                      folder path>) --actor <name> [--key <operation key>] [--json]";
 
@@ -63,7 +63,7 @@ impl Fixture {
         Self { repo, tmp: OwnDir::new(), git, common, base, path }
     }
 
-    /// `mortar --json [--actor harness] folder <words>`, run in the repository's main checkout.
+    /// `ccwuji --json [--actor harness] folder <words>`, run in the repository's main checkout.
     fn folder(&self, actor: bool, words: &[&str]) -> Output {
         let mut command = command(&self.repo.path, &self.tmp.0, &self.repo.path);
         if actor {
@@ -86,9 +86,9 @@ impl Fixture {
 }
 
 fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-zone-test").stdin(Stdio::null());
     command
 }
@@ -108,14 +108,13 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
 }
 
-/// Every file under `dir` (its `.git` file left out), relative, sorted.
+/// Every file under `dir` (its `.git` file left out), relative, '/'-separated on every platform, sorted.
 fn files(dir: &Path) -> Vec<String> {
     let mut found = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
@@ -128,7 +127,7 @@ fn files(dir: &Path) -> Vec<String> {
             if path.is_dir() {
                 stack.push(path);
             } else {
-                found.push(path.strip_prefix(dir).unwrap().display().to_string());
+                found.push(path.strip_prefix(dir).unwrap().components().map(|c| c.as_os_str().to_str().unwrap()).collect::<Vec<_>>().join("/"));
             }
         }
     }
@@ -155,7 +154,7 @@ fn zone_folder_holds_only_the_zone_paths_and_root_files_and_a_repeat_finishes() 
     assert_eq!(made.status.code(), Some(0), "{out}");
     assert_eq!(member(&made, "outcome"), "made", "{out}");
     let next = member(&made, "next");
-    assert!(next.starts_with("make request folders with mr folder request "), "{out}");
+    assert!(next.starts_with("make request folders with ccwuji folder request "), "{out}");
     assert!(next.contains("--paths"), "{out}");
     assert_harness_next(&next);
     assert_eq!(files(&fx.path), ["Cargo.toml", "src/a/a.txt"], "{out}");
@@ -186,7 +185,7 @@ fn a_zone_not_in_the_config_is_refused_and_makes_nothing() {
     assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
-    assert!(next.contains("mr init --replace"), "{out}");
+    assert!(next.contains("ccwuji init --replace"), "{out}");
     assert!(next.contains("--zone web="), "{out}");
     assert_harness_next(&next);
     assert!(!fx.path.exists(), "{out}");

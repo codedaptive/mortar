@@ -1,16 +1,16 @@
 //! Runs a verb's act under its oplog lock, after recover.
-//! Shell API: `mr folder` (run_folder's runners), `mr join` (run_join), `mr need` (run_need),
-//! `mr resolve` (run_resolve), `mr restore` (run_restore), `mr save` (run_save), `mr guard`
-//! (run_guard_install, run_guard_status), `mr squash` (run_squash), `mr withdraw` (run_withdraw),
-//! `mr rereview` (run_rereview), `mr commit-files` (run_commit_files_zone, run_commit_files_integration),
-//! `mr back-out` (run_back_out), `mr publish` (run_publish), `mr would-merge` (run_would_merge),
-//! `mr bisect` (run_bisect), `mr backup` (run_backup), `mr restore-backup` (run_restore_backup),
-//! `mr land` (run_land), `mr after-publish` (run_after_publish), `mr snapshot` (run_snapshot),
-//! `mr sweep` (run_sweep) and `mr undo` (run_undo) call it, and so will each later verb that moves a ref.
+//! Shell API: `ccwuji folder` (run_folder's runners), `ccwuji join` (run_join), `ccwuji need` (run_need),
+//! `ccwuji resolve` (run_resolve), `ccwuji restore` (run_restore), `ccwuji save` (run_save), `ccwuji guard`
+//! (run_guard_install, run_guard_status), `ccwuji squash` (run_squash), `ccwuji withdraw` (run_withdraw),
+//! `ccwuji rereview` (run_rereview), `ccwuji commit-files` (run_commit_files_zone, run_commit_files_integration),
+//! `ccwuji back-out` (run_back_out), `ccwuji publish` (run_publish), `ccwuji would-merge` (run_would_merge),
+//! `ccwuji bisect` (run_bisect), `ccwuji backup` (run_backup), `ccwuji restore-backup` (run_restore_backup),
+//! `ccwuji land` (run_land), `ccwuji after-publish` (run_after_publish), `ccwuji snapshot` (run_snapshot),
+//! `ccwuji sweep` (run_sweep) and `ccwuji undo` (run_undo) call it, and so will each later verb that moves a ref.
 //! No unit test: it takes a real lock file and runs git and the op log; lock_report_tests and
 //! failure_report_tests cover what it reports. The integration tests
-//! crates/cli/tests/save_join_runs/{recovery,joins}.rs cover, with the mortar binary as a
-//! child process in a throwaway repository and `mr join`: a lock held by a live pid is exit 4 naming the holder's
+//! crates/cli/tests/save_join_runs/{recovery,joins}.rs cover, with the ccwuji binary as a
+//! child process in a throwaway repository and `ccwuji join`: a lock held by a live pid is exit 4 naming the holder's
 //! pid, host and since, and the act does not run; an open intent left in the op log is settled by recover before
 //! the act runs; the lock file is gone after the act, whether it was done or refused; an act's refusal comes back
 //! as its own report.

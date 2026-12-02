@@ -24,7 +24,7 @@ fn a_hooked_commit_refusal_reports_the_hook_its_code_and_its_output() {
                     "output: err one".to_string(),
                 ],
                 owner: Some("whoever maintains the pre-commit hook".to_string()),
-                next: "fix what the pre-commit hook reports, then mr save again".to_string(),
+                next: "fix what the pre-commit hook reports, then ccwuji save again".to_string(),
                 fields: vec![
                     ("hook".to_string(), OutValue::Text("pre-commit".to_string())),
                     ("code".to_string(), OutValue::Number(7)),
@@ -45,7 +45,7 @@ fn a_hooked_commit_refusal_reports_the_hook_its_code_and_its_output() {
                     "nothing moved".to_string(),
                 ],
                 owner: Some("whoever maintains the commit-msg hook".to_string()),
-                next: "fix what the commit-msg hook reports, then mr squash again".to_string(),
+                next: "fix what the commit-msg hook reports, then ccwuji squash again".to_string(),
                 fields: vec![
                     ("hook".to_string(), OutValue::Text("commit-msg".to_string())),
                     ("code".to_string(), OutValue::Number(130)),
@@ -68,7 +68,7 @@ fn a_hooked_commit_refusal_reports_the_hook_its_code_and_its_output() {
                     "output: last".to_string(),
                 ],
                 owner: Some("whoever maintains the pre-commit hook".to_string()),
-                next: "fix what the pre-commit hook reports, then mr join again".to_string(),
+                next: "fix what the pre-commit hook reports, then ccwuji join again".to_string(),
                 fields: vec![
                     ("hook".to_string(), OutValue::Text("pre-commit".to_string())),
                     ("code".to_string(), OutValue::Number(1)),

@@ -20,7 +20,7 @@ fn blocks_lines_and_a_passing_result() {
             lines: vec![],
         },
     ];
-    let expected = "mortar acceptance report\n\
+    let expected = "Wuji acceptance report\n\
                     commit 0123456789abcdef0123456789abcdef01234567\n\
                     \n\
                     Step 0 the shell: PASS\n  \
@@ -41,7 +41,7 @@ fn a_failed_block_fails_the_result_and_extra_lines_are_indented() {
         verdict: Verdict::Fail,
         lines: vec![check(false, "ran join", "exit 1\nCONFLICT a.txt"), Line::Log("one\ntwo".to_string())],
     }];
-    let expected = "mortar acceptance report\n\
+    let expected = "Wuji acceptance report\n\
                     commit 0123456789abcdef0123456789abcdef01234567 with local changes\n\
                     \n\
                     Step 1 the flow: FAIL\n  \
@@ -58,6 +58,6 @@ fn a_failed_block_fails_the_result_and_extra_lines_are_indented() {
 fn no_blocks_is_the_title_the_commit_and_a_passing_result() {
     assert_eq!(
         format_report("commit not read: git rev-parse HEAD exited 128: no HEAD", &[]),
-        "mortar acceptance report\ncommit not read: git rev-parse HEAD exited 128: no HEAD\n\nResult: PASS\n"
+        "Wuji acceptance report\ncommit not read: git rev-parse HEAD exited 128: no HEAD\n\nResult: PASS\n"
     );
 }

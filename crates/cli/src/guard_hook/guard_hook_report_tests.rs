@@ -24,7 +24,7 @@ fn allow_is_done_and_says_nothing() {
 #[test]
 fn refuse_is_refused_with_why_owner_and_next() {
     let verdict = GuardVerdict::Refuse {
-        why: "only Mortar moves refs/heads/integration".to_string(),
+        why: "only Wuji moves refs/heads/integration".to_string(),
         owner: "the landing surface".to_string(),
         next: "ask for a landing".to_string(),
     };
@@ -34,7 +34,7 @@ fn refuse_is_refused_with_why_owner_and_next() {
             verb: "guard-hook".to_string(),
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
-            lines: vec!["only Mortar moves refs/heads/integration".to_string()],
+            lines: vec!["only Wuji moves refs/heads/integration".to_string()],
             owner: Some("the landing surface".to_string()),
             next: "ask for a landing".to_string(),
             fields: Vec::new(),

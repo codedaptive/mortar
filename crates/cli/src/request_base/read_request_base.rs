@@ -1,7 +1,7 @@
 //! read_request_base: the base and partners a request folder's record names, for a join, a resolve and status.
 //! No unit test: it reads the record file from the folder's git dir. The integration tests
 //! crates/cli/tests/save_join_runs/partner_join_tests.rs and crates/cli/tests/status_need_runs/status_partners_tests.rs
-//! cover it through mr join, mr resolve and mr status in request folders cut with and without --with.
+//! cover it through ccwuji join, ccwuji resolve and ccwuji status in request folders cut with and without --with.
 
 use folders::{read_recorded_base, RecordedBase};
 

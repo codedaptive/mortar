@@ -1,17 +1,18 @@
-//! run_guard_hook: `mortar guard-hook <name>`, the verb the guard's git hooks run.
+//! run_guard_hook: `ccwuji guard-hook <name>`, the verb the guard's git hooks run (land's hook script names the
+//! binary `ccwuji`).
 //! No unit test: every decision that reads the repository runs land, oplog and gitio for real.
 //! guard_hook_from_args_tests and guard_hook_report_tests cover the words it reads and the reports it gives;
 //! decide_with_intent_tests covers when the open intent is read.
 //! Integration tests in crates/cli/tests/guard_runs/run_guard_hook_tests.rs: hook input on stdin that is not UTF-8 is refused
 //! (exit 3), with nothing moved; with the op log unreadable, a reference-transaction committed or aborted is let
 //! through (exit 0, nothing printed) and a prepared one fails on the op log (exit 5).
-//! The integration tests in crates/cli/tests/guard_runs/guard.rs cover, with the mortar binary installed as the hook
-//! (the fixture installs it with land::guard_install, the code under `mr guard install`) in a throwaway
+//! The integration tests in crates/cli/tests/guard_runs/guard.rs cover, with the built binary run by the hooks
+//! (the fixture installs them with land::guard_install, the code under `ccwuji guard install`) in a throwaway
 //! repository, git run with
 //! GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1:
 //! - an allowed move prints nothing on stdout or stderr, exit 0, also with --json;
 //! - update-ref, commit and push against integration and origin are refused, with nothing moved;
-//! - MORTAR_OP naming no open intent is refused;
+//! - WUJI_OP naming no open intent is refused;
 //! - apply_protected and publish's push pass;
 //! - unguarded refs move freely;
 //! - a push by the guarded remote's URL is refused like a push by its name, a push to another remote is allowed,
@@ -24,7 +25,7 @@ use std::path::Path;
 
 use gitio::Git;
 use land::{read_guard_config, GuardError, GuardHook, GuardVerdict, LandRefs};
-use oplog::{open_intent, RefMove, MORTAR_OP_ENV};
+use oplog::{open_intent, RefMove, WUJI_OP_ENV};
 
 use super::{decide_with_intent, guard_hook_from_args, guard_hook_report};
 use crate::args::{usage_report, UsageError};
@@ -36,7 +37,7 @@ const INSTALLER: &str = "the harness that installs the guard";
 
 /// Reads guard.json under the common dir of the repository at `cwd`; then the hook's words (after guard.json, because a
 /// pre-push needs guard.json's remote for its push URLs); then the hook's input from stdin; then, only when
-/// land::guard_decide reads this hook's input (decide_with_intent), the moves of the open intent MORTAR_OP names
+/// land::guard_decide reads this hook's input (decide_with_intent), the moves of the open intent WUJI_OP names
 /// (None when it is unset or not unicode); and reports guard_decide's verdict (an allow's report is exit Done with
 /// nothing in it, and the binary prints none of it).
 /// A guard.json that is missing or is not a guard config is usage or configuration (exit 2), and input that cannot be
@@ -63,16 +64,16 @@ fn hook(context: &ShellContext, git: &Git, refs: &LandRefs) -> Result<GuardHook,
     })
 }
 
-/// The moves of the open intent MORTAR_OP names; None when it is unset or not unicode.
+/// The moves of the open intent WUJI_OP names; None when it is unset or not unicode.
 fn open_moves(common: &Path) -> Result<Option<Vec<RefMove>>, Report> {
-    match std::env::var(MORTAR_OP_ENV) {
+    match std::env::var(WUJI_OP_ENV) {
         Ok(op) => open_intent(common, &op).map_err(|error| failure_report(VERB, &error.to_string())),
         Err(_) => Ok(None),
     }
 }
 
 /// All of stdin as UTF-8 text; a read error or bytes that are not UTF-8 are refused, with next: repeat the git
-/// command, then `mr guard install --actor <name>` if it fails again.
+/// command, then `ccwuji guard install --actor <name>` if it fails again.
 fn read_input() -> Result<String, Report> {
     let mut bytes = Vec::new();
     std::io::stdin()
@@ -82,14 +83,14 @@ fn read_input() -> Result<String, Report> {
         .map_err(|why| {
             refuse(
                 format!("the guard cannot read the hook's input ({why}), so it fails closed"),
-                "repeat the git command; if the guard still cannot read its input, run mr guard install \
+                "repeat the git command; if the guard still cannot read its input, run ccwuji guard install \
                  --actor <name>",
             )
         })
 }
 
 /// The branches guard.json protects. Missing while its hooks run ("no-guard-config"), or not a guard config
-/// ("bad-config"): exit 2 with the installer as owner and next `mr guard install --actor <name>` (after mending or
+/// ("bad-config"): exit 2 with the installer as owner and next `ccwuji guard install --actor <name>` (after mending or
 /// removing guard.json by hand when it is not a guard config). Any other failure to read it: failure_report.
 fn read_refs(git: &Git, common: &Path) -> Result<LandRefs, Report> {
     match read_guard_config(git) {
@@ -99,14 +100,14 @@ fn read_refs(git: &Git, common: &Path) -> Result<LandRefs, Report> {
             format!(
                 "the guard's hooks ran but its config guard.json is missing from {}, so no move can be checked and \
                  the guard fails closed",
-                common.join("mortar").display()
+                common.join("wuji").display()
             ),
-            "mr guard install --actor <name>",
+            "ccwuji guard install --actor <name>",
         )),
         Err(error @ GuardError::BadConfig { .. }) => Err(misconfigured(
             "bad-config",
             error.to_string(),
-            "mend or remove guard.json by hand, then mr guard install --actor <name>",
+            "mend or remove guard.json by hand, then ccwuji guard install --actor <name>",
         )),
         Err(error) => Err(failure_report(VERB, &error.to_string())),
     }

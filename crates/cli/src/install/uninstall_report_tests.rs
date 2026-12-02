@@ -10,14 +10,14 @@ use super::{uninstall_report, InstallItem};
 #[test]
 fn no_record_is_not_installed_and_says_where_it_looked() {
     assert_eq!(
-        uninstall_report(Path::new("/h/.local/state/mortar/install.json"), None),
+        uninstall_report(Path::new("/h/.local/state/ccwuji/install.json"), None),
         Report {
             verb: "uninstall".to_string(),
             exit: ExitCode::Done,
             outcome: "not-installed".to_string(),
-            lines: vec!["nothing to remove: no install record at /h/.local/state/mortar/install.json".to_string()],
+            lines: vec!["nothing to remove: no install record at /h/.local/state/ccwuji/install.json".to_string()],
             owner: None,
-            next: "mortar install".to_string(),
+            next: "ccwuji install".to_string(),
             fields: vec![("items".to_string(), OutValue::Raw(vec![]))],
         }
     );
@@ -26,30 +26,36 @@ fn no_record_is_not_installed_and_says_where_it_looked() {
 #[test]
 fn a_record_is_uninstalled_with_a_line_and_an_object_per_item() {
     let items = [
-        InstallItem { action: "removed".to_string(), path: PathBuf::from("/h/.local/bin/mortar"), note: String::new() },
+        InstallItem {
+            action: "removed".to_string(),
+            path: PathBuf::from("/h/.local/bin/ccwuji"),
+            to: None,
+            note: String::new(),
+        },
         InstallItem {
             action: "left".to_string(),
-            path: PathBuf::from("/h/.claude/skills/mortar/SKILL.md"),
+            path: PathBuf::from("/h/.claude/skills/ccwuji/SKILL.md"),
+            to: None,
             note: "changed since install".to_string(),
         },
     ];
     assert_eq!(
-        uninstall_report(Path::new("/h/.local/state/mortar/install.json"), Some(&items)),
+        uninstall_report(Path::new("/h/.local/state/ccwuji/install.json"), Some(&items)),
         Report {
             verb: "uninstall".to_string(),
             exit: ExitCode::Done,
             outcome: "uninstalled".to_string(),
             lines: vec![
-                "removed /h/.local/bin/mortar".to_string(),
-                "left /h/.claude/skills/mortar/SKILL.md: changed since install".to_string(),
+                "removed /h/.local/bin/ccwuji".to_string(),
+                "left /h/.claude/skills/ccwuji/SKILL.md: changed since install".to_string(),
             ],
             owner: None,
-            next: "mortar install, to put Mortar back".to_string(),
+            next: "ccwuji install, to put Wuji back".to_string(),
             fields: vec![(
                 "items".to_string(),
                 OutValue::Raw(vec![
-                    "{\"action\":\"removed\",\"path\":\"/h/.local/bin/mortar\",\"note\":\"\"}".to_string(),
-                    "{\"action\":\"left\",\"path\":\"/h/.claude/skills/mortar/SKILL.md\",\"note\":\"changed since install\"}"
+                    "{\"action\":\"removed\",\"path\":\"/h/.local/bin/ccwuji\",\"note\":\"\"}".to_string(),
+                    "{\"action\":\"left\",\"path\":\"/h/.claude/skills/ccwuji/SKILL.md\",\"note\":\"changed since install\"}"
                         .to_string(),
                 ]),
             )],

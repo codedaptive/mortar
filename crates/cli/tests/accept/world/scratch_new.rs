@@ -16,7 +16,7 @@ impl Scratch {
     pub fn new() -> io::Result<Scratch> {
         loop {
             let n = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!("mortar-accept-{}-{n}", std::process::id()));
+            let path = std::env::temp_dir().join(format!("ccwuji-accept-{}-{n}", std::process::id()));
             match fs::create_dir(&path) {
                 Ok(()) => {
                     return fs::canonicalize(&path).map(|path| Scratch { path: gitio::git_path(&path) }).inspect_err(|_| {

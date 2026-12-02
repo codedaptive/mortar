@@ -1,4 +1,4 @@
-//! restore_why: the why lines of a refused restore of a paused join, for `mr undo` of a resolve step.
+//! restore_why: the why lines of a refused restore of a paused join, for `ccwuji undo` of a resolve step.
 //! Built from the error's fields, never join's Display; the match lists every variant with no wildcard.
 
 use ::join::JoinRunError;
@@ -17,7 +17,7 @@ pub fn restore_why(error: &JoinRunError) -> Vec<String> {
             vec![format!("{} holds another paused join, which undo never overwrites", state.display())]
         }
         JoinRunError::StateCorrupt { path, reason } => vec![
-            format!("{} is not a paused-join file mortar wrote: {reason}", path.display()),
+            format!("{} is not a paused-join file Wuji wrote: {reason}", path.display()),
             "the file is kept".to_string(),
         ],
         JoinRunError::StateRead { path, source } => vec![format!("{} could not be read: {source}", path.display())],

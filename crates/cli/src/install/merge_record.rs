@@ -1,4 +1,4 @@
-//! merge_record: An earlier record with a later install's items merged in (spec 07 item 7: a repeat keeps the earlier items).
+//! merge_record: An earlier record with a later install's items merged in (spec 07 item 6: a repeat keeps the earlier items).
 
 use std::path::Path;
 
@@ -13,6 +13,6 @@ pub fn merge_record(old: &[RecordItem], new: &[RecordItem]) -> Vec<RecordItem> {
 }
 
 fn item_path(item: &RecordItem) -> &Path {
-    let (RecordItem::File { path, .. } | RecordItem::Link { path, .. } | RecordItem::Dir { path }) = item;
+    let (RecordItem::File { path, .. } | RecordItem::Dir { path }) = item;
     path
 }

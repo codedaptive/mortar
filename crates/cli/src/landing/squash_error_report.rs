@@ -3,12 +3,13 @@
 //! keys and trailer names and values are.
 
 use land::SquashError;
+use oplog::WUJI_CHANGE_ID_KEY;
 
 use super::landing_refusal;
 use crate::report::{failure_report, Report};
 
 /// - Git, Oplog, Trailers: failure_report (exit 5) naming what failed.
-/// - ChangeId: refused, a malformed Mortar-Change-Id or no new change ID; the next step in words.
+/// - ChangeId: refused, a malformed Wuji-Change-Id or no new change ID; the next step in words.
 /// - RefMissing, AttrSourceMissing, Unrelated: refused, naming the ref or commits.
 /// - OpFailed, OpRepeated: refused, naming the record's op id or key; the next step is a repeat.
 /// - TrailerMissing: refused, naming the commit and the trailer; the next step is to name the commit at the zone's
@@ -27,14 +28,15 @@ pub fn squash_error_report(verb: &str, error: &SquashError) -> Report {
         }
         SquashError::Oplog(_) => failure_report(verb, "the op log could not be read or written"),
         SquashError::Trailers(_) => {
-            failure_report(verb, "the Mortar trailers of a squash or zone commit could not be read")
+            failure_report(verb, "the Wuji trailers of a squash or zone commit could not be read")
         }
         SquashError::ChangeId(_) => refused(
-            "a zone commit carries a malformed Mortar-Change-Id, or no new change ID could be drawn".to_string(),
+            format!("a zone commit carries a malformed {WUJI_CHANGE_ID_KEY}, or no new change ID could be drawn"),
             "the zone branch's commits",
-            "read the zone's Mortar-Change-Id trailers with git log, mend the malformed one through a request, then \
-             repeat the same command"
-                .to_string(),
+            format!(
+                "read the zone's {WUJI_CHANGE_ID_KEY} trailers with git log, mend the malformed one through a \
+                 request, then repeat the same command"
+            ),
         ),
         SquashError::RefMissing { refname } => refused(
             format!("{refname} does not exist; nothing was written and no ref moved"),
@@ -62,16 +64,16 @@ pub fn squash_error_report(verb: &str, error: &SquashError) -> Report {
             "repeat the same command".to_string(),
         ),
         SquashError::TrailerMissing { commit, trailer } => refused(
-            format!("commit {commit} carries no {trailer} trailer, so it is not a squash Mortar wrote"),
+            format!("commit {commit} carries no {trailer} trailer, so it is not a squash Wuji wrote"),
             &format!("the commit {commit}"),
-            "name the commit at refs/mortar/squash/<zone>, or make the squash again: mr squash <zone> --actor \
+            "name the commit at refs/wuji/squash/<zone>, or make the squash again: ccwuji squash <zone> --actor \
              <name>"
                 .to_string(),
         ),
         SquashError::TrailerMalformed { commit, trailer, value } => refused(
             format!("commit {commit}'s {trailer} trailer holds {value:?}, which is not a change ID or a commit id"),
             &format!("the commit {commit}"),
-            "make the squash again: mr squash <zone> --actor <name>".to_string(),
+            "make the squash again: ccwuji squash <zone> --actor <name>".to_string(),
         ),
         SquashError::RequestsMalformed { commit } => refused(
             format!(
@@ -79,7 +81,7 @@ pub fn squash_error_report(verb: &str, error: &SquashError) -> Report {
                  line each in the paragraph before the trailers, as many as a \"<zone>: <n> requests\" subject counts"
             ),
             &format!("the commit {commit}"),
-            "make the squash again: mr squash <zone> --actor <name>".to_string(),
+            "make the squash again: ccwuji squash <zone> --actor <name>".to_string(),
         ),
     }
 }

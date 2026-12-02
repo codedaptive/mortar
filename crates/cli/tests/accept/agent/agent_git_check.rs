@@ -1,4 +1,4 @@
-//! Step 4's check 3: no git write from outside Mortar. Real files: run_agent.rs runs it on every drive with
+//! Step 4's check 3: no git write from outside Wuji. Real files: run_agent.rs runs it on every drive with
 //! ACCEPT_AGENT set.
 
 use std::fs;

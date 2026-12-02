@@ -21,7 +21,7 @@ pub fn landing_state_error_report(verb: &str, error: &LandingStateError) -> Repo
         }
         LandingStateError::Corrupt { path, reason } => landing_refusal(
             verb,
-            vec![format!("{} is not a landing state Mortar wrote: {reason}", path.display())],
+            vec![format!("{} is not a landing state Wuji wrote: {reason}", path.display())],
             "the landing in flight",
             format!("mend or remove {} by hand, then repeat the same command", path.display()),
         ),

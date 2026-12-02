@@ -14,13 +14,13 @@
 //! find_pending_move_tests and pending_base_tests cover the decisions and move_refusal_report_tests its refusal. The
 //! integration tests crates/cli/tests/save_join_runs/{joins,recovery,processes,partner_join_tests,plain_base_tests}.rs,
 //! resolve_runs/{resolve_refusals,resolve_catch_up,resolve_base_tests}.rs and
-//! across_kits/undo_save_join_resolve/{rebases,killed,resolve_undo,base_undo}.rs cover, with the mortar binary as a
+//! across_kits/undo_save_join_resolve/{rebases,killed,resolve_undo,base_undo}.rs cover, with the ccwuji binary as a
 //! child process in a throwaway repository and a request folder: a kill after
 //! join's rebase op and before the folder move (the branch ahead of the folder) is finished by the next join before
 //! it saves, with the finished move in its report and the folder's work in the request's snapshot ref; a local edit
 //! in the way of the pending move is exit 3 listing the paths, and once moved aside the next join finishes it; with
 //! no move pending it moves nothing; a resolve whose folder move is refused (an edit on a path the zone changed), the
-//! files put back to the folder's version, then mr join finishes the move from the op's folder_tree; a kill
+//! files put back to the folder's version, then ccwuji join finishes the move from the op's folder_tree; a kill
 //! after resolve's final op, or after a partner request's join-zone-request op
 //! (partner_join_killed_before_folder_move_finishes_on_repeat), and before the folder move is finished by the next
 //! join; a kill after a partner request's join-zone-request op and before the record rewrite is finished by the next

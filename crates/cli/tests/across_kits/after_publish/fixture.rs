@@ -44,7 +44,7 @@ impl World {
     }
     pub fn after(&self, exit: i32, outcome: &str) -> Report {
         let r = self.s.app(&["after-publish", "core", "--move", "b"], exit, outcome);
-        assert!(!self.s.f.common.join("mortar/locks/land.lock").exists()); r
+        assert!(!oplog::lock_path(&self.s.f.common, &oplog::LockName::Land).unwrap().exists()); r
     }
     /// Land-only completion intentionally leaves the actual zone folders behind for CLI catch-up cases.
     pub fn kit_after(&self) {
@@ -70,7 +70,7 @@ impl World {
     pub fn store(&self) -> Vec<Vec<u8>> {
         vec![raw(&self.s.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), self.s.f.log().unwrap_or_default(),
             self.s.remote_refs(), raw(&self.s.f.git, &["worktree", "list", "--porcelain"]),
-            fs::read(self.s.f.common.join("mortar/landing.json")).unwrap_or_default()]
+            fs::read(self.s.f.common.join("wuji/landing.json")).unwrap_or_default()]
     }
     pub fn assert_origin(&self, origin: &Oid) {
         assert_eq!(self.s.f.git.read_ref("refs/heads/main").unwrap(), Some(origin.clone()));

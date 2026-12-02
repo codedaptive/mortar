@@ -1,5 +1,5 @@
-//! A step's throwaway repositories, their PATH (cargo's build output folder holding `mr` and `mortar` first), and
-//! the runners for git, `mr` and a killed program inside them.
+//! A step's throwaway repositories, their PATH (cargo's build output folder holding `ccwuji`, which the guard
+//! hooks run too), and the runners for git, `ccwuji` and a killed program inside them.
 
 mod crash;
 mod crash_as_str;
@@ -14,14 +14,13 @@ mod scratch_new;
 mod scratch_path;
 mod world;
 mod world_bin_path;
+mod world_ccwuji;
+mod world_ccwuji_bin;
 mod world_close;
 mod world_command;
 mod world_env;
 mod world_git;
 mod world_killed;
-mod world_mortar;
-mod world_mortar_bin;
-mod world_mr_bin;
 mod world_new;
 
 #[cfg(test)]

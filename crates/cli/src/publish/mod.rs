@@ -1,4 +1,4 @@
-//! `mr publish [--no-push]`: its words, its report in the cli's own words, and its runner.
+//! `ccwuji publish [--no-push]`: its words, its report in the cli's own words, and its runner.
 
 mod parse_publish_args;
 mod publish_report;

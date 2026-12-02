@@ -4,6 +4,6 @@ use std::path::Path;
 use testkit::{raw_git, RawGitOpts};
 
 pub fn set_identity(repo: &Path) {
-    raw_git(repo, &["config", "user.name", "Mortar Test"], &RawGitOpts::default());
-    raw_git(repo, &["config", "user.email", "mortar-test@example.invalid"], &RawGitOpts::default());
+    raw_git(repo, &["config", "user.name", "Wuji Test"], &RawGitOpts::default());
+    raw_git(repo, &["config", "user.email", "wuji-test@example.invalid"], &RawGitOpts::default());
 }

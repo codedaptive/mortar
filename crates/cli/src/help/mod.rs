@@ -1,6 +1,6 @@
-//! help: mr help, mr --help, mr -h and mr <verb> --help: whether a command line asks for help,
-//! and the report that answers it: the program help's groups and rows, or one verb's usage one line per form, its
-//! row's line and its notes, plain or as the `--json` object.
+//! help: ccwuji help, ccwuji --help, ccwuji -h, ccwuji help operator and ccwuji <verb> --help: whether a command
+//! line asks for help, and the report that answers it: the program help's groups and rows, the operator's flow, or
+//! one verb's usage one line per form, its row's line and its notes, plain or as the `--json` object.
 
 mod agent_group;
 mod exit_code_help_lines;
@@ -16,6 +16,8 @@ mod help_request;
 mod help_topic;
 mod help_words;
 mod landing_group;
+mod operator_help_lines;
+mod operator_row_name;
 mod program_help_lines;
 mod scan_help_words;
 mod setup_group;
@@ -36,6 +38,8 @@ mod help_entry_json_tests;
 mod help_groups_tests;
 #[cfg(test)]
 mod help_report_tests;
+#[cfg(test)]
+mod operator_help_lines_tests;
 #[cfg(test)]
 mod program_help_lines_tests;
 #[cfg(test)]
@@ -64,6 +68,8 @@ use help_request::HelpRequest;
 use help_topic::HelpTopic;
 use help_words::HelpWords;
 use landing_group::LANDING_GROUP;
+use operator_help_lines::operator_help_lines;
+use operator_row_name::OPERATOR_ROW_NAME;
 use program_help_lines::program_help_lines;
 use scan_help_words::scan_help_words;
 use setup_group::SETUP_GROUP;

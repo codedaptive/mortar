@@ -1,4 +1,4 @@
-//! `mr status`: the state it reports, the reads that fill it, the decisions it makes from that state,
+//! `ccwuji status`: the state it reports, the reads that fill it, the decisions it makes from that state,
 //! its report, the git reads its savings are counted against and its runner, for request folders and attempt folders.
 
 mod attempt_next;

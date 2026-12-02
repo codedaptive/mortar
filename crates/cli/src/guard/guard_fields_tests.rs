@@ -24,14 +24,14 @@ fn with_a_guard_json_its_three_names_follow_the_hooks() {
             remote: "upstream".to_string(),
         }),
         hooks_dir: PathBuf::from("/r/myhooks"),
-        reference_transaction: HookState::Mortar,
+        reference_transaction: HookState::Wuji,
         pre_push: HookState::Foreign,
     };
     assert_eq!(
         guard_fields(&state),
         vec![
             field("hooks_dir", text("/r/myhooks")),
-            field("reference_transaction", text("mortar")),
+            field("reference_transaction", text("wuji")),
             field("pre_push", text("foreign")),
             field("origin_branch", text("release")),
             field("integration_branch", text("develop")),
@@ -46,14 +46,14 @@ fn without_a_guard_json_the_three_names_are_null() {
         refs: None,
         hooks_dir: PathBuf::from("/r/.git/hooks"),
         reference_transaction: HookState::Missing,
-        pre_push: HookState::Mortar,
+        pre_push: HookState::Wuji,
     };
     assert_eq!(
         guard_fields(&state),
         vec![
             field("hooks_dir", text("/r/.git/hooks")),
             field("reference_transaction", text("missing")),
-            field("pre_push", text("mortar")),
+            field("pre_push", text("wuji")),
             field("origin_branch", OutValue::Null),
             field("integration_branch", OutValue::Null),
             field("remote", OutValue::Null),

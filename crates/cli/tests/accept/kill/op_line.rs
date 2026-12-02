@@ -1,4 +1,4 @@
-//! One op log record as `mr log --json` lists it. Data only: op_lines makes it, and op_lines_tests.rs,
+//! One op log record as `ccwuji log --json` lists it. Data only: op_lines makes it, and op_lines_tests.rs,
 //! op_line_shown_tests.rs, open_intents_tests.rs and done_moves_of_tests.rs cover how it is made and read.
 
 /// The record's op_id, kind, phase ("intent", "done" or "failed"), its result's outcome ("moved", "stale",

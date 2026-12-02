@@ -8,7 +8,7 @@ use oplog::{LockError, OpPhase, OpRecord, OpResult, OplogError};
 use super::backup_error_report;
 use crate::report::{ExitCode, Report};
 
-const BACKUP_REF: &str = "refs/mortar-backup/build-mac-02/heads/zone/cli";
+const BACKUP_REF: &str = "refs/wuji-backup/build-mac-02/heads/zone/cli";
 
 fn record(phase: OpPhase) -> OpRecord {
     OpRecord {
@@ -86,7 +86,7 @@ fn a_bad_host_on_restore_backup_is_the_host_named() {
             "restore-backup",
             "host \"\" cannot name a backup namespace: it is empty or holds '/'",
             "the host named",
-            "name the host as its backup is named on the remote (refs/mortar-backup/<host>/): mr restore-backup \
+            "name the host as its backup is named on the remote (refs/wuji-backup/<host>/): ccwuji restore-backup \
              <host> --actor <name>",
         )
     );
@@ -111,7 +111,7 @@ fn a_stale_lease_is_refused_and_the_next_step_repeats() {
         push_refused(PushRefusal::StaleLease),
         refused(
             "backup",
-            "the remote origin refused to move refs/mortar-backup/build-mac-02/heads/zone/cli: it moved on the \
+            "the remote origin refused to move refs/wuji-backup/build-mac-02/heads/zone/cli: it moved on the \
              remote since it was listed",
             "the remote origin",
             "repeat the same command; it lists the backup afresh",
@@ -125,10 +125,10 @@ fn a_non_fast_forward_is_refused_and_the_next_step_clears_the_remote() {
         push_refused(PushRefusal::NonFastForward),
         refused(
             "backup",
-            "the remote origin refused to move refs/mortar-backup/build-mac-02/heads/zone/cli: the move is not a \
+            "the remote origin refused to move refs/wuji-backup/build-mac-02/heads/zone/cli: the move is not a \
              fast-forward",
             "the remote origin",
-            "clear what the remote origin refuses for refs/mortar-backup/, then repeat the same command",
+            "clear what the remote origin refuses for refs/wuji-backup/, then repeat the same command",
         )
     );
 }
@@ -139,10 +139,10 @@ fn a_hook_is_refused_and_the_next_step_clears_the_remote() {
         push_refused(PushRefusal::Hook),
         refused(
             "backup",
-            "the remote origin refused to move refs/mortar-backup/build-mac-02/heads/zone/cli: a hook on the remote \
+            "the remote origin refused to move refs/wuji-backup/build-mac-02/heads/zone/cli: a hook on the remote \
              declined it",
             "the remote origin",
-            "clear what the remote origin refuses for refs/mortar-backup/, then repeat the same command",
+            "clear what the remote origin refuses for refs/wuji-backup/, then repeat the same command",
         )
     );
 }
@@ -153,10 +153,10 @@ fn another_refusal_quotes_gits_summary_and_the_next_step_clears_the_remote() {
         push_refused(PushRefusal::Other("[remote rejected] (unpacker error)".to_string())),
         refused(
             "backup",
-            "the remote origin refused to move refs/mortar-backup/build-mac-02/heads/zone/cli: git's summary was \
+            "the remote origin refused to move refs/wuji-backup/build-mac-02/heads/zone/cli: git's summary was \
              [remote rejected] (unpacker error)",
             "the remote origin",
-            "clear what the remote origin refuses for refs/mortar-backup/, then repeat the same command",
+            "clear what the remote origin refuses for refs/wuji-backup/, then repeat the same command",
         )
     );
 }
@@ -168,10 +168,10 @@ fn a_refusal_on_restore_backup_names_that_verb_and_its_remote() {
         backup_error_report("restore-backup", &error, "backup-host"),
         refused(
             "restore-backup",
-            "the remote backup-host refused to move refs/mortar-backup/build-mac-02/heads/zone/cli: a hook on the \
+            "the remote backup-host refused to move refs/wuji-backup/build-mac-02/heads/zone/cli: a hook on the \
              remote declined it",
             "the remote backup-host",
-            "clear what the remote backup-host refuses for refs/mortar-backup/, then repeat the same command",
+            "clear what the remote backup-host refuses for refs/wuji-backup/, then repeat the same command",
         )
     );
 }

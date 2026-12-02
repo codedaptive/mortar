@@ -1,10 +1,10 @@
-//! run_restore: `mr restore <op id> <ref>...`, the harness verb that sets refs back to their values as of an op
+//! run_restore: `ccwuji restore <op id> <ref>...`, the harness verb that sets refs back to their values as of an op
 //! and moves the folders standing on them.
 //! It takes a real lock, runs git, the op log, snapshot and folders; restore_lock_tests,
 //! restore_key_tests, restore_refusal_tests, restore_error_report_tests, restore_report_tests and
 //! restore_move_refusal_report_tests cover its decisions, run_restore_tests its usage refusals before any lock or
 //! git, and the integration test crates/cli/tests/log_restore_runs/run_restore_tests.rs a ref name git refuses (BadMove, exit 3).
-//! The integration tests are to cover, with the mortar binary as a child process in a throwaway repository
+//! The integration tests are to cover, with the ccwuji binary as a child process in a throwaway repository
 //! (tests running real git set GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
 //! - a request folder on req/<z>/<r> is moved to the restored tip;
 //! - a zone folder on zone/<z> is listed and not moved;
@@ -90,7 +90,7 @@ fn act(run: &Restore) -> Result<Report, Report> {
         return Err(refusal);
     }
     let caller =
-        OpCaller { key: run.key.clone(), actor: actor.clone(), reason: format!("mr restore {}", run.op_id) };
+        OpCaller { key: run.key.clone(), actor: actor.clone(), reason: format!("ccwuji restore {}", run.op_id) };
     let outcome = oplog::restore(git, common, run.op_id, run.refs, &caller, &run.context.protected)
         .map_err(oplog_refusal)?;
     let moved = match &outcome {

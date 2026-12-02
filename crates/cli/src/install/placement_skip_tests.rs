@@ -10,12 +10,12 @@ fn prefixes() -> Vec<PathBuf> {
 
 #[test]
 fn a_binary_outside_every_prefix_is_placed() {
-    assert_eq!(placement_skip(Some(Path::new("/home/ana/build/mortar")), &prefixes(), false), None);
+    assert_eq!(placement_skip(Some(Path::new("/home/ana/build/ccwuji")), &prefixes(), false), None);
 }
 
 #[test]
 fn no_place_is_the_reason_before_any_other() {
-    let under = Some(Path::new("/opt/homebrew/bin/mortar"));
+    let under = Some(Path::new("/opt/homebrew/bin/ccwuji"));
     assert_eq!(placement_skip(under, &prefixes(), true).as_deref(), Some("--no-place"));
     assert_eq!(placement_skip(None, &prefixes(), true).as_deref(), Some("--no-place"));
 }
@@ -23,19 +23,19 @@ fn no_place_is_the_reason_before_any_other() {
 #[test]
 fn a_binary_under_a_prefix_names_the_binary_and_the_prefix() {
     assert_eq!(
-        placement_skip(Some(Path::new("/opt/homebrew/Cellar/mortar/0.1/bin/mortar")), &prefixes(), false).as_deref(),
-        Some("/opt/homebrew/Cellar/mortar/0.1/bin/mortar is under /opt/homebrew, a package manager's prefix")
+        placement_skip(Some(Path::new("/opt/homebrew/Cellar/ccwuji/0.1/bin/ccwuji")), &prefixes(), false).as_deref(),
+        Some("/opt/homebrew/Cellar/ccwuji/0.1/bin/ccwuji is under /opt/homebrew, a package manager's prefix")
     );
     assert_eq!(
-        placement_skip(Some(Path::new("/usr/local/bin/mortar")), &prefixes(), false).as_deref(),
-        Some("/usr/local/bin/mortar is under /usr/local, a package manager's prefix")
+        placement_skip(Some(Path::new("/usr/local/bin/ccwuji")), &prefixes(), false).as_deref(),
+        Some("/usr/local/bin/ccwuji is under /usr/local, a package manager's prefix")
     );
 }
 
 #[test]
 fn a_prefix_matches_whole_components_only() {
-    assert_eq!(placement_skip(Some(Path::new("/usr/localx/bin/mortar")), &prefixes(), false), None);
-    assert_eq!(placement_skip(Some(Path::new("/opt/homebrewed/mortar")), &prefixes(), false), None);
+    assert_eq!(placement_skip(Some(Path::new("/usr/localx/bin/ccwuji")), &prefixes(), false), None);
+    assert_eq!(placement_skip(Some(Path::new("/opt/homebrewed/ccwuji")), &prefixes(), false), None);
 }
 
 #[test]

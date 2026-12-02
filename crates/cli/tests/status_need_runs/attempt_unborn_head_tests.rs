@@ -1,4 +1,4 @@
-//! An attempt folder's unborn HEAD through the mortar binary: status refuses it with the try branch as next, need is
+//! An attempt folder's unborn HEAD through the ccwuji binary: status refuses it with the try branch as next, need is
 //! refused as an attempt folder before HEAD is read, disk lists its joined answer as unknown with no next of its own for that folder;
 //! each run as a child in a throwaway repository with a real Git worktree.
 use crate::{json::check, observe::before, support::{raw, setup, Fixture}};
@@ -35,7 +35,7 @@ fn attempt_unborn_head_need() {
     let old = before(&f, &attempt);
     let report = check(f.command(&attempt, &["--json", "need", "src"]).output().unwrap(), "need", 3, "refused");
     assert_eq!(before(&f, &attempt), old);
-    assert_eq!(report.text("next"), "keep or drop the attempts, then mr join in the request's folder");
+    assert_eq!(report.text("next"), "keep or drop the attempts, then ccwuji join in the request's folder");
 }
 
 #[test]

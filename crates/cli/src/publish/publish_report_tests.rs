@@ -71,7 +71,7 @@ fn published_names_the_landed_commit_and_where_it_is() {
                 outcome: "published".to_string(),
                 lines: vec![first.to_string(), "the landing state and the zone's squash ref are removed".to_string()],
                 owner: None,
-                next: "mr after-publish core --actor <name>".to_string(),
+                next: "ccwuji after-publish core --actor <name>".to_string(),
                 fields: vec![text("origin", ORIGIN), pushed(was_pushed)],
             },
             "pushed {was_pushed}, push {push}"
@@ -85,12 +85,12 @@ fn published_of_two_zones_or_none_names_after_publish_for_each_zone() {
         (
             zones(&["core", "peer"]),
             "the landing state and the squash refs of zones core, peer are removed",
-            "mr after-publish core --actor <name>, then mr after-publish peer --actor <name>",
+            "ccwuji after-publish core --actor <name>, then ccwuji after-publish peer --actor <name>",
         ),
         (
             zones(&[]),
             "the landing state and the zone's squash ref are removed",
-            "mr after-publish <zone> --actor <name> for each zone this landing published",
+            "ccwuji after-publish <zone> --actor <name> for each zone this landing published",
         ),
     ];
     for (batch, second, next) in rows {
@@ -130,8 +130,8 @@ fn origin_moved_exits_3_naming_who_moved_which_origin_and_the_folder() {
             "someone else moved origin's main to 3333333333333333333333333333333333333333; nothing was published",
             "moved the integration folder /work/integration to 3333333333333333333333333333333333333333",
             "whoever pushed 3333333333333333333333333333333333333333 to origin",
-            "land the change's squash again onto 3333333333333333333333333333333333333333: mr land <commit> --actor \
-             <name>, then mr publish --actor <name>",
+            "land the change's squash again onto 3333333333333333333333333333333333333333: ccwuji land <commit> --actor \
+             <name>, then ccwuji publish --actor <name>",
             OutValue::Text("/work/integration".to_string()),
         ),
         (
@@ -140,8 +140,8 @@ fn origin_moved_exits_3_naming_who_moved_which_origin_and_the_folder() {
             "someone else moved origin's main to 3333333333333333333333333333333333333333; nothing was published",
             "no integration folder to move",
             "whoever pushed 3333333333333333333333333333333333333333 to origin",
-            "land the change's squash again onto 3333333333333333333333333333333333333333: mr land <commit> --actor \
-             <name>, then mr publish --actor <name>",
+            "land the change's squash again onto 3333333333333333333333333333333333333333: ccwuji land <commit> --actor \
+             <name>, then ccwuji publish --actor <name>",
             OutValue::Null,
         ),
         (
@@ -151,8 +151,8 @@ fn origin_moved_exits_3_naming_who_moved_which_origin_and_the_folder() {
              and nothing was fetched",
             "moved the integration folder /work/integration to 3333333333333333333333333333333333333333",
             "whoever moved the local main to 3333333333333333333333333333333333333333",
-            "land the change's squash again onto 3333333333333333333333333333333333333333: mr land <commit> --actor \
-             <name>, then mr publish --no-push --actor <name>",
+            "land the change's squash again onto 3333333333333333333333333333333333333333: ccwuji land <commit> --actor \
+             <name>, then ccwuji publish --no-push --actor <name>",
             OutValue::Text("/work/integration".to_string()),
         ),
     ];

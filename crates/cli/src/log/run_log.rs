@@ -1,11 +1,11 @@
-//! run_log: `mr log [--ref <r>] [--actor <a>] [--key <k>]`, the read-only verb that lists the op log's records.
+//! run_log: `ccwuji log [--ref <r>] [--actor <a>] [--key <k>]`, the read-only verb that lists the op log's records.
 //! It runs git for the common dir and reads the op log file; log_filters_tests,
 //! matching_records_tests, log_lines_tests and log_report_tests cover its decisions, run_log_tests its usage refusals
 //! before any read, and the integration test crates/cli/tests/log_restore_runs/run_log_tests.rs, for one op in a
 //! real log, the plain listing with no "records" lines and the --json "records" line, for a line with no values or
 //! remote mark and for one carrying both. The integration test crates/cli/tests/log_restore_runs/run_git_floor_tests.rs,
-//! mr_log_outside_a_repository_is_usage_not_a_repository, covers it run outside any git repository: a usage error,
-//! exit 2, outcome "not-a-repository". Integration tests to write (not written here), with the mortar binary as a
+//! ccwuji_log_outside_a_repository_is_usage_not_a_repository, covers it run outside any git repository: a usage error,
+//! exit 2, outcome "not-a-repository". Integration tests to write (not written here), with the ccwuji binary as a
 //! child process in a throwaway repository with ops in its log (tests running real git set
 //! GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
 //! - a real log read with each filter (--ref, --actor, --key) lists the matching ops, and with two filters their AND;

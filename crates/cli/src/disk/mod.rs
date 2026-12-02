@@ -1,4 +1,4 @@
-//! `mr disk`: what each folder costs and holds, the reads behind it, its report and its runner.
+//! `ccwuji disk`: what each folder costs and holds, the reads behind it, its report and its runner.
 
 mod disk_report;
 mod folder_holds;

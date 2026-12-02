@@ -1,7 +1,7 @@
-//! `mortar folder keep <k>`: the request branch and folder moved to the kept attempt, the attempts gone and their
+//! `ccwuji folder keep <k>`: the request branch and folder moved to the kept attempt, the attempts gone and their
 //! snapshots kept; an unsaved attempt or request folder refused with nothing changed; an orphan attempt re-made in the
 //! same command; and a keep killed between its op and the request folder's move finished by a plain repeat.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a request branch moved on after the attempts were cut (RequestMovedOn) and a try branch moved under the op
 //!   (AttemptRefsLeft): the cli's why and next, never folders' FolderError Display text;
@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use folders::plan::TRYSNAP_REF_PREFIX;
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
@@ -30,7 +31,6 @@ use {
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
 const TRY_PREFIX: &str = "refs/heads/try/core/task/";
-const TRYSNAP_PREFIX: &str = "refs/mortar/trysnap/core/task/";
 
 struct Fixture {
     repo: TestRepo,
@@ -48,7 +48,7 @@ struct Fixture {
 impl Fixture {
     /// zone/core at a commit holding Cargo.toml, src/a/a.txt ("a") and src/b/b.txt; request folder core/task on src/a
     /// and Cargo.toml, saved with nothing changed; attempts 1 and 2 at <repo>/tries, attempt k with src/a/a.txt
-    /// changed to "one" or "two" and saved by `mortar save` in its folder (a commit on its try branch and its trysnap
+    /// changed to "one" or "two" and saved by `ccwuji save` in its folder (a commit on its try branch and its trysnap
     /// ref).
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
@@ -88,12 +88,12 @@ impl Fixture {
             let tip = git.read_ref(&format!("{TRY_PREFIX}{k}")).unwrap().unwrap();
             assert_ne!(tip, request_tip, "attempt {k}'s save commits on its try branch");
             tips.push(tip);
-            trysnaps.push(git.read_ref(&format!("{TRYSNAP_PREFIX}{k}")).unwrap().unwrap());
+            trysnaps.push(git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/{k}")).unwrap().unwrap());
         }
         Self { repo, tmp, git, common, request, dir, request_tip, tips, trysnaps }
     }
 
-    /// `mortar --actor harness --json folder keep <k>`, run in the request folder.
+    /// `ccwuji --actor harness --json folder keep <k>`, run in the request folder.
     fn keep(&self, k: u32) -> Output {
         command(&self.repo.path, &self.tmp.0, &self.request)
             .args(["--actor", ACTOR, "--json", "folder", "keep", &k.to_string()]).output().unwrap()
@@ -112,7 +112,7 @@ impl Fixture {
         assert!(!self.try_folder(2).exists(), "{out}");
         assert!(self.git.list_refs(TRY_PREFIX).unwrap().is_empty(), "{out}");
         for k in 1..=2 {
-            let trysnap = self.git.read_ref(&format!("{TRYSNAP_PREFIX}{k}")).unwrap();
+            let trysnap = self.git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/{k}")).unwrap();
             assert_eq!(trysnap, Some(self.trysnaps[k - 1].clone()), "trysnap {k}: {out}");
         }
     }
@@ -143,9 +143,9 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
 }
 
 fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-keep-test").stdin(Stdio::null());
     command
 }
@@ -165,8 +165,7 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
@@ -256,7 +255,7 @@ fn an_orphan_attempt_is_remade_and_the_keep_of_another_finishes_in_one_command()
     assert_ops_by_actor(logged, &out);
 }
 
-/// The kill shim fires at mortar's first `git update-ref`, which in a keep with every folder saved and no orphan is
+/// The kill shim fires at ccwuji's first `git update-ref`, which in a keep with every folder saved and no orphan is
 /// keep's own folder-keep op (oplog apply is the only caller of update-ref); with KillPoint::After the refs move and
 /// the process dies before the request folder's move. A plain repeat finds the moved request branch and finishes the
 /// folder move.
@@ -270,9 +269,9 @@ fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repea
     write_git_path_kill_shim(&shimbin, 1, KillPoint::After).unwrap();
     let before = ops(&fx.common).len();
     let mut worker = test_child("run_folder_keep_tests::keep_worker").unwrap();
-    worker.env("MORTAR_TEST_ROOT", &fx.repo.path).env("MORTAR_TEST_TMP", &fx.tmp.0)
-        .env("MORTAR_TEST_REQUEST", &fx.request)
-        .env("MORTAR_TEST_PATH", path_with_first(&shimbin));
+    worker.env("WUJI_TEST_ROOT", &fx.repo.path).env("WUJI_TEST_TMP", &fx.tmp.0)
+        .env("WUJI_TEST_REQUEST", &fx.request)
+        .env("WUJI_TEST_PATH", path_with_first(&shimbin));
     let killed = run_with_kill_gate(&mut worker, &fx.repo.path).unwrap();
     let out = text(&killed);
     assert_eq!(killed.status.signal(), Some(9), "worker: {killed:?}");
@@ -292,19 +291,19 @@ fn a_keep_killed_between_its_op_and_the_folder_move_is_finished_by_a_plain_repea
     assert_ops_by_actor(&all[before..], &out);
 }
 
-// exec(2): the worker replaces itself with mortar, which Windows cannot do to a running process.
+// exec(2): the worker replaces itself with ccwuji, which Windows cannot do to a running process.
 #[cfg(unix)]
 #[test]
-#[ignore = "worker execs mortar under the kill gate"]
+#[ignore = "worker execs ccwuji under the kill gate"]
 fn keep_worker() {
-    let root = PathBuf::from(std::env::var_os("MORTAR_TEST_ROOT").unwrap());
-    let tmp = PathBuf::from(std::env::var_os("MORTAR_TEST_TMP").unwrap());
-    let request = PathBuf::from(std::env::var_os("MORTAR_TEST_REQUEST").unwrap());
-    let mut mortar = command(&root, &tmp, &request);
-    mortar.args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).env("PATH", std::env::var_os("MORTAR_TEST_PATH").unwrap());
+    let root = PathBuf::from(std::env::var_os("WUJI_TEST_ROOT").unwrap());
+    let tmp = PathBuf::from(std::env::var_os("WUJI_TEST_TMP").unwrap());
+    let request = PathBuf::from(std::env::var_os("WUJI_TEST_REQUEST").unwrap());
+    let mut ccwuji = command(&root, &tmp, &request);
+    ccwuji.args(["--actor", ACTOR, "--json", "folder", "keep", "2"]).env("PATH", std::env::var_os("WUJI_TEST_PATH").unwrap());
     for name in ["TESTKIT_GATE_RELEASE", "TESTKIT_GATE_ACK", "TESTKIT_GATE_ARMED"] {
-        mortar.env(name, std::env::var_os(name).unwrap());
+        ccwuji.env(name, std::env::var_os(name).unwrap());
     }
-    pass_testkit_real_git(&mut mortar);
-    panic!("exec mortar: {}", mortar.exec());
+    pass_testkit_real_git(&mut ccwuji);
+    panic!("exec ccwuji: {}", ccwuji.exec());
 }

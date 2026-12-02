@@ -33,8 +33,8 @@ fn init_outside_a_repository_is_a_usage_error_naming_the_directory() {
                 "git rev-parse --path-format=absolute --git-common-dir: exit code 128: fatal: not a git repository"
                     .to_string(),
             ],
-            owner: Some("whoever sets up Mortar in this repository".to_string()),
-            next: "run mr init inside the git repository".to_string(),
+            owner: Some("whoever sets up Wuji in this repository".to_string()),
+            next: "run ccwuji init inside the git repository".to_string(),
             fields: Vec::new(),
         }
     );

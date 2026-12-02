@@ -1,6 +1,6 @@
 //! The changed lines of a re-review's range-diff, each with the section it is in (check 9).
 
-/// `lines` are `mr rereview`'s, git's range-diff of the two squashes. Its body is a diff of the two patches, each
+/// `lines` are `ccwuji rereview`'s, git's range-diff of the two squashes. Its body is a diff of the two patches, each
 /// line indented four spaces and then marked ` `, `+` or `-`; a section starts at an outer hunk header
 /// (`    @@ <section>`, naming the section the hunk starts in) or at a patch's own `## <section> ##` line, which git
 /// writes after the mark with a space before it, where the section is `Metadata`, `Commit message` or a file path

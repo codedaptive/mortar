@@ -6,7 +6,7 @@ use std::path::Path;
 use super::{Ran, World};
 
 impl World {
-    /// `git <args>` in `cwd`, run to the end: only to read state, or to act as someone other than Mortar.
+    /// `git <args>` in `cwd`, run to the end: only to read state, or to act as someone other than Wuji.
     pub fn git(&self, cwd: &Path, args: &[&str]) -> Ran {
         self.command(Path::new("git"), cwd)
             .args(args)

@@ -38,7 +38,7 @@ fn save_hook_refusals_with_and_without_formatter() {
             assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
             let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
             assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
-            assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then mr save again")));
+            assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then ccwuji save again")));
             assert_eq!(f.head(), before); assert!(!f.lock_path().exists());
             assert!(raw(&f.local(), &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: refused index");
         });
@@ -77,9 +77,9 @@ fn save_child_json_has_real_commit_id_trailers_and_inert_repeat() {
     let report = check(f.command(&f.request.join("src"), &["--json", "save", "Save from binary"]).output().unwrap(), "save", 0, "saved");
     let head = f.head(); let info = f.git.commit_info(&head).unwrap();
     assert_eq!(report.text("commit"), head.as_str()); assert!(report.flag("written"));
-    assert_eq!(report.text("next"), "mr join"); assert!(report.strings("refused").is_empty()); assert!(report.is_null("cap"));
+    assert_eq!(report.text("next"), "ccwuji join"); assert!(report.strings("refused").is_empty()); assert!(report.is_null("cap"));
     assert_eq!(info.parents, vec![f.base.clone()]); assert!(info.message.starts_with("Save from binary\n\n"));
-    let trailers = oplog::read_mortar_trailers(&f.git, &info.message).unwrap();
+    let trailers = oplog::read_wuji_trailers(&f.git, &info.message).unwrap();
     let id = trailers.change_id.unwrap(); assert_eq!(report.text("change_id"), id.as_str());
     assert_eq!(id.as_str().len(), 32); assert!(id.as_str().bytes().all(|b| (b'k'..=b'z').contains(&b)));
     assert_eq!(trailers.zone.as_deref(), Some("core")); assert_eq!(trailers.request.as_deref(), Some("task"));
@@ -101,12 +101,12 @@ fn attempt_save_uses_trysnap_and_keeps_request_branch_snapshot_and_change_id() {
     let path = attempts.join("try-1"); write(&path, "src/file", b"attempt saved output\n");
     let report = check(f.command(&path, &["--json", "save", "Save attempt"]).output().unwrap(), "save", 0, "saved");
     let attempt = f.git.read_ref("refs/heads/try/core/task/1").unwrap().unwrap();
-    let try_snap = f.git.read_ref("refs/mortar/trysnap/core/task/1").unwrap().unwrap();
+    let try_snap = f.git.read_ref(&format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX)).unwrap().unwrap();
     assert_eq!(report.text("commit"), attempt.as_str()); assert_eq!(f.head(), request);
     assert_eq!(f.git.read_ref(SNAP).unwrap(), snap);
     assert_eq!(f.blob(&attempt, "src/file"), b"attempt saved output\n");
     assert_eq!(f.blob(&try_snap, "src/file"), b"attempt saved output\n");
-    let original = oplog::read_mortar_trailers(&f.git, &f.git.commit_info(&request).unwrap().message).unwrap().change_id.unwrap();
+    let original = oplog::read_wuji_trailers(&f.git, &f.git.commit_info(&request).unwrap().message).unwrap().change_id.unwrap();
     assert_eq!(report.text("change_id"), original.as_str()); assert!(!f.lock_path().exists());
 }
 
@@ -116,7 +116,7 @@ fn blank_or_two_line_save_sentence_refuses_without_lock_snapshot_commit_or_log_c
         let f = Fixture::new(); f.write("src/file", b"must remain unsaved\n");
         let before = f.observe();
         let report = f.report(&["--json", "save", sentence], "save", 3, "refused");
-        assert!(report.lines().contains("nothing ran")); assert!(report.text("next").contains("mr save"));
+        assert!(report.lines().contains("nothing ran")); assert!(report.text("next").contains("ccwuji save"));
         assert_eq!(f.observe(), before); assert_eq!(f.git.read_ref(SNAP).unwrap(), None); assert!(!f.lock_path().exists());
     }
 }
@@ -126,19 +126,19 @@ fn zone_save_refuses_and_missing_config_is_usage_before_any_work() {
     let f = Fixture::new(); let before = f.observe();
     let zone = check(f.command(&f.zone, &["--json", "save", "Do not save zone"]).output().unwrap(), "save", 3, "refused");
     assert!(zone.lines().contains("zone folder")); assert_eq!(f.observe(), before);
-    fs::remove_file(f.common.join("mortar/config.json")).unwrap();
+    fs::remove_file(f.common.join("wuji/config.json")).unwrap();
     let missing = f.report(&["--json", "save", "Needs config"], "save", 2, "no-config");
-    assert_eq!(missing.text("next"), "mr init");
+    assert_eq!(missing.text("next"), "ccwuji init");
     let plain = f.app(&["save", "Needs config"]);
     assert_eq!(plain.status.code(), Some(2), "{plain:?}");
-    assert!(String::from_utf8(plain.stdout).unwrap().contains("mr init"));
+    assert!(String::from_utf8(plain.stdout).unwrap().contains("ccwuji init"));
     assert_eq!(f.observe(), before); assert!(!f.lock_path().exists());
 }
 
 #[test]
 fn save_with_bad_config_is_usage_and_changes_nothing() {
     let f = Fixture::new(); f.write("src/file", b"unsaved work\n");
-    let path = f.common.join("mortar/config.json"); fs::write(&path, "{").unwrap();
+    let path = f.common.join("wuji").join("config.json"); fs::write(&path, "{").unwrap();
     let before = f.observe();
     let report = f.report(&["--json", "save", "Needs config"], "save", 2, "bad-config");
     assert!(report.lines().contains(path.to_str().unwrap()));

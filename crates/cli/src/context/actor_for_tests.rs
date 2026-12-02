@@ -16,7 +16,7 @@ const HOOK: VerbSpec = VerbSpec {
     kind: VerbKind::Hook,
     lock: LockNeed::NoLock,
     needs_config: false,
-    usage: "mortar guard-hook <hook>",
+    usage: "ccwuji guard-hook <hook>",
 };
 
 #[test]
@@ -29,7 +29,7 @@ const READ_ONLY: VerbSpec = VerbSpec {
     kind: VerbKind::ReadOnly,
     lock: LockNeed::NoLock,
     needs_config: true,
-    usage: "mr log [--actor <name>]",
+    usage: "ccwuji log [--actor <name>]",
 };
 
 #[test]
@@ -43,7 +43,7 @@ const AGENT: VerbSpec = VerbSpec {
     kind: VerbKind::Agent,
     lock: LockNeed::Join,
     needs_config: true,
-    usage: "mr save [--json]",
+    usage: "ccwuji save [--json]",
 };
 
 fn init() -> &'static VerbSpec {
@@ -73,7 +73,7 @@ fn an_agent_verb_refuses_actor_as_usage() {
     assert_eq!(report.exit, ExitCode::Usage);
     assert_eq!(report.verb, "save");
     assert_eq!(report.lines[0], "agent verbs take the actor from the folder record");
-    assert_eq!(report.next, "mr save [--json]");
+    assert_eq!(report.next, "ccwuji save [--json]");
 }
 
 #[test]
@@ -81,14 +81,14 @@ fn an_agent_verb_outside_a_request_folder_is_refused_naming_the_folder() {
     let zone = record(None);
     let cases: [(Option<&FolderRecord>, &str); 2] = [
         (Some(&zone), "this is a zone folder (zone a): agent verbs run in a request folder"),
-        (None, "this directory is not in a Mortar folder"),
+        (None, "this directory is not in a Wuji folder"),
     ];
     for (folder, why) in cases {
         let report = actor_for(&AGENT, folder, None).expect_err("refused");
         assert_eq!(report.exit as i32, 3);
         assert_eq!(report.verb, "save");
         assert_eq!(report.lines, vec![why.to_string(), "nothing ran".to_string()]);
-        assert_eq!(report.next, "run mr save inside a request folder Mortar made");
+        assert_eq!(report.next, "run ccwuji save inside a request folder Wuji made");
     }
 }
 
@@ -122,7 +122,7 @@ fn a_hook_verb_refuses_actor_as_usage() {
     assert_eq!(report.exit, ExitCode::Usage);
     assert_eq!(report.verb, "guard-hook");
     assert_eq!(report.lines[0], "hook verbs are run by git and take no --actor");
-    assert_eq!(report.next, "mortar guard-hook <hook>");
+    assert_eq!(report.next, "ccwuji guard-hook <hook>");
 }
 
 const SETUP: VerbSpec = VerbSpec {
@@ -130,7 +130,7 @@ const SETUP: VerbSpec = VerbSpec {
     kind: VerbKind::Setup,
     lock: LockNeed::NoLock,
     needs_config: false,
-    usage: "mortar install [--json]",
+    usage: "ccwuji install [--json]",
 };
 
 #[test]
@@ -144,5 +144,5 @@ fn a_setup_verb_refuses_actor_as_usage() {
     assert_eq!(report.exit, ExitCode::Usage);
     assert_eq!(report.verb, "install");
     assert_eq!(report.lines[0], "install and uninstall take no --actor");
-    assert_eq!(report.next, "mortar install [--json]");
+    assert_eq!(report.next, "ccwuji install [--json]");
 }

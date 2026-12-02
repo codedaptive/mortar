@@ -1,4 +1,4 @@
-//! One harness install can wire Mortar's skill into.
+//! One harness install can wire Wuji's skill into.
 //! A bare type; harnesses_tests and the planning tests exercise it.
 
 /// `name`: the harness's name on the command line. `folder`: the folder in HOME whose presence detects it.

@@ -94,7 +94,7 @@ fn the_integration_move_is_found_among_a_records_other_moves() {
     let moves = vec![
         mv("refs/heads/main", Some(ONE), TWO),
         mv(INTEGRATION, Some(THREE), FOUR),
-        mv("refs/mortar/squash/core", Some(TWO), ONE),
+        mv("refs/wuji/squash/core", Some(TWO), ONE),
     ];
     assert_eq!(last_integration_old(&[record("op-1", OpPhase::Done, moves)], INTEGRATION), Some(oid(THREE)));
 }

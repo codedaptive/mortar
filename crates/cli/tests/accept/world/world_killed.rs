@@ -15,10 +15,11 @@ static NEXT: AtomicU32 = AtomicU32::new(0);
 
 impl World {
     /// `program <args>` in `cwd`, killed by SIGKILL at the first git it runs with an `update-ref` argument, `crash`
-    /// deciding whether that update-ref runs first. The shim kills its parent, so `program` must start that git
-    /// itself. Its PATH is the shim folder, then the world's PATH, so `mr` and `mortar` resolve by name. The child is
-    /// reaped before this returns, with no timers. Its Ran shows signal 9 when it was killed, or how it ended when it
-    /// never reached an update-ref. On Windows, which has no shim script and no signal, it is an Unsupported error.
+    /// deciding whether that update-ref runs first. The shim kills its parent, so `program` must start that git itself.
+    /// Its PATH is the shim folder, then the world's PATH, so `ccwuji`, for the program and the guard hooks, resolves by name. The
+    /// child is reaped before this returns, with no timers. Its Ran shows signal 9 when it was killed, or how it ended
+    /// when it never reached an update-ref. On Windows, which has no shim script and no signal, it is an Unsupported
+    /// error.
     pub fn killed(&self, cwd: &Path, program: &Path, args: &[&str], crash: Crash) -> io::Result<Ran> {
         let dir = self.root.join(format!("kill-{}", NEXT.fetch_add(1, Ordering::Relaxed)));
         let bin = dir.join("bin");

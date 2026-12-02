@@ -1,5 +1,5 @@
 //! stopped_run_refusal: refused naming the commit the paths were staged on and the tip, owned by the zone; next
-//! restores the paths from that commit, refreshes the folder, then runs mr commit-files again.
+//! restores the paths from that commit, refreshes the folder, then runs ccwuji commit-files again.
 
 use std::path::{Path, PathBuf};
 
@@ -20,15 +20,15 @@ fn the_refusal_names_the_old_commit_the_tip_and_the_restore() {
     for (paths, next) in [
         (
             &["src/a.rs"][..],
-            "git restore --staged --source=1111111111111111111111111111111111111111 -- src/a.rs, then mr folder \
+            "git restore --staged --source=1111111111111111111111111111111111111111 -- src/a.rs, then ccwuji folder \
              refresh /w/core --actor <name> (if the refresh refuses on a path, move that file aside and put \
-             it back after), then mr commit-files again",
+             it back after), then ccwuji commit-files again",
         ),
         (
             &["src/a.rs", "b/c"],
-            "git restore --staged --source=1111111111111111111111111111111111111111 -- src/a.rs b/c, then mr folder \
+            "git restore --staged --source=1111111111111111111111111111111111111111 -- src/a.rs b/c, then ccwuji folder \
              refresh /w/core --actor <name> (if the refresh refuses on a path, move that file aside and put \
-             it back after), then mr commit-files again",
+             it back after), then ccwuji commit-files again",
         ),
     ] {
         let paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
@@ -37,7 +37,7 @@ fn the_refusal_names_the_old_commit_the_tip_and_the_restore() {
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
             lines: vec![
-                "a stopped mr commit-files left the named paths staged on 1111111111111111111111111111111111111111; \
+                "a stopped ccwuji commit-files left the named paths staged on 1111111111111111111111111111111111111111; \
                  zone/core has moved to 2222222222222222222222222222222222222222 since"
                     .to_string(),
                 "nothing was written and no ref moved".to_string(),

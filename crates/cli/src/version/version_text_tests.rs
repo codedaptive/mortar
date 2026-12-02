@@ -1,4 +1,4 @@
-//! version_text: plain "mortar <version> <commit>" on one line; json one object {verb, ok, version, commit} on one
+//! version_text: plain "ccwuji <version> <commit>" on one line; json one object {verb, ok, version, commit} on one
 //! line; neither has a `next:` line.
 //! Unit tests: version_text is pure, and oplog's write_json_string, which it uses, is pure too.
 
@@ -6,12 +6,12 @@ use super::version_text;
 
 #[test]
 fn plain_is_one_line() {
-    assert_eq!(version_text("0.1.0", "0123456789ab", false), "mortar 0.1.0 0123456789ab\n");
+    assert_eq!(version_text("0.1.0", "0123456789ab", false), "ccwuji 0.1.0 0123456789ab\n");
 }
 
 #[test]
 fn an_unknown_commit_is_printed_as_given() {
-    assert_eq!(version_text("0.1.0", "unknown", false), "mortar 0.1.0 unknown\n");
+    assert_eq!(version_text("0.1.0", "unknown", false), "ccwuji 0.1.0 unknown\n");
 }
 
 #[test]

@@ -24,16 +24,16 @@ fn a_worktree_without_a_record_is_not_a_folder_naming_it() {
     assert_eq!(report.outcome, "not-a-folder");
     assert_eq!(
         report.lines,
-        vec!["this directory is not in a Mortar folder: the worktree /r/main has no Mortar record".to_string()]
+        vec!["this directory is not in a Wuji folder: the worktree /r/main has no Wuji record".to_string()]
     );
-    assert_eq!(report.owner.as_deref(), Some("the harness that makes Mortar folders"));
-    assert_eq!(report.next, "run mr join inside a folder Mortar made");
+    assert_eq!(report.owner.as_deref(), Some("the harness that makes Wuji folders"));
+    assert_eq!(report.next, "run ccwuji join inside a folder Wuji made");
 }
 
 #[test]
-fn a_record_mortar_did_not_write_is_refused_naming_the_file() {
+fn a_record_wuji_did_not_write_is_refused_naming_the_file() {
     let error = ContextError::Record(FolderError::Record {
-        path: PathBuf::from("/r/.git/worktrees/a/mortar-folder.json"),
+        path: PathBuf::from("/r/.git/worktrees/a/wuji-folder.json"),
         error: RecordError { reason: "zone is missing".to_string() },
     });
     let report = context_report("save", &error);
@@ -42,9 +42,9 @@ fn a_record_mortar_did_not_write_is_refused_naming_the_file() {
     assert_eq!(report.outcome, "refused");
     assert_eq!(
         report.lines[0],
-        "the folder record /r/.git/worktrees/a/mortar-folder.json is not one Mortar writes: zone is missing"
+        "the folder record /r/.git/worktrees/a/wuji-folder.json is not one Wuji writes: zone is missing"
     );
-    assert_eq!(report.owner.as_deref(), Some("the harness that makes Mortar folders"));
+    assert_eq!(report.owner.as_deref(), Some("the harness that makes Wuji folders"));
 }
 
 #[test]
@@ -63,8 +63,8 @@ fn outside_a_repository_is_a_usage_error_not_a_repository() {
                 "/tmp/elsewhere is in no git repository".to_string(),
                 "git rev-parse --show-toplevel: exit code 128: fatal: not a git repository".to_string(),
             ],
-            owner: Some("the harness that makes Mortar folders".to_string()),
-            next: "run mr save inside the git repository".to_string(),
+            owner: Some("the harness that makes Wuji folders".to_string()),
+            next: "run ccwuji save inside the git repository".to_string(),
             fields: Vec::new(),
         }
     );
@@ -73,7 +73,7 @@ fn outside_a_repository_is_a_usage_error_not_a_repository() {
 #[test]
 fn a_record_that_cannot_be_read_is_a_failure() {
     let error = ContextError::Record(FolderError::Io {
-        path: PathBuf::from("/r/.git/mortar-folder.json"),
+        path: PathBuf::from("/r/.git/wuji-folder.json"),
         source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied"),
     });
     let report = context_report("save", &error);

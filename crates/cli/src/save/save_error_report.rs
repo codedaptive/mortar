@@ -1,19 +1,19 @@
 //! save_error_report: the report of a save that did not happen, one arm per SnapshotError.
 //! The cli writes its own text per arm, for its own exit, owner and next; the inner git, op log, trailer and
-//! change ID errors are shown through their own Display. mr save reports its Git, Trailers, ChangeId and Oplog errors
+//! change ID errors are shown through their own Display. ccwuji save reports its Git, Trailers, ChangeId and Oplog errors
 //! (from the pending move's snapshot, the formatter's snapshot, snapshot::save_from_snapshot and snapshot::save)
-//! through save_step_failure, which passes every other error here; mr status uses this report for the PathNotUtf8
+//! through save_step_failure, which passes every other error here; ccwuji status uses this report for the PathNotUtf8
 //! and CapMismatch errors of its folder_saved_state read.
 
-use oplog::{OpRecord, OpResult};
+use oplog::{OpRecord, OpResult, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use crate::report::{failure_report, head_refusal, ExitCode, Report};
 
 /// The step after a refused sentence.
-const NEXT_SENTENCE: &str = "mr save \"<one line saying what changed>\"";
-/// The step after a HEAD save cannot use: save's own next for head_refusal, naming mr save rather than a repeat.
-const NEXT_HEAD: &str = "check out the request's branch in this folder, then mr save again";
+const NEXT_SENTENCE: &str = "ccwuji save \"<one line saying what changed>\"";
+/// The step after a HEAD save cannot use: save's own next for head_refusal, naming ccwuji save rather than a repeat.
+const NEXT_HEAD: &str = "check out the request's branch in this folder, then ccwuji save again";
 
 /// Refused (exit 3): a bad sentence, an unborn or detached HEAD (head_refusal, with snapshot's Display as its line
 /// and NEXT_HEAD as its next), a HEAD of this request without a change ID
@@ -37,7 +37,7 @@ pub fn save_error_report(error: &SnapshotError) -> Report {
         }
         SnapshotError::ChangeIdMissing { head } => refused(
             vec![
-                format!("HEAD {head} is this request's but carries no Mortar-Change-Id"),
+                format!("HEAD {head} is this request's but carries no {WUJI_CHANGE_ID_KEY}"),
                 "no save commit was written; the snapshot ref may have moved".to_string(),
             ],
             Some(format!("the commit {head}")),
@@ -49,7 +49,7 @@ pub fn save_error_report(error: &SnapshotError) -> Report {
                  snapshot wrote no commit"
             )],
             Some(format!("the file {}", path.display())),
-            "rename the file to a UTF-8 name, then mr save again",
+            "rename the file to a UTF-8 name, then ccwuji save again",
         ),
         SnapshotError::BranchMoved(record) => busy(vec![
             moved_line("the branch", record),
@@ -64,7 +64,7 @@ pub fn save_error_report(error: &SnapshotError) -> Report {
             outcome: "already-done".to_string(),
             lines: vec!["this save was already done".to_string()],
             owner: None,
-            next: "mr join".to_string(),
+            next: "ccwuji join".to_string(),
             fields: Vec::new(),
         },
         SnapshotError::IndexNotSet { commit, error } => Report {

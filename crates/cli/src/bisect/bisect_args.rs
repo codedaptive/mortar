@@ -1,4 +1,4 @@
-//! What `mr bisect` reads from its line.
+//! What `ccwuji bisect` reads from its line.
 //! A bare type; parse_bisect_args_tests exercises it.
 
 use std::time::Duration;

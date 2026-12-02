@@ -1,4 +1,4 @@
-//! The report of an `mr restore-backup` that land's restore_backup answered.
+//! The report of a `ccwuji restore-backup` that land's restore_backup answered.
 
 use land::Restored;
 
@@ -38,7 +38,7 @@ pub fn restore_backup_report(host: &str, restored: &[Restored]) -> Report {
         "nothing to do".to_string()
     } else {
         format!(
-            "each ref left as it is holds another commit than its backup under refs/mortar-backup/{host}/ on the \
+            "each ref left as it is holds another commit than its backup under refs/wuji-backup/{host}/ on the \
              remote; keep it, or move it to the backup's commit by hand"
         )
     };

@@ -1,4 +1,4 @@
-//! `mr sweep`: its words, its reports and its runner.
+//! `ccwuji sweep`: its words, its reports and its runner.
 
 mod parse_sweep_args;
 mod run_sweep;

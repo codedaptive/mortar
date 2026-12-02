@@ -19,5 +19,5 @@ pub fn read_config(common: &Path) -> Result<Option<Config>, ConfigError> {
     };
     decode_config(&text)
         .map(Some)
-        .map_err(|error| ConfigError { reason: format!("{} is not a Mortar config: {}", path.display(), error.reason) })
+        .map_err(|error| ConfigError { reason: format!("{} is not a Wuji config: {}", path.display(), error.reason) })
 }

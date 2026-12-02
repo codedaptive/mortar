@@ -13,7 +13,7 @@ use gitio::GitError;
 use super::restore_check_report;
 use crate::report::{ExitCode, Report};
 
-const STATE: &str = "/w/.git/mortar-join.json";
+const STATE: &str = "/w/.git/wuji-join.json";
 
 fn report(exit: ExitCode, outcome: &str, lines: &[&str], next: &str) -> Report {
     Report {
@@ -35,7 +35,7 @@ fn an_op_that_records_no_paused_join_is_refused_with_a_fresh_join_next() {
             ExitCode::Refused,
             "refused",
             &["op op-9 records no paused join that undo can put back", "nothing was changed"],
-            "change the files, mr save, then mr join",
+            "change the files, ccwuji save, then ccwuji join",
         )
     );
 }
@@ -49,7 +49,7 @@ fn a_recorded_state_that_cannot_be_read_back_is_refused_with_a_fresh_join_next()
             ExitCode::Refused,
             "refused",
             &["the paused join op op-9 recorded cannot be read back: no files key", "nothing was changed"],
-            "change the files, mr save, then mr join",
+            "change the files, ccwuji save, then ccwuji join",
         )
     );
 }
@@ -62,14 +62,14 @@ fn another_paused_join_is_refused_with_status_next() {
         report(
             ExitCode::Refused,
             "refused",
-            &["/w/.git/mortar-join.json holds another paused join, which undo never overwrites", "nothing was changed"],
-            "mr status",
+            &["/w/.git/wuji-join.json holds another paused join, which undo never overwrites", "nothing was changed"],
+            "ccwuji status",
         )
     );
 }
 
 #[test]
-fn a_state_file_mortar_did_not_write_is_refused_and_mended_by_hand() {
+fn a_state_file_wuji_did_not_write_is_refused_and_mended_by_hand() {
     let error = JoinRunError::StateCorrupt { path: PathBuf::from(STATE), reason: "commit is not an oid".to_string() };
     assert_eq!(
         restore_check_report(&error),
@@ -77,11 +77,11 @@ fn a_state_file_mortar_did_not_write_is_refused_and_mended_by_hand() {
             ExitCode::Refused,
             "refused",
             &[
-                "/w/.git/mortar-join.json is not a paused-join file mortar wrote: commit is not an oid",
+                "/w/.git/wuji-join.json is not a paused-join file Wuji wrote: commit is not an oid",
                 "the file is kept",
                 "nothing was changed",
             ],
-            "mend or remove that file by hand, then mr undo",
+            "mend or remove that file by hand, then ccwuji undo",
         )
     );
 }
@@ -94,7 +94,7 @@ fn an_unreadable_state_file_is_a_failure_to_repeat() {
         report(
             ExitCode::Failure,
             "failed",
-            &["/w/.git/mortar-join.json could not be read: boom", "nothing was changed"],
+            &["/w/.git/wuji-join.json could not be read: boom", "nothing was changed"],
             "repeat the same command",
         )
     );
@@ -122,7 +122,7 @@ fn a_write_error_the_check_never_gives_is_a_failure_with_its_own_why() {
         report(
             ExitCode::Failure,
             "failed",
-            &["/w/.git/mortar-join.json could not be written: full", "nothing was changed"],
+            &["/w/.git/wuji-join.json could not be written: full", "nothing was changed"],
             "repeat the same command",
         )
     );

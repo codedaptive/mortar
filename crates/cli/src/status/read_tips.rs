@@ -1,4 +1,4 @@
-//! read_tips: where a folder's branch and its zone's branch stand, for `mr status` and `mr need`.
+//! read_tips: where a folder's branch and its zone's branch stand, for `ccwuji status` and `ccwuji need`.
 //! No unit test: it runs git; missing_branch_report_tests covers the refusal it gives, and the integration test
 //! crates/cli/tests/status_need_runs/status_attempt_folder_tests.rs reads an attempt's try branch with it.
 

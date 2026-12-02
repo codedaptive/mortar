@@ -11,7 +11,7 @@ use crate::undo_reason::{done_record, is_resolve_step, reversed_op};
 /// save), with a move of any ref in `own` or of `zone_ref`. None is Nothing. One that moved `zone_ref` is ZoneOwns;
 /// one that moved any ref not in `own` is NotAStep. Then by kind: "save" is a SetIndex step; "join-rebase" that
 /// is_resolve_step (it records the paused join) is a RestoreJoin step; "join-rebase" with a "folder_tree" value and
-/// no paused join is Resolved (a resolve recorded before mortar recorded the paused join); any other "join-rebase"
+/// no paused join is Resolved (a resolve recorded before Wuji recorded the paused join); any other "join-rebase"
 /// is a MoveFolder step; "undo" is AlreadyUndone with the step of the kind its reason names (save or join-rebase),
 /// else NotAStep; any other kind is NotAStep.
 pub fn choose_undo(records: &[ValuedRecord], actor: &str, own: &[String], zone_ref: &str) -> UndoChoice {

@@ -2,7 +2,7 @@
 //! passed to save_error_report. Unit tests: the errors are built as data.
 
 use gitio::GitError;
-use oplog::{ChangeIdError, MortarTrailerError, OpPhase, OpRecord, OpResult, OplogError};
+use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use super::{save_error_report, save_step_failure};
@@ -35,7 +35,7 @@ fn git_failure_describes_the_possible_snapshot_move() {
 #[test]
 fn trailers_failure_describes_the_possible_snapshot_move() {
     assert_eq!(
-        save_step_failure(&SnapshotError::Trailers(MortarTrailerError::Git(git_error())), None),
+        save_step_failure(&SnapshotError::Trailers(WujiTrailerError::Git(git_error())), None),
         Report {
             verb: "save".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(), owner: None,
             next: "repeat the same command".to_string(), fields: vec![],
@@ -76,7 +76,7 @@ fn oplog_failure_before_the_intent_says_an_op_may_be_open() {
             verb: "save".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(), owner: None,
             next: "repeat the same command".to_string(), fields: vec![],
             lines: vec![
-                "malformed op data: no op_id; mortar did not write this text, so check what did".to_string(),
+                "malformed op data: no op_id; Wuji did not write this text, so check what did".to_string(),
                 "the snapshot ref and the branch may have moved, and an op may be left open; the next command that takes the join lock settles it".to_string(),
                 "a repeat finishes the save once the failure above is fixed".to_string(),
             ],
@@ -124,7 +124,7 @@ fn refusal_puts_earlier_snapshot_move_first() {
             next: "ask the zone's coordinator to mend HEAD's trailers".to_string(), fields: vec![],
             lines: vec![
                 "the snapshot ref moved as the work was saved first".to_string(),
-                "HEAD 1111111111111111111111111111111111111111 is this request's but carries no Mortar-Change-Id".to_string(),
+                format!("HEAD 1111111111111111111111111111111111111111 is this request's but carries no {WUJI_CHANGE_ID_KEY}"),
                 "no save commit was written; the snapshot ref may have moved".to_string(),
             ],
         }

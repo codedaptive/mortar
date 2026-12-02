@@ -40,6 +40,8 @@ fn config() -> Config {
         cap_bytes: 5_242_880,
         floor_bytes: 0,
         formatter: None,
+        evidence: None,
+        save_refuse: None,
     }
 }
 
@@ -126,7 +128,7 @@ fn no_folder_is_a_failure() {
 fn no_config_is_a_failure() {
     let mut context = request_context(None);
     context.config = None;
-    assert_save_failure(&save_run_for(&context, "save").unwrap_err(), "save runs with the Mortar config, and the shell gave it none");
+    assert_save_failure(&save_run_for(&context, "save").unwrap_err(), "save runs with the Wuji config, and the shell gave it none");
 }
 
 #[test]

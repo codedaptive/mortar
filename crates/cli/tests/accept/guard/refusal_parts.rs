@@ -1,6 +1,6 @@
 //! Reads the guard's refusal out of what a refused git command printed.
 
-/// The refusal's why, owner and next, as `mortar guard-hook` prints them in plain text (one why line, then
+/// The refusal's why, owner and next, as `ccwuji guard-hook` prints them in plain text (one why line, then
 /// "owner: <owner>", then "next: <next>") and git passes them on among its own lines: why is the line just before
 /// the first "owner: " line, next the first "next: " line after it. All three are "" when no line starts with
 /// "owner: ", and why or next is "" when its line is missing.

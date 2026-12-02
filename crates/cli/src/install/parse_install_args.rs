@@ -1,15 +1,13 @@
-//! parse_install_args: `mr install`'s arguments.
+//! parse_install_args: `ccwuji install`'s arguments.
 
 use super::{find_harness, HarnessSpec, InstallOptions, SkillLocation, HARNESSES};
 
-/// The options `rest` asks for, or the usage reason (exit 2 by the caller). Switches: `--no-place`,
-/// `--short-name`, `-y`/`--yes`. Valued flags, as `--flag <v>` or `--flag=<v>`: `--target` (a comma list of
+/// The options `rest` asks for, or the usage reason (exit 2 by the caller). Switches: `--no-place`, `-y`/`--yes`. Valued flags, as `--flag <v>` or `--flag=<v>`: `--target` (a comma list of
 /// harnesses), `--mode` (skill only), `--location` (global or local). A flag given twice, a missing or empty value,
 /// or any other word is a usage error.
 pub fn parse_install_args(rest: &[String]) -> Result<InstallOptions, String> {
     let mut options = InstallOptions {
         no_place: false,
-        short_name: false,
         targets: None,
         yes: false,
         location: SkillLocation::Global,
@@ -24,7 +22,7 @@ pub fn parse_install_args(rest: &[String]) -> Result<InstallOptions, String> {
         let unexpected = || format!("unexpected word {word:?} in install");
         // -y and --yes are one flag, so either after the other is the flag given twice.
         let key = if flag == "-y" { "--yes" } else { flag };
-        if !["--no-place", "--short-name", "--yes", "--target", "--mode", "--location"].contains(&key) {
+        if !["--no-place", "--yes", "--target", "--mode", "--location"].contains(&key) {
             return Err(unexpected());
         }
         if seen.contains(&key) {
@@ -33,9 +31,8 @@ pub fn parse_install_args(rest: &[String]) -> Result<InstallOptions, String> {
         seen.push(key);
         match (key, inline) {
             ("--no-place", None) => options.no_place = true,
-            ("--short-name", None) => options.short_name = true,
             ("--yes", None) => options.yes = true,
-            ("--no-place" | "--short-name" | "--yes", Some(_)) => return Err(unexpected()),
+            ("--no-place" | "--yes", Some(_)) => return Err(unexpected()),
             _ => {
                 let value = match inline.or_else(|| words.next().map(String::as_str)) {
                     None | Some("") => return Err(format!("{flag} needs a value")),
@@ -54,9 +51,9 @@ fn apply_value(options: &mut InstallOptions, flag: &str, value: &str) -> Result<
         ("--target", list) => options.targets = Some(parse_targets(list)?),
         ("--mode", "skill") => {}
         ("--mode", "mcp" | "both") => {
-            return Err("Mortar offers --mode skill only; mcp and both are Tessera's".to_string())
+            return Err("Wuji offers --mode skill only; mcp and both are Tessera's".to_string())
         }
-        ("--mode", other) => return Err(format!("unknown mode {other:?}: Mortar offers skill")),
+        ("--mode", other) => return Err(format!("unknown mode {other:?}: Wuji offers skill")),
         ("--location", "global") => options.location = SkillLocation::Global,
         ("--location", "local") => options.location = SkillLocation::Local,
         (_, other) => return Err(format!("unknown location {other:?}: global or local")),

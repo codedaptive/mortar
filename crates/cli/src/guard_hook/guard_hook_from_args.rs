@@ -1,4 +1,4 @@
-//! guard_hook_from_args: the words after `mortar guard-hook`, read as the hook git ran.
+//! guard_hook_from_args: the words after `ccwuji guard-hook`, read as the hook git ran.
 
 use land::GuardHook;
 

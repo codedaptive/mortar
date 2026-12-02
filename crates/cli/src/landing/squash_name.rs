@@ -4,7 +4,7 @@
 use gitio::Oid;
 use oplog::ChangeId;
 
-/// A squash named by its commit, or by the change ID one squash ref under refs/mortar/squash/ carries.
+/// A squash named by its commit, or by the change ID one squash ref under refs/wuji/squash/ carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SquashName {
     Commit(Oid),

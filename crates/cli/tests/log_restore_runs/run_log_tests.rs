@@ -1,9 +1,9 @@
-//! run_log: with one op in the log, plain `mr log` lists it and prints no records, and `mr --json log` puts the log's
+//! run_log: with one op in the log, plain `ccwuji log` lists it and prints no records, and `ccwuji --json log` puts the log's
 //! own line in "records", byte for byte: for a line with no values and no remote mark, and for a done push
 //! line carrying values and a remote mark, so --json gives the values and the mark exactly as oplog wrote
 //! them.
-//! The mortar binary runs as a child in a throwaway repository (testkit's TestRepo, removed
-//! after the test) whose config `mr init` writes first; real git answers its common dir, and oplog reads a real op
+//! The ccwuji binary runs as a child in a throwaway repository (testkit's TestRepo, removed
+//! after the test) whose config `ccwuji init` writes first; real git answers its common dir, and oplog reads a real op
 //! log file holding one line written here by hand. Children run with GIT_CONFIG_GLOBAL=/dev/null and
 //! GIT_CONFIG_NOSYSTEM=1. The cli lane owns it. log's usage cases are ZUTs in
 //! crates/cli/src/log/run_log_tests.rs.
@@ -15,32 +15,32 @@ use std::process::{Command, Output, Stdio};
 use testkit::TestRepo;
 
 /// The next step of a log that listed ops (log_report's "listed").
-const LISTED_NEXT: &str = "mr restore <op id> <full ref name>... --actor <name> sets refs back as of one of these ops";
+const LISTED_NEXT: &str = "ccwuji restore <op id> <full ref name>... --actor <name> sets refs back as of one of these ops";
 
 /// One op with no values and no remote mark, in oplog's key order.
-const OP_1: &str = r#"{"op_id":"op-1","key":"k","kind":"save","actor":"core/fix-1","reason":"mortar save","at":5,"phase":"intent","moves":[{"ref":"refs/heads/req/core/fix-1","old":null,"new":"cccccccccccccccccccccccccccccccccccccccc"}]}"#;
+const OP_1: &str = r#"{"op_id":"op-1","key":"k","kind":"save","actor":"core/fix-1","reason":"ccwuji save","at":5,"phase":"intent","moves":[{"ref":"refs/heads/req/core/fix-1","old":null,"new":"cccccccccccccccccccccccccccccccccccccccc"}]}"#;
 
 /// One done push carrying a folder_tree value and the remote mark "origin", in oplog's key order
 /// (encode_marked_record: the record, then "values", then "remote" last).
-const MARKED_OP: &str = r#"{"op_id":"op-2","key":"publish-k","kind":"push","actor":"core/fix-1","reason":"mortar publish","at":6,"phase":"done","moves":[{"ref":"refs/heads/main","old":"cccccccccccccccccccccccccccccccccccccccc","new":"dddddddddddddddddddddddddddddddddddddddd"}],"result":{"outcome":"moved"},"values":[{"name":"folder_tree","value":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}],"remote":"origin"}"#;
+const MARKED_OP: &str = r#"{"op_id":"op-2","key":"publish-k","kind":"push","actor":"core/fix-1","reason":"ccwuji publish","at":6,"phase":"done","moves":[{"ref":"refs/heads/main","old":"cccccccccccccccccccccccccccccccccccccccc","new":"dddddddddddddddddddddddddddddddddddddddd"}],"result":{"outcome":"moved"},"values":[{"name":"folder_tree","value":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}],"remote":"origin"}"#;
 
-fn mortar(cwd: &Path, args: &[&str]) -> Output {
+fn ccwuji(cwd: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear()
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("TMPDIR", &tmp.0)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(cwd).env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("USERPROFILE", cwd).env("TMPDIR", &tmp.0)
         .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
         .args(args).stdin(Stdio::null()).output().unwrap()
 }
 
-/// The binary's `mr log` (plain, or with --json) in a throwaway repository whose op log holds the one line `line`.
+/// The binary's `ccwuji log` (plain, or with --json) in a throwaway repository whose op log holds the one line `line`.
 fn log_of_one_op(line: &str, json: bool) -> Output {
     let repo = TestRepo::new().expect("a throwaway repository");
-    let init = mortar(&repo.path, &[
+    let init = ccwuji(&repo.path, &[
         "--actor", "harness", "init", "--origin", "main", "--integration", "integration", "--remote", "origin",
     ]);
     assert!(init.status.success(), "init: {init:?}");
-    fs::write(repo.path.join(".git/mortar/oplog.jsonl"), format!("{line}\n")).expect("the op log");
-    let output = mortar(&repo.path, if json { &["--json", "log"] } else { &["log"] });
+    fs::write(repo.path.join(".git/wuji/oplog.jsonl"), format!("{line}\n")).expect("the op log");
+    let output = ccwuji(&repo.path, if json { &["--json", "log"] } else { &["log"] });
     repo.close().expect("the repository is removed");
     output
 }
@@ -65,7 +65,7 @@ fn assert_json_records(output: &Output, line: &str) {
 #[test]
 fn plain_log_lists_the_op_with_no_records() {
     assert_plain(&log_of_one_op(OP_1, false), &[
-        "op-1 intent save by core/fix-1 at 5 key k: mortar save",
+        "op-1 intent save by core/fix-1 at 5 key k: ccwuji save",
         "  refs/heads/req/core/fix-1 absent -> cccccccccccccccccccccccccccccccccccccccc",
     ]);
 }
@@ -78,7 +78,7 @@ fn json_log_holds_the_logs_own_line() {
 #[test]
 fn plain_log_lists_a_marked_op_with_no_records() {
     assert_plain(&log_of_one_op(MARKED_OP, false), &[
-        "op-2 done push by core/fix-1 at 6 key publish-k: mortar publish",
+        "op-2 done push by core/fix-1 at 6 key publish-k: ccwuji publish",
         "  refs/heads/main cccccccccccccccccccccccccccccccccccccccc -> dddddddddddddddddddddddddddddddddddddddd",
     ]);
 }

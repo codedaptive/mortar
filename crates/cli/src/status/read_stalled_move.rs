@@ -4,21 +4,21 @@
 //! No unit test: it reads the op log and runs git; recovered_records_tests, find_pending_move_tests and
 //! move_stalled_tests cover its decisions. The integration tests
 //! crates/cli/tests/status_need_runs/{precheck_status,handoff,status}.rs and
-//! across_kits/undo_save_join_resolve/{rebases,resolve_undo}.rs cover, with the mortar binary as a child process in a
+//! across_kits/undo_save_join_resolve/{rebases,resolve_undo}.rs cover, with the ccwuji binary as a child process in a
 //! request folder made by the landing verbs in a throwaway repository (tests running real git set
 //! GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
 //! - a kill after join's rebase op and before the folder move: status reports the stall (the request ref, the new
-//!   tip and the folder's old tip) and gives next mr join; after the move status reports no stall;
+//!   tip and the folder's old tip) and gives next ccwuji join; after the move status reports no stall;
 //! - a join rebase killed after its update-ref and before its Done record (testkit PATH kill shim,
-//!   KillPoint::After): status exits 0 with the stall and next mr join, stalled_from/stalled_to the op's
-//!   old/new; refs, index and op log unchanged by status; mr join then finishes the move;
+//!   KillPoint::After): status exits 0 with the stall and next ccwuji join, stalled_from/stalled_to the op's
+//!   old/new; refs, index and op log unchanged by status; ccwuji join then finishes the move;
 //! - an undo of a plain join rebase whose folder move was refused: status reports the undo's stall (the request ref
-//!   back at the tip before the rebase, the folder at the rebased tip) and gives next mr undo;
-//! - after mr undo of a resolve's final join step: status reports no stall, shows the paused join
-//!   and gives next mr resolve; the next save, join or resolve moves no folder files;
+//!   back at the tip before the rebase, the folder at the rebased tip) and gives next ccwuji undo;
+//! - after ccwuji undo of a resolve's final join step: status reports no stall, shows the paused join
+//!   and gives next ccwuji resolve; the next save, join or resolve moves no folder files;
 //! - a kill after join's rebase op and after the folder move's set_index(folder_tree), before the move itself: status
 //!   reports the stall (integration test to write, not written here: no test in the files above kills there);
-//! - a finished move followed by a staged edit is not reported as a stall (next mr save);
+//! - a finished move followed by a staged edit is not reported as a stall (next ccwuji save);
 //! - an index with unmerged entries (left by git run by hand in the folder) is not reported as a stall;
 //! - status moves no ref and leaves the repository's files alone: refs, the folder's index and the op log are
 //!   unchanged after it.

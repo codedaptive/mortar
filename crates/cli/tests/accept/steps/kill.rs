@@ -1,5 +1,5 @@
 //! Step 3, nothing lost, nothing twice: its body is crate::kill::run_kill, the set-up, the four cases
-//! (case 3 killed before and after) each killing `mr` with World::killed, and the consistency items after each.
+//! (case 3 killed before and after) each killing `ccwuji` with World::killed, and the consistency items after each.
 
 use super::{Gate, StepSpec};
 

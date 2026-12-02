@@ -1,12 +1,12 @@
-//! `mortar rereview <reviewed> <new>`: two squashes of one change answer rereviewed with both ids and a diff that
+//! `ccwuji rereview <reviewed> <new>`: two squashes of one change answer rereviewed with both ids and a diff that
 //! names the file the second squash added and not the line both carry, with same_patch false and next telling the
 //! caller to hand the diff to the reviewer; squashes of two changes are refused as
 //! not-same-change (exit 3); one word, three words and a word that is not a full commit id are usage errors (exit 2)
 //! with rereview's usage line as next.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! The squashes are made in setup through land::squash_with_commit_hooks under the land lock.
 //! Tests to write (not written here):
-//! - without a config: exit 2, next mortar init (the shell's load_config);
+//! - without a config: exit 2, next ccwuji init (the shell's load_config);
 //! - RereviewError::Git and RereviewError::Trailers texts (git or the trailers must fail);
 //! - RereviewError::NoParent: a root commit;
 //! - acceptance step 1's checks 7, 9, 11 and 12 through these verbs on two zones.
@@ -23,7 +23,7 @@ use land::{LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
-const USAGE: &str = "mr rereview <reviewed commit> <new commit> --actor <name> [--key <operation key>] [--json]";
+const USAGE: &str = "ccwuji rereview <reviewed commit> <new commit> --actor <name> [--key <operation key>] [--json]";
 const X: &str = "x1\nx2\nx3\nx4\nx5\nx6\nx7\nx8\n";
 const X_EDIT_LINE: &str = "zone edit of x1";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\nx4\nx5\nx6\nx7\nx8\n";
@@ -88,11 +88,11 @@ pub(super) fn squash_in_setup(root: &Path, zone: &str) -> Squash {
     }
 }
 
-/// `mortar <args>` run in `root`, git's config isolated.
-pub(super) fn mortar(root: &Path, args: &[&str]) -> Output {
+/// `ccwuji <args>` run in `root`, git's config isolated.
+pub(super) fn ccwuji(root: &Path, args: &[&str]) -> Output {
     let home = crate::support::OwnDir::new();
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &home.0).env("TMPDIR", &home.0)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &home.0).env("USERPROFILE", &home.0).env("TMPDIR", &home.0)
         .env("CODETEAM_SESSION", "rereview-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
 
@@ -112,7 +112,7 @@ fn two_squashes_of_one_change(root: &Path) -> (Squash, Squash) {
 fn rereview_of_two_squashes_of_one_change_shows_only_what_changed() {
     let (_repo, root) = repo();
     let (reviewed, new) = two_squashes_of_one_change(&root);
-    let output = mortar(&root, &["--actor", "accept", "--json", "rereview", reviewed.commit.as_str(), new.commit.as_str()]);
+    let output = ccwuji(&root, &["--actor", "accept", "--json", "rereview", reviewed.commit.as_str(), new.commit.as_str()]);
     let report = check(output, "rereview", 0, "rereviewed");
     assert_eq!(report.text("reviewed"), reviewed.commit.as_str());
     assert_eq!(report.text("new"), new.commit.as_str());
@@ -130,7 +130,7 @@ fn rereview_of_two_different_changes_is_not_same_change() {
     commit_on(&root, "zone/b", "src/b/y", "zone edit of y\n");
     let a = squash_in_setup(&root, "a");
     let b = squash_in_setup(&root, "b");
-    let output = mortar(&root, &["--actor", "accept", "--json", "rereview", a.commit.as_str(), b.commit.as_str()]);
+    let output = ccwuji(&root, &["--actor", "accept", "--json", "rereview", a.commit.as_str(), b.commit.as_str()]);
     check(output, "rereview", 3, "not-same-change");
 }
 
@@ -144,7 +144,7 @@ fn rereview_usage_errors_name_rereviews_usage() {
         &["--actor", "accept", "--json", "rereview", reviewed, new, reviewed],
         &["--actor", "accept", "--json", "rereview", "HEAD", new],
     ] {
-        let report = check(mortar(&root, args), "rereview", 2, "usage");
+        let report = check(ccwuji(&root, args), "rereview", 2, "usage");
         assert_eq!(report.text("next"), USAGE, "{args:?}");
     }
 }

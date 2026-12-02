@@ -1,4 +1,4 @@
-//! read_status: what `mr status` reports about a request or attempt folder, read without changing anything; a
+//! read_status: what `ccwuji status` reports about a request or attempt folder, read without changing anything; a
 //! request folder's base and partners are read beside it by read_base_status.
 //! An attempt folder's progress is read from its own try branch and snapshot by read_progress; its
 //! overlaps stay the request's.
@@ -7,13 +7,13 @@
 //! status_lines_tests, status_fields_tests, is_joined_tests and move_stalled_tests cover the decisions made from
 //! what it reads, and status_report_tests the report, in both rendered forms.
 //! The integration tests crates/cli/tests/status_need_runs/{status,need,status_joined_tests}.rs cover, with the
-//! mortar binary as a child process in a request folder made by the landing verbs in a throwaway repository (tests
+//! ccwuji binary as a child process in a request folder made by the landing verbs in a throwaway repository (tests
 //! running real git set GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
-//! - an unsaved edit gives next mr save;
-//! - a real paused join gives its paused commit and files, next mr resolve;
+//! - an unsaved edit gives next ccwuji save;
+//! - a real paused join gives its paused commit and files, next ccwuji resolve;
 //! - an over-cap new file is listed with the cap;
 //! - a needed path outside the work order is listed as a gap;
-//! - work snapshotted after a join but never saved to the request branch is neither saved nor joined, next mr
+//! - work snapshotted after a join but never saved to the request branch is neither saved nor joined, next ccwuji
 //!   save (the integration test crates/cli/tests/status_need_runs/status_joined_tests.rs);
 //! - status moves no ref and leaves the repository's files alone: refs, the folder's index and the op log are
 //!   unchanged after it.

@@ -1,21 +1,21 @@
 //! One of step 5's zones, made into folders and measured. Real repositories, processes, files and a clock: the drive
-//! (steps/disk.rs) runs it through run_disk on every drive whose mr init check line held, once for the all-packages
+//! (steps/disk.rs) runs it through run_disk on every drive whose ccwuji init check line held, once for the all-packages
 //! zone, and then once for the one-kit zone when the plan has a kit and the init registering it held.
 
 use std::path::Path;
 
-use super::{actor_mr, reply_number, time_build, time_snapshot, tree_bytes, ZoneNumbers, ZonePlan};
+use super::{actor_ccwuji, reply_number, time_build, time_snapshot, tree_bytes, ZoneNumbers, ZonePlan};
 use crate::report::Checks;
 use crate::stage::Reply;
 use crate::world::World;
 
 /// In the copy at `head`, for the zone `zone` (its folders at `<root>/<zone_folder>` and `<root>/<request_folder>`,
-/// under world.root, the step's own scratch, which run_step removes after the body), in order: `mr folder zone`
+/// under world.root, the step's own scratch, which run_step removes after the body), in order: `ccwuji folder zone`
 /// from `head`; the zone folder's bytes (.git and target left out); the plan's debug build, timed in the zone folder;
-/// `mr folder request` with the plan's request folder as its path, made after the build so any build output Mortar
+/// `ccwuji folder request` with the plan's request folder as its path, made after the build so any build output Wuji
 /// shares with it is in it; the request folder's bytes (.git and target left out) and, when the build was taken,
-/// again with its build output (.git alone left out); `mr disk` in the copy, its lines logged as "mr disk after
-/// <label>: <line>", for its store bytes; mr snapshot's wall time after a small edit to the plan's edit file. Each
+/// again with its build output (.git alone left out); `ccwuji disk` in the copy, its lines logged as "ccwuji disk after
+/// <label>: <line>", for its store bytes; ccwuji snapshot's wall time after a small edit to the plan's edit file. Each
 /// folder line is a check line when `as_checks`, else a log line "<did>: <saw>"; one that did not hold leaves every
 /// later number not taken, saying why.
 pub fn measure_zone(
@@ -29,28 +29,28 @@ pub fn measure_zone(
 ) -> ZoneNumbers {
     let zone_path = world.root.join(zone_folder);
     let zone_text = zone_path.to_string_lossy().into_owned();
-    let made = actor_mr(world, copy, &["folder", "zone", zone, &zone_text, "--start", head]);
-    let did = format!("mr folder zone {zone} <root>/{zone_folder} --start {head} --actor accept");
+    let made = actor_ccwuji(world, copy, &["folder", "zone", zone, &zone_text, "--start", head]);
+    let did = format!("ccwuji folder zone {zone} <root>/{zone_folder} --start {head} --actor accept");
     if !folder_line(checks, as_checks, &did, &made) {
-        return not_taken("the mr folder zone line did not hold");
+        return not_taken("the ccwuji folder zone line did not hold");
     }
     let zone_bytes = measured(&zone_path, &[".git", "target"]);
     let build = plan.build.clone().and_then(|build| time_build(&zone_path, &build));
     let request_path = world.root.join(request_folder);
     let request_text = request_path.to_string_lossy().into_owned();
     let paths = &plan.request_dir;
-    let made = actor_mr(world, copy, &["folder", "request", zone, zone, &request_text, "--paths", paths]);
-    let did = format!("mr folder request {zone} {zone} <root>/{request_folder} --paths {paths} --actor accept");
+    let made = actor_ccwuji(world, copy, &["folder", "request", zone, zone, &request_text, "--paths", paths]);
+    let did = format!("ccwuji folder request {zone} {zone} <root>/{request_folder} --paths {paths} --actor accept");
     if !folder_line(checks, as_checks, &did, &made) {
-        return ZoneNumbers { zone_folder: zone_bytes, build, ..not_taken("the mr folder request line did not hold") };
+        return ZoneNumbers { zone_folder: zone_bytes, build, ..not_taken("the ccwuji folder request line did not hold") };
     }
     let request_bytes = measured(&request_path, &[".git", "target"]);
     let built_request = build.clone().and_then(|_| measured(&request_path, &[".git"]));
-    let disk = actor_mr(world, copy, &["disk"]);
+    let disk = actor_ccwuji(world, copy, &["disk"]);
     for line in &disk.lines {
-        checks.log(&format!("mr disk after {label}: {line}"));
+        checks.log(&format!("ccwuji disk after {label}: {line}"));
     }
-    let store = reply_number(&disk, "store_bytes").map_err(|why| format!("mr disk --actor accept --json: {why}"));
+    let store = reply_number(&disk, "store_bytes").map_err(|why| format!("ccwuji disk --actor accept --json: {why}"));
     ZoneNumbers {
         zone_folder: zone_bytes,
         build,
@@ -61,7 +61,7 @@ pub fn measure_zone(
     }
 }
 
-/// The folder line as a check line, or as a log line that decides nothing; whether `mr folder` made the folder.
+/// The folder line as a check line, or as a log line that decides nothing; whether `ccwuji folder` made the folder.
 fn folder_line(checks: &mut Checks, as_checks: bool, did: &str, made: &Reply) -> bool {
     let held = made.is(0, "made");
     if as_checks {

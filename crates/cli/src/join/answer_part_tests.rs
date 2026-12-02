@@ -95,7 +95,7 @@ fn rebased_says_the_tests_run_again_and_joins_next() {
             fields: vec![text("from", FROM), text("to", TO)],
             exit: ExitCode::Done,
             outcome: "rebased",
-            next: "mr join",
+            next: "ccwuji join",
         })
     );
 }
@@ -116,7 +116,7 @@ fn rebased_names_the_move_that_preceded_it() {
             fields: vec![text("from", FROM), text("to", TO)],
             exit: ExitCode::Done,
             outcome: "rebased",
-            next: "mr join",
+            next: "ccwuji join",
         })
     );
 }
@@ -126,7 +126,7 @@ fn conflicted_lists_each_file_and_resolves_next() {
     let answer = JoinAnswer::Conflicted {
         commit: oid(COMMIT),
         files: vec![PathBuf::from("src/a.rs"), PathBuf::from("b.txt")],
-        state: PathBuf::from("/w/.git/mortar-join.json"),
+        state: PathBuf::from("/w/.git/wuji-join.json"),
     };
     assert_eq!(
         answer_part(&answer, REQUEST, None),
@@ -137,17 +137,17 @@ fn conflicted_lists_each_file_and_resolves_next() {
                     .to_string(),
                 "  src/a.rs".to_string(),
                 "  b.txt".to_string(),
-                "mr resolve writes both sides into these files with markers; fix them, then run mr resolve again"
+                "ccwuji resolve writes both sides into these files with markers; fix them, then run ccwuji resolve again"
                     .to_string(),
             ],
             fields: vec![
                 text("commit", COMMIT),
                 ("files".to_string(), OutValue::Texts(vec!["src/a.rs".to_string(), "b.txt".to_string()])),
-                text("state", "/w/.git/mortar-join.json"),
+                text("state", "/w/.git/wuji-join.json"),
             ],
             exit: ExitCode::Conflict,
             outcome: "conflicted",
-            next: "mr resolve",
+            next: "ccwuji resolve",
         })
     );
 }
@@ -171,7 +171,7 @@ fn joined_names_the_move_that_preceded_it() {
 fn conflicted_names_the_move_that_preceded_it() {
     let answer = JoinAnswer::Conflicted {
         commit: oid(COMMIT), files: vec![PathBuf::from("src/a.rs")],
-        state: PathBuf::from("/w/.git/mortar-join.json"),
+        state: PathBuf::from("/w/.git/wuji-join.json"),
     };
     assert_eq!(
         answer_part(&answer, REQUEST, Some("refs/heads/req/core/fix-1 moved as the work was saved first")),
@@ -179,14 +179,14 @@ fn conflicted_names_the_move_that_preceded_it() {
             lines: vec![
                 "conflicted: commit 3333333333333333333333333333333333333333 did not apply; refs/heads/req/core/fix-1 moved as the work was saved first; no other ref moved and the folder stays at the request tip".to_string(),
                 "  src/a.rs".to_string(),
-                "mr resolve writes both sides into these files with markers; fix them, then run mr resolve again".to_string(),
+                "ccwuji resolve writes both sides into these files with markers; fix them, then run ccwuji resolve again".to_string(),
             ],
             fields: vec![
                 ("commit".to_string(), OutValue::Text("3333333333333333333333333333333333333333".to_string())),
                 ("files".to_string(), OutValue::Texts(vec!["src/a.rs".to_string()])),
-                ("state".to_string(), OutValue::Text("/w/.git/mortar-join.json".to_string())),
+                ("state".to_string(), OutValue::Text("/w/.git/wuji-join.json".to_string())),
             ],
-            exit: ExitCode::Conflict, outcome: "conflicted", next: "mr resolve",
+            exit: ExitCode::Conflict, outcome: "conflicted", next: "ccwuji resolve",
         })
     );
 }

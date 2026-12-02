@@ -19,6 +19,8 @@ fn config() -> Config {
         cap_bytes: 1,
         floor_bytes: 0,
         formatter: None,
+        evidence: None,
+        save_refuse: None,
     }
 }
 

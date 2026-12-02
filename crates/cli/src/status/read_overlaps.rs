@@ -4,7 +4,7 @@
 //! No unit test: it runs git and reads folder records; open_requests_for_tests and overlaps_with_tests
 //! cover its decisions. crates/cli/tests/status_need_runs/status_partners_tests.rs covers a request cut with a
 //! partner, whose partner's changes are not counted as its own. The integration tests
-//! crates/cli/tests/status_need_runs/status.rs cover, with the mortar binary
+//! crates/cli/tests/status_need_runs/status.rs cover, with the ccwuji binary
 //! as a child process in request folders made by the landing verbs in a throwaway repository (tests running real git set
 //! GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
 //! - two requests of one zone changing one path: status in either gives the overlap line naming the other and that
@@ -25,7 +25,7 @@ use super::{open_requests_for, overlaps_with};
 use crate::report::{failure_report, Report};
 use crate::request_base::fork_point;
 
-/// Every worktree but bare and prunable ones is read for its folder record (a worktree with none is not a Mortar
+/// Every worktree but bare and prunable ones is read for its folder record (a worktree with none is not a Wuji
 /// folder and is skipped); each record of `zone` naming a request gets its request branch's tip and its snapshot
 /// ref's commit. open_requests_for picks the zone's open requests, each based at request_base's fork_point: the
 /// recorded base for its Request folder cut with partners, else the merge base of its tip and `zone_tip`; join's

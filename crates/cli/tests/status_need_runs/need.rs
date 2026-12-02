@@ -5,7 +5,7 @@ use std::{fs, path::PathBuf};
 
 #[test]
 fn need_expands_real_cone_records_gap_and_repeats_once_with_status_next() {
-    // mortar need -> join lock/recover -> folders::need -> actual sparse cone/record -> read_status next.
+    // ccwuji need -> join lock/recover -> folders::need -> actual sparse cone/record -> read_status next.
     let n = Need::new(); let refs = raw(&n.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let first = n.report(&["--json", "need", "sub/"], 0, "needed");
     assert_eq!(first.text("path"), "sub"); assert!(first.flag("gap"));

@@ -1,4 +1,4 @@
-//! The built mortar and mr binaries across kits, with folders, snapshot, join, land, gitio and oplog below cli and
+//! The built ccwuji binary across kits, with folders, snapshot, join, land, gitio and oplog below cli and
 //! real Git, against throwaway repositories: bisect_backup, after_publish, snapshot_overlap_disk_sweep and
 //! undo_save_join_resolve. They share this target because their fixtures build on each other.
 #[allow(dead_code)]

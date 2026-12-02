@@ -1,4 +1,4 @@
-//! The binary's entry: the one body behind both names, `mortar` and `mr`.
+//! The binary's entry: the body of `ccwuji`.
 
 mod main_entry;
 

@@ -19,7 +19,7 @@ const SNAP: &str = "4444444444444444444444444444444444444444";
 const OLD: &str = "5555555555555555555555555555555555555555";
 const NEW: &str = "6666666666666666666666666666666666666666";
 const REQUEST_REF: &str = "refs/heads/req/core/fix-1";
-const SNAP_REF: &str = "refs/mortar/snap/core/fix-1";
+const SNAP_REF: &str = "refs/wuji/snap/core/fix-1";
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -73,10 +73,10 @@ fn the_first_run_lists_files_written_skipped_paths_and_submodules() {
                 "  src/a.rs".to_string(),
                 "  b.txt".to_string(),
                 "skipped (no version in the conflicted tree): moved.rs".to_string(),
-                "submodule vendor/lib: set its commit in the folder, then mr resolve".to_string(),
+                "submodule vendor/lib: set its commit in the folder, then ccwuji resolve".to_string(),
             ],
             owner: None,
-            next: "fix the files, then mr resolve".to_string(),
+            next: "fix the files, then ccwuji resolve".to_string(),
             fields: vec![
                 null("finished_move_from"),
                 null("finished_move_to"),
@@ -122,7 +122,7 @@ fn a_rebase_reports_as_join_does_with_the_snapshot_after_a_finished_move() {
                 "the unit tests must run again".to_string(),
             ],
             owner: None,
-            next: "mr join".to_string(),
+            next: "ccwuji join".to_string(),
             fields: vec![
                 text("finished_move_from", OLD),
                 text("finished_move_to", NEW),
@@ -141,7 +141,7 @@ fn a_conflict_on_a_later_commit_reports_as_join_does() {
     let answer = JoinAnswer::Conflicted {
         commit: oid(TWO),
         files: paths(&["src/c.rs"]),
-        state: PathBuf::from("/r/.git/worktrees/fix-1/mortar-join.json"),
+        state: PathBuf::from("/r/.git/worktrees/fix-1/wuji-join.json"),
     };
     assert_eq!(
         resolve_report(&outcome(None, answer)),
@@ -154,18 +154,18 @@ fn a_conflict_on_a_later_commit_reports_as_join_does() {
                  folder stays at the request tip"
                     .to_string(),
                 "  src/c.rs".to_string(),
-                "mr resolve writes both sides into these files with markers; fix them, then run mr resolve again"
+                "ccwuji resolve writes both sides into these files with markers; fix them, then run ccwuji resolve again"
                     .to_string(),
             ],
             owner: None,
-            next: "mr resolve".to_string(),
+            next: "ccwuji resolve".to_string(),
             fields: vec![
                 null("finished_move_from"),
                 null("finished_move_to"),
                 text("request_ref", REQUEST_REF),
                 text("commit", TWO),
                 texts("files", &["src/c.rs"]),
-                text("state", "/r/.git/worktrees/fix-1/mortar-join.json"),
+                text("state", "/r/.git/worktrees/fix-1/wuji-join.json"),
             ],
         }
     );
@@ -175,7 +175,7 @@ fn a_conflict_on_a_later_commit_reports_as_join_does() {
 fn conflicted_names_the_snapshot_move() {
     let answer = JoinAnswer::Conflicted {
         commit: oid(TWO), files: paths(&["src/c.rs"]),
-        state: PathBuf::from("/r/.git/worktrees/fix-1/mortar-join.json"),
+        state: PathBuf::from("/r/.git/worktrees/fix-1/wuji-join.json"),
     };
     let mut result = outcome(None, answer);
     result.snapshot_written = true;
@@ -184,15 +184,15 @@ fn conflicted_names_the_snapshot_move() {
         lines: vec![
             "conflicted: commit 2222222222222222222222222222222222222222 did not apply; the snapshot ref moved as the work was saved first; no other ref moved and the folder stays at the request tip".to_string(),
             "  src/c.rs".to_string(),
-            "mr resolve writes both sides into these files with markers; fix them, then run mr resolve again".to_string(),
+            "ccwuji resolve writes both sides into these files with markers; fix them, then run ccwuji resolve again".to_string(),
         ],
-        owner: None, next: "mr resolve".to_string(),
+        owner: None, next: "ccwuji resolve".to_string(),
         fields: vec![
             ("finished_move_from".to_string(), OutValue::Null), ("finished_move_to".to_string(), OutValue::Null),
             ("request_ref".to_string(), OutValue::Text("refs/heads/req/core/fix-1".to_string())),
             ("commit".to_string(), OutValue::Text("2222222222222222222222222222222222222222".to_string())),
             ("files".to_string(), OutValue::Texts(vec!["src/c.rs".to_string()])),
-            ("state".to_string(), OutValue::Text("/r/.git/worktrees/fix-1/mortar-join.json".to_string())),
+            ("state".to_string(), OutValue::Text("/r/.git/worktrees/fix-1/wuji-join.json".to_string())),
         ],
     });
 }
@@ -210,9 +210,9 @@ fn files_written_names_the_snapshot_move() {
             "files written: the conflicted versions of commit 1111111111111111111111111111111111111111, markers included; the snapshot ref moved as the work was saved first; no other ref moved".to_string(),
             "  src/a.rs".to_string(),
             "skipped (no version in the conflicted tree): moved.rs".to_string(),
-            "submodule vendor/lib: set its commit in the folder, then mr resolve".to_string(),
+            "submodule vendor/lib: set its commit in the folder, then ccwuji resolve".to_string(),
         ],
-        owner: None, next: "fix the files, then mr resolve".to_string(),
+        owner: None, next: "fix the files, then ccwuji resolve".to_string(),
         fields: vec![
             ("finished_move_from".to_string(), OutValue::Null), ("finished_move_to".to_string(), OutValue::Null),
             ("request_ref".to_string(), OutValue::Text("refs/heads/req/core/fix-1".to_string())),

@@ -1,4 +1,4 @@
-//! The report of an `mr sweep` that finished.
+//! The report of a `ccwuji sweep` that finished.
 
 use folders::SweepBuildOutcome;
 

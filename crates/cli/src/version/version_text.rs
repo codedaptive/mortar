@@ -2,10 +2,10 @@
 
 use oplog::write_json_string;
 
-/// Plain "mortar <version> <commit>" and a newline, or the JSON object and a newline.
+/// Plain "ccwuji <version> <commit>" and a newline, or the JSON object and a newline.
 pub fn version_text(version: &str, commit: &str, json: bool) -> String {
     if !json {
-        return format!("mortar {version} {commit}\n");
+        return format!("ccwuji {version} {commit}\n");
     }
     let mut out = String::from("{\"verb\":\"version\",\"ok\":true,\"version\":");
     write_json_string(&mut out, version);

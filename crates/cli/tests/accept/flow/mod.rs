@@ -1,5 +1,5 @@
 //! Step 1, the flow: run_flow, its check groups in check order, the state they hand on, and the pure
-//! decisions they make from what Mortar and git said.
+//! decisions they make from what Wuji and git said.
 
 mod conflict_commit;
 mod files_in;

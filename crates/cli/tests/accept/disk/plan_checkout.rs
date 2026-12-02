@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 /// The one-kit zone follows the kit rule (pick_kit): of the folders below the top level that directly hold a regular
 /// Cargo.toml or Package.swift and also a regular file at least one folder below them, the one whose entries' sizes
 /// sum lowest, a tie going to the name that sorts first; plan_zone plans it with its build in the kit's own folder.
-/// The build runs in the kit's zone folder, so it relies on `mr folder zone` bringing in the kit's in-repo
+/// The build runs in the kit's zone folder, so it relies on `ccwuji folder zone` bringing in the kit's in-repo
 /// dependencies; a kit that still cannot build shows as a not-taken build line. No kit, or a kit not
 /// planned, is `kit`'s Err and never fails the plan.
 pub fn plan_checkout(files: &[TreeFile]) -> Result<CheckoutPlan, String> {

@@ -1,4 +1,4 @@
-//! The report of an `mr withdraw` that land's withdraw answered.
+//! The report of a `ccwuji withdraw` that land's withdraw answered.
 
 use land::WithdrawAnswer;
 
@@ -10,7 +10,7 @@ use crate::report::{ExitCode, OutValue, Report};
 /// - Absent: exit 0 "nothing-to-withdraw", the zone has no squash ref and nothing was written; next "nothing to do".
 ///   Fields zone, withdrawn null and change_id null.
 pub fn withdraw_report(zone: &str, answer: &WithdrawAnswer) -> Report {
-    let squash_ref = format!("refs/mortar/squash/{zone}");
+    let squash_ref = format!("refs/wuji/squash/{zone}");
     let (outcome, lines, next, withdrawn, change_id) = match answer {
         WithdrawAnswer::Withdrawn { commit, change_id } => {
             let change = change_id.as_ref().map_or("no change ID".to_string(), |id| format!("change {id}"));
@@ -21,7 +21,7 @@ pub fn withdraw_report(zone: &str, answer: &WithdrawAnswer) -> Report {
                     format!("{squash_ref} is deleted; no other ref moved"),
                 ],
                 format!(
-                    "mr squash {zone} --actor <name> makes a new squash, with a new change ID, when the zone is ready \
+                    "ccwuji squash {zone} --actor <name> makes a new squash, with a new change ID, when the zone is ready \
                      for review"
                 ),
                 OutValue::Text(commit.to_string()),

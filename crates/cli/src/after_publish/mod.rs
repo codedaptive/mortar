@@ -1,4 +1,4 @@
-//! `mr after-publish`: its words, land's zone moves and refusals in the cli's own words, its report, and its
+//! `ccwuji after-publish`: its words, land's zone moves and refusals in the cli's own words, its report, and its
 //! runner, which brings each named zone's folder to its zone branch's tip through zone_folder_move.
 
 mod after_publish_args;

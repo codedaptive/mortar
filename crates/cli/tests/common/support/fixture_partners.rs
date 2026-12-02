@@ -38,8 +38,8 @@ impl Partners {
         f
     }
     pub fn command(&self, cwd: &Path, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(cwd).env_clear().envs(CHILD_ENV)
-            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path).env("TMPDIR", &self.tmp.0)
+        Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(cwd).env_clear().envs(CHILD_ENV)
+            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path).env("USERPROFILE", &self.repo.path).env("TMPDIR", &self.tmp.0)
             .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(args).output().unwrap()
     }
     pub fn cut(&self, extra: &[&str]) -> Output {

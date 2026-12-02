@@ -1,4 +1,4 @@
-//! run_sweep: `mr sweep [--idle-days <n>] [--ref <full ref name>]...`, the refs folders' sweep picks (closed
+//! run_sweep: `ccwuji sweep [--idle-days <n>] [--ref <full ref name>]...`, the refs folders' sweep picks (closed
 //! requests' snapshot refs, joined leftover branches, replay records of zones the config no longer lists, the
 //! caller's extra refs) deleted in one op, then, only with --idle-days, the build dirs of
 //! folders idle that long cleared. Under the folders lock after recover: sweep_refs deletes refs
@@ -8,7 +8,7 @@
 //! config_zones_tests, no_zones_report_tests, folders_error_report_tests, sweep_report_tests and
 //! sweep_build_failure_report_tests cover its decisions.
 //! The integration tests crates/cli/tests/across_kits/snapshot_overlap_disk_sweep/{sweep,guards}.rs cover: sweep with an
-//! extra ref deletes it in one folder-sweep-refs op with the actor; sweep keeps a configured zone's refs/mortar/replayed/
+//! extra ref deletes it in one folder-sweep-refs op with the actor; sweep keeps a configured zone's refs/wuji/replayed/
 //! record and deletes a removed zone's; sweep --idle-days 0 clears build dirs, without it none; a refused extra ref
 //! (refs/heads/...) deletes nothing, exit 3; sweep with a config of no zones refused, exit 3, nothing deleted; the
 //! folders lock held by a live pid, exit 4; without a config, exit 2.

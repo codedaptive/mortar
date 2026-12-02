@@ -38,6 +38,8 @@ fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         cap_bytes: 5_242_880,
         floor_bytes: 0,
         formatter: None,
+        evidence: None,
+        save_refuse: None,
     };
     ShellContext {
         args: ParsedArgs {
@@ -66,11 +68,11 @@ fn attempt_refused(verb: &str) -> Report {
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines: vec![
-            format!("this is attempt folder 3 of request fix-1: mr {verb} runs in the request's own folder"),
+            format!("this is attempt folder 3 of request fix-1: ccwuji {verb} runs in the request's own folder"),
             "nothing ran".to_string(),
         ],
         owner: Some("this request".to_string()),
-        next: "keep or drop the attempts, then mr join in the request's folder".to_string(),
+        next: "keep or drop the attempts, then ccwuji join in the request's folder".to_string(),
         fields: Vec::new(),
     }
 }
@@ -94,7 +96,7 @@ fn an_argument_is_the_verbs_usage() {
     assert_eq!(report.exit, ExitCode::Usage);
     assert_eq!(report.verb, "join");
     assert_eq!(report.lines[0], "join takes no arguments");
-    assert_eq!(report.next, "mr join [--key <operation key>] [--json]");
+    assert_eq!(report.next, "ccwuji join [--key <operation key>] [--json]");
 }
 
 #[test]

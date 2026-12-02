@@ -1,4 +1,4 @@
-//! holds_line: the line `mr disk` prints under a folder's bytes line, saying what the folder holds.
+//! holds_line: the line `ccwuji disk` prints under a folder's bytes line, saying what the folder holds.
 
 use std::path::Path;
 

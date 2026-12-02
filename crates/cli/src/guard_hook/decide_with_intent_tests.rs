@@ -77,7 +77,7 @@ fn prepared_guarded_without_an_intent_reads_once_and_refuses() {
     let (verdict, calls) = decide(&tx("prepared"), &guarded(), None);
     assert_eq!(calls, 1);
     let GuardVerdict::Refuse { why, .. } = verdict else { panic!("expected a refusal: {verdict:?}") };
-    assert_eq!(why, "only Mortar moves refs/heads/integration");
+    assert_eq!(why, "only Wuji moves refs/heads/integration");
 }
 
 #[test]

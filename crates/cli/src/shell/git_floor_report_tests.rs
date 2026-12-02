@@ -20,7 +20,7 @@ fn below_floor_is_refused_with_the_found_version_and_install_step() {
             outcome: "refused".to_string(),
             lines: vec![error.stderr.clone()],
             owner: Some("this machine's git".to_string()),
-            next: "install git 2.46 or newer, then run mr status again".to_string(),
+            next: "install git 2.46 or newer, then run ccwuji status again".to_string(),
             fields: Vec::new(),
         }
     );
@@ -65,12 +65,12 @@ fn git_that_could_not_be_run_is_refused_with_the_working_git_first_step() {
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
             lines: vec![
-                "git could not be run: Mortar runs only the first git on an absolute PATH entry, and none was there, \
+                "git could not be run: Wuji runs only the first git on an absolute PATH entry, and none was there, \
                  or it did not start or did not answer in time"
                     .to_string()
             ],
             owner: Some("this machine's git".to_string()),
-            next: "put a working git 2.46 or newer first among PATH's absolute entries, then run mr guard install again"
+            next: "put a working git 2.46 or newer first among PATH's absolute entries, then run ccwuji guard install again"
                 .to_string(),
             fields: Vec::new(),
         }
@@ -102,5 +102,5 @@ fn below_floor_next_names_the_sub_verb_the_command_was_run_with() {
     let error = below_floor();
     let report = git_floor_report("folder", "folder request", &error);
     assert_eq!(report.verb, "folder");
-    assert_eq!(report.next, "install git 2.46 or newer, then run mr folder request again");
+    assert_eq!(report.next, "install git 2.46 or newer, then run ccwuji folder request again");
 }

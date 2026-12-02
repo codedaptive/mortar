@@ -1,4 +1,4 @@
-//! Runs `mr` under the kill shim and proves the armed transaction was the case's own. Real processes and a real
+//! Runs `ccwuji` under the kill shim and proves the armed transaction was the case's own. Real processes and a real
 //! SIGKILL: every case of run_kill.rs runs through it on every drive.
 
 use std::path::Path;
@@ -7,10 +7,10 @@ use super::{open_intents, read_log, CaseLines, OpLine};
 use crate::report::Checks;
 use crate::world::{Crash, World};
 
-/// `mr <args>` in `cwd`, killed at the first git it runs with an `update-ref` argument (`crash` before or after it),
-/// then the op log read. The case's next line holds when the run ended by signal 9 and the log holds exactly one open
-/// intent, of kind `kind`; each open intent is a log line. The killed op and the log as the kill left it, or None when
-/// that line failed.
+/// `ccwuji <args>` in `cwd`, killed at the first git it runs with an `update-ref` argument (`crash` before or after
+/// it), then the op log read. The case's next line holds when the run ended by signal 9 and the log holds exactly one
+/// open intent, of kind `kind`; each open intent is a log line. The killed op and the log as the kill left it, or None
+/// when that line failed.
 pub fn kill_armed(
     world: &World,
     checks: &mut Checks,
@@ -19,7 +19,7 @@ pub fn kill_armed(
     crash: Crash,
     kind: &str,
 ) -> Option<(OpLine, Vec<OpLine>)> {
-    let ran = match world.killed(cwd, World::mr_bin(), args, crash) {
+    let ran = match world.killed(cwd, World::ccwuji_bin(), args, crash) {
         Ok(ran) => ran,
         Err(error) => {
             lines.check(checks, false, &format!("the kill path failed: {error}"));

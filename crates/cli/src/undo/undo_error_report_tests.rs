@@ -1,6 +1,6 @@
 //! undo_error_report: every OplogError arm in the cli's own words, never oplog's or git's Display. A ref
 //! moved since is refused naming the op, the ref and the op and actor that moved it, or that it moved outside
-//! mortar; a protected ref is refused; an open op with its refs half moved is refused, its next in words naming the
+//! Wuji; a protected ref is refused; an open op with its refs half moved is refused, its next in words naming the
 //! op; every other arm is a failure. The snapshot is taken before oplog's undo, so a refusal says it is kept.
 
 use std::io;
@@ -62,7 +62,7 @@ fn malformed_data() -> OplogError {
 }
 
 fn io_error() -> OplogError {
-    OplogError::Io { path: PathBuf::from("/r/.git/mortar/oplog.jsonl"), source: io::Error::other("disk text 4431") }
+    OplogError::Io { path: PathBuf::from("/r/.git/wuji/oplog.jsonl"), source: io::Error::other("disk text 4431") }
 }
 
 fn git_error() -> OplogError {
@@ -91,7 +91,7 @@ fn protected() -> OplogError {
 }
 
 fn nothing_to_undo() -> OplogError {
-    OplogError::NothingToUndo { refs: vec![REQ.to_string(), "refs/mortar/snap/a/r1".to_string()] }
+    OplogError::NothingToUndo { refs: vec![REQ.to_string(), "refs/wuji/snap/a/r1".to_string()] }
 }
 
 fn unknown_op() -> OplogError {
@@ -152,11 +152,11 @@ fn a_ref_moved_since_by_a_logged_op_is_refused_naming_that_op_and_its_actor() {
 }
 
 #[test]
-fn a_ref_moved_since_outside_mortar_is_refused_saying_so() {
+fn a_ref_moved_since_outside_wuji_is_refused_saying_so() {
     assert_eq!(
         undo_error_report(&moved_since(None)),
         refused(
-            &["op op-7 cannot be undone: refs/heads/req/a/r1 moved since, outside mortar", KEPT],
+            &["op op-7 cannot be undone: refs/heads/req/a/r1 moved since, outside Wuji", KEPT],
             None,
             "ask the zone's coordinator about refs/heads/req/a/r1",
         )
@@ -179,20 +179,20 @@ fn a_protected_ref_is_refused_to_its_protector() {
 fn a_malformed_line_is_a_failure_naming_the_line() {
     assert_eq!(
         undo_error_report(&malformed_at_line()),
-        failed("line 3 of the op log is not a record mortar wrote")
+        failed("line 3 of the op log is not a record Wuji wrote")
     );
 }
 
 #[test]
 fn malformed_data_is_a_failure() {
-    assert_eq!(undo_error_report(&malformed_data()), failed("the op log holds data mortar did not write"));
+    assert_eq!(undo_error_report(&malformed_data()), failed("the op log holds data Wuji did not write"));
 }
 
 #[test]
 fn an_io_error_is_a_failure_naming_the_path() {
     assert_eq!(
         undo_error_report(&io_error()),
-        failed("the op log at /r/.git/mortar/oplog.jsonl could not be read or written")
+        failed("the op log at /r/.git/wuji/oplog.jsonl could not be read or written")
     );
 }
 
@@ -227,7 +227,7 @@ fn a_bad_move_is_a_failure_naming_the_ref() {
 fn nothing_to_undo_from_oplog_is_a_failure_naming_the_refs() {
     assert_eq!(
         undo_error_report(&nothing_to_undo()),
-        failed("the op log holds no done op that moved refs/heads/req/a/r1, refs/mortar/snap/a/r1")
+        failed("the op log holds no done op that moved refs/heads/req/a/r1, refs/wuji/snap/a/r1")
     );
 }
 
@@ -258,15 +258,15 @@ fn no_arm_prints_an_inner_errors_text_or_oplogs_display() {
             "4431",
             "5521",
             "6623",
-            "mortar did not write it, so check what did",
+            "Wuji did not write it, so check what did",
             "check that path's folder and its permissions",
             "close the op by hand",
             "fix the op's moves and run again",
             "move it only to a commit that has",
-            "check the ref names with mr log",
+            "check the ref names with ccwuji log",
             "undo op op-9 first",
-            "find the op id with mr log",
-            "name only refs mortar has moved",
+            "find the op id with ccwuji log",
+            "name only refs Wuji has moved",
             "find the intent line",
         ] {
             assert!(!printed.contains(inner), "{inner:?} in {printed}");

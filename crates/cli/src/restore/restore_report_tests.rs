@@ -20,7 +20,7 @@ fn record(phase: OpPhase, moves: Vec<RefMove>, result: Option<OpResult>) -> OpRe
         key: "restore-1".to_string(),
         kind: "restore".to_string(),
         actor: "harness-1".to_string(),
-        reason: "mr restore op-1".to_string(),
+        reason: "ccwuji restore op-1".to_string(),
         at: 7,
         phase,
         moves,
@@ -31,7 +31,7 @@ fn record(phase: OpPhase, moves: Vec<RefMove>, result: Option<OpResult>) -> OpRe
 fn two_moves() -> Vec<RefMove> {
     vec![
         RefMove { refname: "refs/heads/req/core/a".to_string(), old: Some(oid('b')), new: oid('c') },
-        RefMove { refname: "refs/mortar/snap/core/a".to_string(), old: None, new: oid('0') },
+        RefMove { refname: "refs/wuji/snap/core/a".to_string(), old: None, new: oid('0') },
     ]
 }
 
@@ -57,7 +57,7 @@ fn texts(items: &[&str]) -> OutValue {
 
 const MOVE_A: &str =
     "refs/heads/req/core/a bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -> cccccccccccccccccccccccccccccccccccccccc";
-const MOVE_SNAP: &str = "refs/mortar/snap/core/a absent -> deleted";
+const MOVE_SNAP: &str = "refs/wuji/snap/core/a absent -> deleted";
 
 #[test]
 fn a_done_restore_lists_moves_folders_and_zone_folders() {
@@ -85,7 +85,7 @@ fn a_done_restore_lists_moves_folders_and_zone_folders() {
                 "the zone folder /w/core stands on refs/heads/zone/core; its files stay where they were".to_string(),
             ],
             owner: None,
-            next: "mr log --key restore-1".to_string(),
+            next: "ccwuji log --key restore-1".to_string(),
             fields: vec![
                 ("op_id".to_string(), OutValue::Text("op-1".to_string())),
                 ("key".to_string(), OutValue::Text("restore-1".to_string())),
@@ -105,7 +105,7 @@ fn a_repeat_is_already_done_with_the_records_moves() {
     assert_eq!(report.exit, ExitCode::Done);
     assert_eq!(report.outcome, "already-done");
     assert_eq!(report.lines, vec![MOVE_A.to_string(), MOVE_SNAP.to_string()]);
-    assert_eq!(report.next, "mr log --key restore-1");
+    assert_eq!(report.next, "ccwuji log --key restore-1");
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn a_restore_with_no_moves_says_every_ref_already_holds_its_value() {
 
 #[test]
 fn a_failed_restore_names_the_stale_ref_and_points_at_its_log() {
-    let stale = OpResult::Stale { refname: "refs/mortar/snap/core/a".to_string(), actual: Some(oid('d')) };
+    let stale = OpResult::Stale { refname: "refs/wuji/snap/core/a".to_string(), actual: Some(oid('d')) };
     let outcome = ApplyOutcome::Failed(record(OpPhase::Failed, two_moves(), Some(stale)));
     let report = restore_report(&outcome, "op-1", &[], &[], &[], &[zone_folder()]);
     assert_eq!(report.exit, ExitCode::Refused);
@@ -143,13 +143,13 @@ fn a_failed_restore_names_the_stale_ref_and_points_at_its_log() {
     assert_eq!(
         report.lines,
         vec![
-            "refs/mortar/snap/core/a was not where it was read (it holds dddddddddddddddddddddddddddddddddddddddd), \
+            "refs/wuji/snap/core/a was not where it was read (it holds dddddddddddddddddddddddddddddddddddddddd), \
              so nothing moved"
                 .to_string(),
             "the zone folder /w/core stands on refs/heads/zone/core; its files stay where they were".to_string(),
         ]
     );
-    assert_eq!(report.next, "mr log --ref refs/mortar/snap/core/a");
+    assert_eq!(report.next, "ccwuji log --ref refs/wuji/snap/core/a");
 }
 
 #[test]
@@ -162,5 +162,5 @@ fn a_failed_restore_not_moved_names_its_first_ref() {
         report.lines,
         vec!["refs/heads/req/core/a was not where it was read (it holds nothing), so nothing moved"]
     );
-    assert_eq!(report.next, "mr log --ref refs/heads/req/core/a");
+    assert_eq!(report.next, "ccwuji log --ref refs/heads/req/core/a");
 }

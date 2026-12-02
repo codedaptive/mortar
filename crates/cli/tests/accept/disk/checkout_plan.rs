@@ -5,7 +5,7 @@ use super::ZonePlan;
 
 /// `bytes`, a full checkout's apparent bytes; `zone`, the all-packages zone (the heaviest top-level folder, built at
 /// the copy's top); `kit`, the one-kit zone, or why there is none; `root_files`, the top-level files, each given to
-/// `mr init` as a root file.
+/// `ccwuji init` as a root file.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CheckoutPlan {
     pub bytes: u64,

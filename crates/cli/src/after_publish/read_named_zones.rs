@@ -8,7 +8,7 @@
 //! (partner_overlap_verb_forks_at_recorded_base) the overlap verb on a request cut with a partner, whose partner's
 //! changes are not counted as its own.
 //! The integration tests crates/cli/tests/across_kits/after_publish/requests.rs (after-publish) and
-//! crates/cli/tests/across_kits/snapshot_overlap_disk_sweep/overlap.rs (overlap) cover, with the mortar binary:
+//! crates/cli/tests/across_kits/snapshot_overlap_disk_sweep/overlap.rs (overlap) cover, with the ccwuji binary:
 //! - the open requests of a moved zone, request folders made by the landing verbs, are listed to rebase at their
 //!   next join, each with its snapshot commit when it has one;
 //! - a zone with no zone folder is reported as having none, and its requests are still listed;
@@ -32,7 +32,7 @@ use crate::status::open_requests_for;
 const VERB: &str = "after-publish";
 
 /// In `zones` order, each zone's NamedZone. Every worktree but bare and prunable ones is read for its folder record
-/// (one with none is not a Mortar folder). A zone's folder is the first Zone record of it in git's worktree order;
+/// (one with none is not a Wuji folder). A zone's folder is the first Zone record of it in git's worktree order;
 /// its open requests are open_requests_for over its Request records, each with its request branch's tip and its
 /// snapshot ref's commit, based at request_base's fork_point: the recorded base of a request cut with partners, else
 /// the merge base of its tip and refs/heads/zone/<zone>'s tip, which is read only when a request needs it.
@@ -117,7 +117,7 @@ fn request_tips(
         return Ok((None, None));
     };
     let unusable =
-        |_: PlanError| format!("the folder record of {} names a request Mortar has no branch for", path.display());
+        |_: PlanError| format!("the folder record of {} names a request Wuji has no branch for", path.display());
     let branch = format!("refs/heads/{}", request_branch(zone, request).map_err(unusable)?);
     let snapshot = snap_ref(zone, request).map_err(unusable)?;
     let read = |refname: &str| git.read_ref(refname).map_err(|_| format!("git could not read {refname}"));

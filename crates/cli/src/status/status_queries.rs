@@ -1,4 +1,4 @@
-//! The git reads mr status's answer replaces.
+//! The git reads ccwuji status's answer replaces.
 
 use gitio::BaselineQuery;
 

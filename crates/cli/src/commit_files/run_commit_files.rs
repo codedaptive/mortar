@@ -1,4 +1,4 @@
-//! run_commit_files: `mr commit-files <path>... [--message <text>]`, named paths of the folder it runs in committed
+//! run_commit_files: `ccwuji commit-files <path>... [--message <text>]`, named paths of the folder it runs in committed
 //! onto the branch that folder stands for: integration in the integration folder (run_commit_files_integration),
 //! zone/<zone> in a zone folder (run_commit_files_zone). The folder's other changes are left as they are.
 //! No sibling test: it runs git and reads the folder record; parse_commit_files_args_tests,

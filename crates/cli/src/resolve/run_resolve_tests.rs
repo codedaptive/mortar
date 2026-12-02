@@ -36,6 +36,8 @@ fn context(kind: FolderKind, rest: Vec<String>) -> ShellContext {
         cap_bytes: 5_242_880,
         floor_bytes: 0,
         formatter: None,
+        evidence: None,
+        save_refuse: None,
     };
     ShellContext {
         args: ParsedArgs {
@@ -67,12 +69,12 @@ fn an_attempt_folder_is_refused_with_nothing_run() {
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
             lines: vec![
-                "this is attempt folder 2 of request fix-1: mr resolve runs in the request's own folder"
+                "this is attempt folder 2 of request fix-1: ccwuji resolve runs in the request's own folder"
                     .to_string(),
                 "nothing ran".to_string(),
             ],
             owner: Some("this request".to_string()),
-            next: "keep or drop the attempts, then mr join in the request's folder".to_string(),
+            next: "keep or drop the attempts, then ccwuji join in the request's folder".to_string(),
             fields: Vec::new(),
         }
     );
@@ -88,7 +90,7 @@ fn an_argument_is_resolves_usage() {
             outcome: "usage".to_string(),
             lines: vec!["resolve takes no arguments".to_string(), "verbs: after-publish, back-out, backup, bisect, commit-files, disk, folder, guard, guard-hook, help, init, install, join, land, log, need, overlap, publish, rereview, resolve, restore, restore-backup, save, snapshot, squash, status, sweep, undo, uninstall, withdraw, would-merge".to_string()],
             owner: None,
-            next: "mr resolve [--key <operation key>] [--json]".to_string(),
+            next: "ccwuji resolve [--key <operation key>] [--json]".to_string(),
             fields: Vec::new(),
         }
     );

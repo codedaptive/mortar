@@ -1,4 +1,4 @@
-//! zone_commit_op: the op that moves a zone branch from its tip to the commit `mr commit-files` wrote.
+//! zone_commit_op: the op that moves a zone branch from its tip to the commit `ccwuji commit-files` wrote.
 //! zone_commit_op_tests covers it.
 
 use gitio::Oid;

@@ -1,4 +1,4 @@
-//! `mr would-merge`: its words (the squash and any `--with` squashes), its reports in the cli's own words for the
+//! `ccwuji would-merge`: its words (the squash and any `--with` squashes), its reports in the cli's own words for the
 //! one-squash form and the `--with` form, the git read the one-squash answer replaces, and its runner.
 
 mod parse_would_merge_args;

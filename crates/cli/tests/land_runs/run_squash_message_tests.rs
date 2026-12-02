@@ -1,14 +1,15 @@
-//! `mortar squash <zone> --message <text>`: the squash commit's message begins with the caller's text, then the
-//! request lines, then Mortar's trailers, and the squash reads back by its change ID; a message squash after a plain
+//! `ccwuji squash <zone> --message <text>`: the squash commit's message begins with the caller's text, then the
+//! request lines, then Wuji's trailers, and the squash reads back by its change ID; a message squash after a plain
 //! one keeps the change ID with a new commit, and the same message again is already-squashed; a --message with no
 //! value, an empty or blank value, or given twice is a usage error naming --message, with no squash ref written.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 
 use crate::json::{check, Report};
 use crate::support::{raw, Fixture, ZONE};
 use gitio::Oid;
+use oplog::{WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
 
-const SQUASH_CORE: &str = "refs/mortar/squash/core";
+const SQUASH_CORE: &str = "refs/wuji/squash/core";
 const TEXT: &str = "Land the core change\n\nIt carries request r1's work.";
 
 /// The main repository with HEAD detached, integration at the base and zone/core one commit of request r1 ahead of
@@ -17,12 +18,12 @@ fn setup() -> (Fixture, Oid) {
     let f = Fixture::plain();
     raw(&f.git, &["checkout", "-q", "--detach"]);
     raw(&f.git, &["branch", "integration", f.base.as_str()]);
-    let zone = f.commit(&f.base, &[("src/file", b"zone work\n")], "zone work\n\nMortar-Request: r1\n");
+    let zone = f.commit(&f.base, &[("src/file", b"zone work\n")], "zone work\n\nWuji-Request: r1\n");
     raw(&f.git, &["update-ref", ZONE, zone.as_str()]);
     (f, zone)
 }
 
-/// `mortar --json --actor land-runs <words>` in the main repository, checked for verb words[0], exit and outcome.
+/// `ccwuji --json --actor land-runs <words>` in the main repository, checked for verb words[0], exit and outcome.
 fn run(f: &Fixture, words: &[&str], exit: i32, outcome: &str) -> Report {
     let mut command = f.command(&f.git.repo, &["--json", "--actor", "land-runs"]);
     check(command.args(words).output().unwrap(), words[0], exit, outcome)
@@ -51,7 +52,12 @@ fn a_message_squash_begins_with_the_text_then_the_requests_then_the_trailers_and
     assert!(!body.contains("core: 1 requests"), "{body:?}");
     let request = at(&body, "\n- r1: zone work\n");
     assert!(request > TEXT.len(), "{body:?}");
-    for trailer in [format!("Mortar-Change-Id: {change_id}"), "Mortar-Zone: core".into(), format!("Mortar-Squash-Of: {zone}")] {
+    let trailers = [
+        format!("{WUJI_CHANGE_ID_KEY}: {change_id}"),
+        format!("{WUJI_ZONE_KEY}: core"),
+        format!("{WUJI_SQUASH_OF_KEY}: {zone}"),
+    ];
+    for trailer in trailers {
         assert!(at(&body, &trailer) > request, "{trailer}: {body:?}");
     }
     let read = run(&f, &["would-merge", change_id], 0, "merges");

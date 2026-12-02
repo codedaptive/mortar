@@ -1,5 +1,5 @@
-//! `mr install` and `mr uninstall`: placing the binary in `~/.local/bin`, the `mr` link, the
-//! harness skill files, install's record, and uninstall by that record.
+//! `ccwuji install` and `ccwuji uninstall`: placing the binary in `~/.local/bin`, the harness skill files,
+//! install's record, and uninstall by that record.
 
 mod apply_failure;
 mod apply_install;
@@ -29,10 +29,9 @@ mod install_step;
 mod item_json;
 mod item_line;
 mod item_state;
-mod link_at;
-mod link_plan;
 mod make_dirs;
 mod merge_record;
+mod move_aside;
 mod observe_item;
 mod on_install_map;
 mod package_prefixes;
@@ -41,7 +40,6 @@ mod parse_picker_answer;
 mod path_facts;
 mod placement_skip;
 mod plan_install;
-mod plan_link;
 mod plan_placement;
 mod plan_skills;
 mod plan_uninstall;
@@ -50,10 +48,10 @@ mod read_install_facts;
 mod read_path_facts;
 mod read_record;
 mod record_item;
+mod remove_plan_file;
 mod run_install;
 mod run_uninstall;
 mod skill_at;
-mod skill_command;
 mod skill_location;
 mod skill_path;
 mod skill_text;
@@ -63,11 +61,9 @@ mod uninstall_failure;
 mod uninstall_in;
 mod uninstall_plan;
 mod uninstall_report;
-mod windows_refusal;
 mod write_record;
 
-// Install makes a symlink and sets an exec bit, and is refused on Windows (SPEC-cli 07).
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod integration;
 #[cfg(test)]
 mod apply_failure_tests;
@@ -110,15 +106,11 @@ mod placement_skip_tests;
 #[cfg(test)]
 mod plan_install_tests;
 #[cfg(test)]
-mod plan_link_tests;
-#[cfg(test)]
 mod plan_placement_tests;
 #[cfg(test)]
 mod plan_skills_tests;
 #[cfg(test)]
 mod plan_uninstall_tests;
-#[cfg(test)]
-mod skill_command_tests;
 #[cfg(test)]
 mod skill_path_tests;
 #[cfg(test)]
@@ -131,7 +123,5 @@ mod temp_path_tests;
 mod uninstall_failure_tests;
 #[cfg(test)]
 mod uninstall_report_tests;
-#[cfg(test)]
-mod windows_refusal_tests;
 
 pub(crate) use exports::*;

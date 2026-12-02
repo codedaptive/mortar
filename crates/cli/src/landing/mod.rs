@@ -1,5 +1,5 @@
 //! The cli's words for land's refusals and failures, shared by the landing verbs: squash's, would-merge's, land's,
-//! the landing state file's, back-out's, publish's and withdraw's, and mr squash's when a commit hook refused or
+//! the landing state file's, back-out's, publish's and withdraw's, and ccwuji squash's when a commit hook refused or
 //! left an unreadable message; the squash those verbs read, named by its commit or by the change ID its squash ref
 //! carries; the landing batch land and publish read; and the check that a zone word is a zone the config names.
 

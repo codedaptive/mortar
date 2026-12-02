@@ -1,4 +1,4 @@
-//! need_report: the report of a path added to a request folder by `mr need`.
+//! need_report: the report of a path added to a request folder by `ccwuji need`.
 
 use crate::report::{ExitCode, OutValue, Report};
 

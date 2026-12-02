@@ -1,4 +1,4 @@
-//! Which kinds of op one actor finished, read from a parsed `mr log --json` report.
+//! Which kinds of op one actor finished, read from a parsed `ccwuji log --json` report.
 
 use crate::json::JsonValue;
 

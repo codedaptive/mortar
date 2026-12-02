@@ -22,7 +22,7 @@ fn record(kind: FolderKind, request: Option<&str>) -> FolderRecord {
 fn a_request_folder_owns_its_branch_then_its_snapshot_ref() {
     assert_eq!(
         own_refs(&record(FolderKind::Request, Some("r1"))),
-        Some(vec!["refs/heads/req/a/r1".to_string(), "refs/mortar/snap/a/r1".to_string()])
+        Some(vec!["refs/heads/req/a/r1".to_string(), "refs/wuji/snap/a/r1".to_string()])
     );
 }
 
@@ -30,7 +30,7 @@ fn a_request_folder_owns_its_branch_then_its_snapshot_ref() {
 fn attempt_folder_two_owns_its_try_branch_then_its_trysnap_ref() {
     assert_eq!(
         own_refs(&record(FolderKind::Attempt(2), Some("r1"))),
-        Some(vec!["refs/heads/try/a/r1/2".to_string(), "refs/mortar/trysnap/a/r1/2".to_string()])
+        Some(vec!["refs/heads/try/a/r1/2".to_string(), "refs/wuji/trysnap/a/r1/2".to_string()])
     );
 }
 

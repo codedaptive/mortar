@@ -6,7 +6,7 @@ use super::UndoStep;
 /// Nothing: no op of the folder's actor on its own refs or the zone branch. Step: the op at `index` in the records
 /// read is undone, then the folder gets `step`. AlreadyUndone: the last such op is `undo_op`, an undo of
 /// `reversed_op`, whose folder step is `step`. ZoneOwns: `op_id` moved the zone branch (a completed join). Resolved:
-/// `op_id` is a resolve's join-rebase recorded before mortar recorded the paused join (a folder tree, no join_state),
+/// `op_id` is a resolve's join-rebase recorded before Wuji recorded the paused join (a folder tree, no join_state),
 /// so its paused join cannot be put back. NotAStep: `op_id`, of `kind`, is no step of this folder's own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UndoChoice {

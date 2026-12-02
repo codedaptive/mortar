@@ -14,10 +14,10 @@ fn taken_numbers_make_five_ordered_passing_lines() {
     let lines = checks.lines();
     assert_eq!(lines, vec![
         Line::Check { ok: true, did: "number: a full checkout of the copy (HEAD's files, apparent bytes)".to_string(), saw: "1048576 bytes (1.0 MiB)".to_string() },
-        Line::Check { ok: true, did: "number: the mr folder zone folder (its files, apparent bytes, .git and target left out)".to_string(), saw: "0 bytes (0.0 MiB)".to_string() },
-        Line::Check { ok: true, did: "number: the mr folder request folder (its files, apparent bytes, .git and target left out)".to_string(), saw: "1572864 bytes (1.5 MiB)".to_string() },
-        Line::Check { ok: true, did: "number: mr disk's object store, counted once".to_string(), saw: "123456789 bytes (117.7 MiB)".to_string() },
-        Line::Check { ok: true, did: "number: mr snapshot's wall time in the request folder after a small edit".to_string(), saw: "1234.6 ms".to_string() },
+        Line::Check { ok: true, did: "number: the ccwuji folder zone folder (its files, apparent bytes, .git and target left out)".to_string(), saw: "0 bytes (0.0 MiB)".to_string() },
+        Line::Check { ok: true, did: "number: the ccwuji folder request folder (its files, apparent bytes, .git and target left out)".to_string(), saw: "1572864 bytes (1.5 MiB)".to_string() },
+        Line::Check { ok: true, did: "number: ccwuji disk's object store, counted once".to_string(), saw: "123456789 bytes (117.7 MiB)".to_string() },
+        Line::Check { ok: true, did: "number: ccwuji snapshot's wall time in the request folder after a small edit".to_string(), saw: "1234.6 ms".to_string() },
     ]);
     assert_eq!(block_verdict(&lines, None), Verdict::Pass);
 }
@@ -34,10 +34,10 @@ fn untaken_numbers_make_five_ordered_failed_lines_with_their_reasons() {
     let lines = checks.lines();
     assert_eq!(lines, vec![
         failed_line("number: a full checkout of the copy (HEAD's files, apparent bytes)", "not taken: tree"),
-        failed_line("number: the mr folder zone folder (its files, apparent bytes, .git and target left out)", "not taken: zone"),
-        failed_line("number: the mr folder request folder (its files, apparent bytes, .git and target left out)", "not taken: request"),
-        failed_line("number: mr disk's object store, counted once", "not taken: disk"),
-        failed_line("number: mr snapshot's wall time in the request folder after a small edit", "not taken: snapshot"),
+        failed_line("number: the ccwuji folder zone folder (its files, apparent bytes, .git and target left out)", "not taken: zone"),
+        failed_line("number: the ccwuji folder request folder (its files, apparent bytes, .git and target left out)", "not taken: request"),
+        failed_line("number: ccwuji disk's object store, counted once", "not taken: disk"),
+        failed_line("number: ccwuji snapshot's wall time in the request folder after a small edit", "not taken: snapshot"),
     ]);
     assert_eq!(block_verdict(&lines, None), Verdict::Fail);
 }

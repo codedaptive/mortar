@@ -17,7 +17,7 @@ fn holder() -> LockRecord {
 #[test]
 fn a_held_lock_is_busy_naming_the_holder_and_since() {
     let error = LockError::Held {
-        path: PathBuf::from("/r/.git/mortar/locks/join-a.lock"),
+        path: PathBuf::from("/r/.git/wuji/locks/join-a.lock"),
         holder: holder(),
         removed_guards: Vec::new(),
     };
@@ -28,7 +28,7 @@ fn a_held_lock_is_busy_naming_the_holder_and_since() {
             exit: ExitCode::Busy,
             outcome: "busy".to_string(),
             lines: vec![
-                "the lock /r/.git/mortar/locks/join-a.lock is held by pid 4242 on build-7 for op join-a1b2 \
+                "the lock /r/.git/wuji/locks/join-a.lock is held by pid 4242 on build-7 for op join-a1b2 \
                  since 1763100000 (unix seconds); nothing ran"
                     .to_string()
             ],
@@ -47,7 +47,7 @@ fn a_held_lock_is_busy_naming_the_holder_and_since() {
 #[test]
 fn a_takeover_in_progress_is_busy_naming_the_guard_holder() {
     let error = LockError::TakeoverInProgress {
-        path: PathBuf::from("/r/.git/mortar/locks/land.lock.takeover"),
+        path: PathBuf::from("/r/.git/wuji/locks/land.lock.takeover"),
         holder: holder(),
         removed_guards: Vec::new(),
     };
@@ -55,7 +55,7 @@ fn a_takeover_in_progress_is_busy_naming_the_guard_holder() {
     assert_eq!(report.exit as i32, 4);
     assert_eq!(
         report.lines,
-        vec!["a takeover of the lock is in progress: /r/.git/mortar/locks/land.lock.takeover is held by pid 4242 \
+        vec!["a takeover of the lock is in progress: /r/.git/wuji/locks/land.lock.takeover is held by pid 4242 \
               on build-7 for op join-a1b2 since 1763100000 (unix seconds); nothing ran"
             .to_string()]
     );
@@ -65,7 +65,7 @@ fn a_takeover_in_progress_is_busy_naming_the_guard_holder() {
 
 #[test]
 fn contention_is_busy_without_a_holder() {
-    let error = LockError::Contended { path: PathBuf::from("/r/.git/mortar/locks/land.lock"), removed_guards: Vec::new() };
+    let error = LockError::Contended { path: PathBuf::from("/r/.git/wuji/locks/land.lock"), removed_guards: Vec::new() };
     let report = lock_report("land", &error);
     assert_eq!(report.exit, ExitCode::Busy);
     assert_eq!(report.outcome, "busy");
@@ -84,7 +84,7 @@ fn a_bad_zone_name_is_refused() {
 #[test]
 fn a_file_system_error_is_a_failure() {
     let error = LockError::Io {
-        path: PathBuf::from("/r/.git/mortar/locks"),
+        path: PathBuf::from("/r/.git/wuji/locks"),
         source: std::io::Error::other("disk full"),
         removed_guards: Vec::new(),
     };

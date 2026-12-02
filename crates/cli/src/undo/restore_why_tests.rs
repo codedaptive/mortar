@@ -10,7 +10,7 @@ use gitio::{GitError, Oid};
 
 use super::restore_why;
 
-const STATE: &str = "/w/.git/mortar-join.json";
+const STATE: &str = "/w/.git/wuji-join.json";
 const NEVER: &str = "join answered an error it never gives for a restore of a paused join";
 
 fn oid(c: char) -> Oid {
@@ -55,16 +55,16 @@ fn a_recorded_state_that_cannot_be_read_back_gives_the_op_and_the_reason() {
 #[test]
 fn another_paused_join_in_the_state_file_is_never_overwritten() {
     let error = JoinRunError::StatePresent { state: PathBuf::from(STATE) };
-    assert_eq!(why(error), vec!["/w/.git/mortar-join.json holds another paused join, which undo never overwrites"]);
+    assert_eq!(why(error), vec!["/w/.git/wuji-join.json holds another paused join, which undo never overwrites"]);
 }
 
 #[test]
-fn a_state_file_mortar_did_not_write_is_named_and_kept() {
+fn a_state_file_wuji_did_not_write_is_named_and_kept() {
     let error = JoinRunError::StateCorrupt { path: PathBuf::from(STATE), reason: "commit is not an oid".to_string() };
     assert_eq!(
         why(error),
         vec![
-            "/w/.git/mortar-join.json is not a paused-join file mortar wrote: commit is not an oid",
+            "/w/.git/wuji-join.json is not a paused-join file Wuji wrote: commit is not an oid",
             "the file is kept",
         ]
     );
@@ -73,14 +73,14 @@ fn a_state_file_mortar_did_not_write_is_named_and_kept() {
 #[test]
 fn a_state_file_that_cannot_be_read_gives_the_io_error() {
     let error = JoinRunError::StateRead { path: PathBuf::from(STATE), source: io::Error::other("boom") };
-    assert_eq!(why(error), vec!["/w/.git/mortar-join.json could not be read: boom"]);
+    assert_eq!(why(error), vec!["/w/.git/wuji-join.json could not be read: boom"]);
 }
 
 #[test]
 fn a_state_file_that_cannot_be_written_gives_the_io_error() {
     let source = io::Error::new(io::ErrorKind::NotFound, "gone");
-    let error = JoinRunError::StateWrite { path: PathBuf::from("/w/.git/mortar-join.json.tmp"), source };
-    assert_eq!(why(error), vec!["/w/.git/mortar-join.json.tmp could not be written: gone"]);
+    let error = JoinRunError::StateWrite { path: PathBuf::from("/w/.git/wuji-join.json.tmp"), source };
+    assert_eq!(why(error), vec!["/w/.git/wuji-join.json.tmp could not be written: gone"]);
 }
 
 #[test]

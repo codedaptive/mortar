@@ -14,7 +14,7 @@ const OLD: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";
 const ELSE: &str = "3333333333333333333333333333333333333333";
 const SNAP: &str = "4444444444444444444444444444444444444444";
-const SNAP_REF: &str = "refs/mortar/snap/core/fix-1";
+const SNAP_REF: &str = "refs/wuji/snap/core/fix-1";
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -41,10 +41,10 @@ fn edits_on_zone_changed_paths_are_named_with_the_snapshot_that_keeps_them() {
                 "the folder could not move; edits on paths the zone changed stand in the way:".to_string(),
                 "  src/a.rs".to_string(),
                 "  b.txt".to_string(),
-                "they are kept in refs/mortar/snap/core/fix-1 at 4444444444444444444444444444444444444444".to_string(),
+                "they are kept in refs/wuji/snap/core/fix-1 at 4444444444444444444444444444444444444444".to_string(),
             ],
             owner: Some("this request's folder".to_string()),
-            next: "put those files back to the folder's version, then mr join".to_string(),
+            next: "put those files back to the folder's version, then ccwuji join".to_string(),
             fields: Vec::new(),
         }
     );
@@ -69,10 +69,10 @@ fn a_move_refusal_puts_the_preceding_snapshot_move_first() {
                 "rebased: refs/heads/req/core/fix-1 moved".to_string(),
                 "the folder could not move; edits on paths the zone changed stand in the way:".to_string(),
                 "  src/a.rs".to_string(),
-                "they are kept in refs/mortar/snap/core/fix-1 at 4444444444444444444444444444444444444444".to_string(),
+                "they are kept in refs/wuji/snap/core/fix-1 at 4444444444444444444444444444444444444444".to_string(),
             ],
             owner: Some("this request's folder".to_string()),
-            next: "put those files back to the folder's version, then mr join".to_string(),
+            next: "put those files back to the folder's version, then ccwuji join".to_string(),
             fields: Vec::new(),
         }
     );
@@ -100,7 +100,7 @@ fn a_branch_elsewhere_is_joins_move_refusal_under_resolve() {
                     .to_string(),
             ],
             owner: Some("this request's folder".to_string()),
-            next: "put the request branch back where mortar left it, then mr join".to_string(),
+            next: "put the request branch back where Wuji left it, then ccwuji join".to_string(),
             fields: Vec::new(),
         }
     );

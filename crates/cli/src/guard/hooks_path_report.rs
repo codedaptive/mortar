@@ -1,4 +1,4 @@
-//! The report of an `mr guard install` that land's check_hooks_path stopped, in the cli's own words: land's and
+//! The report of an `ccwuji guard install` that land's check_hooks_path stopped, in the cli's own words: land's and
 //! gitio's Display texts are never printed.
 //! hooks_path_report_tests checks both arms against hand-written reports.
 
@@ -11,7 +11,7 @@ const VERB: &str = "guard";
 /// - Relative { value }: exit 3 Refused, outcome "refused", lines "core.hooksPath is \"<value>\", not an absolute
 ///   path: ..." (git resolves a relative hooks path in each folder, so one install cannot guard them all) and
 ///   "nothing was written", owner "the repository's git config", next unsetting core.hooksPath or setting it to an
-///   absolute path, then `mr guard install --actor <name>`. Fields: none.
+///   absolute path, then `ccwuji guard install --actor <name>`. Fields: none.
 /// - Git: failure_report, "git could not read core.hooksPath".
 pub fn hooks_path_report(error: &HooksPathError) -> Report {
     match error {
@@ -28,7 +28,7 @@ pub fn hooks_path_report(error: &HooksPathError) -> Report {
                 "nothing was written".to_string(),
             ],
             owner: Some("the repository's git config".to_string()),
-            next: "unset core.hooksPath or set it to an absolute path, then mr guard install --actor <name>"
+            next: "unset core.hooksPath or set it to an absolute path, then ccwuji guard install --actor <name>"
                 .to_string(),
             fields: Vec::new(),
         },

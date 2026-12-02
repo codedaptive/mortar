@@ -12,7 +12,7 @@ fn json_of(name: &str) -> String {
 fn guard_has_its_two_forms() {
     assert_eq!(
         json_of("guard"),
-        r#"{"name":"guard","group":"landing","line":"the git hooks that keep integration and origin to Mortar","usage":["mr guard install --actor <name> [--key <operation key>] [--json]","mr guard status --actor <name> [--key <operation key>] [--json]"]}"#
+        r#"{"name":"guard","group":"landing","line":"the git hooks that keep integration and origin to Wuji","usage":["ccwuji guard install --actor <name> [--key <operation key>] [--json]","ccwuji guard status --actor <name> [--key <operation key>] [--json]"]}"#
     );
 }
 
@@ -20,7 +20,7 @@ fn guard_has_its_two_forms() {
 fn a_quote_in_the_usage_is_escaped() {
     assert_eq!(
         json_of("save"),
-        r#"{"name":"save","group":"agent","line":"keep your work as a commit","usage":["mr save \"<sentence>\" [--key <key>] [--json]"]}"#
+        r#"{"name":"save","group":"agent","line":"keep your work as a commit","usage":["ccwuji save \"<sentence>\" [--key <key>] [--json]"]}"#
     );
 }
 
@@ -28,6 +28,6 @@ fn a_quote_in_the_usage_is_escaped() {
 fn an_apostrophe_in_the_line_is_kept() {
     assert_eq!(
         json_of("squash"),
-        r#"{"name":"squash","group":"landing","line":"make a zone's squash","usage":["mr squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]"]}"#
+        r#"{"name":"squash","group":"landing","line":"make a zone's squash","usage":["ccwuji squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]"]}"#
     );
 }

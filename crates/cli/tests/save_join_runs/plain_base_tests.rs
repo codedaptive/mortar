@@ -1,7 +1,7 @@
 //! Plain joins keep or advance the request boundary, recover a killed rebase, and retry a failed record rewrite.
 use crate::support::*;
 use std::fs;
-// A signal: only the test that SIGKILLs mortar at testkit's #!/bin/sh git shim uses these.
+// A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
 
@@ -21,7 +21,7 @@ fn plain_base_fast_forward() {
     assert_eq!(f.status().text("base"), f.base.as_str());
 }
 
-// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]
 fn plain_base_recovers_killed_rebase() {
@@ -43,7 +43,7 @@ fn plain_base_recovers_killed_rebase() {
 #[test]
 fn plain_base_rewrite_failure_finishes_on_retry() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);
-    let temp = f.git.git_dir(&f.request).unwrap().join("mortar-folder.json.tmp");
+    let temp = f.git.git_dir(&f.request).unwrap().join("wuji-folder.json.tmp");
     fs::create_dir(&temp).unwrap();
     let out = f.app(&["--json", "join"]); fs::remove_dir(&temp).unwrap();
     let new = f.head(); assert_ne!(new, old);

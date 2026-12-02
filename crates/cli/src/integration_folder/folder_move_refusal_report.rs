@@ -1,6 +1,6 @@
 //! The report of an integration folder that could not move: after a verb moved its branch, or at the finish of a
 //! move a stopped run left undone, before the verb's land call. Its next clears the folder, then repeats the
-//! command or, for mr land's own move after its landing, backs out the batch and lands it again.
+//! command or, for ccwuji land's own move after its landing, backs out the batch and lands it again.
 
 use std::path::Path;
 
@@ -16,7 +16,7 @@ use crate::report::{ExitCode, OutValue, Report};
 /// leaving its index as it is. `then` gives the rest of the next: RefusedMoveNext::Repeat ends with `repeat`, the
 /// same command run again, which finishes the move when the folder was cleared as the next says (a clear that resets
 /// the index to HEAD leaves no stall for the repeat to see, and the files are then their owner's, unreported);
-/// RefusedMoveNext::BackOutThenLandAgain says to back out the batch with mr back-out, then land again each squash
+/// RefusedMoveNext::BackOutThenLandAgain says to back out the batch with ccwuji back-out, then land again each squash
 /// that stands, in landing order, this one with `repeat`. The next names no git command.
 /// Fields: the folder, old and new as text, and for Paths the paths as texts.
 #[allow(clippy::too_many_arguments)] // eight inputs, each a distinct fact of the refusal and its next
@@ -39,7 +39,7 @@ pub fn folder_move_refusal_report(
     let tail = match then {
         RefusedMoveNext::Repeat => format!("then repeat the same command: {repeat}"),
         RefusedMoveNext::BackOutThenLandAgain => format!(
-            "then back out the batch: mr back-out --actor <name>; then land again each squash that stands, in landing \
+            "then back out the batch: ccwuji back-out --actor <name>; then land again each squash that stands, in landing \
              order, this one with: {repeat}"
         ),
     };

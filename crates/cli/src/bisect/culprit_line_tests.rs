@@ -2,7 +2,7 @@
 
 use gitio::Oid;
 use land::Culprit;
-use oplog::ChangeId;
+use oplog::{ChangeId, WUJI_CHANGE_ID_KEY, WUJI_ZONE_KEY};
 
 use super::culprit_line;
 
@@ -29,7 +29,7 @@ fn change_id_and_zone_are_both_named() {
 fn a_change_id_without_a_zone_says_the_zone_trailer_is_missing() {
     assert_eq!(
         culprit_line(&culprit(Some(CHANGE), None)),
-        "its squash is change zqxnmwkrtpvsloyuytlmnwqxrkopzsvu; it carries no Mortar-Zone trailer"
+        format!("its squash is change zqxnmwkrtpvsloyuytlmnwqxrkopzsvu; it carries no {WUJI_ZONE_KEY} trailer")
     );
 }
 
@@ -37,7 +37,7 @@ fn a_change_id_without_a_zone_says_the_zone_trailer_is_missing() {
 fn a_zone_without_a_change_id_says_the_change_id_trailer_is_missing() {
     assert_eq!(
         culprit_line(&culprit(None, Some("land"))),
-        "its squash is from zone land; it carries no Mortar-Change-Id trailer"
+        format!("its squash is from zone land; it carries no {WUJI_CHANGE_ID_KEY} trailer")
     );
 }
 

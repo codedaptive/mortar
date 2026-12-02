@@ -1,4 +1,4 @@
-//! `mr undo`: the folder's own refs, the choice of the op to undo and its folder step, the
+//! `ccwuji undo`: the folder's own refs, the choice of the op to undo and its folder step, the
 //! oplog caller, the check against a later op, the reports and refusals, and the runner.
 
 mod already_undone_report;

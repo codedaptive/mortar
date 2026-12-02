@@ -1,4 +1,4 @@
-//! cut_on_partners: the request folder of `mr folder request ... --with <zone>...`, made on a merge of the zone's tip
+//! cut_on_partners: the request folder of `ccwuji folder request ... --with <zone>...`, made on a merge of the zone's tip
 //! with each partner zone's tip, for run_folder_request.
 //! No sibling test: it reads refs and merges with git through join and folders; partner_conflict_report_tests covers
 //! its refusal. The integration test crates/cli/tests/folder_runs/partner_cut_tests.rs covers it through the binary:
@@ -42,7 +42,7 @@ pub(crate) fn cut_on_partners(
         .collect::<Result<Vec<_>, FolderError>>()
         .map_err(refused)?;
     match make_partner_merge(setup.git, &zone_tip, &partners) {
-        Err(error) => Err(failure_report(VERB, &format!("mr folder request: {error}"))),
+        Err(error) => Err(failure_report(VERB, &format!("ccwuji folder request: {error}"))),
         Ok(PartnerMerge::Conflicted { zone: partner, files }) => Err(partner_conflict_report(zone, &partner, &files)),
         Ok(PartnerMerge::Merged(base)) => {
             make_request_folder_on(setup, zone, request, paths, &recorded_base_of(&base)).map_err(refused)

@@ -11,7 +11,7 @@ use super::probe_line;
 const COMMIT: &str = "9c1f3e2a7b6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e";
 
 fn probe(outcome: ProbeOutcome) -> Probe {
-    Probe { commit: Oid::parse(COMMIT).unwrap(), outcome, folder: PathBuf::from("/tmp/mortar-probe-1") }
+    Probe { commit: Oid::parse(COMMIT).unwrap(), outcome, folder: PathBuf::from("/tmp/wuji-probe-1") }
 }
 
 #[test]

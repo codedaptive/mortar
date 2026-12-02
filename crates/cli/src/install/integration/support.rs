@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+// Unix only: Windows has no exec bit and does not enforce a read-only folder
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -19,7 +21,7 @@ pub(super) struct Tree {
 impl Tree {
     pub fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "mortar-install-zit-{}-{}",
+            "ccwuji-install-zit-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
@@ -31,12 +33,12 @@ impl Tree {
         for path in [&home, &project, &source, &prefix] {
             fs::create_dir(path).unwrap();
         }
-        let exe = source.join("mortar");
-        let mut bytes = b"fake mortar binary\n".to_vec();
-        bytes.extend_from_slice(&crate::path::MORTAR_MARKER);
+        let exe = source.join("ccwuji");
+        let mut bytes = b"fake ccwuji binary\n".to_vec();
+        bytes.extend_from_slice(&crate::path::WUJI_MARKER);
         executable(&exe, &bytes);
         let env = InstallEnv {
-            path: Some(std::env::join_paths([home.join(".local/bin")]).unwrap()),
+            path: Some(std::env::join_paths([home.join(".local").join("bin")]).unwrap()),
             home,
             cwd: project.clone(),
             project,
@@ -62,14 +64,20 @@ impl Drop for Tree {
     }
 }
 
+// Unix only: Windows does not enforce a read-only folder
+#[cfg(unix)]
 pub(super) struct RestorePermissions(PathBuf);
 
+// Unix only: Windows does not enforce a read-only folder
+#[cfg(unix)]
 impl Drop for RestorePermissions {
     fn drop(&mut self) {
         fs::set_permissions(&self.0, fs::Permissions::from_mode(0o755)).unwrap();
     }
 }
 
+// Unix only: Windows does not enforce a read-only folder
+#[cfg(unix)]
 pub(super) fn deny_writes(dir: PathBuf) -> RestorePermissions {
     let restore = RestorePermissions(dir.clone());
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
@@ -87,7 +95,6 @@ pub(super) fn deny_writes(dir: PathBuf) -> RestorePermissions {
 pub(super) fn options() -> InstallOptions {
     InstallOptions {
         no_place: false,
-        short_name: false,
         targets: None,
         yes: false,
         location: SkillLocation::Global,
@@ -97,6 +104,8 @@ pub(super) fn options() -> InstallOptions {
 pub(super) fn executable(path: &Path, bytes: &[u8]) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, bytes).unwrap();
+    // Unix only: Windows has no exec bit
+    #[cfg(unix)]
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 

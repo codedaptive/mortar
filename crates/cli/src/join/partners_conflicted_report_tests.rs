@@ -12,7 +12,7 @@ fn refusal(lines: &[&str]) -> Report {
         outcome: "refused".to_string(),
         lines: lines.iter().map(ToString::to_string).collect(),
         owner: Some("the coordinators of zones core and web".to_string()),
-        next: "repeat mr join once zones core and web agree on these files".to_string(),
+        next: "repeat ccwuji join once zones core and web agree on these files".to_string(),
         fields: vec![
             ("partner".to_string(), OutValue::Text("web".to_string())),
             ("files".to_string(), OutValue::Texts(vec!["Cargo.toml".to_string(), "src/lib.rs".to_string()])),

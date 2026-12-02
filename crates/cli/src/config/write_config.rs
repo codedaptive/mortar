@@ -1,7 +1,7 @@
 //! Writes the config into the repository's git common dir.
 //! No unit test: it writes real files; encode_config_tests covers the text. The zone integration
 //! tests are to cover: write then read_config reads back equal; a second write replaces the first whole, through
-//! config.json.tmp renamed over config.json, leaving no tmp file; a common dir with no `mortar` folder gets
+//! config.json.tmp renamed over config.json, leaving no tmp file; a common dir with no `wuji` folder gets
 //! one.
 
 use std::fs::{self, File};
@@ -10,7 +10,7 @@ use std::path::Path;
 
 use super::{config_path, encode_config, Config, ConfigError};
 
-/// Creates `<common>/mortar` when absent, writes encode_config(`config`) to config.json.tmp, syncs it and
+/// Creates `<common>/wuji` when absent, writes encode_config(`config`) to config.json.tmp, syncs it and
 /// renames it over config.json, so a reader sees the old config or the new one, never part of one. Every
 /// failure names the file or folder it was working on.
 pub fn write_config(common: &Path, config: &Config) -> Result<(), ConfigError> {

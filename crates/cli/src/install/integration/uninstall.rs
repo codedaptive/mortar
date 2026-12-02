@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use super::super::{content_hash, decode_record, encode_record, uninstall_in, RecordItem};
+use super::super::{content_hash, decode_record, encode_record, install_paths_for, uninstall_in, RecordItem};
 use super::support::{assert_report, options, snapshot, Tree};
 
 #[test]
@@ -33,27 +33,26 @@ fn uninstall_keeps_created_directory_that_is_no_longer_empty() {
     let tree = Tree::new();
     assert_report(&tree.install(&options()), 0, "installed");
     let stranger = tree.env.home.join(".local/bin/stranger");
-    fs::write(&stranger, b"not Mortar's").unwrap();
+    fs::write(&stranger, b"not Wuji's").unwrap();
     assert_report(&uninstall_in(&tree.env.home), 0, "uninstalled");
-    assert_eq!(fs::read(stranger).unwrap(), b"not Mortar's");
+    assert_eq!(fs::read(stranger).unwrap(), b"not Wuji's");
     assert!(tree.env.home.join(".local/bin").is_dir());
 }
 
 #[test]
-fn uninstall_keeps_and_names_edited_skill_but_removes_binary_and_link() {
+fn uninstall_keeps_and_names_edited_skill_but_removes_binary() {
     let tree = Tree::new();
     fs::create_dir(tree.env.home.join(".claude")).unwrap();
     let mut opts = options();
     opts.yes = true;
     assert_report(&tree.install(&opts), 0, "installed");
-    let skill = tree.env.home.join(".claude/skills/mortar/SKILL.md");
+    let skill = tree.env.home.join(".claude").join("skills").join("ccwuji").join("SKILL.md");
     fs::write(&skill, b"edited by its owner").unwrap();
     let report = uninstall_in(&tree.env.home);
     assert_report(&report, 0, "uninstalled");
     assert_eq!(fs::read(&skill).unwrap(), b"edited by its owner");
     assert!(report.lines.iter().any(|line| line.contains(skill.to_str().unwrap())), "{report:?}");
-    assert!(fs::symlink_metadata(tree.env.home.join(".local/bin/mortar")).is_err());
-    assert!(fs::symlink_metadata(tree.env.home.join(".local/bin/mr")).is_err());
+    assert!(fs::symlink_metadata(install_paths_for(&tree.env.home).ccwuji).is_err());
 }
 
 #[test]
@@ -64,7 +63,7 @@ fn uninstall_leaves_a_recorded_folder_that_became_a_file() {
     opts.yes = true;
     assert_report(&tree.install(&opts), 0, "installed");
 
-    let folder = tree.env.home.join(".claude/skills/mortar");
+    let folder = tree.env.home.join(".claude").join("skills").join("ccwuji");
     fs::remove_file(folder.join("SKILL.md")).unwrap();
     fs::remove_dir(&folder).unwrap();
     fs::write(&folder, b"replacement file").unwrap();
@@ -74,8 +73,7 @@ fn uninstall_leaves_a_recorded_folder_that_became_a_file() {
     assert!(report.lines.iter().any(|line| line.contains(folder.to_str().unwrap())), "{report:?}");
     assert!(fs::symlink_metadata(&folder).unwrap().file_type().is_file());
     assert_eq!(fs::read(&folder).unwrap(), b"replacement file");
-    assert!(fs::symlink_metadata(tree.env.home.join(".local/bin/mortar")).is_err());
-    assert!(fs::symlink_metadata(tree.env.home.join(".local/bin/mr")).is_err());
+    assert!(fs::symlink_metadata(install_paths_for(&tree.env.home).ccwuji).is_err());
 }
 
 #[test]
@@ -90,7 +88,7 @@ fn uninstall_skips_entries_off_install_map() {
     let keep = tree.env.home.join("keep");
     fs::write(&notes, b"keep me").unwrap();
     fs::create_dir(&keep).unwrap();
-    let record = tree.env.home.join(".local/state/mortar/install.json");
+    let record = tree.env.home.join(".local/state/ccwuji/install.json");
     let mut items = decode_record(&fs::read_to_string(&record).unwrap()).unwrap();
     items.push(RecordItem::File { path: notes.clone(), hash: content_hash(b"keep me") });
     items.push(RecordItem::Dir { path: keep.clone() });
@@ -107,8 +105,8 @@ fn uninstall_skips_entries_off_install_map() {
             "{report:?}"
         );
     }
-    for path in [".local/bin/mortar", ".local/bin/mr", ".claude/skills/mortar/SKILL.md"] {
-        assert!(fs::symlink_metadata(tree.env.home.join(path)).is_err(), "{path} still exists");
+    for path in [install_paths_for(&tree.env.home).ccwuji, tree.env.home.join(".claude/skills/ccwuji/SKILL.md")] {
+        assert!(fs::symlink_metadata(&path).is_err(), "{} still exists", path.display());
     }
 }
 

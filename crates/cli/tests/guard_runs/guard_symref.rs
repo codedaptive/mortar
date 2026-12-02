@@ -1,21 +1,20 @@
 //! Installed Land hooks -> Cargo's CLI run_guard_hook -> Land guard_decide and Gitio.
 //! A disposable TestRepo owns the main and linked worktree; real Git supplies symbolic reference transactions.
-//! The binary's own folder is first on PATH. No intent, prebuilt executable, fake hook or synthetic hook input.
+//! A folder whose `ccwuji` is this build is first on PATH. No intent, prebuilt executable, fake hook or synthetic
+//! hook input.
 
-use crate::support::CHILD_ENV;
+use crate::{hook_bin::hook_bin, support::CHILD_ENV};
 use gitio::Git;
 use land::LandRefs;
 use std::{path::Path, process::{Command, Output, Stdio}};
 use testkit::{path_with_first, TestRepo};
 
 fn output(root: &Path, args: &[&str]) -> Output {
-    let binary = Path::new(env!("CARGO_BIN_EXE_mortar")).canonicalize().unwrap();
-    let bin = binary.parent().unwrap();
-    assert_eq!(bin.join("mortar").canonicalize().unwrap(), binary);
     let tmp = crate::support::OwnDir::new();
-    // Clear MORTAR_OP and all inherited Git overrides on every command, including commands made after install.
+    let bin = hook_bin(&tmp.0);
+    // Clear WUJI_OP and all inherited Git overrides on every command, including commands made after install.
     Command::new("git").arg("-C").arg(root).args(args).env_clear().envs(CHILD_ENV).env("LC_ALL", "C")
-        .env("PATH", path_with_first(bin)).env("HOME", root).env("TMPDIR", &tmp.0)
+        .env("PATH", path_with_first(&bin)).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
         .stdin(Stdio::null()).output().unwrap()
 }
 
@@ -49,7 +48,7 @@ fn installed_guard_allows_real_worktree_and_head_symrefs_but_refuses_an_unintend
 
     let refused = output(&root, &["update-ref", "refs/heads/integration", &new]);
     assert!(!refused.status.success(), "unguarded direct integration update: {refused:?}");
-    assert!(String::from_utf8_lossy(&refused.stderr).contains("only Mortar moves refs/heads/integration"),
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("only Wuji moves refs/heads/integration"),
         "wrong refusal: {refused:?}");
     assert_eq!(git(&root, &["rev-parse", "refs/heads/integration"]), old);
     assert_eq!(git(&root, &["rev-parse", &branch]), new);
@@ -79,7 +78,7 @@ fn installed_guard_allows_no_move_checkouts_of_both_guarded_branches_but_refuses
     for (folder, reference, tip) in [(&integration, "refs/heads/integration", &old), (&main, "refs/heads/main", &new)] {
         let refused = output(folder, &["commit", "--allow-empty", "-m", "third"]);
         assert!(!refused.status.success(), "unintended commit on {reference}: {refused:?}");
-        assert!(String::from_utf8_lossy(&refused.stderr).contains(&format!("only Mortar moves {reference}")),
+        assert!(String::from_utf8_lossy(&refused.stderr).contains(&format!("only Wuji moves {reference}")),
             "wrong refusal on {reference}: {refused:?}");
         assert_eq!(git(&root, &["rev-parse", reference]), *tip);
         assert_eq!(git(folder, &["rev-parse", "HEAD"]), *tip);

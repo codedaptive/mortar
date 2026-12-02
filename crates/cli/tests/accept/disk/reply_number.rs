@@ -1,4 +1,4 @@
-//! Reads one whole number from an `mr ... --json` reply.
+//! Reads one whole number from a `ccwuji ... --json` reply.
 
 use crate::json::JsonValue;
 use crate::stage::Reply;

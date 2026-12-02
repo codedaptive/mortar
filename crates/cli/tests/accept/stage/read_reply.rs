@@ -1,4 +1,4 @@
-//! Reads what an `mr ... --json` run printed.
+//! Reads what a `ccwuji ... --json` run printed.
 
 use super::Reply;
 use crate::json::{parse_json, JsonValue};

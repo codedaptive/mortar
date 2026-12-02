@@ -1,4 +1,4 @@
-//! The report of an `mr folder zone` or `mr folder request` that made (or found already made) its folder.
+//! The report of a `ccwuji folder zone` or `ccwuji folder request` that made (or found already made) its folder.
 
 use std::path::Path;
 
@@ -8,8 +8,8 @@ use crate::report::{ExitCode, OutValue, Report};
 
 /// Exit 0, outcome "made". Lines: the folder's kind, zone and request and its path; its base (full commit id); its
 /// cone (the work order's paths, then the needed paths). Fields: path, kind ("zone", "request" or "attempt"), zone,
-/// request (null for a zone folder), base, paths. Next for `sub` "zone": make request folders with mr folder
-/// request in that zone; for any other sub: start the request's agent in `path`. `mr folder request` adds to this
+/// request (null for a zone folder), base, paths. Next for `sub` "zone": make request folders with ccwuji folder
+/// request in that zone; for any other sub: start the request's agent in `path`. `ccwuji folder request` adds to this
 /// report: with --with, request_base's partners_line line after these and a field partners after paths; then
 /// build_output_lines' lines, and a last field build_output (see run_folder_request).
 pub fn folder_made_report(sub: &str, path: &Path, record: &FolderRecord) -> Report {
@@ -25,7 +25,7 @@ pub fn folder_made_report(sub: &str, path: &Path, record: &FolderRecord) -> Repo
     let cone: Vec<String> = record.work_order_paths.iter().chain(&record.needed_paths).cloned().collect();
     let next = if sub == "zone" {
         format!(
-            "make request folders with mr folder request {zone} <request> <path> --paths <path>... --actor <name>"
+            "make request folders with ccwuji folder request {zone} <request> <path> --paths <path>... --actor <name>"
         )
     } else {
         format!("start the request's agent in {}", path.display())

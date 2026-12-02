@@ -21,7 +21,7 @@ pub fn guard_pushes(world: &World, checks: &mut Checks, other: &str) {
     for (did, to, branch) in pushes {
         let refname = format!("refs/heads/{branch}");
         let spec = format!("{other}:{refname}");
-        let why = format!("only Mortar pushes {refname} to origin");
+        let why = format!("only Wuji pushes {refname} to origin");
         let read = || remote_git(world, &["rev-parse", "-q", "--verify", &refname]);
         guard_refused(world, checks, did, (&world.work, &["push", to, spec.as_str()]), &why, &read);
     }

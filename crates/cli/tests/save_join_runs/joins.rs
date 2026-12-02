@@ -23,7 +23,7 @@ fn join_hook_refusals_leave_request_and_zone_unmoved() {
             assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
             let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
             assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
-            assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then mr join again")));
+            assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then ccwuji join again")));
             assert_eq!(f.head(), request); assert_eq!(f.git.read_ref(ZONE).unwrap(), zone); assert!(!f.lock_path().exists());
             assert!(raw(&f.local(), &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: refused index");
         });
@@ -56,7 +56,7 @@ fn join_rebases_diverged_zone_moves_real_folder_and_reports_pending_move_even_wh
     let old_info = f.git.commit_info(&old).unwrap();
     let report = f.report(&["--json", "join"], "join", 0, "rebased"); let new = f.head();
     assert_ne!(new, old); assert_eq!(report.text("from"), old.as_str()); assert_eq!(report.text("to"), new.as_str());
-    assert_eq!(report.text("next"), "mr join"); assert!(!report.flag("saved_written"));
+    assert_eq!(report.text("next"), "ccwuji join"); assert!(!report.flag("saved_written"));
     let info = f.git.commit_info(&new).unwrap(); assert_eq!(info.parents, vec![zone.clone()]);
     assert_eq!(info.message, old_info.message); assert_eq!(info.author, old_info.author);
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(zone));
@@ -77,11 +77,11 @@ fn join_rebases_diverged_zone_moves_real_folder_and_reports_pending_move_even_wh
 fn conflicting_join_lists_files_and_real_state_with_no_branch_or_folder_movement() {
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(true); let log = f.log();
     let report = f.report(&["--json", "join"], "join", 1, "conflicted");
-    assert_eq!(report.text("next"), "mr resolve"); assert_eq!(report.text("commit"), old.as_str());
+    assert_eq!(report.text("next"), "ccwuji resolve"); assert_eq!(report.text("commit"), old.as_str());
     assert_eq!(report.strings("files"), &["src/file"]); assert_eq!(f.head(), old);
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(zone)); assert_eq!(f.log(), log);
     let dir = f.local().git_dir(&f.request).unwrap();
-    assert_eq!(report.text("state"), dir.join("mortar-join.json").to_str().unwrap());
+    assert_eq!(report.text("state"), dir.join("wuji-join.json").to_str().unwrap());
     let state = join::paused_join(&dir).unwrap().unwrap(); assert_eq!(state.commit, old); assert_eq!(state.files, vec![std::path::PathBuf::from("src/file")]);
     assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"topic work\n"); assert!(!f.lock_path().exists());
 }
@@ -90,7 +90,7 @@ fn conflicting_join_lists_files_and_real_state_with_no_branch_or_folder_movement
 fn join_arguments_are_usage_without_work_and_missing_zone_is_owned_refusal_with_lock_released() {
     let f = Fixture::new(); let before = f.observe();
     let usage = f.report(&["--json", "join", "unexpected"], "join", 2, "usage");
-    assert!(usage.lines().contains("join takes no arguments")); assert_eq!(usage.text("next"), "mr join [--key <operation key>] [--json]");
+    assert!(usage.lines().contains("join takes no arguments")); assert_eq!(usage.text("next"), "ccwuji join [--key <operation key>] [--json]");
     assert_eq!(f.observe(), before); assert!(!f.lock_path().exists());
     raw(&f.git, &["update-ref", "-d", ZONE]);
     let refused = f.report(&["--json", "join"], "join", 3, "refused");
@@ -107,7 +107,7 @@ fn pending_folder_move_refuses_over_local_work_then_finishes_after_work_is_moved
     assert_eq!(refused.strings("lines"), &[
         "the snapshot ref moved as the work was saved first",
         "the folder could not move; these files stand in the way:", "  src/upstream",
-        "the request branch already stands at the new tip; the next mr join, mr resolve, mr save or mr undo finishes the move first",
+        "the request branch already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo finishes the move first",
     ]);
     assert_eq!(refused.text("owner"), "this request's folder");
     assert!(refused.text("next").contains("move those files out of the way"));

@@ -12,7 +12,7 @@ fn undo_save_keeps_all_file_bytes_sets_the_restored_index_and_repeats_without_re
     let r = ours(&w, &["undo", "--key", "holder-key-not-op-key"], 0, "undone");
     let undo = assert_one_undo(&w, &target, &saved, &w.s.f.base);
     assert_eq!(r.text("undone_op"), target.op_id); assert_eq!(r.text("undone_kind"), "save");
-    assert_eq!(r.text("undo_op"), undo.op_id); assert_eq!(r.text("next"), "mr status");
+    assert_eq!(r.text("undo_op"), undo.op_id); assert_eq!(r.text("next"), "ccwuji status");
     let snap = Oid::parse(r.text("snapshot")).unwrap();
     assert_eq!(r.strings("lines"), &[format!("undid save op {}", target.op_id), format!("the undo is op {}", undo.op_id),
         format!("the folder as it stood is kept in snapshot commit {snap}"), "the files are untouched; the work shows as unsaved".into()]);
@@ -21,7 +21,7 @@ fn undo_save_keeps_all_file_bytes_sets_the_restored_index_and_repeats_without_re
     assert_eq!(w.s.f.blob(&snap, "src/file"), b"later unsaved work\n"); assert_eq!(w.s.f.blob(&snap, "src/new"), b"new unsaved file\n");
     assert_eq!(w.tip("core"), zone); assert_eq!(w.s.remote_refs(), remote); assert!(!w.s.f.lock_path().exists());
     let before = observe(&w); let status = ours(&w, &["status"], 0, "unsaved");
-    assert!(!status.flag("saved")); assert_eq!(status.text("next"), "mr save \"<sentence>\""); assert_eq!(observe(&w), before);
+    assert!(!status.flag("saved")); assert_eq!(status.text("next"), "ccwuji save \"<sentence>\""); assert_eq!(observe(&w), before);
     let repeat = ours(&w, &["undo"], 0, "already-done");
     assert_eq!(repeat.text("undo_op"), undo.op_id); assert_eq!(repeat.text("undone_op"), target.op_id);
     assert_eq!(observe(&w), before); assert_eq!(done(&w, "undo").len(), 1);
@@ -51,7 +51,7 @@ fn attempt_unborn_head_undo_refuses_with_try_branch_next() {
     let git = gitio::Git::new(attempt.clone());
     raw(&git, &["checkout", "--orphan", "unborn-test"]);
     let branch = ref_at(&w, "refs/heads/try/core/task/1");
-    let snap = ref_at(&w, "refs/mortar/trysnap/core/task/1");
+    let snap = ref_at(&w, &format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX));
     assert!(branch.is_some());
     let undo_count = w.s.f.records().iter().filter(|r| r.kind == "undo").count();
     let r = agent(&w, &attempt, &["undo"], 3, "refused");
@@ -59,7 +59,7 @@ fn attempt_unborn_head_undo_refuses_with_try_branch_next() {
     assert_eq!(r.strings("lines"), &[format!("HEAD of the folder {} has no commit", attempt.display()), "nothing was snapshotted".into()]);
     assert_eq!(w.s.f.records().iter().filter(|r| r.kind == "undo").count(), undo_count);
     assert_eq!(ref_at(&w, "refs/heads/try/core/task/1"), branch);
-    assert_eq!(ref_at(&w, "refs/mortar/trysnap/core/task/1"), snap);
+    assert_eq!(ref_at(&w, &format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX)), snap);
     assert_eq!(r.text("next"), "check out the branch try/core/task/1 in the attempt's folder, then repeat the same command");
 }
 
@@ -72,17 +72,17 @@ fn request_and_each_attempt_undo_only_their_own_save_and_snapshot_scope() {
     for (path, bytes) in [(&a, b"first attempt\n".as_slice()), (&b, b"second attempt\n".as_slice())] {
         write(path, "src/file", bytes); agent(&w, path, &["save", "Save attempt"], 0, "saved");
     }
-    let b_branch = ref_at(&w, "refs/heads/try/core/task/2"); let b_snap = ref_at(&w, "refs/mortar/trysnap/core/task/2");
+    let b_branch = ref_at(&w, "refs/heads/try/core/task/2"); let b_snap = ref_at(&w, &format!("{}core/task/2", folders::plan::TRYSNAP_REF_PREFIX));
     let request_snap = ref_at(&w, SNAP);
     agent(&w, &a, &["undo"], 0, "undone");
     assert_eq!(ref_at(&w, "refs/heads/try/core/task/1"), Some(request.clone())); index_at(&w, &a, &request);
     assert_eq!(fs::read(a.join("src/file")).unwrap(), b"first attempt\n");
     assert_eq!(w.s.f.head(), request); assert_eq!(ref_at(&w, SNAP), request_snap);
-    assert_eq!(ref_at(&w, "refs/heads/try/core/task/2"), b_branch); assert_eq!(ref_at(&w, "refs/mortar/trysnap/core/task/2"), b_snap);
-    let attempts_before = (w.folder_state(&a), w.folder_state(&b), ref_at(&w, "refs/mortar/trysnap/core/task/1"));
+    assert_eq!(ref_at(&w, "refs/heads/try/core/task/2"), b_branch); assert_eq!(ref_at(&w, &format!("{}core/task/2", folders::plan::TRYSNAP_REF_PREFIX)), b_snap);
+    let attempts_before = (w.folder_state(&a), w.folder_state(&b), ref_at(&w, &format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX)));
     ours(&w, &["undo"], 0, "undone"); assert_eq!(w.s.f.head(), w.s.f.base);
-    assert_eq!((w.folder_state(&a), w.folder_state(&b), ref_at(&w, "refs/mortar/trysnap/core/task/1")), attempts_before);
-    assert_eq!(ref_at(&w, "refs/heads/try/core/task/2"), b_branch); assert_eq!(ref_at(&w, "refs/mortar/trysnap/core/task/2"), b_snap);
+    assert_eq!((w.folder_state(&a), w.folder_state(&b), ref_at(&w, &format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX))), attempts_before);
+    assert_eq!(ref_at(&w, "refs/heads/try/core/task/2"), b_branch); assert_eq!(ref_at(&w, &format!("{}core/task/2", folders::plan::TRYSNAP_REF_PREFIX)), b_snap);
     assert_eq!(done(&w, "undo").iter().map(|r| r.moves[0].refname.as_str()).collect::<Vec<_>>(), vec!["refs/heads/try/core/task/1", REQUEST]);
     let before = observe(&w); agent(&w, &a, &["undo"], 0, "already-done"); ours(&w, &["undo"], 0, "already-done"); assert_eq!(observe(&w), before);
 }

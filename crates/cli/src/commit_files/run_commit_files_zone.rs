@@ -1,4 +1,4 @@
-//! run_commit_files_zone: `mr commit-files` in a zone folder, named paths committed onto zone/<zone>'s tip by
+//! run_commit_files_zone: `ccwuji commit-files` in a zone folder, named paths committed onto zone/<zone>'s tip by
 //! snapshot's commit_paths and the zone branch moved to that commit by one op, under the join-<zone> lock.
 //! The folder's pre-commit and commit-msg hooks run before the commit is written, as `git commit` runs them; a refusal
 //! is exit 3 through hooked_commit_refusal_report, with the hook's output as one text (its stdout then its stderr),
@@ -7,7 +7,7 @@
 //! The folder must stand on the tip, or differ from it only at the paths its own stopped run staged
 //! (read_pending_commit), before commit_paths runs, since it writes blobs and sets the folder's index; the
 //! named paths are judged by snapshot alone, so a zone folder gets snapshot's refusals as the integration folder does.
-//! Before the commit, the pending marker (mortar-commit-files-pending in the folder's git dir) names the tip and the
+//! Before the commit, the pending marker (wuji-commit-files-pending in the folder's git dir) names the tip and the
 //! paths, so a repeat after a stop between the index write and the op can tell its own staged paths from a lagging
 //! folder's (read_pending_commit).
 //! No sibling test: it takes a real lock and runs git, the hooks, snapshot, the op log and the marker file;
@@ -15,7 +15,7 @@
 //! commit_paths_error_report_tests, zone_commit_op_tests, commit_files_report_tests and same_staged_report_tests cover
 //! its decisions. The integration test crates/cli/tests/folder_runs/run_commit_files_tests.rs covers it through the
 //! binary: only the named paths committed, the unnamed edit kept in the folder, one op moving zone/<zone> as the
-//! actor; a repeat answers same with the ref unmoved; a folder behind its zone's tip refused, next mr folder refresh; a
+//! actor; a repeat answers same with the ref unmoved; a folder behind its zone's tip refused, next ccwuji folder refresh; a
 //! repeat after a stopped run commits once and removes the marker
 //! (commit_files_zone_repeat_after_a_stopped_run_commits_once); a repeat after a stopped run and a revert names the
 //! staged paths until they are restored
@@ -46,7 +46,7 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "commit-files";
 /// The pending marker's file name in the zone folder's own git dir.
-const MARKER: &str = "mortar-commit-files-pending";
+const MARKER: &str = "wuji-commit-files-pending";
 
 /// Under join-<zone> after recover (locked_act), keyed by --key or op_key("commit-files", the folder) for the lock
 /// holder: the tip checked (tip_for_commit), then the commit written and the branch moved (commit_and_move).
@@ -93,7 +93,7 @@ fn commit_and_move(
 ) -> Result<Report, Report> {
     let (zone, top, marker) = (folder.record.zone.as_str(), folder.toplevel.as_path(), &folder.git_dir.join(MARKER));
     let zone_ref = format!("refs/heads/zone/{zone}");
-    let next = format!("mr squash {zone} --actor <name> carries it in the zone's next squash");
+    let next = format!("ccwuji squash {zone} --actor <name> carries it in the zone's next squash");
     write_pending_commit(marker, &PendingCommit { tip: tip.clone(), paths: paths.to_vec() })?;
     let commit = match snapshot::commit_paths(top, tip, paths, message) {
         Ok(CommitPathsOutcome::Committed { commit, .. }) => commit,

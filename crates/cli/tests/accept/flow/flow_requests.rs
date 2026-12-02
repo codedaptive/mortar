@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::{files_in, not_run, sparse_strays, trailers_missing, FlowState};
 use crate::report::Checks;
-use crate::stage::{agent_mr, git_out, stage_request, stage_save};
+use crate::stage::{agent_ccwuji, git_out, stage_request, stage_save};
 use crate::world::World;
 
 /// Eight lines, so the squash's patch outweighs check 9's one-line edit and git's range-diff pairs the two squashes.
@@ -35,29 +35,29 @@ pub fn flow_requests(world: &World, checks: &mut Checks, state: &mut FlowState) 
         missing.join(", ")
     );
     let saved = save.is(0, "saved");
-    checks.check("2. write src/a/r1.txt in r1, mr save \"r1: first\"", saved && count == "1" && missing.is_empty(), &saw);
+    checks.check("2. write src/a/r1.txt in r1, ccwuji save \"r1: first\"", saved && count == "1" && missing.is_empty(), &saw);
     if !saved {
         not_run(checks, 3, "check 2 failed");
         return false;
     }
-    let join = agent_mr(world, &state.r1, &["join"]);
+    let join = agent_ccwuji(world, &state.r1, &["join"]);
     let zone = git_out(world, &world.work, &["rev-parse", "-q", "--verify", "zone/a"]);
     let tip = git_out(world, &world.work, &["rev-parse", "-q", "--verify", "req/a/r1"]);
     let joined = join.is(0, "joined");
     let ok = joined && join.next == "wait for the zone's tests" && zone == tip && join.text("to") == tip;
     let saw = format!("{}; next: {}; zone/a {zone}, req/a/r1 {tip}, to {}", join.saw, join.next, join.text("to"));
-    checks.check("3. mr join in r1", ok, &saw);
+    checks.check("3. ccwuji join in r1", ok, &saw);
     if !joined {
         not_run(checks, 4, "check 3 failed");
     }
     joined
 }
 
-/// `mr folder request <zone> <request> <root>/<request> --paths <path>`: made, and the folder holds files of
+/// `ccwuji folder request <zone> <request> <root>/<request> --paths <path>`: made, and the folder holds files of
 /// `path` and nothing but those and the root file Cargo.toml.
 fn request_made(world: &World, checks: &mut Checks, zone: &str, request: &str, path: &str) -> bool {
     let (folder, reply) = stage_request(world, zone, request, &[path]);
-    let did = format!("1. mr folder request {zone} {request} <root>/{request} --paths {path} --actor accept");
+    let did = format!("1. ccwuji folder request {zone} {request} <root>/{request} --paths {path} --actor accept");
     let (held, listed) = held_files(&folder, path);
     checks.check(&did, reply.is(0, "made") && held, &format!("{}; {listed}", reply.saw))
 }

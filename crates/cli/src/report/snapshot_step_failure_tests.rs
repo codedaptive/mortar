@@ -1,5 +1,5 @@
 use gitio::GitError;
-use oplog::{ChangeIdError, MortarTrailerError, OpPhase, OpRecord, OpResult, OplogError};
+use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use super::snapshot_step_failure;
@@ -59,7 +59,7 @@ fn oplog_failure_for_join_describes_the_possible_open_op() {
         }), None),
         expected_report(
             "join",
-            "malformed op data: no op_id; mortar did not write this text, so check what did",
+            "malformed op data: no op_id; Wuji did not write this text, so check what did",
             "the snapshot ref and the branch may have moved, and an op may be left open; the next command that takes the join lock settles it",
             "a repeat finishes the join once the failure above is fixed",
         )
@@ -74,7 +74,7 @@ fn oplog_failure_for_resolve_describes_the_possible_open_op() {
         }), None),
         expected_report(
             "resolve",
-            "malformed op data: no op_id; mortar did not write this text, so check what did",
+            "malformed op data: no op_id; Wuji did not write this text, so check what did",
             "the snapshot ref and the branch may have moved, and an op may be left open; the next command that takes the join lock settles it",
             "a repeat finishes the resolve once the failure above is fixed",
         )
@@ -84,7 +84,7 @@ fn oplog_failure_for_resolve_describes_the_possible_open_op() {
 #[test]
 fn trailers_failure_for_join_describes_the_possible_snapshot_move() {
     assert_eq!(
-        snapshot_step_failure("join", &SnapshotError::Trailers(MortarTrailerError::Git(git_error())), None),
+        snapshot_step_failure("join", &SnapshotError::Trailers(WujiTrailerError::Git(git_error())), None),
         expected_report(
             "join",
             "git trailers failed: git read-tree HEAD: exit code 128: fatal: index.lock exists",
@@ -117,8 +117,10 @@ fn missing_change_id_for_join_describes_the_possible_snapshot_move() {
         }, None),
         expected_report(
             "join",
-            "HEAD 1111111111111111111111111111111111111111 is this request's and zone's but carries no \
-             Mortar-Change-Id",
+            &format!(
+                "HEAD 1111111111111111111111111111111111111111 is this request's and zone's but carries no \
+                 {WUJI_CHANGE_ID_KEY}"
+            ),
             "no save commit was written and the branch did not move; the snapshot ref may have moved",
             "a repeat finishes the join once the failure above is fixed",
         )

@@ -1,4 +1,4 @@
-//! 03's "no lock left held": each Mortar lock file's recorded pid is not alive. Real files and processes:
+//! 03's "no lock left held": each Wuji lock file's recorded pid is not alive. Real files and processes:
 //! kill_consistent.rs reads the locks after every case on every drive.
 
 use std::fs;
@@ -8,12 +8,12 @@ use std::path::Path;
 use super::{common_dir, lock_pid};
 use crate::world::World;
 
-/// Whether no lock is held, and what was seen. Each file under `<common>/mortar/locks` (lock files and their
+/// Whether no lock is held, and what was seen. Each file under `<common>/wuji/locks` (lock files and their
 /// `.takeover` guards) is held when its recorded pid (lock_pid) is alive, by `kill -0` through `sh`, or when it
 /// records none; a file gone before it was read, or no locks folder, holds nothing. A SIGKILLed holder leaves its
 /// file with a dead pid, which the next verb takes over, so a file is not by itself a held lock.
 pub fn consistent_locks(world: &World) -> (bool, String) {
-    let folder = common_dir(world).join("mortar").join("locks");
+    let folder = common_dir(world).join("wuji").join("locks");
     let entries = match fs::read_dir(&folder) {
         Ok(entries) => entries,
         Err(error) if error.kind() == ErrorKind::NotFound => return (true, "no locks folder".to_string()),

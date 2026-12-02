@@ -4,6 +4,7 @@
 
 use join::JoinError;
 use land::AfterPublishError;
+use oplog::WUJI_SQUASH_OF_KEY;
 
 use super::after_publish_failure;
 use crate::landing::{land_error_report, landing_refusal, squash_error_report};
@@ -34,11 +35,11 @@ pub fn after_publish_error_report(error: &AfterPublishError, integration_branch:
         ),
         AfterPublishError::NoSquashOf { zone } => refused(
             format!(
-                "no squash of zone {zone} on origin's line carries a Mortar-Squash-Of trailer, so the squash \
+                "no squash of zone {zone} on origin's line carries a {WUJI_SQUASH_OF_KEY} trailer, so the squash \
                  published from it cannot be found"
             ),
             &format!("zone {zone}'s squashes"),
-            "name the zone whose squash was published: mr after-publish <zone> [--move <zone>]... --actor <name>"
+            "name the zone whose squash was published: ccwuji after-publish <zone> [--move <zone>]... --actor <name>"
                 .to_string(),
         ),
         AfterPublishError::SquashOfNotInZone { zone, squash_of } => refused(
@@ -48,8 +49,8 @@ pub fn after_publish_error_report(error: &AfterPublishError, integration_branch:
             ),
             &format!("zone {zone}"),
             format!(
-                "restore refs/heads/zone/{zone} to a commit that holds {squash_of} (find it with mr log --ref \
-                 refs/heads/zone/{zone}, then mr restore <op id> refs/heads/zone/{zone} --actor <name>), then \
+                "restore refs/heads/zone/{zone} to a commit that holds {squash_of} (find it with ccwuji log --ref \
+                 refs/heads/zone/{zone}, then ccwuji restore <op id> refs/heads/zone/{zone} --actor <name>), then \
                  repeat the same command"
             ),
         ),

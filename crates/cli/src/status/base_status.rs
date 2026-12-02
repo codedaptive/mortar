@@ -1,4 +1,4 @@
-//! What a request folder stands on, as `mr status` reports it: the record's base, its partners and which of them
+//! What a request folder stands on, as `ccwuji status` reports it: the record's base, its partners and which of them
 //! moved since.
 //! A bare type; with_base_status_tests exercises it.
 

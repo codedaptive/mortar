@@ -1,5 +1,5 @@
-//! run_would_merge: `mr would-merge <commit or change ID>`, whether a squash would merge cleanly into the
-//! integration tip, and `mr would-merge <squash> --with <squash>...`, whether it and the further squashes would
+//! run_would_merge: `ccwuji would-merge <commit or change ID>`, whether a squash would merge cleanly into the
+//! integration tip, and `ccwuji would-merge <squash> --with <squash>...`, whether it and the further squashes would
 //! merge in order, each onto the result of the one before; both under the land lock. No ref moves (git's trial
 //! merges write tree objects, and the --with form's merge commits, that nothing reaches); --key names the lock holder
 //! only, never passed to the op log.
@@ -12,7 +12,7 @@
 //! to git log -p of the squash over the integration branch, and none on a conflict; would_merge_with.rs ordered
 //! squashes merging cleanly, a second squash conflicting with the first's result naming step 2, a change ID to
 //! --with answered like its commit, a --with change ID no squash ref carries refused like the plain form, each with
-//! the refs unchanged; landing.rs the land lock held by a live pid, exit 4, and without a config, exit 2, next mr
+//! the refs unchanged; landing.rs the land lock held by a live pid, exit 4, and without a config, exit 2, next ccwuji
 //! init.
 
 use std::path::Path;

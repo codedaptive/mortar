@@ -1,9 +1,9 @@
 //! The config a verb that needs one reads before it acts.
 //! No unit test: it reads a real file; missing_config_report_tests and decode_config_tests cover what it
 //! reports and decodes. The integration tests crates/cli/tests/save_join_runs/saves.rs and the guards.rs files under
-//! crates/cli/tests/across_kits cover, with the mortar binary as a child process in a throwaway repository and verbs
-//! that need the config (mr save, mr undo, mr after-publish and others): with no config it is a configuration
-//! error, exit 2, outcome "no-config", next "mr init"; with a config written by mr init the verb runs. With a config
+//! crates/cli/tests/across_kits cover, with the ccwuji binary as a child process in a throwaway repository and verbs
+//! that need the config (ccwuji save, ccwuji undo, ccwuji after-publish and others): with no config it is a configuration
+//! error, exit 2, outcome "no-config", next "ccwuji init"; with a config written by ccwuji init the verb runs. With a config
 //! file that is not a config it is a configuration error, exit 2, outcome "bad-config", naming the file
 //! (saves.rs, save_with_bad_config_is_usage_and_changes_nothing).
 

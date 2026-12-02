@@ -1,15 +1,15 @@
-//! The report of a verb whose Mortar folder cannot be read.
+//! The report of a verb whose Wuji folder cannot be read.
 
 use folders::FolderError;
 
 use super::ContextError;
 use crate::report::{failure_report, ExitCode, Report};
 
-const OWNER: &str = "the harness that makes Mortar folders";
+const OWNER: &str = "the harness that makes Wuji folders";
 
 /// NotARepository: usage (exit 2), outcome "not-a-repository", naming the directory and git's error, next
-/// "run mr <verb> inside the git repository". NotAFolder: refused (exit 3), outcome "not-a-folder", next "run mr
-/// <verb> inside a folder Mortar made". A record Mortar did not write: refused, naming the file and why. A record
+/// "run ccwuji <verb> inside the git repository". NotAFolder: refused (exit 3), outcome "not-a-folder", next "run ccwuji
+/// <verb> inside a folder Wuji made". A record Wuji did not write: refused, naming the file and why. A record
 /// that could not be read, any other folder error, and git failing: failure (exit 5).
 pub fn context_report(verb: &str, error: &ContextError) -> Report {
     match error {
@@ -19,7 +19,7 @@ pub fn context_report(verb: &str, error: &ContextError) -> Report {
             outcome: "not-a-repository".to_string(),
             lines: vec![format!("{} is in no git repository", dir.display()), error.to_string()],
             owner: Some(OWNER.to_string()),
-            next: format!("run mr {verb} inside the git repository"),
+            next: format!("run ccwuji {verb} inside the git repository"),
             fields: Vec::new(),
         },
         ContextError::NotAFolder { toplevel } => Report {
@@ -27,11 +27,11 @@ pub fn context_report(verb: &str, error: &ContextError) -> Report {
             exit: ExitCode::Refused,
             outcome: "not-a-folder".to_string(),
             lines: vec![format!(
-                "this directory is not in a Mortar folder: the worktree {} has no Mortar record",
+                "this directory is not in a Wuji folder: the worktree {} has no Wuji record",
                 toplevel.display()
             )],
             owner: Some(OWNER.to_string()),
-            next: format!("run mr {verb} inside a folder Mortar made"),
+            next: format!("run ccwuji {verb} inside a folder Wuji made"),
             fields: Vec::new(),
         },
         ContextError::Record(FolderError::Record { path, error }) => Report {
@@ -39,7 +39,7 @@ pub fn context_report(verb: &str, error: &ContextError) -> Report {
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
             lines: vec![
-                format!("the folder record {} is not one Mortar writes: {}", path.display(), error.reason),
+                format!("the folder record {} is not one Wuji writes: {}", path.display(), error.reason),
                 "nothing ran".to_string(),
             ],
             owner: Some(OWNER.to_string()),

@@ -11,7 +11,7 @@ use std::path::Path;
 
 use super::fresh_temp;
 
-/// Writes `text` at `path` through a sibling temp file, `.<name>.<token>.mortar-install`, renamed over it, so a
+/// Writes `text` at `path` through a sibling temp file, `.<name>.<token>.ccwuji-install`, renamed over it, so a
 /// reader sees the old record or the new one, never part of one. `token` names the temps tried (install passes
 /// random_token). On an error after the temp exists, that temp is removed.
 pub fn write_record(path: &Path, text: &str, token: &mut dyn FnMut() -> u64) -> io::Result<()> {

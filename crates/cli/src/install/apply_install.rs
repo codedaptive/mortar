@@ -9,14 +9,13 @@ use super::{apply_step, make_dirs, random_token, step_record, InstallStep, Recor
 
 /// For each step: make its folder and the missing ones above it (each made folder a Dir item, also those made before
 /// a folder failed), apply_step with random_token, then step_record of it (`binary_hash` for a placed binary). The
-/// items of what was applied and made, in order, and the first error ("cannot <place|link|write> <path>: <error>");
+/// items of what was applied and made, in order, and the first error ("cannot <place|write> <path>: <error>");
 /// no step after it runs.
 pub fn apply_install(steps: &[InstallStep], binary_hash: &str) -> (Vec<RecordItem>, Result<(), String>) {
     let mut items = Vec::new();
     for step in steps {
         let (verb, path) = match step {
             InstallStep::PlaceBinary { to, .. } => ("place", to),
-            InstallStep::Link { at, .. } => ("link", at),
             InstallStep::WriteSkill { path, .. } => ("write", path),
         };
         let (made, result) = make_dirs(path.parent().unwrap_or(Path::new("")));

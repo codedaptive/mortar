@@ -3,11 +3,13 @@
 
 use std::path::PathBuf;
 
-/// `action`: placed, replaced, unchanged, linked, link skipped, written, wiring skipped, not on PATH, removed, left,
-/// gone or skipped. `path`: what it is about, empty when it is about no one path. `note`: why, or empty.
+/// `action`: placed, replaced, unchanged, written, wiring skipped, not on PATH, removed, moved, left,
+/// gone or skipped. `path`: what it is about, empty when it is about no one path. `to`: where a moved item went,
+/// None for every other action. `note`: why, or empty.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstallItem {
     pub action: String,
     pub path: PathBuf,
+    pub to: Option<PathBuf>,
     pub note: String,
 }

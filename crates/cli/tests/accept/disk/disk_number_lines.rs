@@ -9,18 +9,18 @@ pub fn disk_number_lines(numbers: &DiskNumbers, checks: &mut Checks) {
     number_line(checks, "number: a full checkout of the copy (HEAD's files, apparent bytes)", bytes(&numbers.checkout));
     number_line(
         checks,
-        "number: the mr folder zone folder (its files, apparent bytes, .git and target left out)",
+        "number: the ccwuji folder zone folder (its files, apparent bytes, .git and target left out)",
         bytes(&numbers.zone_folder),
     );
     number_line(
         checks,
-        "number: the mr folder request folder (its files, apparent bytes, .git and target left out)",
+        "number: the ccwuji folder request folder (its files, apparent bytes, .git and target left out)",
         bytes(&numbers.request_folder),
     );
-    number_line(checks, "number: mr disk's object store, counted once", bytes(&numbers.store));
+    number_line(checks, "number: ccwuji disk's object store, counted once", bytes(&numbers.store));
     number_line(
         checks,
-        "number: mr snapshot's wall time in the request folder after a small edit",
+        "number: ccwuji snapshot's wall time in the request folder after a small edit",
         numbers.snapshot.as_ref().map(|wall| millis_text(*wall)),
     );
 }

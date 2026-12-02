@@ -13,9 +13,9 @@ use super::{choose_undo, UndoChoice, UndoStep};
 const ACTOR: &str = "a/r1";
 const ZONE: &str = "refs/heads/zone/a";
 const REQ: &str = "refs/heads/req/a/r1";
-const SNAP: &str = "refs/mortar/snap/a/r1";
+const SNAP: &str = "refs/wuji/snap/a/r1";
 const TRY2: &str = "refs/heads/try/a/r1/2";
-const TRYSNAP2: &str = "refs/mortar/trysnap/a/r1/2";
+const TRYSNAP2: &str = "refs/wuji/trysnap/a/r1/2";
 
 fn oid(c: char) -> Oid {
     Oid::parse(&c.to_string().repeat(40)).expect("a valid oid")

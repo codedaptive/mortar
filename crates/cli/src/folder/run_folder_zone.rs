@@ -1,4 +1,4 @@
-//! run_folder_zone: `mr folder zone <zone> <path> [--start <commit>]`, a zone's standing folder made or refilled.
+//! run_folder_zone: `ccwuji folder zone <zone> <path> [--start <commit>]`, a zone's standing folder made or refilled.
 //! No sibling test: it takes a real lock and runs git, the op log and folders; folder_setup_for_tests and
 //! folder_made_report_tests cover its decisions. The integration test crates/cli/tests/folder_runs/run_folder_zone_tests.rs covers it through
 //! the binary: a sparse folder holding the zone's paths and root files, recorded as a zone folder, and its repeat;
@@ -67,7 +67,7 @@ pub fn run_folder_zone(
     .unwrap_or_else(|report| report)
 }
 
-/// The commit a bare `mr folder zone` starts `zone`'s branch at: the origin branch tip when the zone branch is
+/// The commit a bare `ccwuji folder zone` starts `zone`'s branch at: the origin branch tip when the zone branch is
 /// missing (default_zone_start), else None. A zone name zone_branch rejects gives None, for make_zone_folder to refuse.
 fn origin_start(git: &Git, zone: &str, origin_branch: &str) -> Result<Option<Oid>, Report> {
     let failure = |error: gitio::GitError| failure_report(VERB, &error.to_string());

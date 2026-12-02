@@ -1,4 +1,4 @@
-//! `mr folder`: its words, the paths a folder is cut on, the decisions its sub-verbs make from
+//! `ccwuji folder`: its words, the paths a folder is cut on, the decisions its sub-verbs make from
 //! data, its refusals and its reports, and the runners of its sub-verbs (zone, request, remove, refresh, attempts,
 //! keep, drop).
 

@@ -69,7 +69,7 @@ fn rebased_part(line: &str) -> AnswerPart {
         ],
         exit: ExitCode::Done,
         outcome: "rebased",
-        next: "run the unit tests, then mr join",
+        next: "run the unit tests, then ccwuji join",
     }
 }
 
@@ -180,7 +180,7 @@ fn base_answer_part_cases() {
                 fields: vec![text("from", TWO), text("to", THREE)],
                 exit: ExitCode::Done,
                 outcome: "rebased",
-                next: "mr join",
+                next: "ccwuji join",
             }),
         ),
         (

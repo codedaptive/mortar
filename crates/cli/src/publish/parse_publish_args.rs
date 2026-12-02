@@ -1,4 +1,4 @@
-//! `mr publish`'s words: --no-push at most once, nothing else.
+//! `ccwuji publish`'s words: --no-push at most once, nothing else.
 
 /// Reads `rest`: whether this publish pushes. With no words it pushes (true); --no-push makes it not push (false). The first failure in line order
 /// is the reason returned: a second --no-push, or any other word, named.

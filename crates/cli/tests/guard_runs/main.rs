@@ -1,6 +1,6 @@
-//! The installed guard through the built mortar and mr binaries, against throwaway repositories with real Git: guard
+//! The installed guard through the built ccwuji binary, against throwaway repositories with real Git: guard
 //! drives the installed guard hooks, guard_* cover the guard and its PATH lookup, and run_guard_* drive guard install,
-//! status and the hooks. cid, refs and guard_fixture are the guard fixtures.
+//! status and the hooks. cid, refs, guard_fixture and hook_bin are the guard fixtures.
 #[allow(dead_code)]
 #[path = "../common/json.rs"]
 mod json;
@@ -21,3 +21,4 @@ mod cid;
 mod refs;
 #[allow(dead_code)]
 mod guard_fixture;
+mod hook_bin;

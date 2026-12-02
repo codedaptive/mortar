@@ -18,9 +18,11 @@ fn only_the_origin_branch_is_protected() {
         cap_bytes: 1,
         floor_bytes: 1,
         formatter: None,
+        evidence: None,
+        save_refuse: None,
     };
     assert_eq!(
         protected_refs(&config),
-        vec![ProtectedRef { refname: "refs/heads/release/1".to_string(), by: "mortar config origin_branch".to_string() }]
+        vec![ProtectedRef { refname: "refs/heads/release/1".to_string(), by: "Wuji config origin_branch".to_string() }]
     );
 }

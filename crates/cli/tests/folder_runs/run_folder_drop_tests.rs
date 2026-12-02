@@ -1,7 +1,7 @@
-//! `mortar folder drop`: saved attempts dropped with the request branch unmoved and their snapshots kept; a
+//! `ccwuji folder drop`: saved attempts dropped with the request branch unmoved and their snapshots kept; a
 //! branch-only attempt whose trysnap tree equals its tip's tree dropped; one with no trysnap ref refused
 //! naming its branch, with nothing changed.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a try branch moved under the op (AttemptRefsLeft): the cli's why and next, never folders' FolderError Display
 //!   text;
@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
+use folders::plan::TRYSNAP_REF_PREFIX;
 use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
@@ -22,7 +23,6 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
 const TRY_PREFIX: &str = "refs/heads/try/core/task/";
-const TRYSNAP_PREFIX: &str = "refs/mortar/trysnap/core/task/";
 
 struct Fixture {
     repo: TestRepo,
@@ -67,7 +67,7 @@ impl Fixture {
         Self { repo, tmp, git, common, request, dir, request_tip }
     }
 
-    /// Attempts 1 and 2 at <repo>/tries, attempt k with src/a/a.txt changed and saved by `mortar save` in its folder;
+    /// Attempts 1 and 2 at <repo>/tries, attempt k with src/a/a.txt changed and saved by `ccwuji save` in its folder;
     /// answers their trysnap refs' values.
     fn saved_attempts(&self) -> Vec<Oid> {
         oplog::recover(&self.git, &self.common).unwrap();
@@ -77,7 +77,7 @@ impl Fixture {
                 let folder = self.dir.join(format!("try-{k}"));
                 fs::write(folder.join("src/a/a.txt"), format!("attempt {k}\n")).unwrap();
                 save(&self.repo.path, &self.tmp.0, &folder, &format!("Attempt {k}"));
-                self.git.read_ref(&format!("{TRYSNAP_PREFIX}{k}")).unwrap().unwrap()
+                self.git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/{k}")).unwrap().unwrap()
             })
             .collect()
     }
@@ -88,7 +88,7 @@ impl Fixture {
         raw_git(&self.git.repo, &["update-ref", branch.as_str(), self.request_tip.as_str()], &RawGitOpts::default());
     }
 
-    /// `mortar --actor harness --json folder drop`, run in the request folder.
+    /// `ccwuji --actor harness --json folder drop`, run in the request folder.
     fn drop_attempts(&self) -> Output {
         command(&self.repo.path, &self.tmp.0, &self.request)
             .args(["--actor", ACTOR, "--json", "folder", "drop"]).output().unwrap()
@@ -118,9 +118,9 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
 }
 
 fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-drop-test").stdin(Stdio::null());
     command
 }
@@ -140,8 +140,7 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
@@ -177,7 +176,7 @@ fn saved_attempts_are_dropped_with_the_request_unmoved_and_their_snapshots_kept(
     assert!(!fx.dir.join("try-2").exists(), "{out}");
     assert!(fx.git.list_refs(TRY_PREFIX).unwrap().is_empty(), "{out}");
     for (k, trysnap) in (1..=2).zip(&trysnaps) {
-        assert_eq!(fx.git.read_ref(&format!("{TRYSNAP_PREFIX}{k}")).unwrap().as_ref(), Some(trysnap), "trysnap {k}: {out}");
+        assert_eq!(fx.git.read_ref(&format!("{TRYSNAP_REF_PREFIX}core/task/{k}")).unwrap().as_ref(), Some(trysnap), "trysnap {k}: {out}");
     }
     assert_dropped_by_the_actor(&fx.common, before, &out);
 }
@@ -193,7 +192,7 @@ fn a_branch_only_attempt_whose_snapshot_tree_equals_its_tip_tree_is_dropped() {
     );
     let trysnap = String::from_utf8(made.stdout).unwrap().trim().to_string();
     assert_ne!(trysnap, fx.request_tip.as_str());
-    let trysnap_ref = format!("{TRYSNAP_PREFIX}1");
+    let trysnap_ref = format!("{TRYSNAP_REF_PREFIX}core/task/1");
     raw_git(&fx.git.repo, &["update-ref", trysnap_ref.as_str(), trysnap.as_str()], &RawGitOpts::default());
     let before = ops(&fx.common).len();
     let dropped = fx.drop_attempts();

@@ -19,7 +19,7 @@ fn base_undo_resolve_and_resolve_again() {
     assert_eq!(f.status().text("base"), zone.as_str());
     ours(&w, &["undo"], 0, "undone");
     assert_eq!(f.status().text("base"), f.base.as_str());
-    let status = ours(&w, &["status"], 0, "paused"); assert_eq!(status.text("next"), "mr resolve");
+    let status = ours(&w, &["status"], 0, "paused"); assert_eq!(status.text("next"), "ccwuji resolve");
     ours(&w, &["resolve"], 0, "rebased");
     assert_eq!(f.status().text("base"), zone.as_str());
 }

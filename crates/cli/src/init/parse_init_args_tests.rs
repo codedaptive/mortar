@@ -1,10 +1,10 @@
 //! parse_init_args: the required names, each default, --zone forms and refusals, the formatter with and
-//! without its timeout, repeats and unknown words.
+//! without its timeout, the evidence and save-refuse flags and their refusals, repeats and unknown words.
 
 use std::collections::BTreeMap;
 
 use super::{parse_init_args, InitOptions};
-use crate::config::{Config, FormatterConfig, ZoneConfig};
+use crate::config::{Config, EvidenceRule, FormatterConfig, ZoneConfig};
 
 const REQUIRED: [&str; 6] = ["--origin", "main", "--integration", "integration", "--remote", "origin"];
 
@@ -46,6 +46,8 @@ fn the_three_names_alone_take_every_default() {
                 cap_bytes: 5_242_880,
                 floor_bytes: 10_000_000_000,
                 formatter: None,
+                evidence: None,
+                save_refuse: None,
             },
             replace: false,
         }
@@ -131,6 +133,65 @@ fn a_formatter_needs_its_timeout() {
 #[test]
 fn a_timeout_needs_a_formatter() {
     assert_eq!(err_with(&["--formatter-timeout", "30"]), "--formatter-timeout needs --formatter");
+}
+
+fn strings(items: &[&str]) -> Vec<String> {
+    items.iter().map(|s| s.to_string()).collect()
+}
+
+#[test]
+fn the_evidence_rule_from_the_require_flags() {
+    let rule = |land: &[&str], publish: &[&str]| Some(EvidenceRule { land: strings(land), publish: strings(publish) });
+    let rows: [(&[&str], Option<EvidenceRule>); 5] = [
+        (&[], None),
+        (&["--require-none"], rule(&[], &[])),
+        (&["--require-land", "approval"], rule(&["approval"], &[])),
+        (&["--require-publish", "ccjin-proven"], rule(&[], &["ccjin-proven"])),
+        (
+            &["--require-land", "b", "--require-publish", "ccjin-proven", "--require-land", "approval"],
+            rule(&["b", "approval"], &["ccjin-proven"]),
+        ),
+    ];
+    for (extra, expected) in rows {
+        assert_eq!(ok(extra).config.evidence, expected, "{extra:?}");
+    }
+}
+
+#[test]
+fn save_refuse_from_its_flags() {
+    let rows: [(&[&str], Option<Vec<String>>); 4] = [
+        (&[], None),
+        (&["--save-refuse-none"], Some(Vec::new())),
+        (&["--save-refuse", "**/.env", "--save-refuse", "a b"], Some(strings(&["**/.env", "a b"]))),
+        // Order is kept: the last matching pattern decides, so a negation after its pattern must stay after it.
+        (
+            &["--save-refuse", "**/.env.*", "--save-refuse", "!**/.env.example"],
+            Some(strings(&["**/.env.*", "!**/.env.example"])),
+        ),
+    ];
+    for (extra, expected) in rows {
+        assert_eq!(ok(extra).config.save_refuse, expected, "{extra:?}");
+    }
+}
+
+#[test]
+fn evidence_and_save_refuse_refusals() {
+    let rows: [(&[&str], &str); 8] = [
+        (&["--require-none", "--require-land", "a"], "--require-none is refused with --require-land or --require-publish"),
+        (&["--require-publish", "a", "--require-none"], "--require-none is refused with --require-land or --require-publish"),
+        (&["--require-none", "--require-none"], "--require-none is given twice"),
+        (&["--save-refuse-none", "--save-refuse", "*.pem"], "--save-refuse-none is refused with --save-refuse"),
+        (&["--save-refuse-none", "--save-refuse-none"], "--save-refuse-none is given twice"),
+        (
+            &["--require-land", "Bad"],
+            "--require-land name \"Bad\": a name is lowercase letters, digits and -, 1 to 40 characters",
+        ),
+        (&["--save-refuse", "a\nb"], "--save-refuse pattern \"a\\nb\": a pattern is non-empty with no line break"),
+        (&["--require-publish"], "--require-publish needs a value"),
+    ];
+    for (extra, expected) in rows {
+        assert_eq!(err_with(extra), expected, "{extra:?}");
+    }
 }
 
 #[test]

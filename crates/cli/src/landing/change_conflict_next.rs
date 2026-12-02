@@ -3,6 +3,6 @@
 //! Its sibling change_conflict_next_tests pins its text.
 
 /// Fix the conflict in the change's zone through a request, then make the zone's squash again.
-pub const CHANGE_CONFLICT_NEXT: &str = "fix the conflict in the change's zone through a request (mr folder request \
-                                        <zone> <request> <path> --paths <path>... --actor <name>), then mr \
+pub const CHANGE_CONFLICT_NEXT: &str = "fix the conflict in the change's zone through a request (ccwuji folder request \
+                                        <zone> <request> <path> --paths <path>... --actor <name>), then ccwuji \
                                         squash <zone> --actor <name>";

@@ -1,4 +1,4 @@
-//! A Ran from a finished child. Real processes: the shell step (steps/shell.rs) reads every git and `mr` child
+//! A Ran from a finished child. Real processes: the shell step (steps/shell.rs) reads every git and `ccwuji` child
 //! through it on every drive.
 
 use std::process::Output;

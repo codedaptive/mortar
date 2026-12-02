@@ -1,4 +1,4 @@
-//! parse_install_args: the flags of `mr install`, their defaults, and each usage reason.
+//! parse_install_args: the flags of `ccwuji install`, their defaults, and each usage reason.
 
 use super::{parse_install_args, InstallOptions, SkillLocation};
 
@@ -20,7 +20,6 @@ fn no_words_give_the_defaults() {
         parse(&[]),
         Ok(InstallOptions {
             no_place: false,
-            short_name: false,
             targets: None,
             yes: false,
             location: SkillLocation::Global,
@@ -30,8 +29,8 @@ fn no_words_give_the_defaults() {
 
 #[test]
 fn each_switch_sets_its_option() {
-    let options = parse(&["--no-place", "--short-name", "-y"]).expect("parses");
-    assert!(options.no_place && options.short_name && options.yes);
+    let options = parse(&["--no-place", "-y"]).expect("parses");
+    assert!(options.no_place && options.yes);
     assert!(parse(&["--yes"]).expect("parses").yes);
 }
 
@@ -74,9 +73,9 @@ fn a_bad_target_list_is_a_usage_error() {
 
 #[test]
 fn modes_other_than_skill_are_usage_errors() {
-    assert_eq!(reason(&["--mode", "mcp"]), "Mortar offers --mode skill only; mcp and both are Tessera's");
-    assert_eq!(reason(&["--mode=both"]), "Mortar offers --mode skill only; mcp and both are Tessera's");
-    assert_eq!(reason(&["--mode", "plugin"]), "unknown mode \"plugin\": Mortar offers skill");
+    assert_eq!(reason(&["--mode", "mcp"]), "Wuji offers --mode skill only; mcp and both are Tessera's");
+    assert_eq!(reason(&["--mode=both"]), "Wuji offers --mode skill only; mcp and both are Tessera's");
+    assert_eq!(reason(&["--mode", "plugin"]), "unknown mode \"plugin\": Wuji offers skill");
 }
 
 #[test]
@@ -90,4 +89,6 @@ fn any_other_word_is_a_usage_error() {
     assert_eq!(reason(&["--force"]), "unexpected word \"--force\" in install");
     assert_eq!(reason(&["--no-place=1"]), "unexpected word \"--no-place=1\" in install");
     assert_eq!(reason(&["-y", "extra"]), "unexpected word \"extra\" in install");
+    // SPEC-cli 07: the binary has one name, so install has no --short-name.
+    assert_eq!(reason(&["--short-name"]), "unexpected word \"--short-name\" in install");
 }

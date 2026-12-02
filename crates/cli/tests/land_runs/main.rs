@@ -1,5 +1,5 @@
 //! squash (with and without --message), withdraw, re-review, back-out, publish (with and without --no-push) and the
-//! land flow and commit-files (including hooks) through the built mortar and mr binaries, against throwaway
+//! land flow and commit-files (including hooks) through the built ccwuji binary, against throwaway
 //! repositories with real Git.
 #[allow(dead_code)]
 #[path = "../common/json.rs"]

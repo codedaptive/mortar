@@ -94,7 +94,7 @@ fn each_refresh_outcome_has_its_exit_lines_next_and_fields() {
                 "folder-not-moved",
                 &[SET, &in_the_way, "src/file", "nothing in it changed"],
                 "move each path listed as in the way out of its zone folder, or put it back to that folder's index \
-                 copy, and leave the index as it is; then repeat the same command: mr folder refresh /w/zone-core \
+                 copy, and leave the index as it is; then repeat the same command: ccwuji folder refresh /w/zone-core \
                  --actor <name>",
                 (true, false),
             ),
@@ -107,7 +107,7 @@ fn each_refresh_outcome_has_its_exit_lines_next_and_fields() {
                 ExitCode::Failure,
                 "folder-failed",
                 &[HELD, &failed],
-                "clear what stopped git in each zone folder that failed; then repeat the same command: mr folder \
+                "clear what stopped git in each zone folder that failed; then repeat the same command: ccwuji folder \
                  refresh /w/zone-core --actor <name>",
                 (false, false),
             ),

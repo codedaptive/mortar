@@ -1,4 +1,4 @@
-//! The report of an `mr resolve` that ran to an answer.
+//! The report of a `ccwuji resolve` that ran to an answer.
 //! resolve_report_tests covers it (it calls join's answer_part and finished_move_part and report::failure_report,
 //! which are pure, directly).
 
@@ -16,7 +16,7 @@ const VERB: &str = "resolve";
 /// Lines: finished_move_part's, then the answer's. Fields: finished_move_part's, request_ref, then the answer's.
 /// FilesWritten (the first run) is exit 1 "files-written": the commit whose conflict was written, each file written,
 /// each path skipped for having no version in the conflicted tree and each submodule path with its own step;
-/// next "fix the files, then mr resolve". Rebased and Conflicted report as join does (answer_part), and
+/// next "fix the files, then ccwuji resolve". Rebased and Conflicted report as join does (answer_part), and
 /// Rebased adds the snapshot's ref and commit. FilesWritten and Conflicted name the snapshot ref when the snapshot
 /// before resolve moved it (moved_before; resolve saves nothing, so the request branch never moved before it).
 /// Joined and FastForwarded, which resolve never gives, are failure_report.
@@ -67,7 +67,7 @@ fn files_written(
     lines.extend(
         texts(gitlinks)
             .into_iter()
-            .map(|path| format!("submodule {path}: set its commit in the folder, then mr resolve")),
+            .map(|path| format!("submodule {path}: set its commit in the folder, then ccwuji resolve")),
     );
     AnswerPart {
         lines,
@@ -79,6 +79,6 @@ fn files_written(
         ],
         exit: ExitCode::Conflict,
         outcome: "files-written",
-        next: "fix the files, then mr resolve",
+        next: "fix the files, then ccwuji resolve",
     }
 }

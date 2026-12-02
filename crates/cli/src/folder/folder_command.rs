@@ -1,4 +1,4 @@
-//! What one `mr folder` line asks for: its sub-verb and that sub-verb's words.
+//! What one `ccwuji folder` line asks for: its sub-verb and that sub-verb's words.
 //! A bare type; parse_folder_args_tests exercises it.
 
 use std::path::PathBuf;

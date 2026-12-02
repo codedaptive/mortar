@@ -17,7 +17,7 @@ fn sparse_request_snapshot_formats_keeps_omitted_paths_excludes_builds_caps_new_
     write(&path, "target/output", b"build stays\n");
     let branch = ref_at(&w, "refs/heads/req/core/sparse"); let zone = w.tip("core");
     let r = run(&w, &path.join("src"), &["snapshot", "--key", "holder-only-snapshot"], 0, "snapshotted");
-    let id = ref_at(&w, "refs/mortar/snap/core/sparse").unwrap();
+    let id = ref_at(&w, &folders::plan::snap_ref("core", "sparse").unwrap()).unwrap();
     assert_eq!(r.text("commit"), id.as_str()); assert!(r.flag("written"));
     let info = w.s.f.git.commit_info(&id).unwrap(); assert_eq!(r.text("tree"), info.tree.as_str());
     assert_eq!(w.s.f.blob(&id, "src/file"), b"formatted\n"); assert_eq!(w.s.f.blob(&id, "sub/keep"), b"keep\n");
@@ -44,7 +44,7 @@ fn attempt_snapshot_moves_only_its_trysnap_and_never_the_request_or_attempt_bran
     let path = attempts.join("try-1"); let branch = ref_at(&w, "refs/heads/try/core/task/1");
     write(&path, "src/file", b"attempt unsaved\n");
     let r = run(&w, &path, &["snapshot"], 0, "snapshotted");
-    let id = ref_at(&w, "refs/mortar/trysnap/core/task/1").unwrap();
+    let id = ref_at(&w, &format!("{}core/task/1", folders::plan::TRYSNAP_REF_PREFIX)).unwrap();
     assert_eq!(r.text("commit"), id.as_str()); assert_eq!(w.s.f.blob(&id, "src/file"), b"attempt unsaved\n");
     assert_eq!(ref_at(&w, SNAP), request_snap); assert_eq!(w.s.f.head(), request_tip);
     assert_eq!(ref_at(&w, "refs/heads/try/core/task/1"), branch); assert!(!w.s.f.lock_path().exists());
@@ -53,14 +53,14 @@ fn attempt_snapshot_moves_only_its_trysnap_and_never_the_request_or_attempt_bran
 }
 
 #[test]
-fn snapshot_zone_folder_and_non_mortar_checkout_refuse_without_mutation() {
+fn snapshot_zone_folder_and_non_wuji_checkout_refuse_without_mutation() {
     let w = World::new(); let before = observe(&w);
     let r = run(&w, &w.s.f.zone, &["snapshot"], 3, "refused");
-    assert_eq!(r.strings("lines"), &[format!("mr snapshot runs in a request or attempt folder; {} is a zone folder", w.s.f.zone.display())]);
-    assert_eq!(r.text("next"), "run mr snapshot --actor <name> in a request or attempt folder");
+    assert_eq!(r.strings("lines"), &[format!("ccwuji snapshot runs in a request or attempt folder; {} is a zone folder", w.s.f.zone.display())]);
+    assert_eq!(r.text("next"), "run ccwuji snapshot --actor <name> in a request or attempt folder");
     assert_eq!(observe(&w), before);
     let r = app(&w, &["snapshot"], 3, "not-a-folder");
-    assert_eq!(r.strings("lines"), &[format!("this directory is not in a Mortar folder: the worktree {} has no Mortar record", w.s.f.git.repo.display())]);
-    assert_eq!(r.text("owner"), "the harness that makes Mortar folders");
-    assert_eq!(r.text("next"), "run mr snapshot inside a folder Mortar made"); assert_eq!(observe(&w), before);
+    assert_eq!(r.strings("lines"), &[format!("this directory is not in a Wuji folder: the worktree {} has no Wuji record", w.s.f.git.repo.display())]);
+    assert_eq!(r.text("owner"), "the harness that makes Wuji folders");
+    assert_eq!(r.text("next"), "run ccwuji snapshot inside a folder Wuji made"); assert_eq!(observe(&w), before);
 }

@@ -1,4 +1,4 @@
-//! save_run_for: what `mr save` and `mr undo` read once, before their lock, as join's RequestRun, so that
+//! save_run_for: what `ccwuji save` and `ccwuji undo` read once, before their lock, as join's RequestRun, so that
 //! each can finish a pending folder move with join's finish_pending_move.
 //! Shell API: run_save and run_undo call it.
 
@@ -26,7 +26,7 @@ pub fn save_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Request
         return Err(failure_report(verb, &format!("{verb} runs in its folder, and the shell gave it none")));
     };
     let Some(config) = &context.config else {
-        return Err(failure_report(verb, &format!("{verb} runs with the Mortar config, and the shell gave it none")));
+        return Err(failure_report(verb, &format!("{verb} runs with the Wuji config, and the shell gave it none")));
     };
     let Some(target) = snapshot_target_for(&folder.record, &context.actor) else {
         return Err(failure_report(verb, "this folder's record names no request; actor_for refuses a zone folder"));

@@ -14,10 +14,10 @@ fn one_foreign_hook() {
             exit: ExitCode::Refused,
             outcome: "foreign-hook".to_string(),
             lines: vec![
-                "/r/.git/hooks/pre-push is a hook Mortar did not write; Mortar never overwrites one".to_string()
+                "/r/.git/hooks/pre-push is a hook Wuji did not write; Wuji never overwrites one".to_string()
             ],
             owner: Some("the repository's own hooks".to_string()),
-            next: "move /r/.git/hooks/pre-push aside or fold it into your own hook by hand, then mr guard install \
+            next: "move /r/.git/hooks/pre-push aside or fold it into your own hook by hand, then ccwuji guard install \
                    --actor <name>"
                 .to_string(),
             fields: Vec::new(),
@@ -34,13 +34,13 @@ fn two_foreign_hooks_each_get_a_line_and_the_next_names_the_first() {
     assert_eq!(
         report.lines,
         vec![
-            "/r/hooks/reference-transaction is a hook Mortar did not write; Mortar never overwrites one".to_string(),
-            "/r/hooks/pre-push is a hook Mortar did not write; Mortar never overwrites one".to_string(),
+            "/r/hooks/reference-transaction is a hook Wuji did not write; Wuji never overwrites one".to_string(),
+            "/r/hooks/pre-push is a hook Wuji did not write; Wuji never overwrites one".to_string(),
         ]
     );
     assert_eq!(
         report.next,
-        "move /r/hooks/reference-transaction aside or fold it into your own hook by hand, then mr guard install \
+        "move /r/hooks/reference-transaction aside or fold it into your own hook by hand, then ccwuji guard install \
          --actor <name>"
     );
 }

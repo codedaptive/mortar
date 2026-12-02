@@ -1,4 +1,4 @@
-//! tip_for_commit: zone/<zone>'s tip for `mr commit-files` in a zone folder, once the folder is found to stand on it.
+//! tip_for_commit: zone/<zone>'s tip for `ccwuji commit-files` in a zone folder, once the folder is found to stand on it.
 //! No sibling test: it runs git and reads the op log and the marker file; zone_off_tip_refusal_tests and
 //! stopped_run_refusal_tests cover its decisions, and crates/cli/tests/folder_runs/run_commit_files_tests.rs covers it
 //! through the binary.

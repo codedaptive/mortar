@@ -1,4 +1,4 @@
-//! The report of an `mr commit-files` that committed the named paths, or found them already held.
+//! The report of a `ccwuji commit-files` that committed the named paths, or found them already held.
 //! commit_files_report_tests covers it.
 
 use std::path::PathBuf;

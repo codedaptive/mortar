@@ -3,14 +3,14 @@
 
 use gitio::Oid;
 use land::RereviewError;
-use oplog::ChangeId;
+use oplog::{ChangeId, WUJI_CHANGE_ID_KEY};
 
 use super::rereview_error_report;
 use crate::report::{ExitCode, OutValue, Report};
 
 const REVIEWED: &str = "1111111111111111111111111111111111111111";
 const NEW: &str = "2222222222222222222222222222222222222222";
-const NEXT: &str = "name two squash commits of one change: mr rereview <reviewed commit> <new commit> --actor <name>";
+const NEXT: &str = "name two squash commits of one change: ccwuji rereview <reviewed commit> <new commit> --actor <name>";
 
 fn oid(text: &str) -> Oid {
     Oid::parse(text).unwrap()
@@ -55,25 +55,25 @@ fn two_change_ids_are_both_named() {
 fn a_commit_without_a_change_id_says_so() {
     assert_eq!(
         not_same_change(None, change("lmnopqrstuvwxyzklmnopqrstuvwxyzk")),
-        refused_not_same(
-            "1111111111111111111111111111111111111111 carries no Mortar-Change-Id and \
+        refused_not_same(&format!(
+            "1111111111111111111111111111111111111111 carries no {WUJI_CHANGE_ID_KEY} and \
              2222222222222222222222222222222222222222 carries change lmnopqrstuvwxyzklmnopqrstuvwxyzk; they are not \
              one change"
-        )
+        ))
     );
     assert_eq!(
         not_same_change(change("lmnopqrstuvwxyzklmnopqrstuvwxyzk"), None),
-        refused_not_same(
+        refused_not_same(&format!(
             "1111111111111111111111111111111111111111 carries change lmnopqrstuvwxyzklmnopqrstuvwxyzk and \
-             2222222222222222222222222222222222222222 carries no Mortar-Change-Id; they are not one change"
-        )
+             2222222222222222222222222222222222222222 carries no {WUJI_CHANGE_ID_KEY}; they are not one change"
+        ))
     );
     assert_eq!(
         not_same_change(None, None),
-        refused_not_same(
-            "1111111111111111111111111111111111111111 carries no Mortar-Change-Id and \
-             2222222222222222222222222222222222222222 carries no Mortar-Change-Id; they are not one change"
-        )
+        refused_not_same(&format!(
+            "1111111111111111111111111111111111111111 carries no {WUJI_CHANGE_ID_KEY} and \
+             2222222222222222222222222222222222222222 carries no {WUJI_CHANGE_ID_KEY}; they are not one change"
+        ))
     );
 }
 

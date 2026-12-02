@@ -1,4 +1,4 @@
-//! The op key of an `mr restore`: --key, or one derived from what the command names.
+//! The op key of a `ccwuji restore`: --key, or one derived from what the command names.
 
 use std::path::Path;
 

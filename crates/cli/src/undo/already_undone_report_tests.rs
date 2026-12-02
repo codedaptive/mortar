@@ -1,6 +1,6 @@
 //! already_undone_report: a repeat of an undo is exit 0 "already-done", naming the undo op and the op it undid,
 //! never a redo; after a save's undo the files are untouched and the work shows as unsaved; after a
-//! resolve's undo the files are untouched and the next is mr resolve. The --json fields are not pinned here.
+//! resolve's undo the files are untouched and the next is ccwuji resolve. The --json fields are not pinned here.
 
 use super::{already_undone_report, UndoStep};
 use crate::report::{ExitCode, Report};
@@ -23,7 +23,7 @@ fn an_undone_save_says_it_was_already_undone_by_the_undo_op() {
                 "the files are untouched; the work shows as unsaved".to_string(),
             ],
             owner: None,
-            next: "mr status".to_string(),
+            next: "ccwuji status".to_string(),
             fields: Vec::new(),
         }
     );
@@ -33,7 +33,7 @@ fn an_undone_save_says_it_was_already_undone_by_the_undo_op() {
 fn an_undone_rebase_says_the_folder_stands_at_the_tip_before_it() {
     let report = already_undone_report("op-13", "op-8", UndoStep::MoveFolder);
     assert_eq!(report.lines[1], "the folder stands at the tip before the rebase");
-    assert_eq!(report.next, "mr status");
+    assert_eq!(report.next, "ccwuji status");
 }
 
 #[test]
@@ -49,7 +49,7 @@ fn an_undone_resolve_says_it_was_already_undone_and_sends_the_agent_to_resolve_a
                 "the files are untouched; the branch stands at the tip before the resolve".to_string(),
             ],
             owner: None,
-            next: "mr resolve".to_string(),
+            next: "ccwuji resolve".to_string(),
             fields: Vec::new(),
         }
     );

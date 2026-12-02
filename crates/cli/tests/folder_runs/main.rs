@@ -1,4 +1,4 @@
-//! The folder verbs through the built mortar and mr binaries, against throwaway repositories with real Git: each
+//! The folder verbs through the built ccwuji binary, against throwaway repositories with real Git: each
 //! run_folder_* module drives one folder verb (zone, request, remove, attempts, keep, drop,
 //! refresh), and commit-files in zone and request folders.
 #[allow(dead_code)]

@@ -2,7 +2,7 @@
 //! lock, folders::need or git write. A missing zone branch is need's refusal (exit 3, missing_branch_report's
 //! wording) before need writes its record, cone or refs. need's next step reads only what status_next needs, so an
 //! unreadable record of another folder (read for status's overlaps) does not turn a completed need into a failure.
-//! The mortar binary runs as a child in a throwaway repository, reaching folders, gitio and
+//! The ccwuji binary runs as a child in a throwaway repository, reaching folders, gitio and
 //! oplog below cli; the cli lane owns it. More need tests are in need.rs.
 
 use crate::need_fixture::Need;
@@ -38,7 +38,7 @@ fn need_does_not_read_other_folders_for_its_next_step() {
     let report = n.report(&["--json", "need", "sub"], 0, "needed");
     // A fresh request folder: its branch is at its base and its tree is the tip's, so it reads saved with no work
     // yet, and status_next tells it to make its change.
-    assert_eq!(report.text("next"), "make your change, then mr save");
+    assert_eq!(report.text("next"), "make your change, then ccwuji save");
     assert_eq!(report.text("path"), "sub"); assert_eq!(n.paths(), vec!["sub"]);
     assert_eq!(std::fs::read(n.folder.join("sub/keep")).unwrap(), b"keep\n");
 }

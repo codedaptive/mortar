@@ -1,4 +1,4 @@
-//! The report of an `mr back-out` that land's back_out_batch answered.
+//! The report of a `ccwuji back-out` that land's back_out_batch answered.
 
 use std::path::Path;
 
@@ -67,15 +67,15 @@ fn backed_out_text(
         return (
             format!("backed out change {change_id}: integration is back at {integration}"),
             "the squash and its ref are kept, with the same change ID",
-            "fix the change in its zone, then mr squash <zone> --actor <name>",
+            "fix the change in its zone, then ccwuji squash <zone> --actor <name>",
         );
     }
     let ids = change_ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
     (
         format!("backed out changes {ids} (in landing order): integration is back at {integration}"),
         "the squashes and their refs are kept, with the same change IDs",
-        "land again the squashes that stand, in the same order: mr would-merge <change id> --actor <name> names each \
-         one's commit, then mr land <commit> --actor <name>; or fix a change in its zone, then mr squash <zone> \
+        "land again the squashes that stand, in the same order: ccwuji would-merge <change id> --actor <name> names each \
+         one's commit, then ccwuji land <commit> --actor <name>; or fix a change in its zone, then ccwuji squash <zone> \
          --actor <name>",
     )
 }

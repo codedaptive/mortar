@@ -7,7 +7,7 @@ fn head_refusal_names_the_head_as_owner_and_keeps_the_next_given() {
         head_refusal(
             "save",
             vec!["HEAD of the folder /w/a names no branch".to_string(), "no save commit was written".to_string()],
-            "check out the request's branch in this folder, then mr save again",
+            "check out the request's branch in this folder, then ccwuji save again",
         ),
         Report {
             verb: "save".to_string(),
@@ -18,7 +18,7 @@ fn head_refusal_names_the_head_as_owner_and_keeps_the_next_given() {
                 "no save commit was written".to_string(),
             ],
             owner: Some("the folder's HEAD".to_string()),
-            next: "check out the request's branch in this folder, then mr save again".to_string(),
+            next: "check out the request's branch in this folder, then ccwuji save again".to_string(),
             fields: vec![],
         }
     );

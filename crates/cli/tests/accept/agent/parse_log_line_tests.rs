@@ -2,20 +2,20 @@ use super::{parse_log_line, LogCall};
 
 #[test]
 fn a_line_reads_its_pids_parent_and_argv_with_spaces_kept_inside_an_argument() {
-    let call = parse_log_line("4242\t4100\tsh\tmr\tsave\tr1: work");
+    let call = parse_log_line("4242\t4100\tsh\tccwuji\tsave\tr1: work");
     let expected = LogCall {
         pid: 4242,
         ppid: 4100,
         parent: "sh".to_string(),
-        args: vec!["mr".to_string(), "save".to_string(), "r1: work".to_string()],
+        args: vec!["ccwuji".to_string(), "save".to_string(), "r1: work".to_string()],
     };
     assert_eq!(call, Some(expected));
 }
 
 #[test]
 fn a_line_with_only_argv_zero_is_read() {
-    let call = parse_log_line("7\t1\tgit\tmortar");
-    assert_eq!(call.map(|call| call.args), Some(vec!["mortar".to_string()]));
+    let call = parse_log_line("7\t1\tgit\tccwuji");
+    assert_eq!(call.map(|call| call.args), Some(vec!["ccwuji".to_string()]));
 }
 
 #[test]

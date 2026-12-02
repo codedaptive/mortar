@@ -1,4 +1,4 @@
-//! The words of `mr withdraw` after its globals, read into the zone whose squash it withdraws.
+//! The words of `ccwuji withdraw` after its globals, read into the zone whose squash it withdraws.
 
 use crate::config::Config;
 use crate::landing::known_zone;

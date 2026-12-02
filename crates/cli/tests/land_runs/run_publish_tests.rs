@@ -1,14 +1,14 @@
-//! `mortar publish`: a landing is put on the remote's main and then local main, `pushed` true, and the squash ref
+//! `ccwuji publish`: a landing is put on the remote's main and then local main, `pushed` true, and the squash ref
 //! removed; with no landing there is nothing to publish and the remote is untouched; a remote main someone else moved
 //! exits 3 origin-moved, with local main and integration on the commit found, the integration worktree's files at it
 //! and the squash ref kept; an extra word is a usage error (exit 2) with publish's usage line as next. --no-push is
 //! run_publish_no_push_tests'.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! A bare repository in a second throwaway directory is the remote; the squash and the landing are made in
 //! setup through land::squash_with_commit_hooks and land::land_batch under the land lock.
 //! Tests to write (not written here; the land lock held by a live pid is land_flow/landing.rs', an open push intent
 //! run_publish_no_push_tests', and acceptance step 1's checks 7, 9, 11 and 12 are tests/accept's):
-//! - without a config: exit 2, next mortar init (the shell's load_config);
+//! - without a config: exit 2, next ccwuji init (the shell's load_config);
 //! - each land error variant's text that needs git or the op log to fail: PublishError PushRefused, RemoteMissing
 //!   and a PushIntent already done, and LandError's;
 //! - publish with --key: the key names the lock holder only.
@@ -25,8 +25,8 @@ use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use testkit::{raw_git, raw_git_output, RawGitOpts, TestRepo};
 
-const USAGE: &str = "mr publish [--no-push] --actor <name> [--key <operation key>] [--json]";
-const SQUASH_A: &str = "refs/mortar/squash/a";
+const USAGE: &str = "ccwuji publish [--no-push] --actor <name> [--key <operation key>] [--json]";
+const SQUASH_A: &str = "refs/wuji/squash/a";
 const X: &str = "x1\nx2\nx3\n";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\n";
 const OTHER: &str = "pushed by another clone\n";
@@ -111,16 +111,16 @@ fn squash_and_land(root: &Path) -> Squash {
     }).unwrap()
 }
 
-/// `mortar <args>` run in `root`, git's config isolated.
-fn mortar(root: &Path, args: &[&str]) -> Output {
+/// `ccwuji <args>` run in `root`, git's config isolated.
+fn ccwuji(root: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", &tmp.0)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
         .env("CODETEAM_SESSION", "publish-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
 
 fn publish(root: &Path) -> Output {
-    mortar(root, &["--actor", "accept", "--json", "publish"])
+    ccwuji(root, &["--actor", "accept", "--json", "publish"])
 }
 
 #[test]
@@ -179,7 +179,7 @@ fn publish_with_an_extra_word_is_usage_naming_publishs_usage() {
     let s = setup();
     let squash = squash_and_land(&s.root);
     let remote = tip(&s.bare, "refs/heads/main");
-    let report = check(mortar(&s.root, &["--actor", "accept", "--json", "publish", "now"]), "publish", 2, "usage");
+    let report = check(ccwuji(&s.root, &["--actor", "accept", "--json", "publish", "now"]), "publish", 2, "usage");
     assert_eq!(report.text("next"), USAGE);
     assert_eq!(tip(&s.bare, "refs/heads/main"), remote);
     assert_ne!(remote, squash.commit.as_str());

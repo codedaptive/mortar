@@ -1,5 +1,6 @@
 //! restore_lock: which lock the refs named choose, and which sets of refs are a usage error.
 
+use folders::plan::TRYSNAP_REF_PREFIX;
 use oplog::LockName;
 
 use super::restore_lock;
@@ -24,15 +25,15 @@ fn refused_naming(refs: &[&str], named: &[&str]) {
 fn each_kind_of_zone_ref_takes_that_zones_join_lock() {
     assert_eq!(lock(&["refs/heads/req/core/fix-1"]), join("core"));
     assert_eq!(lock(&["refs/heads/zone/core"]), join("core"));
-    assert_eq!(lock(&["refs/mortar/snap/core/fix-1"]), join("core"));
+    assert_eq!(lock(&["refs/wuji/snap/core/fix-1"]), join("core"));
     assert_eq!(lock(&["refs/heads/try/core/fix-1/2"]), join("core"));
-    assert_eq!(lock(&["refs/mortar/trysnap/core/fix-1/2"]), join("core"));
+    assert_eq!(lock(&[&format!("{TRYSNAP_REF_PREFIX}core/fix-1/2")]), join("core"));
 }
 
 #[test]
 fn refs_all_of_one_zone_take_its_join_lock() {
     assert_eq!(
-        lock(&["refs/heads/zone/core", "refs/heads/req/core/fix-1", "refs/mortar/snap/core/fix-1"]),
+        lock(&["refs/heads/zone/core", "refs/heads/req/core/fix-1", "refs/wuji/snap/core/fix-1"]),
         join("core")
     );
 }
@@ -68,9 +69,9 @@ fn zone_refs_missing_a_part_are_refused() {
         "refs/heads/req/core",
         "refs/heads/req/core/",
         "refs/heads/req//fix-1",
-        "refs/mortar/snap/core",
+        "refs/wuji/snap/core",
         "refs/heads/try/core",
-        "refs/mortar/trysnap//fix-1/1",
+        "refs/wuji/trysnap//fix-1/1",
         "main",
         "integration",
         "refs/heads/integration/x",
@@ -87,7 +88,7 @@ fn refs_of_two_zones_are_refused_naming_both() {
 
 #[test]
 fn a_landing_ref_with_a_zone_ref_is_refused_naming_both() {
-    for refs in [["refs/heads/main", "refs/heads/zone/core"], ["refs/mortar/snap/core/a", "refs/heads/integration"]] {
+    for refs in [["refs/heads/main", "refs/heads/zone/core"], ["refs/wuji/snap/core/a", "refs/heads/integration"]] {
         refused_naming(&refs, &refs);
     }
 }

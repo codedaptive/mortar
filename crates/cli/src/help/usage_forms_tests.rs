@@ -9,14 +9,14 @@ fn folder_has_seven_forms() {
     assert_eq!(
         usage_forms("folder"),
         vec![
-            "mr folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
-            "mr folder request <zone> <request> <path> --paths <path>... [--with <zone>]... --actor <name> [--key \
+            "ccwuji folder zone <zone> <path> [--start <commit>] --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>]... --actor <name> [--key \
              <operation key>] [--json]",
-            "mr folder remove <path> --actor <name> [--key <operation key>] [--json]",
-            "mr folder attempts <n> <dir> --actor <name> [--key <operation key>] [--json]",
-            "mr folder keep <k> --actor <name> [--key <operation key>] [--json]",
-            "mr folder drop --actor <name> [--key <operation key>] [--json]",
-            "mr folder refresh <zone folder path> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder remove <path> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder attempts <n> <dir> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder keep <k> --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder drop --actor <name> [--key <operation key>] [--json]",
+            "ccwuji folder refresh <zone folder path> --actor <name> [--key <operation key>] [--json]",
         ]
     );
 }
@@ -26,8 +26,8 @@ fn guard_has_two_forms() {
     assert_eq!(
         usage_forms("guard"),
         vec![
-            "mr guard install --actor <name> [--key <operation key>] [--json]",
-            "mr guard status --actor <name> [--key <operation key>] [--json]",
+            "ccwuji guard install --actor <name> [--key <operation key>] [--json]",
+            "ccwuji guard status --actor <name> [--key <operation key>] [--json]",
         ]
     );
 }
@@ -36,23 +36,23 @@ fn guard_has_two_forms() {
 fn guard_hook_has_two_forms_with_nothing_after() {
     assert_eq!(
         usage_forms("guard-hook"),
-        vec!["mortar guard-hook reference-transaction <state>", "mortar guard-hook pre-push <remote> <url>"]
+        vec!["ccwuji guard-hook reference-transaction <state>", "ccwuji guard-hook pre-push <remote> <url>"]
     );
 }
 
 #[test]
 fn status_is_one_line() {
-    assert_eq!(usage_forms("status"), vec!["mr status [--json]"]);
+    assert_eq!(usage_forms("status"), vec!["ccwuji status [--json]"]);
 }
 
 #[test]
 fn help_is_one_line() {
-    assert_eq!(usage_forms("help"), vec!["mr help [<verb>] [--json]"]);
+    assert_eq!(usage_forms("help"), vec!["ccwuji help [<verb>] [--json]"]);
 }
 
 #[test]
 fn version_has_its_line() {
-    assert_eq!(usage_forms("--version"), vec!["mr --version [--json]"]);
+    assert_eq!(usage_forms("--version"), vec!["ccwuji --version [--json]"]);
 }
 
 #[test]

@@ -8,7 +8,7 @@
 //!   out (or put them back to the index copy), then for back-out and publish repeat the same command, and for land
 //!   back out the batch and land again each squash that stands (a plain repeat of land still finishes the move
 //!   while the batch has not grown);
-//! - land's refused move, then another zone's squash appended to the batch: clear, mr back-out and mr land for
+//! - land's refused move, then another zone's squash appended to the batch: clear, ccwuji back-out and ccwuji land for
 //!   both squashes end with the folder clean at the batch's tip;
 //! - the same files in the way at a finish of a stopped move: exit 3 "folder-not-moved" listing the paths,
 //!   integration not moved by that run, the folder unchanged; move them out (or put them back to the index copy),

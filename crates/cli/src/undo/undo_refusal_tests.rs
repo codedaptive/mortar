@@ -8,13 +8,13 @@ use crate::report::{ExitCode, Report};
 const NOTHING_CHANGED: &str = "nothing was changed";
 /// Commands an agent cannot run: harness verbs, and --actor, which agent verbs refuse.
 const UNREACHABLE: [&str; 8] = [
-    "mr restore",
-    "mr back-out",
-    "mr folder",
-    "mr snapshot",
-    "mr land",
-    "mr publish",
-    "mr after-publish",
+    "ccwuji restore",
+    "ccwuji back-out",
+    "ccwuji folder",
+    "ccwuji snapshot",
+    "ccwuji land",
+    "ccwuji publish",
+    "ccwuji after-publish",
     "--actor",
 ];
 
@@ -60,11 +60,11 @@ fn a_resolve_recorded_without_its_paused_join_is_refused_with_the_way_forward_in
         undo_refusal(&resolved()),
         refused(
             &[
-                "op op-8 resolved a join before mortar recorded the paused join, so undo cannot put it back",
+                "op op-8 resolved a join before Wuji recorded the paused join, so undo cannot put it back",
                 NOTHING_CHANGED,
             ],
             None,
-            "change the files, mr save, then mr join",
+            "change the files, ccwuji save, then ccwuji join",
         )
     );
 }
@@ -79,7 +79,7 @@ fn an_op_that_is_not_a_step_is_refused_naming_it_and_its_kind() {
                 NOTHING_CHANGED,
             ],
             None,
-            "mr status",
+            "ccwuji status",
         )
     );
 }

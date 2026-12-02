@@ -24,7 +24,7 @@ fn commit_files_hook_refusals_leave_landing_unmoved() {
             let s = landed(); write(&s.folder, "src/receipt", b"receipt\n");
             write_hook(&s.f.common, hook, b"#!/bin/sh\necho hook-out-token\necho hook-err-token >&2\nexit 7\n");
             let tip = s.f.git.read_ref(INTEGRATION).unwrap();
-            let landing = fs::read(s.f.common.join("mortar/landing.json")).ok(); let log = s.f.log();
+            let landing = fs::read(s.f.common.join("wuji/landing.json")).ok(); let log = s.f.log();
             let plain = s.f.command(&s.folder, &["--actor", "integrator", "commit-files", "src/receipt"]).output().unwrap();
             assert_eq!(plain.status.code(), Some(3), "{hook} plain: {plain:?}");
             let text = format!("{}{}", String::from_utf8_lossy(&plain.stdout), String::from_utf8_lossy(&plain.stderr));
@@ -34,15 +34,15 @@ fn commit_files_hook_refusals_leave_landing_unmoved() {
             let mut rest = text.as_str();
             for line in &lines { rest = rest.split_once(line.as_str()).unwrap_or_else(|| panic!("{hook}: missing or out of order {line}: {text}")).1; }
             assert_eq!(s.f.git.read_ref(INTEGRATION).unwrap(), tip);
-            assert_eq!(fs::read(s.f.common.join("mortar/landing.json")).ok(), landing); assert_eq!(s.f.log(), log);
+            assert_eq!(fs::read(s.f.common.join("wuji/landing.json")).ok(), landing); assert_eq!(s.f.log(), log);
             let r = check(s.f.command(&s.folder, &["--json", "--actor", "integrator", "commit-files", "src/receipt"])
                 .output().unwrap(), "commit-files", 3, "refused");
             assert_eq!(r.text("hook"), hook); assert_eq!(r.number("code"), 7);
             let output = r.text("output"); assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{output}");
             assert_eq!(r.lines(), lines.join("\n"));
-            assert_eq!(r.text("next"), format!("fix what the {hook} hook reports, then mr commit-files again"));
+            assert_eq!(r.text("next"), format!("fix what the {hook} hook reports, then ccwuji commit-files again"));
             assert_eq!(s.f.git.read_ref(INTEGRATION).unwrap(), tip);
-            assert_eq!(fs::read(s.f.common.join("mortar/landing.json")).ok(), landing); assert_eq!(s.f.log(), log);
+            assert_eq!(fs::read(s.f.common.join("wuji/landing.json")).ok(), landing); assert_eq!(s.f.log(), log);
         });
         if result.is_err() { failed.push(hook); }
     }
@@ -65,10 +65,10 @@ fn commit_files_hook_is_not_run_when_paths_are_same() {
     let marker = s.f.root.join("hook-ran");
     write_hook(&s.f.common, "pre-commit", format!("#!/bin/sh\ntouch \"{}\"\nexit 1\n", marker.display()).as_bytes());
     let tip = s.f.git.read_ref(INTEGRATION).unwrap();
-    let landing = fs::read(s.f.common.join("mortar/landing.json")).ok(); let log = s.f.log();
+    let landing = fs::read(s.f.common.join("wuji/landing.json")).ok(); let log = s.f.log();
     let r = check(s.f.command(&s.folder, &["--json", "--actor", "integrator", "commit-files", "src/file"])
         .output().unwrap(), "commit-files", 0, "same");
     assert!(!r.flag("moved")); assert_eq!(s.f.git.read_ref(INTEGRATION).unwrap(), tip);
-    assert_eq!(fs::read(s.f.common.join("mortar/landing.json")).ok(), landing); assert_eq!(s.f.log(), log);
+    assert_eq!(fs::read(s.f.common.join("wuji/landing.json")).ok(), landing); assert_eq!(s.f.log(), log);
     assert!(!marker.exists());
 }

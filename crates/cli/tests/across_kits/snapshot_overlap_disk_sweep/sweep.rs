@@ -7,8 +7,8 @@ use std::fs;
 #[test]
 fn sweep_deletes_extra_closed_snapshot_and_removed_zone_replay_refs_in_one_actor_op_but_keeps_live_zones() {
     let w = World::new(); let extra = "refs/t3/checkpoint";
-    let closed = "refs/mortar/snap/core/closed"; let gone = "refs/mortar/replayed/gone/source";
-    let core = "refs/mortar/replayed/core/source"; let b = "refs/mortar/replayed/b/source";
+    let closed = "refs/wuji/snap/core/closed"; let gone = "refs/wuji/replayed/gone/source";
+    let core = "refs/wuji/replayed/core/source"; let b = "refs/wuji/replayed/b/source";
     for name in [extra, closed, gone, core, b] { raw(&w.s.f.git, &["update-ref", name, w.s.f.base.as_str()]); }
     let start = w.s.f.records().len(); let remote = w.s.remote_refs();
     let files = (w.folder_state(&w.s.f.request), w.folder_state(&w.s.f.zone), w.folder_state(&w.b));
@@ -25,7 +25,7 @@ fn sweep_deletes_extra_closed_snapshot_and_removed_zone_replay_refs_in_one_actor
     assert_eq!(done.moves.iter().map(|m| m.refname.as_str()).collect::<Vec<_>>(), vec![closed, gone, extra]);
     assert!(done.moves.iter().all(|m| m.old == Some(w.s.f.base.clone()) && m.new.as_str() == "0000000000000000000000000000000000000000"));
     assert_eq!((w.folder_state(&w.s.f.request), w.folder_state(&w.s.f.zone), w.folder_state(&w.b)), files);
-    assert_eq!(w.s.remote_refs(), remote); assert!(!w.s.f.common.join("mortar/locks/folders.lock").exists());
+    assert_eq!(w.s.remote_refs(), remote); assert!(!oplog::lock_path(&w.s.f.common, &oplog::LockName::Folders).unwrap().exists());
     let mut config = w.s.f.init_args.clone(); config.zones.remove("b"); w.s.f.configure(&config);
     let r = app(&w, &["sweep"], 0, "swept"); assert_eq!(r.strings("deleted"), &[b]);
     assert_eq!(ref_at(&w, core), Some(w.s.f.base.clone())); assert_eq!(ref_at(&w, b), None);
@@ -34,7 +34,7 @@ fn sweep_deletes_extra_closed_snapshot_and_removed_zone_replay_refs_in_one_actor
 }
 
 #[test]
-fn build_output_is_untouched_without_idle_days_then_zero_clears_only_mortar_build_dirs() {
+fn build_output_is_untouched_without_idle_days_then_zero_clears_only_wuji_build_dirs() {
     let w = World::new();
     write(&w.s.f.request, "target/deep/out", b"1234567890123"); write(&w.s.f.zone, "target/out", b"1234567");
     write(&w.s.f.git.repo, "target/main", b"main build stays");
@@ -61,10 +61,10 @@ fn build_output_is_untouched_without_idle_days_then_zero_clears_only_mortar_buil
 #[test]
 fn refused_extra_ref_deletes_neither_valid_candidates_nor_build_output() {
     let w = World::new();
-    for name in ["refs/t3/eligible", "refs/mortar/snap/core/closed"] { raw(&w.s.f.git, &["update-ref", name, w.s.f.base.as_str()]); }
+    for name in ["refs/t3/eligible", "refs/wuji/snap/core/closed"] { raw(&w.s.f.git, &["update-ref", name, w.s.f.base.as_str()]); }
     write(&w.s.f.request, "target/out", b"must remain"); let before = observe(&w);
     let r = app(&w, &["sweep", "--ref", "refs/t3/eligible", "--ref", "refs/heads/main", "--idle-days", "0"], 3, "refused");
     assert_eq!(r.strings("lines"), &["extra ref refs/heads/main is under refs/heads/"]);
-    assert_eq!(r.text("next"), "mr sweep with the same words without --ref refs/heads/main, with --actor <name>");
-    assert_eq!(observe(&w), before); assert!(!w.s.f.common.join("mortar/locks/folders.lock").exists());
+    assert_eq!(r.text("next"), "ccwuji sweep with the same words without --ref refs/heads/main, with --actor <name>");
+    assert_eq!(observe(&w), before); assert!(!oplog::lock_path(&w.s.f.common, &oplog::LockName::Folders).unwrap().exists());
 }

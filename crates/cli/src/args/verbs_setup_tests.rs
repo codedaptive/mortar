@@ -15,7 +15,7 @@ fn install_is_a_setup_verb_without_lock_or_config() {
     assert!(!install.needs_config);
     assert_eq!(
         install.usage,
-        "mr install [--no-place] [--short-name] [--target <harness>[,<harness>...]] [--mode skill] \
+        "ccwuji install [--no-place] [--target <harness>[,<harness>...]] [--mode skill] \
          [--location global|local] [-y] [--json]"
     );
 }
@@ -26,7 +26,7 @@ fn uninstall_is_a_setup_verb_without_lock_or_config() {
     assert_eq!(uninstall.kind, VerbKind::Setup);
     assert_eq!(uninstall.lock, LockNeed::NoLock);
     assert!(!uninstall.needs_config);
-    assert_eq!(uninstall.usage, "mr uninstall [--json]");
+    assert_eq!(uninstall.usage, "ccwuji uninstall [--json]");
 }
 
 #[test]
@@ -35,5 +35,5 @@ fn help_is_a_setup_verb_without_lock_or_config() {
     assert_eq!(help.kind, VerbKind::Setup);
     assert_eq!(help.lock, LockNeed::NoLock);
     assert!(!help.needs_config);
-    assert_eq!(help.usage, "mr help [<verb>] [--json]");
+    assert_eq!(help.usage, "ccwuji help [<verb>] [--json]");
 }

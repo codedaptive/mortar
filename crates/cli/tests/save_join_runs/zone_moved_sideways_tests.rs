@@ -34,9 +34,9 @@ if has_arg merge-base "$@" && has_arg "$RACE_TIP" "$@"; then
 fi
 exec "$real_git" "$@"
 "##).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_mortar"))
+    let out = Command::new(env!("CARGO_BIN_EXE_ccwuji"))
         .current_dir(&f.request).env_clear().envs(CHILD_ENV)
-        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("TMPDIR", &f.tmp.0)
+        .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path).env("TMPDIR", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness")
         .env("RACE_REPO", &f.repo.path).env("RACE_REQUEST", request.as_str()).env("RACE_BASE", f.base.as_str())
         .env("RACE_TIP", sideways.as_str()).env("RACE_MARKER", &marker).env("RACE_TARGET", &target)
@@ -50,7 +50,7 @@ exec "$real_git" "$@"
     // Pins the line up to the ancestor clause; the tail after it is oplog's wording and is not pinned.
     assert!(lines[1].starts_with(&format!("join op log: ref refs/heads/zone/core is protected by join: moving it from {sideways} to {proposed} is not a fast-forward; nothing was changed; move it only to a commit that has {sideways} as an ancestor")), "{}", lines[1]);
     assert_eq!(r.text("owner"), "the zone's coordinator");
-    assert_eq!(r.text("next"), "ask the zone's coordinator why refs/heads/zone/core moved, then mr join");
+    assert_eq!(r.text("next"), "ask the zone's coordinator why refs/heads/zone/core moved, then ccwuji join");
     assert_eq!(f.tip(ZONE), sideways);
     assert_eq!(f.tip(REQUEST), request);
 }

@@ -1,4 +1,4 @@
-//! The report of an `mr commit-files` in a zone folder that found the named paths already held while a stopped run
+//! The report of a `ccwuji commit-files` in a zone folder that found the named paths already held while a stopped run
 //! left them staged in the folder's index. same_staged_report_tests covers it.
 
 use std::path::PathBuf;
@@ -18,7 +18,7 @@ pub fn same_staged_report(refname: &str, old: &Oid, paths: &[PathBuf]) -> Report
     let mut report =
         commit_files_report(refname, old, None, paths, format!("git restore --staged -- {}", shown.join(" ")));
     report.lines.push(format!(
-        "a stopped mr commit-files left the named paths staged in the folder's index: {}",
+        "a stopped ccwuji commit-files left the named paths staged in the folder's index: {}",
         shown.join(", ")
     ));
     report.fields.push(("staged".to_string(), OutValue::Texts(shown)));

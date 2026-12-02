@@ -1,4 +1,4 @@
-//! run_bisect: `mr bisect <last pass> <failed> --timeout <seconds> -- <command>...`, the first failing landing
+//! run_bisect: `ccwuji bisect <last pass> <failed> --timeout <seconds> -- <command>...`, the first failing landing
 //! on origin's first-parent line named under the land lock. land's bisect probes each commit in a
 //! throwaway detached worktree and leaves no bisect state; --key names the lock holder only, never passed to the
 //! op log.
@@ -10,7 +10,7 @@
 //! timed-out probe counted as a fail and shown "timed out"; a last passing commit off the failed one's first-parent
 //! line refused naming both; a failed commit off origin refused; a command that cannot start stops the search naming
 //! the commit; `--actor` after `--` reaches the command as one of its words; no worktree or bisect state left after
-//! a run; guards.rs the land lock held by a live pid, exit 4, and without a config, exit 2, next mr init.
+//! a run; guards.rs the land lock held by a live pid, exit 4, and without a config, exit 2, next ccwuji init.
 
 use std::path::Path;
 

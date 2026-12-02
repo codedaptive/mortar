@@ -1,4 +1,4 @@
-//! build_output_lines: the lines `mr folder request` adds for each build dir it did not share.
+//! build_output_lines: the lines `ccwuji folder request` adds for each build dir it did not share.
 
 use folders::BuildDirClone;
 

@@ -18,11 +18,11 @@ fn a_foreign_hook_is_refused_with_nothing_written() {
             exit: ExitCode::Refused,
             outcome: "foreign-hook".to_string(),
             lines: vec![
-                "/r/.git/hooks/pre-push is a hook Mortar did not write; Mortar never overwrites one".to_string(),
+                "/r/.git/hooks/pre-push is a hook Wuji did not write; Wuji never overwrites one".to_string(),
                 "nothing was written".to_string(),
             ],
             owner: Some("the repository's own hooks".to_string()),
-            next: "move /r/.git/hooks/pre-push aside or fold it into your own hook by hand, then mr guard install \
+            next: "move /r/.git/hooks/pre-push aside or fold it into your own hook by hand, then ccwuji guard install \
                    --actor <name>"
                 .to_string(),
             fields: Vec::new(),
@@ -33,7 +33,7 @@ fn a_foreign_hook_is_refused_with_nothing_written() {
 #[test]
 fn a_guard_json_that_is_not_a_guard_config_is_usage_naming_it() {
     let error = GuardError::BadConfig {
-        path: PathBuf::from("/r/.git/mortar/guard.json"),
+        path: PathBuf::from("/r/.git/wuji/guard.json"),
         why: "it is not a JSON object".to_string(),
     };
     assert_eq!(
@@ -42,9 +42,9 @@ fn a_guard_json_that_is_not_a_guard_config_is_usage_naming_it() {
             verb: "guard".to_string(),
             exit: ExitCode::Usage,
             outcome: "bad-config".to_string(),
-            lines: vec!["/r/.git/mortar/guard.json is not a Mortar guard config: it is not a JSON object".to_string()],
-            owner: Some("the Mortar guard".to_string()),
-            next: "mr guard install --actor <name>".to_string(),
+            lines: vec!["/r/.git/wuji/guard.json is not a Wuji guard config: it is not a JSON object".to_string()],
+            owner: Some("the Wuji guard".to_string()),
+            next: "ccwuji guard install --actor <name>".to_string(),
             fields: Vec::new(),
         }
     );

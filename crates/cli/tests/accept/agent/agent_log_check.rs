@@ -4,7 +4,7 @@ use super::{actor_kinds, AGENT_CHECKS};
 use crate::report::Checks;
 use crate::stage::Reply;
 
-/// From `log` (the reply of `mr log --json`, which must be exit 0 "listed"), the agent's actor a/r1 finished a
+/// From `log` (the reply of `ccwuji log --json`, which must be exit 0 "listed"), the agent's actor a/r1 finished a
 /// "save", a join ("join-fast-forward" or "join-rebase") and a resolve (its final join-rebase, which actor_kinds
 /// reads as "resolve (join-rebase)").
 pub fn agent_log_check(checks: &mut Checks, log: &Reply) {

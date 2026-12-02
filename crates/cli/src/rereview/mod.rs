@@ -1,4 +1,4 @@
-//! `mr rereview`: its words, the re-review diff's report and land's refusals in the cli's own
+//! `ccwuji rereview`: its words, the re-review diff's report and land's refusals in the cli's own
 //! words, the git read its answer replaces, and its runner.
 
 mod parse_rereview_args;

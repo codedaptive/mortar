@@ -6,7 +6,7 @@ use snapshot::{FormatterResult, FormatterRun, SaveOutcome};
 use crate::join::{finished_move_part, PendingMove};
 use crate::report::{ExitCode, OutValue, Report};
 
-/// Done, next `mr join`. Lines: first finished_move_part's for `finished` (the move's line, none without a
+/// Done, next `ccwuji join`. Lines: first finished_move_part's for `finished` (the move's line, none without a
 /// move); then `moved` when given: the caller's line for whether the snapshot ref moved (the pending move's
 /// snapshot or the formatter's; save without a formatter cannot count its own snapshot step: snapshot::save's
 /// SaveOutcome says whether it wrote the save commit, not whether its snapshot step moved the snapshot ref), on a
@@ -67,7 +67,7 @@ pub fn save_report(
         outcome: word.to_string(),
         lines,
         owner: None,
-        next: "mr join".to_string(),
+        next: "ccwuji join".to_string(),
         fields,
     }
 }

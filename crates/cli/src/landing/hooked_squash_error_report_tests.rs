@@ -2,6 +2,7 @@
 
 use gitio::{HookedCommitRefusal, Oid};
 use land::{HookedCommitSquashError, SquashError};
+use oplog::WUJI_ZONE_KEY;
 
 use super::{hooked_squash_error_report, squash_error_report};
 use crate::report::{ExitCode, OutValue, Report};
@@ -40,7 +41,7 @@ fn each_hooked_squash_error_has_its_report() {
                     "output: err",
                 ],
                 "whoever maintains the pre-commit hook",
-                "fix what the pre-commit hook reports, then mr squash again",
+                "fix what the pre-commit hook reports, then ccwuji squash again",
                 vec![
                     ("hook".to_string(), OutValue::Text("pre-commit".to_string())),
                     ("code".to_string(), OutValue::Number(7)),
@@ -51,16 +52,16 @@ fn each_hooked_squash_error_has_its_report() {
         (
             "Unreadable",
             HookedCommitSquashError::Unreadable {
-                part: "Mortar-Zone".to_string(),
+                part: WUJI_ZONE_KEY.to_string(),
                 message: "a long hooked message".to_string(),
             },
             refused(
                 &[
-                    "the commit hooks left a squash message whose Mortar-Zone does not read back",
+                    &format!("the commit hooks left a squash message whose {WUJI_ZONE_KEY} does not read back"),
                     "no ref moved",
                 ],
                 "whoever maintains the commit-msg hook",
-                "repeat mr squash; if it fails again, the commit message part named is unreadable",
+                "repeat ccwuji squash; if it fails again, the commit message part named is unreadable",
                 Vec::new(),
             ),
         ),

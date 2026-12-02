@@ -33,7 +33,7 @@ fn same_names_the_staged_paths_and_restores_them_next() {
                 outcome: "same".to_string(),
                 lines: vec![
                     same.to_string(),
-                    "a stopped mr commit-files left the named paths staged in the folder's index: src/a.rs".to_string(),
+                    "a stopped ccwuji commit-files left the named paths staged in the folder's index: src/a.rs".to_string(),
                 ],
                 owner: None,
                 next: "git restore --staged -- src/a.rs".to_string(),
@@ -48,7 +48,7 @@ fn same_names_the_staged_paths_and_restores_them_next() {
                 outcome: "same".to_string(),
                 lines: vec![
                     same.to_string(),
-                    "a stopped mr commit-files left the named paths staged in the folder's index: src/a.rs, b"
+                    "a stopped ccwuji commit-files left the named paths staged in the folder's index: src/a.rs, b"
                         .to_string(),
                 ],
                 owner: None,

@@ -1,4 +1,4 @@
-//! What one `mr join` did, as join_report reads it.
+//! What one `ccwuji join` did, as join_report reads it.
 //! A bare type; join_report_tests exercises it.
 
 use ::join::BaseJoinAnswer;

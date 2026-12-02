@@ -25,7 +25,7 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
     assert_eq!(raw(&w.s.f.git, &["for-each-ref", "--format=%(refname)", "refs/heads/req/b/"]),
         b"refs/heads/req/b/plain\nrefs/heads/req/b/r3\nrefs/heads/req/b/unsaved\n");
     assert_eq!(w.s.f.git.read_ref("refs/heads/req/b/plain").unwrap(), Some(old.clone()));
-    assert_eq!(w.s.f.git.read_ref("refs/mortar/snap/b/unsaved").unwrap(), Some(snapshot.commit.clone()));
+    assert_eq!(w.s.f.git.read_ref(&folders::plan::snap_ref("b", "unsaved").unwrap()).unwrap(), Some(snapshot.commit.clone()));
     assert_eq!(w.s.f.git.commit_info(&snapshot.commit).unwrap().parents.first(), Some(&old));
     let read = w.s.app(&["overlap", "b"], 0, "no-overlap");
     assert!(read.strings("pairs").is_empty()); assert_eq!(w.store(), before_read);
@@ -38,9 +38,9 @@ fn absent_zone_folder_still_lists_open_requests_using_their_actual_snapshot_tips
         assert!(report.strings("rebase").contains(&name.into()));
         assert!(report.strings("lines").contains(&format!("request {name} rebases at its next join")));
     }
-    assert_eq!(report.text("next"), "run mr join in the folder of each request listed");
+    assert_eq!(report.text("next"), "run ccwuji join in the folder of each request listed");
     assert_eq!(report.strings("folders_moved"), &[w.s.f.zone.display().to_string()]);
-    assert_eq!(w.s.f.git.read_ref("refs/mortar/snap/b/unsaved").unwrap(), Some(snapshot.commit));
+    assert_eq!(w.s.f.git.read_ref(&folders::plan::snap_ref("b", "unsaved").unwrap()).unwrap(), Some(snapshot.commit));
     assert_eq!((w.folder_state(&plain), w.folder_state(&unsaved)), request_states); w.assert_origin(&origin);
 }
 

@@ -43,7 +43,7 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
         HelpEntry {
             name: "guard",
             term: "guard install|status",
-            line: "the git hooks that keep integration and origin to Mortar",
+            line: "the git hooks that keep integration and origin to Wuji",
         },
         HelpEntry {
             name: "guard-hook",

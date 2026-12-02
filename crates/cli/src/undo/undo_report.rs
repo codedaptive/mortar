@@ -9,14 +9,14 @@ use crate::report::{ExitCode, OutValue, Report};
 /// Done (exit 0), outcome "undone". Lines: the kind and id of the op `undone`; the undo's own op `undo_op`; the
 /// snapshot commit that keeps the folder as it stood before the undo; then the folder step's: for SetIndex the files
 /// are untouched and the work shows as unsaved, for MoveFolder the folder is back at the tip before the rebase, for
-/// RestoreJoin the files are untouched and the branch is back at the tip before the resolve. Next is mr resolve for
-/// RestoreJoin (the paused join is back), else mr status. Fields: undone_op, undone_kind, undo_op and snapshot.
+/// RestoreJoin the files are untouched and the branch is back at the tip before the resolve. Next is ccwuji resolve for
+/// RestoreJoin (the paused join is back), else ccwuji status. Fields: undone_op, undone_kind, undo_op and snapshot.
 pub fn undo_report(undone: &OpRecord, undo_op: &str, snapshot: &Oid, step: UndoStep) -> Report {
     let (step_line, next) = match step {
-        UndoStep::SetIndex => ("the files are untouched; the work shows as unsaved", "mr status"),
-        UndoStep::MoveFolder => ("the folder is moved back to the tip before the rebase", "mr status"),
+        UndoStep::SetIndex => ("the files are untouched; the work shows as unsaved", "ccwuji status"),
+        UndoStep::MoveFolder => ("the folder is moved back to the tip before the rebase", "ccwuji status"),
         UndoStep::RestoreJoin => {
-            ("the files are untouched; the branch is back at the tip before the resolve", "mr resolve")
+            ("the files are untouched; the branch is back at the tip before the resolve", "ccwuji resolve")
         }
     };
     Report {

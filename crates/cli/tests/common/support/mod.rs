@@ -33,7 +33,7 @@ use testkit::{raw_git, RawGitOpts};
 
 pub const REQUEST: &str = "refs/heads/req/core/task";
 pub const ZONE: &str = "refs/heads/zone/core";
-pub const SNAP: &str = "refs/mortar/snap/core/task";
+pub const SNAP: &str = "refs/wuji/snap/core/task";
 
 pub struct Fixture {
     pub root: PathBuf, pub git: Git, pub common: PathBuf, pub request: PathBuf, pub zone: PathBuf,
@@ -53,9 +53,9 @@ impl Fixture {
         Self { root, git, common, request, zone, base, init_args, _owned: owned, tmp: OwnDir::new() }
     }
     pub fn command(&self, cwd: &Path, args: &[&str]) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_mortar"));
+        let mut c = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
         c.current_dir(cwd).env_clear().envs(CHILD_ENV)
-            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.root).env("TMPDIR", &self.tmp.0)
+            .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.root).env("USERPROFILE", &self.root).env("TMPDIR", &self.tmp.0)
             .env("CODETEAM_SESSION", "harness").args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         c
     }
@@ -74,7 +74,7 @@ impl Fixture {
     pub fn head(&self) -> Oid { self.git.read_ref(REQUEST).unwrap().unwrap() }
     pub fn records(&self) -> Vec<oplog::OpRecord> { oplog::read_op_log(&self.common).unwrap().records }
     pub fn log(&self) -> Option<Vec<u8>> { fs::read(oplog::oplog_path(&self.common)).ok() }
-    pub fn lock_path(&self) -> PathBuf { self.common.join("mortar/locks/join-core.lock") }
+    pub fn lock_path(&self) -> PathBuf { self.common.join("wuji/locks/join-core.lock") }
     pub fn write(&self, path: &str, bytes: &[u8]) { write(&self.request, path, bytes); }
     pub fn blob(&self, object: &Oid, path: &str) -> Vec<u8> { raw(&self.git, &["show", &format!("{object}:{path}")]) }
     pub fn save_topic(&self) -> Oid {
@@ -150,7 +150,7 @@ impl OwnDir {
     pub fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         loop {
-            let path = std::env::temp_dir().join(format!("mortar-cli-validation-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            let path = std::env::temp_dir().join(format!("wuji-cli-validation-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
             match fs::create_dir(&path) { Ok(()) => return Self(gitio::git_path(&path.canonicalize().unwrap())), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue, Err(e) => panic!("temp directory: {e}") }
         }
     }
