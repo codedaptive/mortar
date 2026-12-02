@@ -13,7 +13,7 @@ use std::path::PathBuf;
 
 const COMMIT: &str = "4444444444444444444444444444444444444444";
 const NEW: &str = "7777777777777777777777777777777777777777";
-const MESSAGE: &str = "Fix the parser\n\nMortar-Change-Id: k3x9q2\nMortar-Zone: join\n";
+const MESSAGE: &str = "Fix the parser\n\nWuji-Change-Id: k3x9q2\nWuji-Zone: join\n";
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -67,7 +67,7 @@ fn commits_the_resolved_tree_on_the_replayed_tip_with_message_and_author() {
             FakeCall::CommitTree {
                 tree: oid("6666666666666666666666666666666666666666"),
                 parents: vec![oid("3333333333333333333333333333333333333333")],
-                message: "Fix the parser\n\nMortar-Change-Id: k3x9q2\nMortar-Zone: join\n".to_string(),
+                message: "Fix the parser\n\nWuji-Change-Id: k3x9q2\nWuji-Zone: join\n".to_string(),
                 author: Some(Person {
                     name: "Ana Núñez".to_string(),
                     email: "ana@example.com".to_string(),

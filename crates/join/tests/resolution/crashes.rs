@@ -55,9 +55,9 @@ pub(super) fn kill_at_boundary(r: &Paused, tree: &Oid, mode: &str) {
         other => panic!("unknown crash mode {other}"),
     };
     let mut command = test_child("resolution::crashes::resolve_crash_worker").unwrap();
-    command.env("PATH", path_with_first(&shim)).env("MORTAR_TEST_RESOLVE_REPO", &r.f.repo.path)
-        .env("MORTAR_TEST_RESOLVE_TREE", tree.as_str()).env("MORTAR_TEST_RESOLVE_STATE", r.state_path())
-        .env("MORTAR_TEST_RESOLVE_PID", &pid_file);
+    command.env("PATH", path_with_first(&shim)).env("WUJI_TEST_RESOLVE_REPO", &r.f.repo.path)
+        .env("WUJI_TEST_RESOLVE_TREE", tree.as_str()).env("WUJI_TEST_RESOLVE_STATE", r.state_path())
+        .env("WUJI_TEST_RESOLVE_PID", &pid_file);
     let output = run_with_kill_gate(&mut command, &common).unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
     match mode {
@@ -72,7 +72,7 @@ pub(super) fn kill_at_boundary(r: &Paused, tree: &Oid, mode: &str) {
 /// while the state file holds a `rebased_to` id; that call never runs. It marks the boundary, kills the worker
 /// (its parent) and holds run_with_kill_gate's gate until the worker is reaped, as write_git_path_kill_shim does.
 const BEFORE_BODY: &[u8] = br#"worker=$PPID
-has_arg --git-common-dir "$@" && grep -qs '"rebased_to":"[0-9a-f]' "$MORTAR_TEST_RESOLVE_STATE" || exec "$real_git" "$@"
+has_arg --git-common-dir "$@" && grep -qs '"rebased_to":"[0-9a-f]' "$WUJI_TEST_RESOLVE_STATE" || exec "$real_git" "$@"
 printf 'before\n' > "${0%/*}/resolve-boundary"
 printf 'armed\n' > "$TESTKIT_GATE_ARMED"
 kill -KILL "$worker"
@@ -89,11 +89,11 @@ fi
 #[ignore = "actual SIGKILL resolve worker, invoked and reaped by the crash parents"]
 fn resolve_crash_worker() {
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
-    let repo = path("MORTAR_TEST_RESOLVE_REPO");
-    fs::write(path("MORTAR_TEST_RESOLVE_PID"), std::process::id().to_string()).unwrap();
+    let repo = path("WUJI_TEST_RESOLVE_REPO");
+    fs::write(path("WUJI_TEST_RESOLVE_PID"), std::process::id().to_string()).unwrap();
     let git = Git::new(&repo);
     let common = repo.join(".git");
-    let tree = Oid::parse(&std::env::var("MORTAR_TEST_RESOLVE_TREE").unwrap()).unwrap();
+    let tree = Oid::parse(&std::env::var("WUJI_TEST_RESOLVE_TREE").unwrap()).unwrap();
     with_lock(&git, &common, &LockName::Join(JOIN_ZONE.into()), ACTOR, &KillPidProbe, || {
         oplog::recover(&git, &common).map_err(JoinRunError::Oplog)?;
         join::resolve(&git, &repo, &tree, ACTOR)

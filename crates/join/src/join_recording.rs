@@ -5,7 +5,7 @@
 //! op_applied_tests cover its decisions.
 //! Integration tests are to cover, in a throwaway repository: a fast-forward join; a zone moved under a request
 //! rebases and stops with the request ref moved and the zone not moved; a conflict lists the files, writes
-//! mortar-join.json and moves no ref; a repeat of a joined request answers Joined and moves nothing; a missing zone
+//! wuji-join.json and moves no ref; a repeat of a joined request answers Joined and moves nothing; a missing zone
 //! or request ref is refused (ZoneMissing, RequestMissing). tests/partner_base/recorded_base.rs covers the values:
 //! plain_rebase_records_bases_and_survives_undo (a known base) and plain_join_without_known_base_is_not_recorded.
 
@@ -31,7 +31,7 @@ use std::path::Path;
 /// clean, the request ref moves to the replayed tip by one op, the zone does not move, and Rebased carries the
 /// request ref's old and new tips so the caller can move the request's folder, with no folder_tree (the
 /// folder moves from `from`); conflicted, no ref moves and the state is written to `folder`'s git dir as
-/// mortar-join.json, with no base and `before` as its base before. With `before` (the base the request was made on),
+/// wuji-join.json, with no base and `before` as its base before. With `before` (the base the request was made on),
 /// the rebase op records base_values(before, the zone tip with no partners) in its values; with None it records
 /// none. Ops name `actor` as who moved the refs. Each op's key carries its op id, so a done record already holding
 /// that key means this join moved nothing: it is refused (OpRepeated), never answered as a move.

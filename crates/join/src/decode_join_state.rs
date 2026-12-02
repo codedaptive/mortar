@@ -1,4 +1,4 @@
-//! decode_join_state: reads the text of mortar-join.json back into a JoinState. decode_join_state_tests covers a
+//! decode_join_state: reads the text of wuji-join.json back into a JoinState. decode_join_state_tests covers a
 //! hand-written text, an escape encode_join_state never writes, a text with and without the base keys and the base
 //! before keys, a round trip through encode_join_state, and each refusal, a text missing all_files or folder_tree
 //! included.

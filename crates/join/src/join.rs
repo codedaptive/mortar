@@ -15,7 +15,7 @@ use std::path::Path;
 /// clean, the request ref moves to the replayed tip by one op, the zone does not move, and Rebased carries the
 /// request ref's old and new tips so the caller can move the request's folder, with no folder_tree (the
 /// folder moves from `from`); conflicted, no ref moves and
-/// the state is written to `folder`'s git dir as mortar-join.json. Ops name `actor` as who moved the refs and record
+/// the state is written to `folder`'s git dir as wuji-join.json. Ops name `actor` as who moved the refs and record
 /// no base values, since join is not told the base the request was made on. Each op's key carries its op id, so a
 /// done record already holding that key means this join moved nothing: it is refused (OpRepeated), never answered
 /// as a move.

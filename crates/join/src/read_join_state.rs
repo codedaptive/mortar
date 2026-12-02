@@ -1,4 +1,4 @@
-//! read_join_state: reads mortar-join.json back into a JoinState, or None when there is none.
+//! read_join_state: reads wuji-join.json back into a JoinState, or None when there is none.
 //! No unit test: it reads a real file; decode_join_state_tests covers the text it accepts and refuses.
 //! Integration tests are to cover, in a throwaway repository: the state a conflicted join wrote to the folder's git
 //! dir is read back by resolve; with no state file, resolve refuses, saying there is nothing to resolve.

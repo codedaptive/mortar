@@ -19,7 +19,7 @@ fn not_a_resolve_op_names_the_op_and_says_to_undo_it_plainly_or_check_the_id() {
         text,
         "op op-12 is not a resolve's final join-rebase op recording a paused join's state; nothing was written. \
          Only a resolve's final op restores a paused join: undo that op as a plain step, or check the op id with \
-         `mr log`"
+         `ccwuji log`"
     );
 }
 
@@ -32,7 +32,7 @@ fn recorded_state_corrupt_names_the_op_the_reason_and_to_join_afresh() {
     assert_eq!(
         error.to_string(),
         "the state recorded in op op-13 cannot be used: expected true or false at byte 400; nothing was written. \
-         The op's ref move can still be undone, but the paused join cannot be put back from it: run `mr join` \
+         The op's ref move can still be undone, but the paused join cannot be put back from it: run `ccwuji join` \
          to replay the request afresh"
     );
 }
@@ -70,10 +70,10 @@ fn restore_stale_with_the_ref_gone_says_it_does_not_exist() {
 
 #[test]
 fn state_present_names_the_kept_file_and_the_two_ways_on() {
-    let error = JoinRunError::StatePresent { state: PathBuf::from("/repo/.git/mortar-join.json") };
+    let error = JoinRunError::StatePresent { state: PathBuf::from("/repo/.git/wuji-join.json") };
     assert_eq!(
         error.to_string(),
-        "/repo/.git/mortar-join.json holds a different paused join; it was kept and nothing was written: finish \
-         that join with `mr resolve`, or remove /repo/.git/mortar-join.json by hand, then restore again"
+        "/repo/.git/wuji-join.json holds a different paused join; it was kept and nothing was written: finish \
+         that join with `ccwuji resolve`, or remove /repo/.git/wuji-join.json by hand, then restore again"
     );
 }

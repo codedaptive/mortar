@@ -13,7 +13,7 @@ impl TempDir {
     fn new(test: &str) -> TempDir {
         static COUNTER: AtomicUsize = AtomicUsize::new(0);
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let dir = env::temp_dir().join(format!("mortar-join-zit-{}-{test}-{n}", process::id()));
+        let dir = env::temp_dir().join(format!("wuji-join-zit-{}-{test}-{n}", process::id()));
         fs::create_dir_all(&dir).unwrap();
         TempDir(dir)
     }
@@ -23,7 +23,7 @@ impl TempDir {
     }
 
     fn state(&self) -> PathBuf {
-        self.0.join("mortar-join.json")
+        self.0.join("wuji-join.json")
     }
 }
 

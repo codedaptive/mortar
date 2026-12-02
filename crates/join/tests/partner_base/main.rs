@@ -118,7 +118,7 @@ fn moved_partner_replay_conflict_resolves_with_new_base() {
     let current = s.f.commit(&[("shared", b"partner change\n"), ("partner", b"p1\n")], Some(&s.p1), "partner advance\n");
     s.f.update(P1_REF, &current);
     let merge_tree = s.f.tree(&[("shared", b"partner change\n"), ("zone", b"zone\n"), ("partner", b"p1\n")]);
-    let message = format!("mortar partner merge onto {}\n\npartner p1 {}\n", s.zone, current);
+    let message = format!("wuji partner merge onto {}\n\npartner p1 {}\n", s.zone, current);
     let parents = [s.zone.clone(), current.clone()];
     let as_author = [("GIT_COMMITTER_NAME", AUTHOR_NAME), ("GIT_COMMITTER_EMAIL", AUTHOR_EMAIL), ("GIT_COMMITTER_DATE", AUTHOR_DATE)];
     let expected = RequestBase { base: s.f.commit_tree(&merge_tree, &parents, &message, &as_author),

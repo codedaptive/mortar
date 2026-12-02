@@ -111,29 +111,29 @@ fn op_repeated_names_the_key_and_says_join_moved_no_ref() {
 fn state_path_names_the_path_and_says_it_is_not_utf8() {
     assert_eq!(
         JoinRunError::StatePath(PathBuf::from("src/a.rs")).to_string(),
-        "conflicted path src/a.rs is not UTF-8, so mortar-join.json cannot record it; join moved no ref"
+        "conflicted path src/a.rs is not UTF-8, so wuji-join.json cannot record it; join moved no ref"
     );
 }
 
 #[test]
 fn state_write_names_the_path_and_the_io_error() {
     let error = JoinRunError::StateWrite {
-        path: PathBuf::from("/repo/.git/mortar-join.json.tmp"),
+        path: PathBuf::from("/repo/.git/wuji-join.json.tmp"),
         source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied here"),
     };
     assert_eq!(
         error.to_string(),
-        "/repo/.git/mortar-join.json.tmp: denied here; mortar-join.json was not written and join moved no ref; check \
+        "/repo/.git/wuji-join.json.tmp: denied here; wuji-join.json was not written and join moved no ref; check \
          that folder and its permissions, then run the command again"
     );
 }
 
 #[test]
 fn nothing_to_resolve_names_the_state_path() {
-    let error = JoinRunError::NothingToResolve { state: PathBuf::from("/repo/.git/mortar-join.json") };
+    let error = JoinRunError::NothingToResolve { state: PathBuf::from("/repo/.git/wuji-join.json") };
     assert_eq!(
         error.to_string(),
-        "nothing to resolve: /repo/.git/mortar-join.json does not exist, so no join is paused in this folder"
+        "nothing to resolve: /repo/.git/wuji-join.json does not exist, so no join is paused in this folder"
     );
 }
 
@@ -146,7 +146,7 @@ fn still_marked_names_each_file_and_its_lines() {
     assert_eq!(
         error.to_string(),
         "conflict markers remain; join made no commit and moved no ref:\n  src/a.rs (lines 3, 7, 11)\n  b.txt \
-         (lines 1)\nremove them, then run `mr resolve` again"
+         (lines 1)\nremove them, then run `ccwuji resolve` again"
     );
 }
 
@@ -156,14 +156,14 @@ fn state_stale_names_the_ref_both_tips_the_kept_file_and_the_way_out() {
         request_ref: "refs/heads/request/r1".to_string(),
         expected: oid(OLD),
         actual: Some(oid(NEW)),
-        state: PathBuf::from("/repo/.git/mortar-join.json"),
+        state: PathBuf::from("/repo/.git/wuji-join.json"),
     };
     assert_eq!(
         error.to_string(),
         "request ref refs/heads/request/r1 is at 2222222222222222222222222222222222222222, not at \
-         1111111111111111111111111111111111111111 where the paused join left it, so /repo/.git/mortar-join.json no \
+         1111111111111111111111111111111111111111 where the paused join left it, so /repo/.git/wuji-join.json no \
          longer describes the request; the state file was kept and join moved no ref. To start over: remove \
-         /repo/.git/mortar-join.json, then run `mr join` to replay the request afresh"
+         /repo/.git/wuji-join.json, then run `ccwuji join` to replay the request afresh"
     );
 }
 
@@ -173,13 +173,13 @@ fn state_stale_with_the_ref_gone_says_it_does_not_exist() {
         request_ref: "refs/heads/request/r1".to_string(),
         expected: oid(OLD),
         actual: None,
-        state: PathBuf::from("/repo/.git/mortar-join.json"),
+        state: PathBuf::from("/repo/.git/wuji-join.json"),
     };
     assert_eq!(
         error.to_string(),
         "request ref refs/heads/request/r1 does not exist, not at 1111111111111111111111111111111111111111 where the \
-         paused join left it, so /repo/.git/mortar-join.json no longer describes the request; the state file was \
-         kept and join moved no ref. To start over: remove /repo/.git/mortar-join.json, then run `mr join` to \
+         paused join left it, so /repo/.git/wuji-join.json no longer describes the request; the state file was \
+         kept and join moved no ref. To start over: remove /repo/.git/wuji-join.json, then run `ccwuji join` to \
          replay the request afresh"
     );
 }
@@ -187,37 +187,37 @@ fn state_stale_with_the_ref_gone_says_it_does_not_exist() {
 #[test]
 fn state_read_names_the_path_and_the_io_error() {
     let error = JoinRunError::StateRead {
-        path: PathBuf::from("/repo/.git/mortar-join.json"),
+        path: PathBuf::from("/repo/.git/wuji-join.json"),
         source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied here"),
     };
     assert_eq!(
         error.to_string(),
-        "/repo/.git/mortar-join.json: denied here; the join state could not be read and join moved no ref"
+        "/repo/.git/wuji-join.json: denied here; the join state could not be read and join moved no ref"
     );
 }
 
 #[test]
 fn state_corrupt_names_the_path_and_the_reason() {
     let error = JoinRunError::StateCorrupt {
-        path: PathBuf::from("/repo/.git/mortar-join.json"),
+        path: PathBuf::from("/repo/.git/wuji-join.json"),
         reason: "expected \"onto\" at byte 60".to_string(),
     };
     assert_eq!(
         error.to_string(),
-        "/repo/.git/mortar-join.json is not a state join wrote: expected \"onto\" at byte 60; join moved no ref"
+        "/repo/.git/wuji-join.json is not a state join wrote: expected \"onto\" at byte 60; join moved no ref"
     );
 }
 
 #[test]
 fn state_remove_names_the_path_and_says_the_ref_moved_and_to_resolve_again() {
     let error = JoinRunError::StateRemove {
-        path: PathBuf::from("/repo/.git/mortar-join.json"),
+        path: PathBuf::from("/repo/.git/wuji-join.json"),
         source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied here"),
     };
     assert_eq!(
         error.to_string(),
-        "/repo/.git/mortar-join.json: denied here; the request ref was moved but the join state was not removed; \
-         check that folder and its permissions, then run `mr resolve` again to finish"
+        "/repo/.git/wuji-join.json: denied here; the request ref was moved but the join state was not removed; \
+         check that folder and its permissions, then run `ccwuji resolve` again to finish"
     );
 }
 
@@ -239,7 +239,7 @@ fn conflicted_path_is_folder_names_the_path_and_the_way_out() {
     assert_eq!(
         text,
         "conflicted path src/gen names a folder; join moved no ref. A conflicted path must be a file or removed: \
-         make it one, then run `mr resolve` again"
+         make it one, then run `ccwuji resolve` again"
     );
 }
 

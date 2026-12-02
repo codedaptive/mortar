@@ -62,7 +62,7 @@ impl Fixture {
             PartnerMerge::Merged(base) => base, other => panic!("expected merge: {other:?}"),
         }
     }
-    pub fn state_exists(&self) -> bool { self.repo.path.join(".git/mortar-join.json").exists() }
+    pub fn state_exists(&self) -> bool { self.repo.path.join(".git/wuji-join.json").exists() }
 }
 
 pub fn partner(zone: &str, tip: &Oid) -> Partner { Partner { zone: zone.into(), tip: tip.clone() } }

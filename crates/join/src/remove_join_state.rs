@@ -1,6 +1,6 @@
-//! remove_join_state: removes mortar-join.json once a resolve has finished.
+//! remove_join_state: removes wuji-join.json once a resolve has finished.
 //! No unit test: it removes a real file. Integration tests are to cover, in a throwaway repository: a clean resolve
-//! removes mortar-join.json; a next run repeated after a clean finish finds no state.
+//! removes wuji-join.json; a next run repeated after a clean finish finds no state.
 
 use crate::JoinRunError;
 use std::io::ErrorKind;

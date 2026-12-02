@@ -13,7 +13,7 @@ fn real_state_encoding_and_decoding_round_trip_escaped_unicode_and_control_paths
         let r = Paused::named(&name, "none");
         assert!(r.state_text().contains("\"files_written\":false"));
         r.first(); // The decoded name is used to write the actual file and is returned byte-for-byte.
-        assert!(!r.f.repo.path.join(".git/mortar-join.json.tmp").exists());
+        assert!(!r.f.repo.path.join(".git/wuji-join.json.tmp").exists());
         fs::write(r.f.repo.path.join(&name), b"resolved\n").unwrap();
         let to = rebased(r.resolve(&r.caller_tree()).unwrap(), &r.tip);
         let info = r.f.git.commit_info(&to).unwrap();
@@ -94,8 +94,8 @@ exec "$real_git" "$@"
     let tree = r.caller_tree(); let before = r.f.state(); let text = r.state_text();
     let answer = r.f.repo.path.join(".git/refused-tree-answer");
     let mut command = testkit::test_child("resolution::unusual_paths::refused_tree_read_worker").unwrap();
-    command.env("PATH", path_with_first(&shim)).env("MORTAR_TEST_REPO", &r.f.repo.path).env("MORTAR_TEST_TREE", tree.as_str())
-        .env("MORTAR_TEST_ANSWER", &answer);
+    command.env("PATH", path_with_first(&shim)).env("WUJI_TEST_REPO", &r.f.repo.path).env("WUJI_TEST_TREE", tree.as_str())
+        .env("WUJI_TEST_ANSWER", &answer);
     assert_child_ok(&mut command);
     // A missing answer file means the child ran no worker, so this read fails rather than passing vacuously.
     // The shim's refusal comes back as JoinRunError::Git carrying the shim's own exit 67 and stderr.
@@ -109,11 +109,11 @@ exec "$real_git" "$@"
 #[test]
 #[ignore = "the caller's locked resolve in a child whose PATH git refuses ls-tree; started by its parent test, which reads its answer"]
 fn refused_tree_read_worker() {
-    let repo = PathBuf::from(std::env::var_os("MORTAR_TEST_REPO").unwrap());
-    let tree = Oid::parse(&std::env::var("MORTAR_TEST_TREE").unwrap()).unwrap();
+    let repo = PathBuf::from(std::env::var_os("WUJI_TEST_REPO").unwrap());
+    let tree = Oid::parse(&std::env::var("WUJI_TEST_TREE").unwrap()).unwrap();
     let git = Git::new(&repo);
     let result = caller(&git, || join::resolve(&git, &repo, &tree, ACTOR));
-    fs::write(std::env::var_os("MORTAR_TEST_ANSWER").unwrap(), format!("{result:?}")).unwrap();
+    fs::write(std::env::var_os("WUJI_TEST_ANSWER").unwrap(), format!("{result:?}")).unwrap();
     // The shim's own exit 67 and stderr, passed on unchanged.
     assert!(matches!(&result, Err(JoinRunError::Git(error))
         if error.code == Some(67) && error.stderr.contains("fixture tree read failed")), "{result:?}");

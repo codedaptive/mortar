@@ -42,7 +42,7 @@ impl Fixture {
             "{{\"request_ref\":\"{REQUEST}\",\"request_tip\":\"{}\",\"onto\":\"{}\",\"replayed_tip\":\"{}\",\"commit\":\"{}\",\"tree\":\"{}\",\"remaining\":[],\"files\":{files},\"all_files\":{all_files},\"files_written\":{written},\"rebased_to\":null,\"folder_tree\":null}}\n",
             self.tip, self.base, self.base, self.tip, self.tree,
         );
-        fs::write(self.repo.path.join(".git/mortar-join.json"), text).unwrap();
+        fs::write(self.repo.path.join(".git/wuji-join.json"), text).unwrap();
     }
 
     pub fn snapshot(&self) -> Vec<Vec<u8>> {
@@ -51,16 +51,21 @@ impl Fixture {
             run(&["for-each-ref", "--format=%(refname) %(objectname)"]),
             run(&["rev-parse", "HEAD"]),
             fs::read(self.repo.path.join(".git/index")).unwrap(),
-            fs::read(self.repo.path.join(".git/mortar-join.json")).unwrap(),
+            fs::read(self.repo.path.join(".git/wuji-join.json")).unwrap(),
             fs::read(oplog::oplog_path(&self.repo.path.join(".git"))).unwrap_or_default(),
         ];
         result.extend(FILES.iter().map(|name| fs::read(self.repo.path.join(name)).unwrap()));
         result
     }
 
+    /// Runs resolve of the fixture's tree in this process, with real git on PATH, and returns its answer.
+    pub fn resolve_here(&self) -> Result<JoinAnswer, JoinRunError> {
+        resolve(&self.git, &self.repo.path, &self.tree)
+    }
+
     pub fn unchanged(&self, before: &[Vec<u8>]) {
         assert_eq!(self.snapshot(), before, "state, refs, HEAD, index, log and existing files must survive refusal");
-        assert!(!self.repo.path.join(".git/mortar-join.json.tmp").exists());
+        assert!(!self.repo.path.join(".git/wuji-join.json.tmp").exists());
     }
 }
 
@@ -68,7 +73,7 @@ impl Fixture {
 #[cfg(unix)]
 impl Fixture {
     /// Runs resolve of the fixture's tree in a child whose `git` is a shim, and asserts it answered `expected`.
-    pub fn resolve_in_shim(&self, expected: JoinRunError) {
+    pub fn resolve_in_shim(&self, expected: &JoinRunError) {
         assert_eq!(self.answer_in_shim(), format!("{:?}", Err::<JoinAnswer, _>(expected)));
     }
 

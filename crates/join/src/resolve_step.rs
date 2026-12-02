@@ -7,7 +7,7 @@ use std::path::PathBuf;
 /// The one step a resolve takes, chosen by decide_resolve.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ResolveStep {
-    /// There is no mortar-join.json: no join is paused in this folder.
+    /// There is no wuji-join.json: no join is paused in this folder.
     NothingToResolve,
     /// The request ref is not where the paused join left it (`actual` is None when the ref is gone).
     Stale { expected: Oid, actual: Option<Oid> },

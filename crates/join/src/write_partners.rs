@@ -1,4 +1,4 @@
-//! write_partners: a base's partners as the JSON array both mortar-join.json and a join op's base values hold.
+//! write_partners: a base's partners as the JSON array both wuji-join.json and a join op's base values hold.
 //! No sibling test: encode_request_base_tests and encode_join_state_tests check its text through their encoders,
 //! its two callers.
 
