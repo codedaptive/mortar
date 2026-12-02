@@ -4,10 +4,10 @@ use super::attempt_support::{trysnap_ref, Attempts, REQ_REF};
 use super::maintenance_support::{assert_delete_pair, caller, records, refs, sweep, ACTOR, SNAP};
 use crate::support::{run, Fixture};
 
-const OPEN_SNAP: &str = "refs/mortar/snap/red/open";
-const OPEN_TRYSNAP: &str = "refs/mortar/trysnap/red/open/1";
+const OPEN_SNAP: &str = "refs/wuji/snap/red/open";
+const OPEN_TRYSNAP: &str = "refs/wuji/trysnap/red/open/1";
 const OPEN_TRY: &str = "refs/heads/try/red/open/1";
-const CLOSED: [&str; 3] = ["refs/mortar/snap/red/closed", "refs/mortar/trysnap/red/closed/1", "refs/mortar/trysnap/red/closed/2"];
+const CLOSED: [&str; 3] = ["refs/wuji/snap/red/closed", "refs/wuji/trysnap/red/closed/1", "refs/wuji/trysnap/red/closed/2"];
 const HAND_MADE: &str = "refs/heads/try/red/one/01";
 
 #[test]

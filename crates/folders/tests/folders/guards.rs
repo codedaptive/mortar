@@ -39,7 +39,7 @@ fn caller_floor_above_real_free_disk_refuses_before_branch_or_worktree_creation(
         assert_eq!(f.git.read_ref("refs/heads/req/red/one").unwrap(), None);
         assert_eq!(f.git.read_ref("refs/heads/zone/red").unwrap(), if request { Some(f.head.clone()) } else { None });
         assert!(!oplog_path(&f.common).exists());
-        assert!(!f.common.join("mortar/locks/folders.lock").exists());
+        assert!(!f.common.join("wuji/locks/folders.lock").exists());
     }
 }
 
@@ -97,5 +97,5 @@ fn branch_already_checked_out_elsewhere_refuses_naming_its_worktree_without_a_ne
     assert_eq!(run(&local, &["status", "--porcelain"]), b"");
     assert_eq!(f.git.worktree_list().unwrap().len(), 2);
     assert!(!oplog_path(&f.common).exists());
-    assert!(!f.common.join("mortar/locks/folders.lock").exists());
+    assert!(!f.common.join("wuji/locks/folders.lock").exists());
 }

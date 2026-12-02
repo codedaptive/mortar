@@ -1,5 +1,5 @@
 //! Deletes the refs a sweep picks by one op-log op, then packs the store: closed requests' snapshot refs (attempts'
-//! included), replay-record refs (`refs/mortar/replayed/<zone>/<source>`) of zones the caller no longer lists,
+//! included), replay-record refs (`refs/wuji/replayed/<zone>/<source>`) of zones the caller no longer lists,
 //! joined leftover request branches with their snapshot refs, and the caller's extra refs.
 //! No unit test: it runs git and appends to the op log; leftover_branches_tests, joined_leftovers_tests,
 //! extra_ref_verdict_tests, stale_replayed_refs_tests, sweep_pick_tests and closed_snap_refs_tests cover the choice,
@@ -9,7 +9,7 @@
 //! attempt branch present) are kept; the trysnap refs drop_attempts and remove leave are deleted; with only a
 //! hand-made `try/<zone>/<request>/01` ref left, which is not an attempt, the snapshot and trysnap refs are deleted
 //! and that ref is untouched. tests/folders/sweeps.rs covers: a joined req/ branch with no worktree is deleted with
-//! its snapshot ref in one folder-sweep-refs op in mortar/oplog.jsonl; a joined branch with a worktree, and one not
+//! its snapshot ref in one folder-sweep-refs op in wuji/oplog.jsonl; a joined branch with a worktree, and one not
 //! joined, are kept; a caller's extra ref is deleted, an absent one skipped, and a refs/heads/ or protected one
 //! refused with nothing deleted; maintenance runs, also when there is nothing to sweep and no op is logged; and a ref
 //! moved between its read and the op gives RefMoved with nothing deleted. tests/folders/sweeps_replayed.rs covers
@@ -24,7 +24,7 @@ use crate::make::{ref_moved_from, FolderError};
 
 /// Reads every ref and the branches checked out in any worktree; keeps the leftover_branches results that
 /// joined_leftovers chooses from their merge bases with their zone tips (contained, so joined); then
-/// deletes what sweep_pick picks from them, `zones` (mortar's config zones: replay-record refs of any other zone are
+/// deletes what sweep_pick picks from them, `zones` (Wuji's config zones: replay-record refs of any other zone are
 /// picked), `extra_refs` and `protected`, by one folder-sweep-refs op through oplog::apply_protected with
 /// `protected`, when it picks any. Then git maintenance runs, whether or not anything was swept. Returns the
 /// deleted refnames. A refused extra ref is ExtraRefRefused before any op. A Failed op is RefMoved

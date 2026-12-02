@@ -9,17 +9,17 @@ use gitio::Git;
 use oplog::unix_now;
 
 use super::{idle_folders, FolderAge, SweepBuildOutcome, DEFAULT_BUILD_DIR};
-use crate::disk::{measure_folder, mortar_folders};
+use crate::disk::{measure_folder, wuji_folders};
 use crate::make::FolderError;
 
-/// Deletes DEFAULT_BUILD_DIR in each Mortar folder untouched for at least `idle_days` days: its newest mtime, by
+/// Deletes DEFAULT_BUILD_DIR in each Wuji folder untouched for at least `idle_days` days: its newest mtime, by
 /// measure_folder (the measure disk's sweep figure uses), is that old (idle_folders). Only a build dir that is a
 /// directory, not a symlink, is deleted, and its bytes as measure_folder measured them are counted as freed;
 /// nothing else in the folder is touched. The main checkout has no folder record, so it is never swept. An io
 /// failure is Io naming the path. Takes no lock.
 pub fn sweep_build(git: &Git, idle_days: u64) -> Result<SweepBuildOutcome, FolderError> {
     let mut measured = Vec::new();
-    for (path, _) in mortar_folders(git)? {
+    for (path, _) in wuji_folders(git)? {
         let measure = measure_folder(&path)?;
         measured.push((path, measure));
     }

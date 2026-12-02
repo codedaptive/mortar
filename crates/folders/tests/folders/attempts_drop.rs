@@ -107,7 +107,7 @@ fn a_try_branch_moved_after_the_removals_is_attempt_refs_left_and_a_repeat_on_fr
     let head = a.f.head.clone();
     let next = child(&a.f, "try 3 raced");
     let (mut child, marker, _) = instrument(&a.f, "move-ref", &try_ref(3), &next, "attempts_drop::drop_attempts_shimmed_child");
-    assert_child_passed(&child.env("MORTAR_TEST_DIR", &a.dir).output().unwrap());
+    assert_child_passed(&child.env("WUJI_TEST_DIR", &a.dir).output().unwrap());
     assert_eq!(fs::read(marker).unwrap(), b"removed\n");
     for k in 1..=3 { assert!(!a.folder(k).exists(), "try-{k}"); }
     assert_eq!(a.f.git.read_ref(&try_ref(1)).unwrap(), Some(head.clone()));
@@ -126,11 +126,11 @@ fn drop_attempts_shimmed_child() {
     use super::maintenance_support::{given, worker_git};
     use folders::plan::attempt_path;
     let (git, common) = worker_git();
-    let dir = PathBuf::from(given("MORTAR_TEST_DIR"));
+    let dir = PathBuf::from(given("WUJI_TEST_DIR"));
     match caller(&git, &common, || folders::drop_attempts(&git, "red", "one", ALL_SAVED, ACTOR)) {
         Err(FolderError::AttemptRefsLeft { moved, at, removed }) => {
-            assert_eq!(moved, given("MORTAR_TEST_REF"));
-            assert_eq!(at, Some(Oid::parse(&given("MORTAR_TEST_NEW")).unwrap()));
+            assert_eq!(moved, given("WUJI_TEST_REF"));
+            assert_eq!(at, Some(Oid::parse(&given("WUJI_TEST_NEW")).unwrap()));
             assert_eq!(removed, vec![attempt_path(&dir, 1), attempt_path(&dir, 2), attempt_path(&dir, 3)]);
         }
         other => panic!("expected AttemptRefsLeft, got {other:?}"),

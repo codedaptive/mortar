@@ -3,8 +3,8 @@
 use super::snap_ref;
 
 #[test]
-fn names_refs_mortar_snap_zone_request() {
-    assert_eq!(snap_ref("folders", "rf5").unwrap(), "refs/mortar/snap/folders/rf5");
+fn names_refs_wuji_snap_zone_request() {
+    assert_eq!(snap_ref("folders", "rf5").unwrap(), "refs/wuji/snap/folders/rf5");
 }
 
 #[test]

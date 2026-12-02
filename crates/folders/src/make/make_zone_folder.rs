@@ -5,7 +5,7 @@
 //! refill_cone_tests and branch_holder_tests cover its decisions.
 //! The integration group is to cover, in a throwaway repository: a zone folder on an existing zone/<zone> uses
 //! the branch as it is, at its tip with HEAD on the branch, and logs no branch op; with no zone branch and a start
-//! commit, the branch is made at the start by an op logged in mortar/oplog.jsonl; with neither, ZoneBranchMissing; a
+//! commit, the branch is made at the start by an op logged in wuji/oplog.jsonl; with neither, ZoneBranchMissing; a
 //! second call refills the folder (finishing a fill that was interrupted) and answers the same record; a repeat on a
 //! folder with unmerged entries returns the record and leaves the folder untouched; a folders lock held by a
 //! live process refuses with FolderError::Lock and makes nothing.

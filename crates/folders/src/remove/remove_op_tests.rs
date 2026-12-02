@@ -51,7 +51,7 @@ fn deletes_the_branch_then_the_snapshot_ref() {
         7,
         "refs/heads/req/folders/r1",
         &oid(TIP),
-        Some(("refs/mortar/snap/folders/r1", &oid(SNAP))),
+        Some(("refs/wuji/snap/folders/r1", &oid(SNAP))),
     )
     .unwrap();
     assert_eq!(
@@ -70,7 +70,7 @@ fn deletes_the_branch_then_the_snapshot_ref() {
                     new: oid(ZERO),
                 },
                 RefMove {
-                    refname: "refs/mortar/snap/folders/r1".to_string(),
+                    refname: "refs/wuji/snap/folders/r1".to_string(),
                     old: Some(oid(SNAP)),
                     new: oid(ZERO),
                 },

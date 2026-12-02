@@ -5,10 +5,10 @@ use oplog::ProtectedRef;
 
 use super::ExtraRef;
 
-/// Namespaces Mortar, git and the remotes own; a caller's ref list never reaches into them.
-const REFUSED_PREFIXES: [&str; 3] = ["refs/heads/", "refs/mortar/", "refs/remotes/"];
+/// Namespaces Wuji, git and the remotes own; a caller's ref list never reaches into them.
+const REFUSED_PREFIXES: [&str; 3] = ["refs/heads/", "refs/wuji/", "refs/remotes/"];
 
-/// Refuse "is under <prefix>" for a name under refs/heads/, refs/mortar/ or refs/remotes/, then "is protected by
+/// Refuse "is under <prefix>" for a name under refs/heads/, refs/wuji/ or refs/remotes/, then "is protected by
 /// <by>" for a name in `protected`; both before the ref is looked up, so a bad name is reported even when absent.
 /// Then Skip when `refs` (list_refs' shape) does not hold it, or else Accept its id.
 pub fn extra_ref_verdict(refname: &str, refs: &[(Oid, String)], protected: &[ProtectedRef]) -> ExtraRef {

@@ -62,7 +62,7 @@ fn ignores_other_requests_zones_and_shared_prefixes() {
         (A, "refs/heads/try/y/r/1"),
         (A, "refs/heads/try/z/rx/1"),
         (A, "refs/heads/try/z/r"),
-        (A, "refs/mortar/trysnap/z/r/1"),
+        (A, "refs/wuji/trysnap/z/r/1"),
         (A, "refs/heads/req/z/r/1"),
     ]);
     assert_eq!(attempts_of("z", "r", &input, &[]), Vec::<Attempt>::new());

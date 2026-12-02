@@ -8,7 +8,7 @@ use std::path::Path;
 use super::FolderError;
 use crate::record::{encode_record_and_partners, record_path, FolderRecord, RequestPartner};
 
-/// Writes encode_record_and_partners(`record`, `partners`) and "\n" to `mortar-folder.json.tmp` beside
+/// Writes encode_record_and_partners(`record`, `partners`) and "\n" to `wuji-folder.json.tmp` beside
 /// record_path(`git_dir`), then renames it over the record, so a reader finds the old record or the new one, never
 /// a torn one. With no partners the file is encode_folder_record's line, byte for byte.
 pub(crate) fn write_folder_record(

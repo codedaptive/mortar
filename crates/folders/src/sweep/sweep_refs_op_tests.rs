@@ -15,8 +15,8 @@ fn oid(hex: &str) -> Oid {
 #[test]
 fn deletes_each_ref_from_where_it_was_read() {
     let refs = vec![
-        ("refs/mortar/snap/folders/r1".to_string(), oid(A)),
-        ("refs/mortar/snap/join/r2".to_string(), oid(B)),
+        ("refs/wuji/snap/folders/r1".to_string(), oid(A)),
+        ("refs/wuji/snap/join/r2".to_string(), oid(B)),
     ];
     let op = sweep_refs_op("op-9".to_string(), "agent-a".to_string(), 1763030400, &refs).unwrap();
     assert_eq!(
@@ -30,12 +30,12 @@ fn deletes_each_ref_from_where_it_was_read() {
             at: 1763030400,
             moves: vec![
                 RefMove {
-                    refname: "refs/mortar/snap/folders/r1".to_string(),
+                    refname: "refs/wuji/snap/folders/r1".to_string(),
                     old: Some(oid(A)),
                     new: oid("0000000000000000000000000000000000000000"),
                 },
                 RefMove {
-                    refname: "refs/mortar/snap/join/r2".to_string(),
+                    refname: "refs/wuji/snap/join/r2".to_string(),
                     old: Some(oid(B)),
                     new: oid("0000000000000000000000000000000000000000000000000000000000000000"),
                 },

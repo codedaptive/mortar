@@ -28,7 +28,7 @@ fn cone(folder: &Path) -> String {
     String::from_utf8(run(&local(folder), &["sparse-checkout", "list"])).unwrap()
 }
 
-fn lock_free(f: &Fixture) -> bool { !f.common.join("mortar/locks/folders.lock").exists() }
+fn lock_free(f: &Fixture) -> bool { !f.common.join("wuji/locks/folders.lock").exists() }
 
 struct Row {
     case: &'static str,

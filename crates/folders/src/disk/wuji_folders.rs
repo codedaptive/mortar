@@ -1,4 +1,4 @@
-//! The repository's worktrees that are Mortar folders.
+//! The repository's worktrees that are Wuji folders.
 //! No unit test: it runs git and reads files. The integration group is to cover, in a throwaway
 //! repository: a zone folder and a request folder are listed with their records; the main checkout, which has no
 //! record, is not; a worktree whose folder was deleted (prunable) is not.
@@ -10,9 +10,9 @@ use gitio::Git;
 use crate::make::{read_folder_record, FolderError};
 use crate::record::FolderRecord;
 
-/// Each worktree of `git`'s repository, in worktree_list's order, that has a Mortar folder record, with that
+/// Each worktree of `git`'s repository, in worktree_list's order, that has a Wuji folder record, with that
 /// record. Bare and prunable worktrees are skipped. The main checkout has no record, so it is never listed.
-pub(crate) fn mortar_folders(git: &Git) -> Result<Vec<(PathBuf, FolderRecord)>, FolderError> {
+pub(crate) fn wuji_folders(git: &Git) -> Result<Vec<(PathBuf, FolderRecord)>, FolderError> {
     let mut folders = Vec::new();
     for worktree in git.worktree_list().map_err(FolderError::Git)? {
         if worktree.bare || worktree.prunable {

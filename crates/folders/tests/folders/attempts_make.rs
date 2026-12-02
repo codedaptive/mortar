@@ -68,7 +68,7 @@ fn a_missing_request_branch_is_request_branch_missing_with_nothing_made() {
     assert_eq!(f.git.read_ref(&try_ref(1)).unwrap(), None);
     assert_eq!(f.git.worktree_list().unwrap().len(), 1);
     assert!(!oplog_path(&f.common).exists());
-    assert!(!f.common.join("mortar/locks/folders.lock").exists());
+    assert!(!f.common.join("wuji/locks/folders.lock").exists());
 }
 
 #[test]

@@ -23,10 +23,10 @@ fn missing_zone_and_request_branches_are_logged_and_folders_have_exact_records_a
     assert_eq!(fs::read(zone_path.join("kit/zone/file")).unwrap(), b"zone\n");
     assert!(!zone_path.join("needed").exists());
     let zone_dir = f.git.git_dir(&zone_path).unwrap();
-    assert_eq!(record_path(&zone_dir), zone_dir.join("mortar-folder.json"));
+    assert_eq!(record_path(&zone_dir), zone_dir.join("wuji-folder.json"));
     assert_eq!(read_folder_record(&zone_dir).unwrap(), Some(expected));
     assert!(fs::read(record_path(&zone_dir)).unwrap().ends_with(b"\n"));
-    assert!(!zone_dir.join("mortar-folder.json.tmp").exists());
+    assert!(!zone_dir.join("wuji-folder.json.tmp").exists());
     let req_path = f.repo.path.join("request-folder");
     let request = make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
     let expected = FolderRecord {
@@ -44,7 +44,7 @@ fn missing_zone_and_request_branches_are_logged_and_folders_have_exact_records_a
     assert_eq!(log.records.len(), 4);
     assert_branch_op(&log.records[..2], "zone/red", &f.head);
     assert_branch_op(&log.records[2..], "req/red/one", &f.head);
-    assert!(!f.common.join("mortar/locks/folders.lock").exists());
+    assert!(!f.common.join("wuji/locks/folders.lock").exists());
 }
 
 #[test]
@@ -94,5 +94,5 @@ fn missing_zone_without_start_refuses_both_make_variants_without_branches_or_wor
     assert_eq!(f.git.read_ref("refs/heads/req/absent/one").unwrap(), None);
     assert!(!oplog_path(&f.common).exists());
     assert_eq!(f.git.worktree_list().unwrap().len(), 1);
-    assert!(!f.common.join("mortar/locks/folders.lock").exists());
+    assert!(!f.common.join("wuji/locks/folders.lock").exists());
 }

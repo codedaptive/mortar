@@ -3,11 +3,11 @@
 //! branches and sweep_pick the refs, covered by joined_leftovers_tests, stale_replayed_refs_tests,
 //! leftover_branches_tests, extra_ref_verdict_tests, sweep_pick_tests and closed_snap_refs_tests.
 //! tests/folders/sweeps_replayed.rs covers the replay-record refs
-//! (refs/mortar/replayed/<zone>/<source>): the disk report's sweep figure counts those of zones not in
+//! (refs/wuji/replayed/<zone>/<source>): the disk report's sweep figure counts those of zones not in
 //! the zone list, and the count equals the refs sweep_refs deletes. The folders zone's other integration cases are
 //! not yet written; they are to cover, in a throwaway repository: a closed request's snapshot ref with objects of
 //! its own counts them, an open request's does not; a closed request's attempt snapshot ref
-//! (refs/mortar/trysnap/<zone>/<request>/<k>) is counted, an open request's is not; a joined req/ branch with no
+//! (refs/wuji/trysnap/<zone>/<request>/<k>) is counted, an open request's is not; a joined req/ branch with no
 //! worktree and its snapshot ref are counted; a req/ branch not contained in its zone, and one checked out in a
 //! worktree, are not counted; an accepted extra ref is counted, an absent one skipped, a refs/heads/ or protected
 //! one refused with ExtraRefRefused; nothing to sweep gives (0, 0); the count matches the refs sweep_refs then

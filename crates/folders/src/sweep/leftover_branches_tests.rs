@@ -57,7 +57,7 @@ fn a_three_segment_name_and_empty_segments_are_not_picked() {
 fn a_non_req_ref_is_not_picked() {
     let input = refs(&[
         (A, "refs/heads/main"),
-        (A, "refs/mortar/snap/z/r"),
+        (A, "refs/wuji/snap/z/r"),
         (A, "refs/remotes/origin/req/z/r"),
         (B, "refs/heads/zone/z"),
     ]);

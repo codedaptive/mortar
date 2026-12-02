@@ -1,4 +1,4 @@
-//! extra_ref_verdict: refs/heads/, refs/mortar/ and refs/remotes/ names are refused even when absent; a protected
+//! extra_ref_verdict: refs/heads/, refs/wuji/ and refs/remotes/ names are refused even when absent; a protected
 //! ref is refused naming its protector; an absent ref is skipped; a present one is accepted with its id.
 
 use oplog::ProtectedRef;
@@ -35,11 +35,11 @@ fn an_absent_branch_is_refused_not_skipped() {
 }
 
 #[test]
-fn a_mortar_ref_is_refused() {
-    let input = refs(&[(A, "refs/mortar/snap/z/r")]);
+fn a_wuji_ref_is_refused() {
+    let input = refs(&[(A, "refs/wuji/snap/z/r")]);
     assert_eq!(
-        extra_ref_verdict("refs/mortar/snap/z/r", &input, &[]),
-        ExtraRef::Refuse("is under refs/mortar/".to_string())
+        extra_ref_verdict("refs/wuji/snap/z/r", &input, &[]),
+        ExtraRef::Refuse("is under refs/wuji/".to_string())
     );
 }
 

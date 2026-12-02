@@ -1,6 +1,6 @@
 //! Runs one step of making or widening a folder while holding the folders lock.
 //! No unit test: it takes and releases a real lock file, runs `hostname`, and appends to the op log.
-//! The integration group is to cover, in a throwaway repository: work runs with `mortar/locks/folders.lock`
+//! The integration group is to cover, in a throwaway repository: work runs with `wuji/locks/folders.lock`
 //! present and the file is gone after; a stale lock left by a dead pid is taken over and a lock-takeover op is
 //! logged before work runs; a dead same-host takeover guard removed during the acquire is logged as one
 //! takeover-guard-removal op, both when the acquire wins the lock and when it refuses; a lock held by a live pid
