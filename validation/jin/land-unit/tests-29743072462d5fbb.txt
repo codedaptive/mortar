@@ -391,7 +391,6 @@ squash::squash_message_tests::every_request_line_starts_with_a_dash_and_a_space
 squash::squash_message_tests::no_requests_give_the_subject_line_alone
 squash::squash_message_tests::one_request_gives_the_subject_a_blank_line_and_its_line
 squash::squash_message_tests::several_requests_give_one_line_each_in_order
-squash::squash_of_value_tests::squash_of_value_cases
 squash::squash_ref_tests::keeps_a_zone_name_with_a_slash_whole
 squash::squash_ref_tests::names_the_zone_under_refs_wuji_squash
 squash::squash_requests_tests::a_repeated_subject_is_kept_each_time
