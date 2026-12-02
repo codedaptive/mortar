@@ -250,7 +250,7 @@ fn clone_build_dirs_copies_output_on_windows() {
     make_zone_folder(&setup(&f.git, &zone_path), "red", &["kit/zone".into()], Some(&f.head)).unwrap();
     write(&zone_path, "target/debug/app.bin", b"original app");
     write(&zone_path, "target/note.txt", b"original note");
-    let junction = zone_path.join("target/outside");
+    let junction = zone_path.join("target").join("outside");
     let made = Command::new("cmd").args(["/C", "mklink", "/J"]).arg(&junction).arg(&outside_dir).status().unwrap();
     assert!(made.success(), "mklink /J: {made}");
     make_request_folder(&setup(&f.git, &req_path), "red", "one", &["kit/zone".into()]).unwrap();
