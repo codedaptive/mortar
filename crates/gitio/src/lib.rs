@@ -138,6 +138,8 @@ mod version;
 mod version_floor;
 mod version_floor_refusal;
 mod version_parse;
+mod windows_form;
+mod with_backslashes;
 mod worktree;
 mod worktrees_from_siblings;
 
@@ -296,5 +298,9 @@ mod version_floor_refusal_tests;
 mod version_parse_tests;
 #[cfg(test)]
 mod version_tests;
+#[cfg(test)]
+mod windows_form_tests;
+#[cfg(test)]
+mod with_backslashes_tests;
 #[cfg(test)]
 mod worktrees_from_siblings_tests;
