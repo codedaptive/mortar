@@ -94,7 +94,7 @@ The last line is `next: ccwuji init`. The program help's last group lists `help 
 operator's flow, from init to publish and recovery"; in `--json` its entry's `usage` is empty (`[]`), since it is a
 topic of `help`, whose own usage line covers it. The tables above gain `evidence add`, `evidence list` (landing
 group: "record that a piece of evidence holds for a commit; list a commit's evidence and what the rule still needs")
-and `stats` (upkeep group: "how often requests needed paths outside their own").
+and `stats` (upkeep group, last in it: "how often requests needed paths outside their own").
 
 ## A verb's help
 The verb's usage lines: the forms the shell already holds for it, as today's usage refusal prints after `next:`, one

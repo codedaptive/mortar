@@ -36,7 +36,7 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
 - Each record is one write(); a torn last line (a kill mid-write) is skipped and listed by recover; any other
   unreadable line is refused (S-15).
 - The log takes no lock of its own: the command layer holds `join-<zone>` or `land` (WO-oplog-3) around
-  recover and apply (S-16).
+  recover and apply (S-16). The rename's refs step holds `rename` and settles only its own kind's intents (below).
 - Reading: `history(filter by ref | key | actor)`.
 - Lock takeovers (S-4): WO-oplog-3's acquire returns the previous holder; this order writes the takeover as an op
   (kind `lock-takeover`, actor = the new holder, reason naming the old pid, host and key).
@@ -110,8 +110,12 @@ names in three steps, so it works under `ccwuji` with no step by hand.
   replaces it.
 - **3. The refs** (oplog). Trigger: any ref under `refs/mortar/` or `refs/mortar-backup/`. Under the lock `rename`,
   each is moved to the same name under `refs/wuji/` and `refs/wuji-backup/`, as one op (WO-oplog-1): each new ref
-  created at the old one's value and each old ref deleted, expected olds given, in one transaction. A kill part way
-  is recovered as any op is, and a repeat moves nothing twice. The op's actor is always `ccwuji`: the tool moves
+  created at the old one's value and each old ref deleted, expected olds given, in one transaction. The op's kind
+  is `rename-refs`; only this step writes that kind, and only under `rename`. A kill part way is recovered under
+  the same lock: after taking `rename` and before listing the old refs, the step settles each open intent of kind
+  `rename-refs` as recover settles any intent (WO-oplog-1), and only those. Every other open intent belongs to the
+  holder of its own lock (`join-<zone>`, `land`) and is left for that holder's recover, since its op may still be
+  running. A repeat then moves nothing twice. The op's actor is always `ccwuji`: the tool moves
   these refs and no caller asked, the step runs before the verb's folder and config are read, and a read-only verb
   that runs it has no actor of its own. So an agent's `ccwuji undo` never picks this op.
 - **Who runs what.** oplog gives the folder step and the refs step as two functions; land gives the hook rewrite,
@@ -121,7 +125,9 @@ names in three steps, so it works under `ccwuji` with no step by hand.
   the rename (SPEC-cli 07).
 - **Tests.** ZUT: each step's trigger (old folder, new folder, both, neither; old files beside new; an old hook, a
   changed one; old refs left) as data. ZIT (oplog zone): the folder and refs steps on a store and refs laid out as
-  `mr` 0.3.0 left them; a kill part way through the refs op, then a repeat; two runs at once. ZIT (land zone): the
+  `mr` 0.3.0 left them; a kill part way through the refs op, then a repeat, which closes the killed intent before
+  its own op; a killed `rename-refs` intent beside another kind's open intent, the second left open; two runs at
+  once. ZIT (land zone): the
   hook rewrite, a user's hook left alone. ZIT (cli zone): the three in order; a kill after the folder step, then a
   repeat with no `mortar` on PATH, which rewrites the hooks and then moves the refs. RIT (Nagatha): a repository made
   by `mr` 0.3.0 (its layout built by the test, or the 0.3.0 binary when the test can build it) joins, lands and
