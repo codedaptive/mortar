@@ -1,6 +1,6 @@
 //! read_squash: a squash land::squash_with_commit_hooks made reads back as the same Squash (requests in message
-//! order, none for a zone without request commits); a commit missing Wuji-Squash-Of, one with a malformed
-//! Mortar-Change-Id, and one whose request lines do not match its subject's count are refused naming the commit.
+//! order, none for a zone without request commits), and reads a legacy Squash-Of trailer; a commit missing
+//! Squash-Of, one with a malformed Mortar-Change-Id, and one with a mismatched request count are refused.
 
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, ZONE};
 use land::{read_squash, squash_with_commit_hooks, SquashError};
@@ -42,6 +42,21 @@ fn a_squash_of_a_zone_with_no_request_commits_reads_no_requests() {
 
     assert_eq!(read.requests, Vec::<String>::new());
     assert_eq!(read, squash);
+}
+
+#[test]
+fn a_commit_with_legacy_squash_of_reads_its_source() {
+    let fx = Fixture::new();
+    let commit = commit_with_message(
+        &fx,
+        &format!("land: 0 requests\n\n{MORTAR_CHANGE_ID_KEY}: {CHANGE_ID}\n{}: {}\n", oplog::OLD_SQUASH_OF_KEY, fx.base),
+    );
+
+    let read = read_squash(&fx.land_git(), &oid(&commit)).unwrap();
+
+    assert_eq!(read.source, oid(&fx.base));
+    assert!(read.requests.is_empty());
+    assert_eq!(read.change_id.as_str(), CHANGE_ID);
 }
 
 #[test]
