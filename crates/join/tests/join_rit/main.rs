@@ -3,7 +3,9 @@
 //! its pre-check after a real resolve, oplog undo and a resolve killed after its ref transaction.
 //! RIT only: no unit/ZIT target is included. Each parent owns a disposable TestRepo; fixtures build it with
 //! testkit's raw git. State fixtures are literal on-disk reader inputs with real objects/refs, not join's codec.
-//! The tests that run git through a shim (an exec-bit #!/bin/sh git on PATH) or kill a resolve are Unix only.
+//! classify and tree_refusals run resolve in-process on every platform and check its outcome. Their shim-trace
+//! halves and answer_in_shim (Windows lacks an exec-bit #!/bin/sh git on PATH) and the killed-resolve modules
+//! restore_crash and precheck_crash (Windows lacks SIGKILL from sh's kill) are Unix only.
 
 #[path = "../common/mod.rs"]
 mod common;
@@ -17,10 +19,8 @@ mod precheck;
 // Windows lacks SIGKILL from sh's kill, read through ExitStatusExt: a killed resolve
 #[cfg(unix)]
 mod precheck_crash;
-#[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: resolve traced
 mod classify;
 mod support;
-#[cfg(unix)] // Windows lacks an exec-bit #!/bin/sh git on PATH: resolve traced
 mod tree_refusals;
 mod caller;
 mod tree;

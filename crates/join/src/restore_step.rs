@@ -7,12 +7,12 @@ use gitio::Oid;
 /// Stale).
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum RestoreStep {
-    /// Write the recorded state as mortar-join.json.
+    /// Write the recorded state as wuji-join.json.
     Write,
-    /// mortar-join.json already holds the recorded state: a repeat, nothing to write.
+    /// wuji-join.json already holds the recorded state: a repeat, nothing to write.
     AlreadyRestored,
     /// The request ref is not at the recorded state's request tip (`actual` is None when the ref is gone).
     Stale { expected: Oid, actual: Option<Oid> },
-    /// mortar-join.json holds a different paused join, which a restore never overwrites.
+    /// wuji-join.json holds a different paused join, which a restore never overwrites.
     StatePresent,
 }

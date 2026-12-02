@@ -18,7 +18,7 @@
 //!   (precheck_accepts_its_own_already_restored_pause_and_keeps_every_byte);
 //! - the pre-check with the request ref at the op's new tip, before the undo: Ok, never RestoreStale
 //!   (precheck_at_the_new_request_tip_is_ok_not_restore_stale_before_any_undo);
-//! - the pre-check with a mortar-join.json that does not decode: StateCorrupt, and the file kept
+//! - the pre-check with a wuji-join.json that does not decode: StateCorrupt, and the file kept
 //!   (precheck_keeps_a_corrupt_real_state_file_and_reports_state_corrupt_without_undo);
 //!
 //! and tests/join_rit/precheck_crash.rs covers
@@ -37,7 +37,7 @@ use std::path::Path;
 
 /// Ok, or the refusal restore_join_state would give for `op` in `folder` that a ref read cannot change:
 /// NotAResolveOp or RecordedStateCorrupt from the record, checked before anything is read; Git when `folder`'s git
-/// dir cannot be found; StateRead or StateCorrupt when mortar-join.json cannot be read or decoded; StatePresent when
+/// dir cannot be found; StateRead or StateCorrupt when wuji-join.json cannot be read or decoded; StatePresent when
 /// it holds another paused join. Never RestoreStale: before the undo the request ref is at the op's new tip. It
 /// writes nothing and reads no ref.
 pub fn check_restore_join_state(git: &Git, folder: &Path, op: &ValuedRecord) -> Result<(), JoinRunError> {

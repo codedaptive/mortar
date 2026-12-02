@@ -36,12 +36,12 @@ impl fmt::Display for JoinRunError {
             ),
             JoinRunError::StatePath(path) => write!(
                 f,
-                "conflicted path {} is not UTF-8, so mortar-join.json cannot record it; join moved no ref",
+                "conflicted path {} is not UTF-8, so wuji-join.json cannot record it; join moved no ref",
                 path.display()
             ),
             JoinRunError::StateWrite { path, source } => write!(
                 f,
-                "{}: {source}; mortar-join.json was not written and join moved no ref; check that folder and \
+                "{}: {source}; wuji-join.json was not written and join moved no ref; check that folder and \
                  its permissions, then run the command again",
                 path.display()
             ),
@@ -54,7 +54,7 @@ impl fmt::Display for JoinRunError {
                     let lines: Vec<String> = file.lines.iter().map(ToString::to_string).collect();
                     write!(f, "\n  {} (lines {})", file.path.display(), lines.join(", "))?;
                 }
-                write!(f, "\nremove them, then run `mr resolve` again")
+                write!(f, "\nremove them, then run `ccwuji resolve` again")
             }
             JoinRunError::StateStale { request_ref, expected, actual, state } => {
                 match actual {
@@ -64,7 +64,7 @@ impl fmt::Display for JoinRunError {
                 write!(
                     f,
                     "not at {expected} where the paused join left it, so {} no longer describes the request; the \
-                     state file was kept and join moved no ref. To start over: remove {}, then run `mr join` to \
+                     state file was kept and join moved no ref. To start over: remove {}, then run `ccwuji join` to \
                      replay the request afresh",
                     state.display(),
                     state.display()
@@ -81,7 +81,7 @@ impl fmt::Display for JoinRunError {
             JoinRunError::StateRemove { path, source } => write!(
                 f,
                 "{}: {source}; the request ref was moved but the join state was not removed; check that folder and \
-                 its permissions, then run `mr resolve` again to finish",
+                 its permissions, then run `ccwuji resolve` again to finish",
                 path.display()
             ),
             JoinRunError::FileRead { path, source } => write!(
@@ -92,7 +92,7 @@ impl fmt::Display for JoinRunError {
             JoinRunError::ConflictedPathIsFolder { path } => write!(
                 f,
                 "conflicted path {} names a folder; join moved no ref. A conflicted path must be a file or \
-                 removed: make it one, then run `mr resolve` again",
+                 removed: make it one, then run `ccwuji resolve` again",
                 path.display()
             ),
             JoinRunError::ConflictedPathRefused { path, reason } => {
@@ -106,12 +106,12 @@ impl fmt::Display for JoinRunError {
                 f,
                 "op {op_id} is not a resolve's final join-rebase op recording a paused join's state; nothing was \
                  written. Only a resolve's final op restores a paused join: undo that op as a plain step, or check \
-                 the op id with `mr log`"
+                 the op id with `ccwuji log`"
             ),
             JoinRunError::RecordedStateCorrupt { op_id, reason } => write!(
                 f,
                 "the state recorded in op {op_id} cannot be used: {reason}; nothing was written. The op's ref move \
-                 can still be undone, but the paused join cannot be put back from it: run `mr join` to replay \
+                 can still be undone, but the paused join cannot be put back from it: run `ccwuji join` to replay \
                  the request afresh"
             ),
             JoinRunError::RestoreStale { request_ref, expected, actual } => {
@@ -128,7 +128,7 @@ impl fmt::Display for JoinRunError {
             JoinRunError::StatePresent { state } => write!(
                 f,
                 "{} holds a different paused join; it was kept and nothing was written: finish that join with \
-                 `mr resolve`, or remove {} by hand, then restore again",
+                 `ccwuji resolve`, or remove {} by hand, then restore again",
                 state.display(),
                 state.display()
             ),

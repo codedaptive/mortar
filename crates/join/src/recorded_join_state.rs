@@ -8,7 +8,7 @@ use crate::join_state_name::JOIN_STATE;
 use crate::JoinRunError;
 use oplog::{OpPhase, ValuedRecord};
 
-/// The state `op` recorded, as mortar-join.json held it before the resolve's final run. NotAResolveOp unless the op
+/// The state `op` recorded, as wuji-join.json held it before the resolve's final run. NotAResolveOp unless the op
 /// is a done join-rebase op with exactly one ref move and a JOIN_STATE value (the first one is taken). The value
 /// must decode (decode_join_state) and match the op: rebased_to and folder_tree null, as join_state_value writes it,
 /// request_ref the move's ref, and request_tip the move's old value; else RecordedStateCorrupt with the reason.

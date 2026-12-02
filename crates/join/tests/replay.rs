@@ -22,8 +22,8 @@ fn clean_replay_keeps_each_author_message_and_trailer_and_moves_no_ref_on_either
         let f = Fixture::new();
         let base_tree = f.tree(&[("file", b"base\n")]);
         let base = f.commit(&base_tree, &[], "base\n", &author("Base", "1700000000 +0000"));
-        let first_message = "first change\n\nbody\n\nMortar-Change-Id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nMortar-Request: request-1\nMortar-Zone: topic\n";
-        let second_message = "second change\n\nsecond body\n\nMortar-Request: request-1\nMortar-Zone: topic\nCustom-Trailer: preserve me\n";
+        let first_message = "first change\n\nbody\n\nWuji-Change-Id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nWuji-Request: request-1\nWuji-Zone: topic\n";
+        let second_message = "second change\n\nsecond body\n\nWuji-Request: request-1\nWuji-Zone: topic\nCustom-Trailer: preserve me\n";
         let first_author = author("Zoë Ångström", "1700000100 -0530");
         let second_author = author("Second Author", "1700000200 +0930");
         let first_tree = f.tree(&[("file", b"topic\n")]);
@@ -103,7 +103,7 @@ fn union_driver_is_read_from_onto_not_the_conflicting_worktree_attributes_on_bot
         let base_tree = f.tree(&[("log.txt", b"base\n")]);
         let base = f.commit(&base_tree, &[], "base\n", &author("Base", "1700000000 +0000"));
         let topic_tree = f.tree(&[("log.txt", b"topic\n")]);
-        let topic = f.commit(&topic_tree, std::slice::from_ref(&base), "topic\n\nMortar-Request: request-1\n", &author("Topic", "1700000100 -0530"));
+        let topic = f.commit(&topic_tree, std::slice::from_ref(&base), "topic\n\nWuji-Request: request-1\n", &author("Topic", "1700000100 -0530"));
         let onto_tree = f.tree(&[("log.txt", b"onto\n"), (".gitattributes", b"log.txt merge=union\n")]);
         let onto = f.commit(&onto_tree, std::slice::from_ref(&base), "onto union\n", &author("Upstream", "1700000200 +0000"));
         f.anchor(&onto, &topic);
@@ -120,7 +120,7 @@ fn union_driver_is_read_from_onto_not_the_conflicting_worktree_attributes_on_bot
         assert_eq!(info.tree, f.tree(&[("log.txt", b"onto\ntopic\n"), (".gitattributes", b"log.txt merge=union\n")]));
         assert_eq!(f.blob(&new, "log.txt"), b"onto\ntopic\n");
         assert_eq!(info.author, author("Topic", "1700000100 -0530"));
-        assert_eq!(info.message, "topic\n\nMortar-Request: request-1\n");
+        assert_eq!(info.message, "topic\n\nWuji-Request: request-1\n");
         assert_eq!(fs::read(f.repo.path.join(".gitattributes")).unwrap(), b"log.txt -merge\n");
         f.assert_state(&before);
         if TRACED { assert_path(&trace, fallback, false); }
@@ -367,9 +367,9 @@ impl Runner {
         let result = self.repo.join(".git/replay-result");
         let mut command = test_child("replay_worker").unwrap();
         command.env("PATH", path_with_first(&self.shim))
-            .env("MORTAR_FORCE_FALLBACK", if self.fallback { "1" } else { "0" }).env("MORTAR_REPLAY_TRACE", &self.trace)
-            .env("MORTAR_TEST_REPO", &self.repo).env("MORTAR_TEST_BASE", base.as_str()).env("MORTAR_TEST_REF", refname)
-            .env("MORTAR_TEST_ONTO", onto.as_str()).env("MORTAR_TEST_RESULT", &result);
+            .env("WUJI_FORCE_FALLBACK", if self.fallback { "1" } else { "0" }).env("WUJI_REPLAY_TRACE", &self.trace)
+            .env("WUJI_TEST_REPO", &self.repo).env("WUJI_TEST_BASE", base.as_str()).env("WUJI_TEST_REF", refname)
+            .env("WUJI_TEST_ONTO", onto.as_str()).env("WUJI_TEST_RESULT", &result);
         assert_child_ok(&mut command);
         let text = fs::read_to_string(&result).unwrap();
         fs::remove_file(&result).unwrap();
@@ -383,8 +383,8 @@ impl Runner {
 fn replay_worker() {
     let var = |name| std::env::var(name).unwrap();
     let id = |name| Oid::parse(&var(name)).unwrap();
-    let result = replay(&Git::new(var("MORTAR_TEST_REPO")), &id("MORTAR_TEST_BASE"), &var("MORTAR_TEST_REF"), &id("MORTAR_TEST_ONTO"));
-    fs::write(var("MORTAR_TEST_RESULT"), encode_replay(&result)).unwrap();
+    let result = replay(&Git::new(var("WUJI_TEST_REPO")), &id("WUJI_TEST_BASE"), &var("WUJI_TEST_REF"), &id("WUJI_TEST_ONTO"));
+    fs::write(var("WUJI_TEST_RESULT"), encode_replay(&result)).unwrap();
 }
 
 /// One line `clean <tip>`, `error <Debug>` or `conflicted <commit> <replayed_tip> <tree>`; a conflict adds a line
@@ -478,7 +478,7 @@ fn join_rebases_a_moved_zone_and_stops_with_only_the_request_ref_moved() {
     let base_tree = f.tree(&[("file", b"base\n")]);
     let base = f.commit(&base_tree, &[], "base\n", &author("Base", "1700000000 +0000"));
     let topic_tree = f.tree(&[("file", b"request\n")]);
-    let message = "request change\n\nMortar-Request: task\nMortar-Zone: it-zone\n";
+    let message = "request change\n\nWuji-Request: task\nWuji-Zone: it-zone\n";
     let topic = f.commit(&topic_tree, std::slice::from_ref(&base), message, &author("Zoë", "1700000100 -0530"));
     let zone_tree = f.tree(&[("file", b"base\n"), ("upstream", b"zone change\n")]);
     let zone = f.commit(&zone_tree, &[base], "zone moved\n", &author("Zone", "1700000200 +0000"));
@@ -510,7 +510,7 @@ fn join_rebases_a_moved_zone_and_stops_with_only_the_request_ref_moved() {
 
 #[test]
 fn join_conflict_lists_files_writes_exact_resolve_state_and_moves_no_ref() {
-    // Joins replay conflict -> mortar-join.json serialization/filesystem -> exact paused state and unchanged refs.
+    // Joins replay conflict -> wuji-join.json serialization/filesystem -> exact paused state and unchanged refs.
     let f = Fixture::new();
     let base_tree = f.tree(&[("conflict file.txt", b"base\n")]);
     let base = f.commit(&base_tree, &[], "base\n", &author("Base", "1700000000 +0000"));
@@ -533,7 +533,7 @@ fn join_conflict_lists_files_writes_exact_resolve_state_and_moves_no_ref() {
         }
         other => panic!("expected paused join: {other:?}"),
     };
-    assert_eq!(state, common.join("mortar-join.json"));
+    assert_eq!(state, common.join("wuji-join.json"));
     let expected = format!("{{\"request_ref\":\"{REQUEST_REF}\",\"request_tip\":\"{tip}\",\"onto\":\"{zone}\",\"replayed_tip\":\"{zone}\",\"commit\":\"{bad}\",\"tree\":\"{conflict_tree}\",\"remaining\":[\"{tip}\"],\"files\":[\"conflict file.txt\"],\"all_files\":[\"conflict file.txt\"],\"files_written\":false,\"rebased_to\":null,\"folder_tree\":null}}\n");
     assert_eq!(fs::read_to_string(state).unwrap(), expected);
     let conflicted = String::from_utf8(f.blob(&conflict_tree, "conflict file.txt")).unwrap();

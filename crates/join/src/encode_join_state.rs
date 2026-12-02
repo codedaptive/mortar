@@ -1,4 +1,4 @@
-//! encode_join_state: a JoinState as the text of mortar-join.json. encode_join_state_tests covers the
+//! encode_join_state: a JoinState as the text of wuji-join.json. encode_join_state_tests covers the
 //! layout, empty arrays, both flag values, a rebased tip and folder tree, a base with and without partners, a base
 //! before with and without a base, string escapes and the refusal of a non-UTF-8 path; decode_join_state_tests covers
 //! reading a hand-written text and a round trip through this encoder.

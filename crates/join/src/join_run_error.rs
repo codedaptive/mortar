@@ -27,22 +27,22 @@ pub enum JoinRunError {
     OpFailed(OpRecord),
     /// The log already held a done op with this attempt's key, so this attempt moved nothing; that done record.
     OpRepeated(OpRecord),
-    /// A conflicted path that is not UTF-8, which mortar-join.json cannot hold without loss.
+    /// A conflicted path that is not UTF-8, which wuji-join.json cannot hold without loss.
     StatePath(PathBuf),
-    /// Writing mortar-join.json failed; `path` is the file that failed: its temp file or mortar-join.json itself.
+    /// Writing wuji-join.json failed; `path` is the file that failed: its temp file or wuji-join.json itself.
     StateWrite { path: PathBuf, source: std::io::Error },
-    /// resolve found no mortar-join.json at `state`: no join is paused in this folder.
+    /// resolve found no wuji-join.json at `state`: no join is paused in this folder.
     NothingToResolve { state: PathBuf },
     /// These conflicted files still hold conflict-marker lines; resolve made no commit.
     StillMarked(Vec<MarkedFile>),
     /// The request ref is not at the tip the paused join recorded (`actual` is None when the ref is gone), so the
     /// state at `state` no longer describes the request; it is kept and join moved no ref.
     StateStale { request_ref: String, expected: Oid, actual: Option<Oid>, state: PathBuf },
-    /// Reading mortar-join.json at `path` failed.
+    /// Reading wuji-join.json at `path` failed.
     StateRead { path: PathBuf, source: std::io::Error },
-    /// mortar-join.json at `path` is not in the layout join writes; `reason` says where it differs.
+    /// wuji-join.json at `path` is not in the layout join writes; `reason` says where it differs.
     StateCorrupt { path: PathBuf, reason: String },
-    /// Removing mortar-join.json at `path` failed after the request ref was moved.
+    /// Removing wuji-join.json at `path` failed after the request ref was moved.
     StateRemove { path: PathBuf, source: std::io::Error },
     /// Reading the conflicted file at `path` to check it for markers failed.
     FileRead { path: PathBuf, source: std::io::Error },
@@ -62,6 +62,6 @@ pub enum JoinRunError {
     /// The request ref is not at the recorded state's request tip (`actual` is None when the ref is gone), so the
     /// restored state would not describe the request. Nothing was written.
     RestoreStale { request_ref: String, expected: Oid, actual: Option<Oid> },
-    /// mortar-join.json at `state` holds a different paused join; it was kept and nothing was written.
+    /// wuji-join.json at `state` holds a different paused join; it was kept and nothing was written.
     StatePresent { state: PathBuf },
 }

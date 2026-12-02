@@ -42,7 +42,7 @@ impl Paused {
         assert!(matches!(answer, JoinAnswer::Conflicted { commit, ref files, .. } if commit == r.bad && files == &vec![PathBuf::from(path)]));
         r
     }
-    fn state_path(&self) -> PathBuf { self.f.repo.path.join(".git/mortar-join.json") }
+    fn state_path(&self) -> PathBuf { self.f.repo.path.join(".git/wuji-join.json") }
     fn state_text(&self) -> String { fs::read_to_string(self.state_path()).unwrap() }
     fn log(&self) -> Vec<u8> { fs::read(oplog::oplog_path(&self.f.repo.path.join(".git"))).unwrap_or_default() }
     fn resolve(&self, tree: &Oid) -> Result<JoinAnswer, JoinRunError> {

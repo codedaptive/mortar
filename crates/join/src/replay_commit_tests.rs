@@ -19,7 +19,7 @@ const OLD_TREE: &str = "8888888888888888888888888888888888888888";
 const RUNNING_TREE: &str = "9999999999999999999999999999999999999999";
 const PARENT_TREE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const ONTO_TREE: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-const MESSAGE: &str = "Fix the parser\n\nMortar-Change-Id: k3x9q2\nMortar-Zone: join\n";
+const MESSAGE: &str = "Fix the parser\n\nWuji-Change-Id: k3x9q2\nWuji-Zone: join\n";
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -63,7 +63,7 @@ fn commit_call() -> FakeCall {
     FakeCall::CommitTree {
         tree: oid(TREE),
         parents: vec![oid(RUNNING)],
-        message: "Fix the parser\n\nMortar-Change-Id: k3x9q2\nMortar-Zone: join\n".to_string(),
+        message: "Fix the parser\n\nWuji-Change-Id: k3x9q2\nWuji-Zone: join\n".to_string(),
         author: Some(Person {
             name: "Ana Núñez".to_string(),
             email: "ana@example.com".to_string(),

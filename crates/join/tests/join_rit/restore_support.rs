@@ -57,7 +57,7 @@ impl Scenario {
     }
 
     pub fn common(&self) -> PathBuf { self.f.repo.path.join(".git") }
-    pub fn state(&self) -> PathBuf { self.common().join("mortar-join.json") }
+    pub fn state(&self) -> PathBuf { self.common().join("wuji-join.json") }
     pub fn state_bytes(&self) -> Vec<u8> { fs::read(self.state()).unwrap() }
 
     pub fn call<T>(&self, work: impl FnOnce() -> Result<T, JoinRunError>) -> Result<T, JoinRunError> {

@@ -14,12 +14,12 @@
 //! - a next run refuses while a marker remains, naming each file and line;
 //! - a next run with the markers gone commits the conflicted tree with the conflicted paths taken from the caller's
 //!   tree as the resolved commit, edits outside them left out and, clean, moves the request branch by one op,
-//!   removes mortar-join.json and answers Rebased: a conflict lists files, writes markers, resolves and joins;
+//!   removes wuji-join.json and answers Rebased: a conflict lists files, writes markers, resolves and joins;
 //! - conflicted again, it writes a new state for the new commit, moves no ref and lists the files;
 //! - a next run repeated after a clean finish finds no state; a kill mid-join recovers and a repeat finishes once:
 //!   a kill after the op, then a repeat, removes the state and moves nothing more;
 //! - a kill after rebased_to is saved and before the op, then a repeat, applies the op and answers Rebased;
-//! - a request branch moved since the pause is refused as StateStale, mortar-join.json kept;
+//! - a request branch moved since the pause is refused as StateStale, wuji-join.json kept;
 //! - a conflicted path that became a folder in the caller's tree is refused as ConflictedPathIsFolder naming it, and
 //!   join moves no ref;
 //! - a resolve over two rounds answers Rebased with folder_tree = the old request tip's tree with every round's
@@ -34,7 +34,7 @@
 //! plain_resolve_records_bases_and_survives_undo cover the answered base after a remerge and after a plain replay
 //! (the zone tip replayed onto), and the base before and after the final op records.
 //!
-//! The final op records folder_tree in its values under "folder_tree" and the state mortar-join.json held before
+//! The final op records folder_tree in its values under "folder_tree" and the state wuji-join.json held before
 //! the final run under "join_state", which restore_join_state reads back, then, for a state join_on_base paused,
 //! the base before and after under "base_before" and "base_after", which recorded_base reads back; while the state
 //! exists a repeat answers from it; once it is removed resolve answers NothingToResolve and the cli's pending-move
@@ -59,7 +59,7 @@ use crate::{JoinAnswer, JoinRunError, RequestBase};
 use gitio::{Git, Oid};
 use std::path::Path;
 
-/// Resolves the join paused in `folder` (its state is mortar-join.json in the folder's git dir), taking `tree`, the
+/// Resolves the join paused in `folder` (its state is wuji-join.json in the folder's git dir), taking `tree`, the
 /// folder's tree, from the caller. A first run writes the conflicted files the conflicted tree has, markers included,
 /// saves that it did and answers FilesWritten, listing the ones it lacks as skipped and the gitlinks (submodules)
 /// apart. A next run refuses while any file holds a marker line (StillMarked), a folder (no file text)

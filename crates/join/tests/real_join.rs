@@ -84,7 +84,7 @@ fn paused() -> (Fixture, Oid) {
 
 #[test]
 fn a_join_paused_on_a_conflict_is_answered_by_paused_join() {
-    // Joins join -> replay's conflict -> pause's mortar-join.json -> paused_join reading it back.
+    // Joins join -> replay's conflict -> pause's wuji-join.json -> paused_join reading it back.
     let (f, request) = paused();
     assert!(matches!(f.join(), JoinAnswer::Conflicted { .. }));
     let expected = PausedJoin { commit: request, files: vec![PathBuf::from(P)] };
@@ -99,7 +99,7 @@ fn a_completed_resolve_records_folder_tree_on_its_final_op() {
     let caller_tree = f.tree(&[(P, b"resolved\n"), ("keep", b"caller edit outside the conflict\n")]);
     assert!(matches!(f.resolve(&caller_tree), JoinAnswer::FilesWritten { .. }));
     fs::write(f.repo.path.join(P), b"resolved\n").unwrap();
-    let state = fs::read_to_string(f.repo.path.join(".git/mortar-join.json")).unwrap();
+    let state = fs::read_to_string(f.repo.path.join(".git/wuji-join.json")).unwrap();
     let state = state.strip_suffix('\n').unwrap_or(&state).to_string();
     let JoinAnswer::Rebased { folder_tree: Some(t), .. } = f.resolve(&caller_tree) else { panic!("expected Rebased with a folder_tree") };
     // The old request tip's tree with P taken from the caller's tree; the caller's edit to keep stays out.

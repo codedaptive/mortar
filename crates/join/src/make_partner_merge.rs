@@ -48,8 +48,8 @@ pub fn make_partner_merge(git: &Git, zone_tip: &Oid, partners: &[Partner]) -> Re
     Ok(PartnerMerge::Merged(RequestBase { base: running, partners: kept }))
 }
 
-/// `mortar partner merge onto <zone_tip>`, a blank line, then `partner <zone> <tip>` for each kept partner in order.
+/// `wuji partner merge onto <zone_tip>`, a blank line, then `partner <zone> <tip>` for each kept partner in order.
 fn merge_message(zone_tip: &Oid, kept: &[Partner]) -> String {
     let lines: String = kept.iter().map(|partner| format!("partner {} {}\n", partner.zone, partner.tip)).collect();
-    format!("mortar partner merge onto {zone_tip}\n\n{lines}")
+    format!("wuji partner merge onto {zone_tip}\n\n{lines}")
 }
