@@ -32,10 +32,10 @@ fn refs() -> LandRefs {
     }
 }
 
-/// A fresh repository and its canonical path, the form git prints its absolute paths in.
+/// A fresh repository and its canonical path in git's form, without Windows' verbatim prefix.
 fn repo() -> (TestRepo, PathBuf) {
     let repo = TestRepo::new().unwrap();
-    let root = repo.path.canonicalize().unwrap();
+    let root = gitio::git_path(&repo.path.canonicalize().unwrap());
     (repo, root)
 }
 

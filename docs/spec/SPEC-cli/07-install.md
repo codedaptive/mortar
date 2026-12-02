@@ -6,11 +6,11 @@ writes files and links with std. Its one git call is the project root for `--loc
 Since the rename (ADR 0027) the binary has one name, `ccwuji`, so install places no second name and has no clash
 with another program's short name to judge.
 
-Windows: install has no Windows form yet. On Windows, `ccwuji install` and `ccwuji uninstall` are refused, exit 3,
-naming that, with nothing read or written; their tests are gated off Windows for that reason (SPEC-platforms, ADR
-0024). Like every exit 3 (item 7 below), the refusal names the next step: run ccwuji from where it is, since the
-binary runs from the folder it was built or copied into. `--version` is the same everywhere. The binary's Windows
-name, folder and PATH are a design still to be made.
+Windows (ADR 0030): install and uninstall work as below, with the home folder `USERPROFILE` in place of `HOME`
+and the binary's file `ccwuji.exe` in `%USERPROFILE%\.local\bin`. SPEC-platforms, "The home folder" and "Install
+and uninstall on Windows", gives what differs: no file mode, no package-manager prefix, the PATH note ignoring
+case, a running `ccwuji.exe` that cannot be replaced, and uninstall moving a running `ccwuji.exe` aside. Their
+tests run on Windows too, with `USERPROFILE` set to a temporary folder. `--version` is the same everywhere.
 
 ## ccwuji install
 `ccwuji install [--no-place] [--target <harness>[,<harness>...]] [--mode skill] [--location global|local] [-y]`.

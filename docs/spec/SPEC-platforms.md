@@ -86,7 +86,9 @@ it shares `scripts/windows_run.sh` or has its own script is orc's choice. It dif
 ## On Windows
 Where Wuji does something different on Windows, the spec of each verb says so too:
 1. **Build output** (SPEC-folders WO-folders-3): copied, outcome `copied`, since Windows has no clonefile.
-2. **Install and uninstall** (SPEC-cli 07): refused, exit 3. Install has no Windows form yet.
+2. **Install and uninstall** (SPEC-cli 07): `ccwuji.exe` in `%USERPROFILE%\.local\bin`, the same folders under the
+   home folder as on Unix, no file mode set and no PATH edited; a running `ccwuji.exe` is moved aside to be
+   uninstalled. "The home folder" and "Install and uninstall on Windows", below.
 3. **The formatter's and a bisect probe's time limit** (SPEC-snapshot, SPEC-land 07): there is no process group,
    so the command starts in a job object of its own, made with kill-on-close, and every process it starts joins
    that job. Past the timeout the whole job is ended at once (TerminateJobObject, through `windows-sys`); Windows
@@ -119,6 +121,50 @@ Where Wuji does something different on Windows, the spec of each verb says so to
     drive, or under Git for Windows' install), as git reads it, so it passes the guard check. A drive-relative value
     such as `C:x` is refused, as any value that is not plainly one folder is.
 
+## The home folder
+- macOS and Linux: `HOME`, as before. Windows: `USERPROFILE`. `HOME` is not read on Windows.
+- Where another spec says `HOME`, `$HOME` or `~` for a place Wuji reads or writes (SPEC-cli 07 install and
+  uninstall, SPEC-cli 01 the tokens-saved record's fallback folders), it means this folder. The rules for `HOME`
+  hold for it unchanged; messages name the variable read (on Windows, `USERPROFILE is not set`).
+- The XDG variables keep their rule on every platform (SPEC-cli 01): set to an absolute path, they are used; else
+  the folder under the home folder is.
+- A test that runs install, uninstall or the tokens-saved record sets this variable to a folder it made: `HOME` on
+  Unix, `USERPROFILE` on Windows. No test reads or writes the real one.
+
+## Install and uninstall on Windows (SPEC-cli 07)
+The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, which Windows starts by the name
+`ccwuji`. The folders are the same under the home folder on every platform:
+
+| What | macOS, Linux | Windows |
+|---|---|---|
+| the binary install places | `~/.local/bin/ccwuji` | `%USERPROFILE%\.local\bin\ccwuji.exe` |
+| state: install's record, the tokens-saved record | `~/.local/state/ccwuji/` | `%USERPROFILE%\.local\state\ccwuji\` |
+| config: the tokens-saved record's | `~/.config/ccwuji/` | `%USERPROFILE%\.config\ccwuji\` |
+| a harness's skill | `~/.claude/skills/ccwuji/SKILL.md`, and the same under `.agents` and `.cursor` | `%USERPROFILE%\.claude\skills\ccwuji\SKILL.md`, and the same under `.agents` and `.cursor` |
+
+- **Placement** copies the running binary to `<home>\.local\bin\ccwuji.exe` through a temporary file beside it, as
+  on Unix. No file mode is set: Windows starts a program by its extension.
+- **Package-manager prefixes:** none on Windows; `/opt/homebrew` and `/usr/local` are Unix folders. `--no-place`
+  skips placement there as anywhere.
+- **The placed binary itself:** running the placed `ccwuji.exe` copies nothing, as on Unix. The running binary and
+  the placed file are compared by their canonical paths, both in std's `\\?\` form.
+- **The PATH note** (`<home>\.local\bin` not on PATH) matches PATH's entries ignoring case and a trailing
+  separator, since Windows folder names ignore case. Install never edits PATH, the registry or a shell profile, on
+  any platform. The guard's hooks find `ccwuji.exe` through PATH (On Windows 4), so the `next:` line is the same.
+- **A placed `ccwuji.exe` that another ccwuji is running from** cannot be replaced on Windows. Install then fails
+  as a failed write fails (exit 5): it names the file, and the record is unchanged.
+- **Uninstall** removes the placed `ccwuji.exe` even when it is the program running, the usual case, since
+  `ccwuji uninstall` is found on PATH.
+  - When Windows refuses to delete it because it is running, uninstall first renames it into the system's
+    temporary folder (`std::env::temp_dir()`) as `ccwuji-uninstalled-<pid>-<n>.exe`; Windows renames a running
+    program's file where it will not delete it. Then it goes on as on Unix.
+  - Its line for that file reads `moved <binary> to <temporary file>: Windows does not delete a running program;
+    delete it once this run ends`.
+  - When that rename fails too (the temporary folder on another drive), the removal has failed as any removal
+    fails: the record stays, and the `next:` line says to run `ccwuji uninstall` from a copy of `ccwuji.exe`
+    outside `<home>\.local\bin`.
+- This is Tao's form for `cctao.exe` (Tao's SPEC-platforms and ADR 0010), so the tools install alike.
+
 ## Orders
 - Orc runs `make check-cross`, then the first Windows run and the first Linux run at develop. He cuts one order per
   crate from what fails, sorted into three kinds, as Tao's step 3 did:
@@ -131,7 +177,8 @@ Where Wuji does something different on Windows, the spec of each verb says so to
 ## Done
 - At one develop commit: `make accept`'s report reads `windows: Windows run green at the commit <commit>: PASS` and
   `linux: Linux run green at the commit <commit>: PASS`, and `make check-cross` is clean. Every step 3 squash
-  message carries its gate list, and Kong has cleared each squash.
+  message carries its gate list, and Kong has cleared each squash. Install's and uninstall's tests run in both runs,
+  with no gate for Windows.
 - Until then the README says Windows support is in progress (Bob, 2026-12-01). After it, the README lists macOS,
   Linux and Windows, and its "never a byte copy" for `ccwuji folder request` says what Windows does (orc's docs on
   develop; the Backporter's on the public repository).

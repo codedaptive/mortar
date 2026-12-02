@@ -1,9 +1,9 @@
 //! CLI run_backup/run_restore_backup and reports joined to land::backup/restore_backup, real Git transport and Oplog.
 //! Independent ref/OID inventories prove a round trip, repeat safety, local divergence preservation and hook refusal.
 use super::fixture::Harness;
-use crate::support::{raw, write_hook, REQUEST, SNAP, ZONE};
+use crate::{json::Report, support::{raw, write_hook, CHILD_ENV, REQUEST, SNAP, ZONE}};
 use gitio::Oid;
-use std::fs;
+use std::{fs, path::Path, process::Command};
 
 const SQUASH: &str = "refs/mortar/squash/core";
 fn inventory(s: &Harness) -> Vec<(&'static str, Oid)> {
@@ -44,7 +44,7 @@ fn backup_round_trips_all_four_namespaces_into_a_fresh_clone_and_second_backup_p
     for (name, _) in &entries { assert_eq!(git.read_ref(name).unwrap(), None, "fresh clone must not already hold {name}"); }
     let remote_before = s.remote_refs();
     let r = s.run(&clone, &["restore-backup", &host], 0, "restored");
-    assert_eq!(sorted(r.strings("created")), expected);
+    assert_eq!(sorted(r.strings("created")), expected, "{}", restore_diagnostics(&s, &clone, &r));
     for field in ["same", "differs", "vanished"] { assert!(r.strings(field).is_empty()); }
     for (name, oid) in &entries { assert_eq!(git.read_ref(name).unwrap(), Some(oid.clone()), "restored {name}"); }
     assert_eq!(git.read_ref("refs/heads/main").unwrap(), Some(s.f.base.clone())); assert_eq!(s.remote_refs(), remote_before);
@@ -63,9 +63,10 @@ fn restore_backup_reports_a_differing_local_ref_without_overwriting_it_and_still
     s.app(&["backup"], 0, "backed-up"); let (clone, git) = s.clone_store();
     raw(&git, &["update-ref", ZONE, s.f.base.as_str()]);
     let remote_before = s.remote_refs(); let r = s.run(&clone, &["restore-backup", &host], 0, "restored");
-    assert_eq!(r.strings("differs"), &[ZONE]);
+    assert_eq!(r.strings("differs"), &[ZONE], "{}", restore_diagnostics(&s, &clone, &r));
     let created: Vec<_> = entries.iter().filter(|(name, _)| *name != ZONE).cloned().collect();
-    assert_eq!(sorted(r.strings("created")), names(&created)); assert!(r.strings("same").is_empty()); assert!(r.strings("vanished").is_empty());
+    assert_eq!(sorted(r.strings("created")), names(&created), "{}", restore_diagnostics(&s, &clone, &r));
+    assert!(r.strings("same").is_empty()); assert!(r.strings("vanished").is_empty());
     let zone = &entries.iter().find(|(name, _)| *name == ZONE).unwrap().1;
     assert!(r.strings("lines").contains(&format!("{ZONE} is at {}, its backup at {zone}: left as it is", s.f.base)));
     assert_eq!(r.text("next"), format!("each ref left as it is holds another commit than its backup under refs/mortar-backup/{host}/ on the remote; keep it, or move it to the backup's commit by hand"));
@@ -97,4 +98,19 @@ fn a_real_remote_hook_refuses_backup_with_cli_words_and_no_remote_or_local_ref_m
     assert_eq!(fs::read(s.bare.join("bisect-backup-hook-ran")).unwrap(), b"backup rejected\n");
     assert_eq!(s.remote_refs(), remote_before); assert_eq!(refs(&s), local_before);
     assert!(!s.f.common.join("mortar/locks/land.lock").exists());
+}
+
+/// Failure-only evidence: the CLI's report and the clone's actual remote refs, with the same cleared environment
+/// as Fixture::command. A git launch failure is included rather than masking the original assertion.
+fn restore_diagnostics(s: &Harness, clone: &Path, report: &Report) -> String {
+    let output = Command::new(testkit::real_git()).current_dir(clone).args(["ls-remote", "origin"])
+        .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("HOME", &s.f.root).env("TMPDIR", &s.f.tmp.0).env("CODETEAM_SESSION", "harness")
+        .output();
+    let remote = match output {
+        Ok(output) => format!("status: {}\nstdout:\n{}\nstderr:\n{}", output.status,
+            String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)),
+        Err(error) => format!("could not start git: {error}"),
+    };
+    format!("restore-backup report lines:\n{}\nclone git ls-remote origin (cleared environment):\n{remote}", report.lines())
 }
