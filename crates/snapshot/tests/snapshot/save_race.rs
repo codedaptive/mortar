@@ -67,7 +67,7 @@ fn branch_moved_during_save_is_named_without_overwriting_foreign_head_index_work
 #[ignore = "the racing save, run by its parent in a child whose PATH finds the save-race shim's git first"]
 fn racing_save_child() {
     let repo = child_repo();
-    match save(&repo, &fixture_target(), "Save with a racing branch", &[], DEFAULT_SIZE_CAP) {
+    match save(&repo, &fixture_target(), "Save with a racing branch", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()) {
         Err(SaveError::Snapshot(SnapshotError::BranchMoved(record))) => write_child_outcome(&format!("{record:?}")),
         other => panic!("expected BranchMoved, got {other:?}"),
     }

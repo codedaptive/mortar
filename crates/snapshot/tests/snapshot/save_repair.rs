@@ -15,7 +15,7 @@ fn save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_
     let old_tree = run(&f.git, &["write-tree"]);
     let lock_path = f.common.join("index.lock");
     fs::write(&lock_path, b"test-owned index lock\n").unwrap();
-    let commit = match save(&f.repo.path, &f.target, "Save before index repair", &[], DEFAULT_SIZE_CAP).unwrap_err() {
+    let commit = match save(&f.repo.path, &f.target, "Save before index repair", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
         SaveError::Snapshot(SnapshotError::IndexNotSet { commit, error }) => {
             assert!(error.code.is_some_and(|code| code != 0));
             assert!(error.stderr.contains("index.lock"), "{error:?}");
@@ -43,7 +43,7 @@ fn save_after_real_index_not_set_repairs_stale_real_index_with_no_commit_ref_or_
     assert_eq!(records[3].moves[0].new, commit);
     let commits = commit_ids(&f);
     let expected_entries = run(&f.git, &["ls-tree", "-r", "--format=%(objectmode) %(objectname) 0\t%(path)", "HEAD"]);
-    let repaired = save(&f.repo.path, &f.target, "Retry without new history", &[], DEFAULT_SIZE_CAP).unwrap();
+    let repaired = save(&f.repo.path, &f.target, "Retry without new history", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(!repaired.written);
     assert_eq!(repaired.commit, commit);
     assert_eq!(repaired.tree, info.tree);

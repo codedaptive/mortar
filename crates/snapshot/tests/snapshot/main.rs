@@ -34,6 +34,7 @@ mod sizing_edges;
 #[cfg(unix)]
 mod cap_mismatch_race;
 mod save_cases;
+mod save_rule_cases;
 mod save_from_snapshot_cases;
 mod save_repair;
 // Unix only: its test runs a git shim script (testkit's write_git_path_shim) in a child.

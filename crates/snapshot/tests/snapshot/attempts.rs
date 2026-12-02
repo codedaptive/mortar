@@ -63,7 +63,7 @@ fn attempt_saves_move_only_the_try_branch_and_inherit_the_requests_change_id_wit
         run(&f.git, &["checkout", "-b", &branch]);
         let mut target = f.target.clone(); target.attempt = Some(k);
         write(&f.repo.path, "root.txt", b"attempt saved change\n");
-        let saved = save(&f.repo.path, &target, "Save attempt", &[], DEFAULT_SIZE_CAP).unwrap();
+        let saved = save(&f.repo.path, &target, "Save attempt", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
         assert!(saved.written);
         assert_eq!(saved.change_id.as_ref().unwrap().as_str(), id);
         assert_eq!(f.git.read_ref(&branch_ref).unwrap(), Some(saved.commit.clone()));
@@ -87,7 +87,7 @@ fn attempt_saves_move_only_the_try_branch_and_inherit_the_requests_change_id_wit
         assert_eq!(records[2].moves[0].refname, branch_ref);
         assert_eq!(records[3].phase, OpPhase::Done); assert_eq!(records[3].result, Some(OpResult::Moved));
         let before_log = fs::read(oplog_path(&f.common)).unwrap();
-        let repeat = save(&f.repo.path, &target, "No change", &[], DEFAULT_SIZE_CAP).unwrap();
+        let repeat = save(&f.repo.path, &target, "No change", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
         assert!(!repeat.written); assert_eq!(repeat.commit, saved.commit);
         assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before_log);
     }
