@@ -43,6 +43,7 @@ mod unix_now;
 mod valued_log;
 mod valued_record;
 mod write_json_string;
+mod zero_oid_like;
 
 #[cfg(test)]
 mod close_record_tests;
@@ -90,6 +91,8 @@ mod take_optional_oid_tests;
 mod take_string_tests;
 #[cfg(test)]
 mod write_json_string_tests;
+#[cfg(test)]
+mod zero_oid_like_tests;
 
 pub use append_op_record::append_op_record;
 pub use append_valued_record::append_valued_record;
@@ -133,3 +136,4 @@ pub(crate) use plain_log::plain_log;
 pub(crate) use take_oid::take_oid;
 pub(crate) use take_optional_oid::take_optional_oid;
 pub(crate) use take_string::take_string;
+pub(crate) use zero_oid_like::zero_oid_like;
