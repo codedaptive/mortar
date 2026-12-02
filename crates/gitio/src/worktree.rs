@@ -7,7 +7,7 @@ use std::path::PathBuf;
 /// A worktree of a repository, as Git::worktree_list describes it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Worktree {
-    /// The worktree's folder, as git printed it.
+    /// The worktree's folder, as git printed it; on Windows in Windows' form (a backslash for each forward slash).
     pub path: PathBuf,
     /// The commit checked out; None for a bare repository, which has no HEAD.
     pub head: Option<Oid>,
