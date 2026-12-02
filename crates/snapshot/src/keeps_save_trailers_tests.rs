@@ -8,9 +8,9 @@ fn pairs(rows: &[(&str, &str)]) -> Pairs {
 
 #[test]
 fn keeps_save_trailers_is_true_only_for_exactly_the_wanted_pairs_in_order() {
-    let id = ("Mortar-Change-Id", "kkkkllllmmmmnnnnooooppppqqqqrrrr");
-    let request = ("Mortar-Request", "r3");
-    let zone = ("Mortar-Zone", "snapshot");
+    let id = ("Wuji-Change-Id", "kkkkllllmmmmnnnnooooppppqqqqrrrr");
+    let request = ("Wuji-Request", "r3");
+    let zone = ("Wuji-Zone", "snapshot");
     let wanted = pairs(&[id, request, zone]);
     let rows: Vec<(&str, Pairs, bool)> = vec![
         ("exact match", pairs(&[id, request, zone]), true),
@@ -18,17 +18,17 @@ fn keeps_save_trailers_is_true_only_for_exactly_the_wanted_pairs_in_order() {
         (
             "lower-case keys, same values",
             pairs(&[
-                ("mortar-change-id", "kkkkllllmmmmnnnnooooppppqqqqrrrr"),
-                ("mortar-request", "r3"),
-                ("mortar-zone", "snapshot"),
+                ("wuji-change-id", "kkkkllllmmmmnnnnooooppppqqqqrrrr"),
+                ("wuji-request", "r3"),
+                ("wuji-zone", "snapshot"),
             ]),
             true,
         ),
         ("no pairs", pairs(&[]), false),
-        ("Mortar-Zone missing", pairs(&[id, request]), false),
+        ("Wuji-Zone missing", pairs(&[id, request]), false),
         (
-            "Mortar-Change-Id with another value",
-            pairs(&[("Mortar-Change-Id", "aaaabbbbccccddddeeeeffffgggghhhh"), request, zone]),
+            "Wuji-Change-Id with another value",
+            pairs(&[("Wuji-Change-Id", "aaaabbbbccccddddeeeeffffgggghhhh"), request, zone]),
             false,
         ),
         ("the set repeated twice", pairs(&[id, request, zone, id, request, zone]), false),

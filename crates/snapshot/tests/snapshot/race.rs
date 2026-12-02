@@ -21,18 +21,18 @@ fn foreign_logged_move_after_previous_read_is_refused_without_overwriting_ref_or
     // The worker's own git runs pass through this shim too; oplog's apply runs no commit-tree, so they never trigger it.
     let payload = shim_child(
         &f,
-        b"if has_arg commit-tree \"$@\"; then\n  \"$MORTAR_RACE_EXE\" --exact race::foreign_move_worker --ignored --nocapture >\"$MORTAR_RACE_LOG\" 2>&1 </dev/null\nfi\nexec \"$real_git\" \"$@\"\n",
+        b"if has_arg commit-tree \"$@\"; then\n  \"$WUJI_RACE_EXE\" --exact race::foreign_move_worker --ignored --nocapture >\"$WUJI_RACE_LOG\" 2>&1 </dev/null\nfi\nexec \"$real_git\" \"$@\"\n",
         "race::racing_snapshot_child",
         &[
-            ("MORTAR_RACE_EXE", env::current_exe().unwrap().into_os_string()),
-            ("MORTAR_RACE_LOG", worker_log.clone().into_os_string()),
-            ("MORTAR_RACE_REPO", f.repo.path.clone().into_os_string()),
-            ("MORTAR_RACE_COMMON", f.common.clone().into_os_string()),
-            ("MORTAR_RACE_REF", f.refname.clone().into()),
-            ("MORTAR_RACE_OLD", first.commit.to_string().into()),
-            ("MORTAR_RACE_NEW", foreign.to_string().into()),
-            ("MORTAR_RACE_LOCK", f.lock.path.clone().into_os_string()),
-            ("MORTAR_RACE_CALLER_PID", std::process::id().to_string().into()),
+            ("WUJI_RACE_EXE", env::current_exe().unwrap().into_os_string()),
+            ("WUJI_RACE_LOG", worker_log.clone().into_os_string()),
+            ("WUJI_RACE_REPO", f.repo.path.clone().into_os_string()),
+            ("WUJI_RACE_COMMON", f.common.clone().into_os_string()),
+            ("WUJI_RACE_REF", f.refname.clone().into()),
+            ("WUJI_RACE_OLD", first.commit.to_string().into()),
+            ("WUJI_RACE_NEW", foreign.to_string().into()),
+            ("WUJI_RACE_LOCK", f.lock.path.clone().into_os_string()),
+            ("WUJI_RACE_CALLER_PID", std::process::id().to_string().into()),
         ],
     );
     let worker_output = fs::read_to_string(worker_log).unwrap();
@@ -84,20 +84,20 @@ fn racing_snapshot_child() {
 #[test]
 #[ignore = "real competing operation, run synchronously by the parent git shim at the read/apply boundary"]
 fn foreign_move_worker() {
-    let repo = PathBuf::from(env::var_os("MORTAR_RACE_REPO").unwrap());
-    let common = PathBuf::from(env::var_os("MORTAR_RACE_COMMON").unwrap());
-    let lock = fs::read_to_string(PathBuf::from(env::var_os("MORTAR_RACE_LOCK").unwrap())).unwrap();
+    let repo = PathBuf::from(env::var_os("WUJI_RACE_REPO").unwrap());
+    let common = PathBuf::from(env::var_os("WUJI_RACE_COMMON").unwrap());
+    let lock = fs::read_to_string(PathBuf::from(env::var_os("WUJI_RACE_LOCK").unwrap())).unwrap();
     let holder = decode_lock_record(&lock).unwrap();
-    assert_eq!(holder.pid.to_string(), env::var("MORTAR_RACE_CALLER_PID").unwrap());
+    assert_eq!(holder.pid.to_string(), env::var("WUJI_RACE_CALLER_PID").unwrap());
     assert!(oplog::PidProbe::pid_alive(&oplog::KillPidProbe, holder.pid));
     let git = Git::new(&repo);
     let op = Op {
         op_id: "foreign-snapshot-op".into(), key: "foreign-snapshot-key".into(),
         kind: "snapshot".into(), actor: "foreign-writer".into(), reason: "race at snapshot read/apply".into(), at: 101,
         moves: vec![RefMove {
-            refname: env::var("MORTAR_RACE_REF").unwrap(),
-            old: Some(Oid::parse(&env::var("MORTAR_RACE_OLD").unwrap()).unwrap()),
-            new: Oid::parse(&env::var("MORTAR_RACE_NEW").unwrap()).unwrap(),
+            refname: env::var("WUJI_RACE_REF").unwrap(),
+            old: Some(Oid::parse(&env::var("WUJI_RACE_OLD").unwrap()).unwrap()),
+            new: Oid::parse(&env::var("WUJI_RACE_NEW").unwrap()).unwrap(),
         }],
     };
     assert!(matches!(apply(&git, &common, &op).unwrap(), ApplyOutcome::Done(_)));

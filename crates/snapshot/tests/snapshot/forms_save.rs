@@ -15,9 +15,9 @@ fn commits(f: &Fixture) -> usize {
 
 fn assert_trailers(message: &str, id: &str) {
     for expected in [
-        format!("Mortar-Change-Id: {id}"),
-        "Mortar-Request: request-17".into(),
-        "Mortar-Zone: snapshot-zone".into(),
+        format!("Wuji-Change-Id: {id}"),
+        "Wuji-Request: request-17".into(),
+        "Wuji-Zone: snapshot-zone".into(),
     ] {
         let key = expected.split_once(':').unwrap().0;
         let lines: Vec<_> = message.lines().filter(|line| line.starts_with(&format!("{key}:"))).collect();

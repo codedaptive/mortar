@@ -14,9 +14,9 @@ fn change_id_then_request_then_zone() {
     assert_eq!(
         save_trailers(&change_id, &target),
         vec![
-            ("Mortar-Change-Id".to_string(), "kkkkllllmmmmnnnnooooppppqqqqrrrr".to_string()),
-            ("Mortar-Request".to_string(), "r3".to_string()),
-            ("Mortar-Zone".to_string(), "snapshot".to_string()),
+            ("Wuji-Change-Id".to_string(), "kkkkllllmmmmnnnnooooppppqqqqrrrr".to_string()),
+            ("Wuji-Request".to_string(), "r3".to_string()),
+            ("Wuji-Zone".to_string(), "snapshot".to_string()),
         ]
     );
 }

@@ -146,7 +146,7 @@ outside_case!(commit_paths_refuses_symlink_ancestor, |_f: &Fixture| PathBuf::fro
 #[test]
 fn commit_paths_committed_moves_no_refs_and_writes_no_oplog_entry() {
     let f = Fixture::new(&[]);
-    run(&f.git, &["update-ref", "refs/mortar/test/existing", f.head.as_str()]);
+    run(&f.git, &["update-ref", "refs/wuji/test/existing", f.head.as_str()]);
     write(&f.repo.path, "root.txt", b"new content\n");
     let before_refs = refs(&f);
     let before_head = run(&f.git, &["rev-parse", "HEAD"]);

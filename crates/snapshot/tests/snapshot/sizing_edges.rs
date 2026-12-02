@@ -23,12 +23,12 @@ fn real_metadata_symlink_loop_is_file_size_error_before_commit_ref_or_log_and_re
     let index_before = fs::read(f.common.join("index")).unwrap();
     let backup = f.common.join("preserved-directory");
     let marker = f.common.join("metadata-event-done");
-    let outcome = shim_child(&f, b"if has_arg diff \"$@\" && mkdir \"$MORTAR_SIZE_ONCE\" 2>/dev/null; then\n  \"$real_git\" \"$@\"\n  mv \"$MORTAR_SIZE_DIRECTORY\" \"$MORTAR_SIZE_BACKUP\"\n  ln -s changing \"$MORTAR_SIZE_DIRECTORY\"\n  printf 'done\\n' >\"$MORTAR_SIZE_MARKER\"\n  exit 0\nfi\nexec \"$real_git\" \"$@\"\n",
+    let outcome = shim_child(&f, b"if has_arg diff \"$@\" && mkdir \"$WUJI_SIZE_ONCE\" 2>/dev/null; then\n  \"$real_git\" \"$@\"\n  mv \"$WUJI_SIZE_DIRECTORY\" \"$WUJI_SIZE_BACKUP\"\n  ln -s changing \"$WUJI_SIZE_DIRECTORY\"\n  printf 'done\\n' >\"$WUJI_SIZE_MARKER\"\n  exit 0\nfi\nexec \"$real_git\" \"$@\"\n",
         "sizing_edges::file_size_error_child", &[
-        ("MORTAR_SIZE_ONCE", f.common.join("metadata-once").into_os_string()),
-        ("MORTAR_SIZE_DIRECTORY", f.repo.path.join("changing").into_os_string()),
-        ("MORTAR_SIZE_BACKUP", backup.clone().into_os_string()),
-        ("MORTAR_SIZE_MARKER", marker.clone().into_os_string()),
+        ("WUJI_SIZE_ONCE", f.common.join("metadata-once").into_os_string()),
+        ("WUJI_SIZE_DIRECTORY", f.repo.path.join("changing").into_os_string()),
+        ("WUJI_SIZE_BACKUP", backup.clone().into_os_string()),
+        ("WUJI_SIZE_MARKER", marker.clone().into_os_string()),
     ]);
     let [path, kind, raw_os_error] = outcome.lines().collect::<Vec<_>>()[..] else { panic!("outcome {outcome:?}") };
     assert_eq!(path, "changing/file");

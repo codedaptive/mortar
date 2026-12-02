@@ -25,7 +25,7 @@ fn first_snapshot_saves_real_tree_parent_trailers_ref_and_attributed_op() {
     let info = f.git.commit_info(&saved.commit).unwrap();
     assert_eq!(info.tree, saved.tree);
     assert_eq!(info.parents, vec![f.head.clone()]);
-    assert_eq!(info.message, "snapshot\n\nMortar-Request: request-17\nMortar-Zone: snapshot-zone\n");
+    assert_eq!(info.message, "snapshot\n\nWuji-Request: request-17\nWuji-Zone: snapshot-zone\n");
     assert_eq!(f.git.read_ref(&f.refname).unwrap(), Some(saved.commit.clone()));
     assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(f.head.clone()));
     let log = read_op_log(&f.common).unwrap();

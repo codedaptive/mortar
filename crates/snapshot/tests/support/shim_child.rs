@@ -17,8 +17,8 @@ pub fn shim_child(f: &Fixture, body: &[u8], entry: &str, env: &[(&str, OsString)
     let outcome = dir.join("outcome");
     let output = test_child(entry).unwrap()
         .env("PATH", path_with_first(&dir))
-        .env("MORTAR_CHILD_REPO", &f.repo.path)
-        .env("MORTAR_CHILD_OUTCOME", &outcome)
+        .env("WUJI_CHILD_REPO", &f.repo.path)
+        .env("WUJI_CHILD_OUTCOME", &outcome)
         .envs(env.iter().map(|(name, value)| (name, value)))
         .output().unwrap();
     assert!(output.status.success(), "child {entry} failed: {}\nstdout:\n{}\nstderr:\n{}",

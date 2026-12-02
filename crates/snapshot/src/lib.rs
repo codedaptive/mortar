@@ -1,4 +1,4 @@
-//! snapshot: saves a folder's tree to a hidden snapshot ref under refs/mortar/, saves a folder's work as a commit on
+//! snapshot: saves a folder's tree to a hidden snapshot ref under refs/wuji/, saves a folder's work as a commit on
 //! its branch, and commits named paths of a folder onto a parent commit without moving any ref.
 //! The crate's bridge file: module declarations and re-exports only, one line per public symbol, so it grows past
 //! the 150-line ceiling by design; it is not split.

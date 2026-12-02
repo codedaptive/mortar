@@ -45,7 +45,7 @@ fn saved_state_tracks_the_snapshot_ref_and_lists_the_refused_new_file_without_mo
 
 #[test]
 fn attempt_zero_is_bad_target_for_snapshot_and_saved_state_before_any_ref_log_or_file_write() {
-    // Joins snapshot_folder and folder_saved_state -> snapshot_ref_name's refusal -> no oplog apply, no ref under refs/mortar.
+    // Joins snapshot_folder and folder_saved_state -> snapshot_ref_name's refusal -> no oplog apply, no ref under refs/wuji.
     let f = Fixture::new(&[]);
     let mut target = f.target.clone();
     target.attempt = Some(0);
@@ -58,7 +58,7 @@ fn attempt_zero_is_bad_target_for_snapshot_and_saved_state_before_any_ref_log_or
         Err(SnapshotError::BadTarget { reason }) => assert_eq!(reason, "attempt 0 is not 1 or more"),
         other => panic!("folder_saved_state: expected BadTarget, got {other:?}"),
     }
-    assert!(run(&f.git, &["for-each-ref", "refs/mortar"]).is_empty());
+    assert!(run(&f.git, &["for-each-ref", "refs/wuji"]).is_empty());
     assert_eq!(fs::read(oplog_path(&f.common)).ok(), log_before);
     assert!(run(&f.git, &["status", "--porcelain", "-z"]).is_empty());
     assert_eq!(fs::read(f.repo.path.join("root.txt")).unwrap(), b"base\n");

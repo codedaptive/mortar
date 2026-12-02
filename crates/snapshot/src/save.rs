@@ -17,7 +17,7 @@
 //! - a refusing pre-commit stopping the save with its name, exit code and output (branch, HEAD, index and commits as
 //!   they were, the snapshot its snapshot step wrote kept), and a commit-msg rewrite of the subject as the commit's
 //!   message: tests/snapshot/save_cases.rs;
-//! - each Mortar trailer once, a folder name in `extra_folders` left out at any depth, a refusing commit-msg stopping
+//! - each Wuji trailer once, a folder name in `extra_folders` left out at any depth, a refusing commit-msg stopping
 //!   the save with its name, exit code and output, and a commit-msg that drops the trailers still getting each once:
 //!   tests/snapshot/forms_save.rs.
 //!
@@ -32,8 +32,8 @@ use gitio::Git;
 use std::path::Path;
 
 /// Saves `folder`'s files as a commit on its branch: `sentence` is the subject, the parent is HEAD, and the
-/// trailers are Mortar-Change-Id, Mortar-Request and Mortar-Zone. The change ID is HEAD's when HEAD's
-/// Mortar-Request and Mortar-Zone are `target`'s, else a new one. The tree is snapshot_folder's, with the same
+/// trailers are Wuji-Change-Id, Wuji-Request and Wuji-Zone. The change ID is HEAD's when HEAD's
+/// Wuji-Request and Wuji-Zone are `target`'s, else a new one. The tree is snapshot_folder's, with the same
 /// built-in folders, `extra_folders` (each left out at any depth) and `size_cap`; its refused list is passed
 /// through. Every run uses git from PATH in `folder`, which must be the folder's top.
 ///
@@ -42,8 +42,8 @@ use std::path::Path;
 /// commit, runs no hook and leaves the branch untouched: written false, HEAD as found, change_id None, and the
 /// folder's index set to HEAD's tree, so a save after IndexNotSet repairs the index. Otherwise the commit is made by
 /// Git::commit_with_hooks, which runs the pre-commit and commit-msg hooks on the saved tree and the built message
-/// and writes the commit with the message commit-msg leaves; when commit-msg dropped or changed Mortar-Change-Id,
-/// Mortar-Request or Mortar-Zone, the tree is committed again with them added (hooked_save_commit). The branch then
+/// and writes the commit with the message commit-msg leaves; when commit-msg dropped or changed Wuji-Change-Id,
+/// Wuji-Request or Wuji-Zone, the tree is committed again with them added (hooked_save_commit). The branch then
 /// moves through one op log entry and the folder's index is set to the saved tree. The files are never touched.
 ///
 /// Errors: HookRefused when a hook refuses: no save commit was written, no branch moved, no save op was logged and

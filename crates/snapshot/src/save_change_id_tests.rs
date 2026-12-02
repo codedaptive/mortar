@@ -1,7 +1,7 @@
 use crate::save_change_id::save_change_id;
 use crate::{SnapshotError, SnapshotTarget};
 use gitio::Oid;
-use oplog::{ChangeId, MortarTrailers};
+use oplog::{ChangeId, WujiTrailers};
 
 const OURS: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";
 const THEIRS: &str = "zzzzyyyyxxxxwwwwvvvvuuuuttttssss";
@@ -14,8 +14,8 @@ fn target() -> SnapshotTarget {
     SnapshotTarget { zone: "snapshot".to_string(), request: "r3".to_string(), attempt: None, actor: "agent-a".to_string() }
 }
 
-fn trailers(change_id: Option<&str>, request: Option<&str>, zone: Option<&str>) -> MortarTrailers {
-    MortarTrailers {
+fn trailers(change_id: Option<&str>, request: Option<&str>, zone: Option<&str>) -> WujiTrailers {
+    WujiTrailers {
         change_id: change_id.map(|text| ChangeId::parse(text).unwrap()),
         request: request.map(str::to_string),
         zone: zone.map(str::to_string),

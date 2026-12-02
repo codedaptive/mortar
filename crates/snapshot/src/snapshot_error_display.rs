@@ -19,7 +19,7 @@ impl fmt::Display for SnapshotError {
             SnapshotError::BadSentence { reason } => write!(f, "the save sentence is refused: {reason}"),
             SnapshotError::ChangeIdMissing { head } => write!(
                 f,
-                "HEAD {head} is this request's and zone's but carries no Mortar-Change-Id; \
+                "HEAD {head} is this request's and zone's but carries no Wuji-Change-Id; \
                  no commit was written and no branch moved"
             ),
             SnapshotError::Trailers(e) => write!(f, "HEAD's trailers could not be read: {e}"),

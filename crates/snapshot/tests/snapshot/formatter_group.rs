@@ -32,19 +32,19 @@ fn background_write_released_after_leader_exit_cannot_enter_snapshot_tree() {
     let once = f.common.join("post-formatter-tree-once");
     let args: Vec<&str> = group.formatter.args.iter().map(|arg| arg.to_str().unwrap()).collect();
     let env = [
-        ("MORTAR_GROUP_EXITING", group.exiting.clone().into_os_string()),
-        ("MORTAR_GROUP_ONCE", once.clone().into_os_string()),
-        ("MORTAR_GROUP_BOUNDARY", group.boundary.clone().into_os_string()),
-        ("MORTAR_GROUP_RESUME", group.resume.clone().into_os_string()),
-        ("MORTAR_GROUP_LEADER", group.leader.clone().into_os_string()),
-        ("MORTAR_FORMATTER_PROGRAM", group.formatter.program.clone().into_os_string()),
-        ("MORTAR_FORMATTER_ARGS", args.join("\n").into()),
-        ("MORTAR_FORMATTER_TIMEOUT", group.formatter.timeout.as_nanos().to_string().into()),
+        ("WUJI_GROUP_EXITING", group.exiting.clone().into_os_string()),
+        ("WUJI_GROUP_ONCE", once.clone().into_os_string()),
+        ("WUJI_GROUP_BOUNDARY", group.boundary.clone().into_os_string()),
+        ("WUJI_GROUP_RESUME", group.resume.clone().into_os_string()),
+        ("WUJI_GROUP_LEADER", group.leader.clone().into_os_string()),
+        ("WUJI_FORMATTER_PROGRAM", group.formatter.program.clone().into_os_string()),
+        ("WUJI_FORMATTER_ARGS", args.join("\n").into()),
+        ("WUJI_FORMATTER_TIMEOUT", group.formatter.timeout.as_nanos().to_string().into()),
     ];
     let index_before = fs::read(f.common.join("index")).unwrap();
     let (outcome, pid, pgid, tail, boundary) = thread::scope(|scope| {
         // The child process runs snapshot_folder_formatted; this thread waits for it to exit and returns its outcome.
-        let job = scope.spawn(|| shim_child(&f, b"if has_arg read-tree \"$@\" && [ -f \"$MORTAR_GROUP_EXITING\" ] && mkdir \"$MORTAR_GROUP_ONCE\" 2>/dev/null; then\n  exec 5<>\"$MORTAR_GROUP_RESUME\"\n  printf 'TREE\\n' >\"$MORTAR_GROUP_BOUNDARY\"\n  IFS= read -r resume <&5\n  exec 5>&-\nfi\nexec \"$real_git\" \"$@\"\n",
+        let job = scope.spawn(|| shim_child(&f, b"if has_arg read-tree \"$@\" && [ -f \"$WUJI_GROUP_EXITING\" ] && mkdir \"$WUJI_GROUP_ONCE\" 2>/dev/null; then\n  exec 5<>\"$WUJI_GROUP_RESUME\"\n  printf 'TREE\\n' >\"$WUJI_GROUP_BOUNDARY\"\n  IFS= read -r resume <&5\n  exec 5>&-\nfi\nexec \"$real_git\" \"$@\"\n",
             "formatter_group::post_exit_write_snapshot_child", &env));
         let (mut channel, pid, pgid) = child_channel(&group.death);
         let boundary = fs::read_to_string(&group.boundary).unwrap();
@@ -81,12 +81,12 @@ fn background_write_released_after_leader_exit_cannot_enter_snapshot_tree() {
 fn post_exit_write_snapshot_child() {
     let var = |name: &str| std::env::var(name).unwrap_or_else(|e| panic!("{name}: {e}"));
     let formatter = Formatter {
-        program: var("MORTAR_FORMATTER_PROGRAM").into(),
-        args: var("MORTAR_FORMATTER_ARGS").split('\n').map(Into::into).collect(),
-        timeout: Duration::from_nanos(var("MORTAR_FORMATTER_TIMEOUT").parse::<u64>().unwrap()),
+        program: var("WUJI_FORMATTER_PROGRAM").into(),
+        args: var("WUJI_FORMATTER_ARGS").split('\n').map(Into::into).collect(),
+        timeout: Duration::from_nanos(var("WUJI_FORMATTER_TIMEOUT").parse::<u64>().unwrap()),
     };
     let saved = snapshot_folder_formatted(&child_repo(),&fixture_target(), &[], DEFAULT_SIZE_CAP, Some(&formatter)).unwrap();
-    let leader: u32 = fs::read_to_string(var("MORTAR_GROUP_LEADER")).unwrap().trim().parse().unwrap();
+    let leader: u32 = fs::read_to_string(var("WUJI_GROUP_LEADER")).unwrap().trim().parse().unwrap();
     write_child_outcome(&format!("{} {} {} {} {:?}", saved.written, saved.commit, saved.tree,
         KillPidProbe.pid_alive(leader), saved.formatted.as_ref().unwrap().result));
 }

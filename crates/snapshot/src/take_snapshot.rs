@@ -6,7 +6,7 @@
 //! decisions and have their tests.
 //! The integration tests in tests/snapshot cover it through snapshot_folder, in a throwaway repository:
 //! - a first snapshot of a target with no attempt writes a commit with parents [HEAD], message "snapshot" with
-//!   Mortar-Request and Mortar-Zone trailers, moves refs/mortar/snap/<zone>/<request> (the no-attempt ref) to it
+//!   Wuji-Request and Wuji-Zone trailers, moves refs/wuji/snap/<zone>/<request> (the no-attempt ref) to it
 //!   and leaves a done op record; a second snapshot of an unchanged folder writes nothing and returns the same commit
 //!   with written false; a snapshot after a change chains parents [HEAD, previous snapshot]:
 //!   tests/snapshot/lifecycle.rs;
@@ -37,8 +37,8 @@ use std::path::Path;
 
 /// Runs `formatter` over `folder`'s changed files, then saves `folder`'s files, minus the built-in folders, each
 /// folder named in `extra_folders` at any depth and each new file (not in HEAD) over `size_cap` bytes, listed in
-/// refused, as a commit on the target's snapshot ref (snapshot_ref_name: `refs/mortar/snap/<zone>/<request>`, or
-/// `refs/mortar/trysnap/<zone>/<request>/<k>` with attempt k (from 1)), with parents [HEAD] for the ref's first
+/// refused, as a commit on the target's snapshot ref (snapshot_ref_name: `refs/wuji/snap/<zone>/<request>`, or
+/// `refs/wuji/trysnap/<zone>/<request>/<k>` with attempt k (from 1)), with parents [HEAD] for the ref's first
 /// snapshot and [HEAD, previous snapshot] after that. Every run uses git from PATH in `folder`, which must be
 /// the folder's top.
 ///

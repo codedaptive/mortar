@@ -2,7 +2,7 @@
 //! snapshot_ref_name_tests exercises its zone, request and attempt; snapshot_trailers_tests, save_trailers_tests
 //! and save_change_id_tests its zone and request.
 
-/// The caller supplies it: Mortar's folder record is read above this crate. `zone`, `request` and `attempt`
+/// The caller supplies it: Wuji's folder record is read above this crate. `zone`, `request` and `attempt`
 /// name the snapshot ref; `zone` and `request` name its trailers; `actor` is the op log's actor for the ref move.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SnapshotTarget {
