@@ -12,7 +12,8 @@
 //!   conflicted path, a symlink and a submodule directory among the changes are not passed:
 //!   tests/snapshot/formatter_paths.rs and forms_excludes.rs;
 //! - the timeout and process-group cases run_in_group's header lists: tests/snapshot/formatter_timeout.rs and
-//!   formatter_group.rs.
+//!   formatter_group.rs; on Windows only, the timeout ending the child the formatter started, in its job:
+//!   tests/snapshot/formatter_job.rs.
 
 use crate::decide_formatter_result::decide_formatter_result;
 use crate::folder_tree::folder_tree;

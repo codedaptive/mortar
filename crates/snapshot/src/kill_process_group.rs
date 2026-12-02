@@ -1,14 +1,14 @@
 //! kill_process_group: signal a run_in_group child's process group (Unix), and see its leader's exit without reaping
 //! it (Linux and macOS).
-//! The crate's only `unsafe`: std starts a process group (CommandExt::process_group) but cannot signal one, nor
-//! see a child's exit without reaping it; libc or nix would be a new dependency for two calls. So this file declares
-//! kill(2) and waitid(2) itself, and their two calls are the only unsafe code in it. Both externs sit in this
-//! one file, which is why it holds two functions, kill_process_group and peek_leader_exit, against one symbol per file.
+//! The crate's only Unix `unsafe` (the Windows job files hold the rest): std starts a process group
+//! (CommandExt::process_group) but cannot signal one, nor see a child's exit without reaping it; libc or nix would
+//! be a new dependency for two calls. So this file declares kill(2) and waitid(2) itself, and their two calls are
+//! the only unsafe code in it. Both externs sit in this one file, which is why it holds two functions,
+//! kill_process_group and peek_leader_exit, against one symbol per file.
 //! No unit test: it is the extern calls only; the choices are group_kill_target's and peek_exit_call's, which
 //! have their tests.
-//! Non-Unix: the externs and the Unix bodies are compiled out; the two stubs there do nothing. No group is
-//! started; kill_process_group sends nothing; peek_leader_exit gives None, so run_formatter_child falls back to
-//! try_wait; the timeout kills only the child process.
+//! Non-Unix: the externs and kill_process_group are compiled out (run_formatter_child calls it on Unix only; Windows
+//! ends a job object instead); peek_leader_exit's stub gives None, so run_formatter_child falls back to try_wait.
 
 use std::io;
 
@@ -78,13 +78,8 @@ pub(crate) fn peek_leader_exit(leader_pid: u32) -> io::Result<Option<bool>> {
     }
 }
 
-/// Non-Unix: no group was started, so there is none to signal.
-#[cfg(not(unix))]
-pub(crate) fn kill_process_group(_leader_pid: u32) -> io::Result<()> {
-    Ok(())
-}
-
 /// Non-Unix: no peek; run_formatter_child falls back to try_wait.
+// waitid(2) is Unix's. Windows needs no peek: the job is ended through its handle whether or not the leader is reaped.
 #[cfg(not(unix))]
 pub(crate) fn peek_leader_exit(_leader_pid: u32) -> io::Result<Option<bool>> {
     Ok(None)
