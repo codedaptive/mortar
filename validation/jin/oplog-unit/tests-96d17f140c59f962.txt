@@ -355,6 +355,7 @@ store::zero_oid_like_tests::sha1_gives_forty_zeros
 store::zero_oid_like_tests::sha256_gives_sixty_four_zeros
 trailers::old_change_id_key_tests::key_is_its_old_mortar_text
 trailers::old_request_key_tests::key_is_its_old_mortar_text
+trailers::old_squash_of_key_tests::key_is_its_old_mortar_text
 trailers::old_zone_key_tests::key_is_its_old_mortar_text
 trailers::pick_wuji_trailers_tests::absent_change_id_with_request_and_zone
 trailers::pick_wuji_trailers_tests::all_three_present_fill_each_field

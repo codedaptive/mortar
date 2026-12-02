@@ -36,7 +36,7 @@ pub use store::{
 };
 pub use trailers::{
     pick_wuji_trailers, read_wuji_trailers, trailer_value, wuji_trailer_pairs, write_wuji_trailers, WujiTrailerError,
-    WujiTrailers, OLD_CHANGE_ID_KEY, OLD_REQUEST_KEY, OLD_ZONE_KEY, WUJI_CHANGE_ID_KEY,
+    WujiTrailers, OLD_CHANGE_ID_KEY, OLD_REQUEST_KEY, OLD_SQUASH_OF_KEY, OLD_ZONE_KEY, WUJI_CHANGE_ID_KEY,
     WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY,
 };
 /// Removed in rename set 2: the old names of the trailer symbols above (trailers/mod.rs pairs each with its new name).
