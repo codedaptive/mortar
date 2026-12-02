@@ -1,5 +1,5 @@
 //! The op log store: the record types, their one-line JSON form, and reading and appending the log file
-//! `<common>/mortar/oplog.jsonl`.
+//! `<common>/wuji/oplog.jsonl`.
 
 mod append_op_record;
 mod append_valued_record;

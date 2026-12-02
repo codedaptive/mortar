@@ -7,7 +7,7 @@ use super::guard_removal_op;
 use crate::locks::{LockError, LockRecord};
 use crate::store::Op;
 
-const LOCK: &str = "/repo/.git/mortar/locks/land.lock";
+const LOCK: &str = "/repo/.git/wuji/locks/land.lock";
 
 fn me() -> LockRecord {
     LockRecord {
@@ -41,7 +41,7 @@ fn expected(op_id: &str, key: &str) -> Op {
         key: key.to_string(),
         kind: "takeover-guard-removal".to_string(),
         actor: "4321@mac-b".to_string(),
-        reason: "removed the stale takeover guard /repo/.git/mortar/locks/land.lock.takeover left by pid \
+        reason: "removed the stale takeover guard /repo/.git/wuji/locks/land.lock.takeover left by pid \
                  1234 on host mac-b, held for key land:zone-a"
             .to_string(),
         at: 1763030501,
@@ -61,11 +61,11 @@ fn one_removal_gives_the_logged_op() {
         guard_removal_op(Path::new(LOCK), &me(), &[old_guard(1763030400)], &mut next, 1763030501),
         vec![Op {
             op_id: "op-9".to_string(),
-            key: "takeover-guard-removal:/repo/.git/mortar/locks/land.lock.takeover:1234@mac-b:1763030400"
+            key: "takeover-guard-removal:/repo/.git/wuji/locks/land.lock.takeover:1234@mac-b:1763030400"
                 .to_string(),
             kind: "takeover-guard-removal".to_string(),
             actor: "4321@mac-b".to_string(),
-            reason: "removed the stale takeover guard /repo/.git/mortar/locks/land.lock.takeover left by pid \
+            reason: "removed the stale takeover guard /repo/.git/wuji/locks/land.lock.takeover left by pid \
                      1234 on host mac-b, held for key land:zone-a"
                 .to_string(),
             at: 1763030501,
@@ -82,11 +82,11 @@ fn two_removals_give_two_ops_in_order_with_distinct_keys() {
         vec![
             expected(
                 "op-1",
-                "takeover-guard-removal:/repo/.git/mortar/locks/land.lock.takeover:1234@mac-b:1763030400"
+                "takeover-guard-removal:/repo/.git/wuji/locks/land.lock.takeover:1234@mac-b:1763030400"
             ),
             expected(
                 "op-2",
-                "takeover-guard-removal:/repo/.git/mortar/locks/land.lock.takeover:1234@mac-b:1763030450"
+                "takeover-guard-removal:/repo/.git/wuji/locks/land.lock.takeover:1234@mac-b:1763030450"
             ),
         ]
     );
@@ -109,11 +109,11 @@ fn removals_carried_by_a_refusal_give_their_ops() {
         vec![
             expected(
                 "op-1",
-                "takeover-guard-removal:/repo/.git/mortar/locks/land.lock.takeover:1234@mac-b:1763030400"
+                "takeover-guard-removal:/repo/.git/wuji/locks/land.lock.takeover:1234@mac-b:1763030400"
             ),
             expected(
                 "op-2",
-                "takeover-guard-removal:/repo/.git/mortar/locks/land.lock.takeover:1234@mac-b:1763030450"
+                "takeover-guard-removal:/repo/.git/wuji/locks/land.lock.takeover:1234@mac-b:1763030450"
             ),
         ]
     );
@@ -133,14 +133,14 @@ fn a_caller_counter_numbers_each_call_and_a_repeated_removal_keeps_its_key() {
     assert_eq!(ops[0].kind, "takeover-guard-removal");
     assert_eq!(ops[0].actor, "4321@mac-b");
     assert!(ops[0].moves.is_empty());
-    for detail in ["/repo/.git/mortar/locks/land.lock.takeover", "1234", "mac-b", "land:zone-a"] {
+    for detail in ["/repo/.git/wuji/locks/land.lock.takeover", "1234", "mac-b", "land:zone-a"] {
         assert!(ops[0].reason.contains(detail), "missing {detail}: {}", ops[0].reason);
     }
     let repeated = guard_removal_op(Path::new(LOCK), &me(), &removed, &mut next_id, 201);
     assert_eq!(repeated[0].op_id, "guard-log-2");
     assert_eq!(
         repeated[0].key,
-        "takeover-guard-removal:/repo/.git/mortar/locks/land.lock.takeover:1234@mac-b:1763030400"
+        "takeover-guard-removal:/repo/.git/wuji/locks/land.lock.takeover:1234@mac-b:1763030400"
     );
     assert_eq!(repeated[0].key, ops[0].key);
 }

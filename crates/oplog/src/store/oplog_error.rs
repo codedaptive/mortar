@@ -10,7 +10,7 @@ use super::RefMove;
 /// An op log refusal. Debug only: io::Error is neither Clone nor Eq.
 #[derive(Debug)]
 pub enum OplogError {
-    /// Text that is not what mortar writes: a log line (`line` 1-based), a record, or git's answer.
+    /// Text that is not what Wuji writes: a log line (`line` 1-based), a record, or git's answer.
     Malformed { line: Option<usize>, reason: String },
     /// A file system call on `path` failed.
     Io {

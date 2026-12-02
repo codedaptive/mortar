@@ -14,10 +14,10 @@ pub fn kill_worker(fixture: &Fixture, point: KillPoint, worker: &str) {
     write_git_path_kill_shim(&folder, 1, point).unwrap();
     let mut command = test_child(worker).unwrap();
     command.env("PATH", path_with_first(&folder))
-        .env("MORTAR_TEST_REPO", &fixture.repo.path)
-        .env("MORTAR_TEST_OLD", fixture.objects[0].as_str())
-        .env("MORTAR_TEST_NEW", fixture.objects[1].as_str())
-        .env("MORTAR_TEST_FOREIGN", fixture.objects[2].as_str());
+        .env("WUJI_TEST_REPO", &fixture.repo.path)
+        .env("WUJI_TEST_OLD", fixture.objects[0].as_str())
+        .env("WUJI_TEST_NEW", fixture.objects[1].as_str())
+        .env("WUJI_TEST_FOREIGN", fixture.objects[2].as_str());
     let output = run_with_kill_gate(&mut command, &fixture.repo.path).unwrap();
     assert_eq!(output.status.signal(), Some(9),
         "worker was not SIGKILLed at {point:?}: {:?}\nstdout: {}\nstderr: {}",

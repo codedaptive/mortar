@@ -7,8 +7,8 @@ use super::takeover_guard_path;
 #[test]
 fn absolute_lock_path() {
     assert_eq!(
-        takeover_guard_path(Path::new("/repo/.git/mortar/locks/land.lock")),
-        PathBuf::from("/repo/.git/mortar/locks/land.lock.takeover")
+        takeover_guard_path(Path::new("/repo/.git/wuji/locks/land.lock")),
+        PathBuf::from("/repo/.git/wuji/locks/land.lock.takeover")
     );
 }
 

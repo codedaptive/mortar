@@ -9,7 +9,7 @@ use super::{LockError, LockRecord};
 #[test]
 fn io_source_is_the_inner_io_error() {
     let err = LockError::Io {
-        path: PathBuf::from("/repo/.git/mortar/locks"),
+        path: PathBuf::from("/repo/.git/wuji/locks"),
         source: std::io::Error::new(ErrorKind::PermissionDenied, "denied here"),
         removed_guards: Vec::new(),
     };
@@ -23,7 +23,7 @@ fn io_source_is_the_inner_io_error() {
 #[test]
 fn non_io_variants_have_no_source() {
     let held = LockError::Held {
-        path: PathBuf::from("/repo/.git/mortar/locks/land.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/land.lock"),
         holder: LockRecord {
             pid: 4242,
             host: "build-mac".to_string(),

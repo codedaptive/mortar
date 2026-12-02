@@ -1,4 +1,4 @@
-//! JSON text to a JsonValue, for the JSON subset Mortar's records use.
+//! JSON text to a JsonValue, for the JSON subset Wuji's records use.
 
 use super::{parse_json_string, JsonError, JsonValue};
 

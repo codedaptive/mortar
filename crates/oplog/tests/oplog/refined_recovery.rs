@@ -20,15 +20,15 @@ use testkit::KillPoint;
 fn recovery_with_no_ref_at_new_closes_failed_even_when_a_ref_is_not_at_old() {
     // Restores the deferred real-SIGKILL case on the shared, reaped-worker testkit gate.
     let f = Fixture::new();
-    set_ref(&f.git, "refs/mortar/b", &f.objects[2]);
+    set_ref(&f.git, "refs/wuji/b", &f.objects[2]);
     kill_apply(&f, KillPoint::Before);
     let op = operation(&f.objects);
-    let before = format!("refs/mortar/a {}\nrefs/mortar/b {}\n", f.objects[0], f.objects[2]);
+    let before = format!("refs/wuji/a {}\nrefs/wuji/b {}\n", f.objects[0], f.objects[2]);
     assert_eq!(refs(&f), before);
     assert_eq!(read_op_log(&f.common).unwrap().records, vec![intent_record(&op)]);
     assert_closes(&f, &op, OpPhase::Failed, OpResult::NotMoved { refs: vec![
-        ("refs/mortar/a".into(), Some(f.objects[0].clone())),
-        ("refs/mortar/b".into(), Some(f.objects[2].clone())),
+        ("refs/wuji/a".into(), Some(f.objects[0].clone())),
+        ("refs/wuji/b".into(), Some(f.objects[2].clone())),
     ] });
     assert_eq!(refs(&f), before);
 }
@@ -38,15 +38,15 @@ fn unchanged_moves_at_new_cannot_turn_a_never_run_transaction_into_a_mix() {
     // Changing refs are old/foreign, unchanged refs are at new, including an absent-ref delete.
     let f = Fixture::new();
     let mut op = operation(&f.objects);
-    set_ref(&f.git, "refs/mortar/b", &f.objects[2]);
+    set_ref(&f.git, "refs/wuji/b", &f.objects[2]);
     add_noop_moves(&f, &mut op);
-    set_ref(&f.git, "refs/mortar/unchanged", &f.objects[0]);
+    set_ref(&f.git, "refs/wuji/unchanged", &f.objects[0]);
     append_op_record(&f.common, &intent_record(&op)).unwrap();
     assert_closes(&f, &op, OpPhase::Failed, OpResult::NotMoved { refs: vec![
-        ("refs/mortar/a".into(), Some(f.objects[0].clone())),
-        ("refs/mortar/b".into(), Some(f.objects[2].clone())),
-        ("refs/mortar/unchanged".into(), Some(f.objects[0].clone())),
-        ("refs/mortar/absent-delete".into(), None),
+        ("refs/wuji/a".into(), Some(f.objects[0].clone())),
+        ("refs/wuji/b".into(), Some(f.objects[2].clone())),
+        ("refs/wuji/unchanged".into(), Some(f.objects[0].clone())),
+        ("refs/wuji/absent-delete".into(), None),
     ] });
 }
 
@@ -55,15 +55,15 @@ fn unchanged_moves_holding_foreign_values_do_not_prevent_failed_recovery() {
     let f = Fixture::new();
     let mut op = operation(&f.objects);
     add_noop_moves(&f, &mut op);
-    for name in ["refs/mortar/unchanged", "refs/mortar/absent-delete"] {
+    for name in ["refs/wuji/unchanged", "refs/wuji/absent-delete"] {
         set_ref(&f.git, name, &f.objects[2]);
     }
     append_op_record(&f.common, &intent_record(&op)).unwrap();
     assert_closes(&f, &op, OpPhase::Failed, OpResult::NotMoved { refs: vec![
-        ("refs/mortar/a".into(), Some(f.objects[0].clone())),
-        ("refs/mortar/b".into(), Some(f.objects[0].clone())),
-        ("refs/mortar/unchanged".into(), Some(f.objects[2].clone())),
-        ("refs/mortar/absent-delete".into(), Some(f.objects[2].clone())),
+        ("refs/wuji/a".into(), Some(f.objects[0].clone())),
+        ("refs/wuji/b".into(), Some(f.objects[0].clone())),
+        ("refs/wuji/unchanged".into(), Some(f.objects[2].clone())),
+        ("refs/wuji/absent-delete".into(), Some(f.objects[2].clone())),
     ] });
 }
 
@@ -72,10 +72,10 @@ fn all_changing_moves_at_new_close_done_despite_foreign_unchanged_moves() {
     let f = Fixture::new();
     let mut op = operation(&f.objects);
     add_noop_moves(&f, &mut op);
-    for name in ["refs/mortar/a", "refs/mortar/b"] {
+    for name in ["refs/wuji/a", "refs/wuji/b"] {
         set_ref(&f.git, name, &f.objects[1]);
     }
-    for name in ["refs/mortar/unchanged", "refs/mortar/absent-delete"] {
+    for name in ["refs/wuji/unchanged", "refs/wuji/absent-delete"] {
         set_ref(&f.git, name, &f.objects[2]);
     }
     append_op_record(&f.common, &intent_record(&op)).unwrap();
@@ -87,8 +87,8 @@ fn a_true_mix_of_changing_moves_is_refused_with_every_actual_value() {
     let f = Fixture::new();
     let mut op = operation(&f.objects);
     add_noop_moves(&f, &mut op);
-    set_ref(&f.git, "refs/mortar/a", &f.objects[1]);
-    for name in ["refs/mortar/unchanged", "refs/mortar/absent-delete"] {
+    set_ref(&f.git, "refs/wuji/a", &f.objects[1]);
+    for name in ["refs/wuji/unchanged", "refs/wuji/absent-delete"] {
         set_ref(&f.git, name, &f.objects[2]);
     }
     append_op_record(&f.common, &intent_record(&op)).unwrap();
@@ -117,7 +117,7 @@ fn all_unchanged_moves_close_done_even_when_their_actual_values_are_foreign() {
     let mut op = operation(&f.objects);
     op.moves.clear();
     add_noop_moves(&f, &mut op);
-    for name in ["refs/mortar/unchanged", "refs/mortar/absent-delete"] {
+    for name in ["refs/wuji/unchanged", "refs/wuji/absent-delete"] {
         set_ref(&f.git, name, &f.objects[2]);
     }
     append_op_record(&f.common, &intent_record(&op)).unwrap();
@@ -126,11 +126,11 @@ fn all_unchanged_moves_close_done_even_when_their_actual_values_are_foreign() {
 
 fn add_noop_moves(f: &Fixture, op: &mut Op) {
     op.moves.push(RefMove {
-        refname: "refs/mortar/unchanged".into(),
+        refname: "refs/wuji/unchanged".into(),
         old: Some(f.objects[0].clone()), new: f.objects[0].clone(),
     });
     op.moves.push(RefMove {
-        refname: "refs/mortar/absent-delete".into(),
+        refname: "refs/wuji/absent-delete".into(),
         old: None, new: Oid::parse(&"0".repeat(40)).unwrap(),
     });
 }

@@ -7,7 +7,7 @@ use std::path::Path;
 
 use super::{plain_log, read_valued_log, OpLog, OplogError};
 
-/// The log read_valued_log reads at `<common>/mortar/oplog.jsonl`, each record's values dropped by
+/// The log read_valued_log reads at `<common>/wuji/oplog.jsonl`, each record's values dropped by
 /// plain_log; a missing file is an empty log.
 pub fn read_op_log(common: &Path) -> Result<OpLog, OplogError> {
     read_valued_log(common).map(plain_log)

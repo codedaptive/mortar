@@ -11,7 +11,7 @@ use std::path::Path;
 use super::{filter_history, HistoryFilter};
 use crate::store::{read_op_log, OpRecord, OplogError};
 
-/// The records of `<common>/mortar/oplog.jsonl` that match `f`, in log order.
+/// The records of `<common>/wuji/oplog.jsonl` that match `f`, in log order.
 pub fn history(common: &Path, f: &HistoryFilter) -> Result<Vec<OpRecord>, OplogError> {
     let log = read_op_log(common)?;
     Ok(filter_history(&log.records, f).into_iter().cloned().collect())

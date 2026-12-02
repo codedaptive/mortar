@@ -18,12 +18,12 @@ impl fmt::Display for OplogError {
                 reason,
             } => write!(
                 f,
-                "op log line {line} is not a record ({reason}); mortar did not write it, so check what did, \
-                 then repair or remove that line of mortar/oplog.jsonl"
+                "op log line {line} is not a record ({reason}); Wuji did not write it, so check what did, \
+                 then repair or remove that line of wuji/oplog.jsonl"
             ),
             OplogError::Malformed { line: None, reason } => write!(
                 f,
-                "malformed op data: {reason}; mortar did not write this text, so check what did"
+                "malformed op data: {reason}; Wuji did not write this text, so check what did"
             ),
             OplogError::Io { path, source } => write!(
                 f,
@@ -104,7 +104,7 @@ impl fmt::Display for OplogError {
                     None => write!(
                         f,
                         "cannot undo op {op_id}: ref {refname} moved since (that op left it at {left}, it now \
-                         holds {actual}) outside mortar: no logged op explains it; find who moved it, then \
+                         holds {actual}) outside Wuji: no logged op explains it; find who moved it, then \
                          restore the ref to the value you want"
                     ),
                 }
@@ -116,12 +116,12 @@ impl fmt::Display for OplogError {
             OplogError::ValueUnknown { op_id, refname } => write!(
                 f,
                 "cannot restore ref {refname} as of op {op_id}: no done op in the op log moved it, so its value \
-                 then is unknown; name only refs mortar has moved"
+                 then is unknown; name only refs Wuji has moved"
             ),
             OplogError::NotOpen { op_id } => write!(
                 f,
                 "cannot close op {op_id}: it has no open intent in the op log (never written, or already \
-                 closed); nothing was written; in mortar/oplog.jsonl, find the intent line that no later \
+                 closed); nothing was written; in wuji/oplog.jsonl, find the intent line that no later \
                  done or failed line closes and use its op_id"
             ),
         }

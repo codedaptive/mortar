@@ -4,7 +4,7 @@ use std::error::Error;
 
 use gitio::GitError;
 
-use super::MortarTrailerError;
+use super::WujiTrailerError;
 use crate::change_id::ChangeIdError;
 
 #[test]
@@ -14,13 +14,13 @@ fn git_source_is_the_inner_git_error() {
         code: Some(1),
         stderr: "bad".to_string(),
     };
-    let err = MortarTrailerError::Git(inner.clone());
+    let err = WujiTrailerError::Git(inner.clone());
     assert_eq!(err.source().and_then(|s| s.downcast_ref::<GitError>()), Some(&inner));
 }
 
 #[test]
 fn change_id_source_is_the_inner_change_id_error() {
-    let err = MortarTrailerError::ChangeId(ChangeIdError::Malformed {
+    let err = WujiTrailerError::ChangeId(ChangeIdError::Malformed {
         text: "abc".to_string(),
         reason: "it has 3 chars".to_string(),
     });

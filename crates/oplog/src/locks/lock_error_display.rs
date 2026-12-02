@@ -58,11 +58,11 @@ impl fmt::Display for LockError {
                 ..
             } => write!(
                 f,
-                "{} is not a lock record ({reason}); check no mortar process holds it, then remove it by hand",
+                "{} is not a lock record ({reason}); check no Wuji process holds it, then remove it by hand",
                 path.display()
             ),
             LockError::Malformed { path: None, reason, .. } => {
-                write!(f, "lock record is malformed: {reason}; mortar did not write this text, so check what did")
+                write!(f, "lock record is malformed: {reason}; Wuji did not write this text, so check what did")
             }
             LockError::HostUnknown(reason) => write!(
                 f,

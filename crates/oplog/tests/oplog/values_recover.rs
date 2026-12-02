@@ -48,10 +48,10 @@ fn log_mixing_lines_with_and_without_values_reads_whole() {
         old: Some(f.objects[old].clone()),
         new: f.objects[new].clone(),
     };
-    apply(&f.git, &f.common, &test_op("op-1", "old-caller", vec![step("refs/mortar/a", 0, 1)])).unwrap();
-    let valued = test_op("op-2", "valued-caller", vec![step("refs/mortar/b", 0, 1)]);
+    apply(&f.git, &f.common, &test_op("op-1", "old-caller", vec![step("refs/wuji/a", 0, 1)])).unwrap();
+    let valued = test_op("op-2", "valued-caller", vec![step("refs/wuji/b", 0, 1)]);
     apply_with_values(&f.git, &f.common, &valued, &pairs()).unwrap();
-    apply(&f.git, &f.common, &test_op("op-3", "old-caller", vec![step("refs/mortar/a", 1, 2)])).unwrap();
+    apply(&f.git, &f.common, &test_op("op-3", "old-caller", vec![step("refs/wuji/a", 1, 2)])).unwrap();
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
     let log = read_valued_log(&f.common).unwrap();
     assert!(log.torn_lines.is_empty());

@@ -19,8 +19,8 @@ fn malformed_line_names_the_line_and_says_repair() {
     };
     assert_eq!(
         err.to_string(),
-        "op log line 7 is not a record (missing key \"at\"); mortar did not write it, so check what did, \
-         then repair or remove that line of mortar/oplog.jsonl"
+        "op log line 7 is not a record (missing key \"at\"); Wuji did not write it, so check what did, \
+         then repair or remove that line of wuji/oplog.jsonl"
     );
 }
 
@@ -33,19 +33,19 @@ fn malformed_without_line_names_the_reason_and_says_check() {
     assert_eq!(
         err.to_string(),
         "malformed op data: the record stops before its JSON is complete; \
-         mortar did not write this text, so check what did"
+         Wuji did not write this text, so check what did"
     );
 }
 
 #[test]
 fn io_names_the_path_and_the_cause() {
     let err = OplogError::Io {
-        path: PathBuf::from("/repo/.git/mortar/oplog.jsonl"),
+        path: PathBuf::from("/repo/.git/wuji/oplog.jsonl"),
         source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied here"),
     };
     assert_eq!(
         err.to_string(),
-        "/repo/.git/mortar/oplog.jsonl: denied here; check that path's folder and its permissions, then run again"
+        "/repo/.git/wuji/oplog.jsonl: denied here; check that path's folder and its permissions, then run again"
     );
 }
 
@@ -182,7 +182,7 @@ fn moved_since_by_a_logged_op_names_that_op_and_its_actor() {
 }
 
 #[test]
-fn moved_since_outside_mortar_says_no_logged_op_explains_it() {
+fn moved_since_outside_wuji_says_no_logged_op_explains_it() {
     let err = OplogError::MovedSince {
         op_id: "op-1".to_string(),
         refname: "refs/heads/a".to_string(),
@@ -193,7 +193,7 @@ fn moved_since_outside_mortar_says_no_logged_op_explains_it() {
     assert_eq!(
         err.to_string(),
         "cannot undo op op-1: ref refs/heads/a moved since (that op left it at absent, it now holds \
-         bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) outside mortar: no logged op explains it; find who moved it, \
+         bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) outside Wuji: no logged op explains it; find who moved it, \
          then restore the ref to the value you want"
     );
 }
@@ -218,7 +218,7 @@ fn value_unknown_names_the_ref_and_the_op() {
     assert_eq!(
         err.to_string(),
         "cannot restore ref refs/heads/x as of op op-3: no done op in the op log moved it, so its value then is \
-         unknown; name only refs mortar has moved"
+         unknown; name only refs Wuji has moved"
     );
 }
 
@@ -230,7 +230,7 @@ fn not_open_names_the_op_and_says_find_it_in_the_log_file() {
     assert_eq!(
         err.to_string(),
         "cannot close op op-9: it has no open intent in the op log (never written, or already closed); nothing \
-         was written; in mortar/oplog.jsonl, find the intent line that no later done or failed line closes and \
+         was written; in wuji/oplog.jsonl, find the intent line that no later done or failed line closes and \
          use its op_id"
     );
 }

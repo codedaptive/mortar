@@ -11,7 +11,7 @@ use super::OplogError;
 #[test]
 fn io_source_is_the_inner_io_error() {
     let err = OplogError::Io {
-        path: PathBuf::from("/repo/.git/mortar/oplog.jsonl"),
+        path: PathBuf::from("/repo/.git/wuji/oplog.jsonl"),
         source: std::io::Error::new(ErrorKind::PermissionDenied, "denied here"),
     };
     let kind = err

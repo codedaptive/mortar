@@ -8,6 +8,11 @@ fn land_is_land_lock() {
 }
 
 #[test]
+fn rename_is_rename_lock() {
+    assert_eq!(lock_file_name(&LockName::Rename).unwrap(), "rename.lock");
+}
+
+#[test]
 fn folders_is_folders_lock() {
     assert_eq!(lock_file_name(&LockName::Folders).unwrap(), "folders.lock");
     assert_eq!(
