@@ -7,6 +7,8 @@
   it counts.
 - **land_batch is the only landing entry** (land uynvrklr, Orc #5626): a single landing is a batch of one. `ccwuji
   land` calls it and `ccwuji back-out` calls back_out_batch (SPEC-cli 06).
+- **Evidence** (10-evidence.md, ADR 0031): a squash missing a name of the rule's `land` list is answered
+  `EvidenceMissing {commit, names}` with nothing written, after Repeat and Resume are decided and before any write.
 - land_batch decides in this order:
   - **Repeat:** the squash is a member and integration is at the batch tip. Answers Landed with that member's
     `integration` and moves nothing.

@@ -71,6 +71,29 @@ groups. Each verb gets its usage and one line, in the words below (S-175). The l
 
 The install, uninstall and `--version` rows are listed once WO-cli-install is in the same build.
 
+## The operator's flow: `ccwuji help operator` (ADR 0031)
+Bob, creator #7777: one documented operator flow, with a quick start as short as the agent's, so adoption needs no
+harness. `ccwuji help operator` prints it; the README's operator quick start is the same text (the Backporter's).
+It changes nothing and reads no repository, as every help does; `--json` gives {verb: "help", topic: "operator",
+lines}. The text, in this order, each step one command and one line on what it does:
+1. Set up once: `ccwuji init --origin main --integration integration --remote origin --zone <zone>=<path>...
+   --require-land approval --require-publish tests-passed --actor <you>`, then `ccwuji guard install --actor <you>`.
+2. One folder per zone: `ccwuji folder zone <zone> <path> --actor <you>`.
+3. One folder per piece of work, handed to an agent: `ccwuji folder request <zone> <request> <path> --paths
+   <path>... --actor <you>`. The agent then runs only its six verbs.
+4. Review a zone's work as one change: `ccwuji squash <zone> --actor <you>`; read it; `ccwuji evidence add approval
+   <change ID> --actor <you>`.
+5. Land it: `ccwuji would-merge <change ID> --actor <you>`, then `ccwuji land <commit> --actor <you>`.
+6. Test integration, record it, publish: run your tests on integration; `ccwuji evidence add tests-passed <commit>
+   --actor <you>`; `ccwuji publish --actor <you>`; `ccwuji after-publish <zone> --actor <you>`.
+7. When something goes wrong: tests failed, `ccwuji back-out --actor <you>`; a ref in the wrong place, `ccwuji log`
+   then `ccwuji restore <op id> <ref> --actor <you>`; a command killed part way, run it again; another machine's
+   work, `ccwuji backup` and `ccwuji restore-backup <host>`.
+The last line is `next: ccwuji init`. The program help's last group lists `help operator` with the line "the
+operator's flow, from init to publish and recovery". The tables above gain `evidence add`, `evidence list` (landing
+group: "record that a piece of evidence holds for a commit; list a commit's evidence and what the rule still needs")
+and `stats` (upkeep group: "how often requests needed paths outside their own").
+
 ## A verb's help
 The verb's usage lines: the forms the shell already holds for it, as today's usage refusal prints after `next:`, one
 line per form (folder, guard). Then the verb's line from the tables. Then the verb's notes, when it has any

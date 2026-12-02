@@ -159,7 +159,9 @@ The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, 
     temporary folder (`std::env::temp_dir()`) as `ccwuji-uninstalled-<pid>-<n>.exe`; Windows renames a running
     program's file where it will not delete it. Then it goes on as on Unix.
   - Its line for that file reads `moved <binary> to <temporary file>: Windows does not delete a running program;
-    delete it once this run ends`.
+    delete it once this run ends`. In `--json` that item is `{action: "moved", path: <binary>, to: <temporary
+    file>, note: <the text after the colon>}` (cli #7774). A Windows-only test runs uninstall from the placed
+    `ccwuji.exe` and finds nothing at its path, no record, and the temporary file named.
   - When that rename fails too (the temporary folder on another drive), the removal has failed as any removal
     fails: the record stays, and the `next:` line says to run `ccwuji uninstall` from a copy of `ccwuji.exe`
     outside `<home>\.local\bin`.
@@ -177,8 +179,9 @@ The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, 
 ## Done
 - At one develop commit: `make accept`'s report reads `windows: Windows run green at the commit <commit>: PASS` and
   `linux: Linux run green at the commit <commit>: PASS`, and `make check-cross` is clean. Every step 3 squash
-  message carries its gate list, and Kong has cleared each squash. Install's and uninstall's tests run in both runs,
-  with no gate for Windows.
+  message carries its gate list, and Kong has cleared each squash. Install's and uninstall's tests run in both runs.
+  The only cases kept off Windows are those that force a failure with a read-only folder (Windows does not enforce
+  it on folders) or plant a symlink (Developer Mode or admin only), each gated with that reason (cli #7774).
 - Until then the README says Windows support is in progress (Bob, 2026-12-01). After it, the README lists macOS,
   Linux and Windows, and its "never a byte copy" for `ccwuji folder request` says what Windows does (orc's docs on
   develop; the Backporter's on the public repository).

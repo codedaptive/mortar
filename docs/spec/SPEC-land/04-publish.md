@@ -2,6 +2,10 @@
 
 ## publish(git, refs, actor) -> Published {origin} | OriginMoved {found} | NothingToPublish
 - From the landing state: expected = origin_at_start, new = integration.
+- **Evidence** (10-evidence.md, ADR 0031): before step 1, `new` missing a name of the rule's `publish` list, or a
+  member squash missing a `land` name, is answered `EvidenceMissing {commit, names}`: nothing pushed, nothing
+  moved. Step 1's push carries the evidence refs of `new` and of each member squash with the branch, in one atomic
+  push. A repeat that finds the push landed finishes step 2 without checking again.
 - Step 1, the remote: gitio push(remote, new -> `refs/heads/<origin_branch>`, lease = expected). Refused because
   the remote is not at expected: OriginMoved. Then fetch the remote branch, one apply_protected op fast-forwards
   the local origin branch to it, back_out, and the answer says to land again (v5.5 §8 step 4).

@@ -33,6 +33,30 @@ stays refused in an attempt folder (exit 3, S-81(c)): keep carries only the atte
 - With a formatter configured: snapshot_folder_formatted (the config's formatter and timeout), then
   save_from_snapshot from that snapshot. With none: snapshot save, which takes its own snapshot.
 - The sentence is one non-blank line (S-41); otherwise exit 3 with the rule.
+- **What may be saved** (ADR 0031; Bob, creator #7777: "save lists exactly what it saved and refuses files outside
+  the request's paths and ignored-by-rule files (secrets, build output) unless named"). The paths save would commit
+  are those whose entry differs between the snapshot's tree and HEAD's tree. Before any commit, each is checked:
+  - **Outside the request's paths:** not at or under one of the folder record's work-order paths or needed paths.
+    A root file counts as outside: it is in the folder to build, not the request's to change.
+  - **Matched by the save rule** (an added or modified path; a deletion is not checked against it): the
+    config's `save_refuse` (01 "Config"). Unset, the default list: `**/.env`,
+    `**/.env.*` except `**/.env.example` and `**/.env.sample`, `**/*.pem`, `**/*.key`, `**/*.p12`, `**/*.pfx`,
+    `**/*.keystore`, `**/id_rsa`, `**/id_dsa`, `**/id_ecdsa`, `**/id_ed25519`, `**/.netrc`, `**/.npmrc`,
+    `**/.pypirc`, `**/credentials.json`, and build output not already left out: `**/*.o`, `**/*.a`, `**/*.so`,
+    `**/*.dylib`, `**/*.dll`, `**/*.exe`, `**/*.class`, `**/*.pyc`, `**/__pycache__/**`. Folders snapshot leaves
+    out (`target`, `node_modules`, `.build`, the config's `build_dirs`) and paths git ignores are never saved at all.
+  - A path that fails either check is saved only when named: `ccwuji save "<sentence>" --path <path>`
+    (repeatable; a named folder covers what is under it). A named path outside the request's paths is not recorded
+    as needed; `ccwuji need <path>` does that.
+  - Otherwise: exit 3, nothing committed, the branch unmoved, the work kept in the snapshot ref. One line per path
+    refused, with why (`outside the request's paths` or `matches <pattern>`); next: `ccwuji need <path>` when the
+    request needs it, `ccwuji save "<sentence>" --path <path>` to save it as it is, or take it out of the folder.
+    JSON `refused_paths` [{path, why}].
+- **What it says it saved:** after the commit line, one line per path in the commit against HEAD, `added <path>`,
+  `modified <path>` or `deleted <path>`, in path order; JSON `saved` [{path, change}]. The same list comes back from
+  snapshot (SPEC-snapshot WO-snapshot-3), so the answer is the commit, not a second read.
+- `ccwuji join` saves by the same rule. A path it refuses refuses the join, exit 3, nothing moved, with the same
+  lines and next steps; join has no `--path`, so its next names `ccwuji save "<sentence>" --path <path>`.
 - Nothing changed: exit 0, says so. Files the cap refused are listed with the cap, exit 0.
 - `next: ccwuji join`.
 - The derived op key is the verb and the folder, with no moves (S-84).

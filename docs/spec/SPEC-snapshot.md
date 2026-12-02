@@ -45,6 +45,15 @@ gitio, oplog. Ref form: S-19.
   which repairs an earlier save whose branch moved but whose index step failed (IndexNotSet) (S-41; WO-snapshot-3b).
 - The sentence is the commit subject: one non-blank line; a blank or multi-line sentence is refused, not rewritten (S-41).
 - No staging, no branch names asked for.
+- **The save check** (ADR 0031): save and save_from_snapshot take a `SaveRule {allowed: [path], named: [path],
+  refuse: [pattern]}` from the caller (cli builds it: the record's work-order and needed paths, `--path`, the
+  config's `save_refuse`). After the snapshot and before any commit, each path whose entry differs between the
+  snapshot's tree and HEAD's tree is checked as SPEC-cli 02 says; any failing path is
+  `SaveError::PathsRefused {paths: [{path, why}]}`: no commit, no branch move, no save op, the index as it was, the
+  snapshot ref kept. `allowed` empty means the caller has no record to check against (a zone folder), and only the
+  pattern check runs.
+- **What was saved:** a written save's outcome carries `saved: [{path, change: Added | Modified | Deleted}]`, the
+  diff of the new commit's tree against HEAD's, in path order.
 
 ## WO-snapshot-4: formatter
 - `snapshot_folder_formatted(folder, target, extra_folders, size_cap, formatter)`: the entry point that runs a

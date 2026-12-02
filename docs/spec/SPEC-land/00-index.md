@@ -9,8 +9,10 @@ Rules for every order (settled calls S-56..S-61 in team/settled.md):
   no default names. The protected list is the origin branch (S-29); integration is guarded but may go back to origin.
 - The caller (cli) holds lock `land` and has run oplog recover (S-16), reads folder records, and moves folders
   (S-23, S-47). land moves refs only, every move through oplog apply or apply_protected, with its expected old value.
-- Who may land, in what order, and whether a squash is approved are the caller's (feature list §7). land takes a
-  commit id and checks only what git can show.
+- Who may land and in what order are the caller's (feature list §7). Whether a squash is approved and the
+  integration commit proven is the caller's to decide and to record; land and publish refuse a commit that lacks
+  the evidence the repository's rule names (10-evidence.md, ADR 0031). land checks only what git can show: the
+  evidence records are git refs.
 - Tests (S-158): ZUT for decisions and parsers on data; RIT (Nagatha; S-135) on throwaway repositories, with a throwaway
   bare repository as the remote.
 
@@ -25,3 +27,4 @@ Rules for every order (settled calls S-56..S-61 in team/settled.md):
 | WO-land-7 bisect | 07-bisect.md | WO-gitio-13 (first_parent_list); a gitio fill of the probe worktree; snapshot's exported runner (WO-snapshot-5, S-76) (S-78) |
 | WO-land-8 backup to the remote | 08-backup.md | WO-gitio-13 |
 | WO-gitio-13, WO-oplog-9 | 09-below.md | - |
+| WO-land-10 evidence: the record, the rule, the checks in land, publish and the guard (ADR 0031) | 10-evidence.md | WO-land-3, WO-land-4, WO-land-6 |
