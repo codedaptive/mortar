@@ -430,10 +430,10 @@ then the verb's own fields.
 | Exit code | Meaning |
 |---|---|
 | 0 | Done, or already done (a repeat of a finished command) |
-| 1 | Refused |
-| 2 | Conflict: the files are listed |
-| 3 | Busy: a lock is held, or a landing is in flight; repeat later, or finish the landing first |
-| 4 | Usage: the command line could not be read |
+| 1 | Conflict: the files are listed |
+| 2 | Usage or configuration: the command line could not be read, the command ran outside a git repository, or the config it needs is missing or cannot be read |
+| 3 | Refused: the text says why, who owns the thing in the way, and what to do |
+| 4 | Busy: a lock is held, or a landing is in flight; repeat later, or finish the landing first |
 | 5 | Failure: git or the disk failed. The report says what happened, and `next:` says what to do |
 
 ## What Wuji is not

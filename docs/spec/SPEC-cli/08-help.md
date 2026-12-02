@@ -74,8 +74,9 @@ The install, uninstall and `--version` rows are listed once WO-cli-install is in
 ## The operator's flow: `ccwuji help operator` (ADR 0031)
 Bob, creator #7777: one documented operator flow, with a quick start as short as the agent's, so adoption needs no
 harness. `ccwuji help operator` prints it; the README's operator quick start is the same text (the Backporter's).
-It changes nothing and reads no repository, as every help does; `--json` gives {verb: "help", topic: "operator",
-lines}. The text, in this order, each step one command and one line on what it does:
+It changes nothing and reads no repository, as every help does; `--json` is the usual report object (01) with
+`next` "ccwuji init", the steps as its `lines` and `topic` "operator" in place of `verbs`. The text, in this
+order, each step one command and one line on what it does:
 1. Set up once: `ccwuji init --origin main --integration integration --remote origin --zone <zone>=<path>...
    --require-land approval --require-publish tests-passed --actor <you>`, then `ccwuji guard install --actor <you>`.
 2. One folder per zone: `ccwuji folder zone <zone> <path> --actor <you>`.
@@ -90,7 +91,8 @@ lines}. The text, in this order, each step one command and one line on what it d
    then `ccwuji restore <op id> <ref> --actor <you>`; a command killed part way, run it again; another machine's
    work, `ccwuji backup` and `ccwuji restore-backup <host>`.
 The last line is `next: ccwuji init`. The program help's last group lists `help operator` with the line "the
-operator's flow, from init to publish and recovery". The tables above gain `evidence add`, `evidence list` (landing
+operator's flow, from init to publish and recovery"; in `--json` its entry's `usage` is empty (`[]`), since it is a
+topic of `help`, whose own usage line covers it. The tables above gain `evidence add`, `evidence list` (landing
 group: "record that a piece of evidence holds for a commit; list a commit's evidence and what the rule still needs")
 and `stats` (upkeep group: "how often requests needed paths outside their own").
 

@@ -163,8 +163,9 @@ The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, 
     file>, note: <the text after the colon>}` (cli #7774). A Windows-only test runs uninstall from the placed
     `ccwuji.exe` and finds nothing at its path, no record, and the temporary file named.
   - When that rename fails too (the temporary folder on another drive), the removal has failed as any removal
-    fails: the record stays, and the `next:` line says to run `ccwuji uninstall` from a copy of `ccwuji.exe`
-    outside `<home>\.local\bin`.
+    fails (exit 5): the record stays. Its line reads `cannot remove <binary>: <error>; cannot move it into
+    <temporary folder>: <error>`, each error as Windows gave it, and the `next:` line says to run
+    `ccwuji uninstall` from a copy of `ccwuji.exe` outside `<home>\.local\bin`.
 - This is Tao's form for `cctao.exe` (Tao's SPEC-platforms and ADR 0010), so the tools install alike.
 
 ## Orders

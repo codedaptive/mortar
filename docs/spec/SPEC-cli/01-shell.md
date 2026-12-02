@@ -39,7 +39,7 @@
   trailing `/**` matches everything inside; `/**/` matches zero or more folders. A leading `!` negates. The list is
   read in order and the last pattern that matches decides: a path is refused when that pattern is not negated.
   Unset, it is the default list in 02; `--save-refuse <pattern>` (repeatable, in order) replaces that list, and
-  `--save-refuse-none` empties it.
+  `--save-refuse-none` empties it (refused with `--save-refuse`, exit 2, naming both, as `--require-none` is).
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same
   values changes nothing; different values are refused unless `--replace`. Missing config: every other verb
   refuses with next step `ccwuji init`.
@@ -71,6 +71,8 @@
 - Actor: for agent verbs, `<zone>/<request>` from the record; for other verbs `--actor`, required, except
   `ccwuji guard-hook`: git runs it with git's own arguments, it moves nothing and records no op, so it takes no
   `--actor` (WO-cli-6). `--actor` on an agent verb is exit 2. An agent verb run in a zone folder is refused (exit 3), naming the folder's kind (S-81).
+  The rename's refs op, run before every verb that reads the store, records the actor `ccwuji` whatever the verb
+  (SPEC-oplog, "The rename's move", step 3).
 - Every verb that moves a ref: take the lock it needs (`join-<zone>`, `land` or `folders`) through oplog with_lock,
   run recover, then act (S-16). A held lock: exit 4, naming the holder and since when.
 

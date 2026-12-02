@@ -21,7 +21,7 @@ humans and AI agents to the maintained sources.
 
 - `ccwuji help` lists every verb with one line each.
 - `ccwuji help <verb>` and `ccwuji <verb> --help` print one verb's usage.
-- A command line that cannot be read exits 4, lists the verbs, and gives as its
+- A command line that cannot be read exits 2, lists the verbs, and gives as its
   next step the verb's usage line when the verb is known, or the list of verbs
   when it is not.
 - Every verb's last line is `next: <one step>`. `--version` prints its one line only, and the guard hook prints nothing when it allows a move.
@@ -59,7 +59,7 @@ Set-up and folder verbs, run by a harness or a person, with `--actor <name>`:
 Landing verbs, with `--actor <name>`:
 
 - `ccwuji squash <zone> [--message <text>]`: the caller's subject and body lead the squash message; the text carries no trailers
-- `ccwuji withdraw <zone>`: withdraw a zone's squash before it lands; JSON `withdrawn`; exit 0 when there is nothing to withdraw, exit 1 when it is published or landing
+- `ccwuji withdraw <zone>`: withdraw a zone's squash before it lands; JSON `withdrawn`; exit 0 when there is nothing to withdraw, exit 3 (refused) when it is published or landing
 - `ccwuji would-merge <commit or change ID>`
 - `ccwuji rereview <reviewed commit> <new commit>`
 - `ccwuji land <commit>`
@@ -84,12 +84,13 @@ Program verbs:
 ## Exit codes
 
 - 0: done, or already done (a repeat of a finished command)
-- 1: refused; the text says why, who owns the thing in the way, and what to do
-- 2: conflict; the files are listed
-- 3: busy; a lock is held, or a branch or snapshot ref moved while ccwuji save
+- 1: conflict; the files are listed
+- 2: usage or configuration: the command line could not be read, the command ran
+  outside a git repository, or the config it needs is missing or cannot be read
+- 3: refused; the text says why, who owns the thing in the way, and what to do
+- 4: busy; a lock is held, or a branch or snapshot ref moved while ccwuji save
   or ccwuji snapshot ran (repeat later); or a landing is in flight (finish it
   first with ccwuji publish or ccwuji back-out)
-- 4: usage
 - 5: failure; git or the disk failed. The report says what happened, and its
   next line says what to do: usually the same command again, sometimes a path
   to remove by hand first.

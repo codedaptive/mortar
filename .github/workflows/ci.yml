@@ -1,0 +1,40 @@
+# The unit and integration groups on Linux, macOS and Windows, on every push to develop and main: the same cargo
+# command the Windows run uses (scripts/windows_suite.sh prints it from the commit's tree; validation is not in it),
+# with the git isolation the Makefile gives every test (an empty global config, no system config).
+name: ci
+
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git for Windows' system config turns on core.autocrlf; the checkout keeps the commit's own line endings.
+      - name: Line endings as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup show active-toolchain || rustup default stable
+      - name: Fetch dependencies
+        run: cargo fetch --locked
+      - name: Unit and integration groups
+        run: |
+          suite=$(sh scripts/windows_suite.sh . HEAD)
+          printf '%s\n' "$suite"
+          : > "$RUNNER_TEMP/empty.gitconfig"
+          export GIT_CONFIG_GLOBAL="$RUNNER_TEMP/empty.gitconfig" GIT_CONFIG_NOSYSTEM=1
+          unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
+          $suite
