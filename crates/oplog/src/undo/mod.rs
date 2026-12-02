@@ -12,7 +12,6 @@ mod restore;
 mod undo;
 mod value_after_move;
 mod value_as_of_op;
-mod zero_oid_like;
 
 #[cfg(test)]
 mod caller_op_tests;
@@ -32,8 +31,6 @@ mod plan_undo_tests;
 mod value_after_move_tests;
 #[cfg(test)]
 mod value_as_of_op_tests;
-#[cfg(test)]
-mod zero_oid_like_tests;
 
 pub use check_restore_ref_names::check_restore_ref_names;
 pub use find_undo_target::find_undo_target;
@@ -48,4 +45,3 @@ pub(crate) use name_moves::name_moves;
 pub(crate) use plan_undo::plan_undo;
 pub(crate) use value_after_move::value_after_move;
 pub(crate) use value_as_of_op::value_as_of_op;
-pub(crate) use zero_oid_like::zero_oid_like;

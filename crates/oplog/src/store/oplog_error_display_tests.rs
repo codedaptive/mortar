@@ -92,8 +92,8 @@ fn mixed_names_op_key_and_each_ref_with_its_values() {
          old ones: \
          refs/heads/a planned absent -> aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, now aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; \
          refs/heads/b planned bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -> cccccccccccccccccccccccccccccccccccccccc, now absent; \
-         nothing was changed; find who moved them with mr log --ref <ref>, then close the op by hand \
-         with a done or failed record in the op log, since recover refuses every command until it is closed"
+         nothing was changed; find who moved them with ccwuji log --ref <ref>, then close the op by \
+         hand with a done or failed record in the op log, since recover refuses every command until it is closed"
     );
 }
 
@@ -160,7 +160,7 @@ fn nothing_to_undo_joins_the_refs() {
     assert_eq!(
         err.to_string(),
         "nothing to undo: no done op in the op log moved refs/heads/a, refs/heads/b; check the ref names with \
-         mr log --ref <ref>"
+         ccwuji log --ref <ref>"
     );
 }
 
@@ -199,13 +199,13 @@ fn moved_since_outside_wuji_says_no_logged_op_explains_it() {
 }
 
 #[test]
-fn unknown_op_names_the_op_and_says_find_it_with_mr_log() {
+fn unknown_op_names_the_op_and_says_find_it_with_ccwuji_log() {
     let err = OplogError::UnknownOp {
         op_id: "op-404".to_string(),
     };
     assert_eq!(
         err.to_string(),
-        "cannot restore: op op-404 is not in the op log; find the op id with mr log"
+        "cannot restore: op op-404 is not in the op log; find the op id with ccwuji log"
     );
 }
 

@@ -1,6 +1,6 @@
 //! pick_wuji_trailers: Wuji's three keys picked case-insensitively, other keys ignored, the last of a
 //! repeated key winning, the old Mortar- spelling read when the Wuji- one is absent and losing to it when
-//! both are there, and every malformed Change-Id of either spelling refused naming its text.
+//! both are there, and every malformed Change-Id of the spelling read refused naming its text.
 
 use super::{pick_wuji_trailers, WujiTrailers};
 use crate::change_id::{ChangeId, ChangeIdError};
@@ -106,9 +106,19 @@ fn malformed_then_valid_change_id_is_refused_naming_the_bad_one() {
 }
 
 #[test]
-fn malformed_old_change_id_beside_a_valid_new_one_is_refused_naming_it() {
+fn malformed_old_change_id_alone_is_refused_naming_it() {
     let bad = "kzlymxnwovpuqtrssrtqupvowxnymlz";
-    assert_refused_naming(&[("Wuji-Change-Id", ID_A), ("Mortar-Change-Id", bad)], bad);
+    assert_refused_naming(&[("Mortar-Change-Id", bad)], bad);
+}
+
+#[test]
+fn malformed_old_change_id_beside_a_valid_new_one_reads_the_new_one() {
+    let list = [
+        ("Wuji-Change-Id", "kzlymxnwovpuqtrssrtqupvowxnymlzk"),
+        ("Mortar-Change-Id", "kzlymxnwovpuqtrssrtqupvowxnymlz"),
+    ];
+    let picked = pick_wuji_trailers(&pairs(&list)).unwrap();
+    assert_eq!(picked.change_id.as_ref().map(ChangeId::as_str), Some("kzlymxnwovpuqtrssrtqupvowxnymlzk"));
 }
 
 #[test]

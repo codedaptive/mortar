@@ -1,5 +1,5 @@
-//! The one place the rule "the Wuji- spelling wins, else the old Mortar- one" is applied to a trailer's
-//! value.
+//! The rule "the Wuji- spelling wins, else the old Mortar- one" applied to a trailer's value;
+//! pick_wuji_trailers applies the same rule to choose the Change-Id spelling it parses.
 
 /// The value of the last pair in `pairs` whose key is `key`; when there is none, the value of the last pair
 /// whose key is `old_key`; None when neither is there. Keys match ASCII case-insensitively, as git matches

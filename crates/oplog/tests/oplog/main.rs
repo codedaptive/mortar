@@ -10,6 +10,7 @@ mod crash;
 mod json;
 mod locks;
 mod marked_lines;
+mod old_trailers;
 mod open_marked_intents;
 mod protection;
 mod protected_values;

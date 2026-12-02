@@ -1,9 +1,12 @@
-//! Wuji's trailers: Wuji-Change-Id, Wuji-Request, Wuji-Zone and Wuji-Squash-Of. The first three are
-//! picked from and turned into (key, value) pairs, and read and written through gitio; Wuji-Squash-Of is a
-//! key only here. A commit from before the rename carries the old Mortar- spelling of each: it is read
-//! as the old spelling of its Wuji- trailer, a Wuji- one winning when both are there, and never written.
+//! Wuji's trailers. Three of them, Wuji-Change-Id, Wuji-Request and Wuji-Zone, are picked from and turned
+//! into (key, value) pairs, and read and written through gitio here. A commit from before the rename
+//! carries their old Mortar- spelling: it is read here as the old spelling of its Wuji- trailer, a Wuji-
+//! one winning when both are there, and never written. Wuji-Squash-Of is only a key here, for land, which
+//! takes it in its own rename; no old spelling of it is read in oplog.
 
-mod old_trailer_keys;
+mod old_change_id_key;
+mod old_request_key;
+mod old_zone_key;
 mod pick_wuji_trailers;
 mod read_wuji_trailers;
 mod trailer_value;
@@ -16,7 +19,11 @@ mod wuji_trailers;
 mod write_wuji_trailers;
 
 #[cfg(test)]
-mod old_trailer_keys_tests;
+mod old_change_id_key_tests;
+#[cfg(test)]
+mod old_request_key_tests;
+#[cfg(test)]
+mod old_zone_key_tests;
 #[cfg(test)]
 mod pick_wuji_trailers_tests;
 #[cfg(test)]
@@ -30,7 +37,9 @@ mod wuji_trailer_keys_tests;
 #[cfg(test)]
 mod wuji_trailer_pairs_tests;
 
-pub use old_trailer_keys::{OLD_CHANGE_ID_KEY, OLD_REQUEST_KEY, OLD_SQUASH_OF_KEY, OLD_ZONE_KEY};
+pub use old_change_id_key::OLD_CHANGE_ID_KEY;
+pub use old_request_key::OLD_REQUEST_KEY;
+pub use old_zone_key::OLD_ZONE_KEY;
 pub use pick_wuji_trailers::pick_wuji_trailers;
 pub use read_wuji_trailers::read_wuji_trailers;
 pub use trailer_value::trailer_value;

@@ -2,8 +2,8 @@
 
 use gitio::Oid;
 
-use super::{last_mover, value_after_move, zero_oid_like};
-use crate::store::{move_changes, OplogError, OpRecord, RefMove};
+use super::{last_mover, value_after_move};
+use crate::store::{move_changes, zero_oid_like, OplogError, OpRecord, RefMove};
 
 /// For each move of `records[target]` that changes its ref, in order: a move from what the op left back to
 /// what the ref held before it (a create reverses to a delete, a delete to a create).

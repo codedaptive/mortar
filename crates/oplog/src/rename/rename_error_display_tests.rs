@@ -37,7 +37,7 @@ fn each_variant_reads_as_written() {
         ),
         (
             RenameError::Oplog(OplogError::UnknownOp { op_id: "op-1".into() }),
-            "moving the old refs: cannot restore: op op-1 is not in the op log; find the op id with mr log",
+            "moving the old refs: cannot restore: op op-1 is not in the op log; find the op id with ccwuji log",
         ),
     ];
     for (error, expected) in rows {

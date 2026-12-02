@@ -3,8 +3,7 @@
 use gitio::Oid;
 
 use super::renamed_ref_name;
-use crate::store::{OplogError, RefMove};
-use crate::undo::zero_oid_like;
+use crate::store::{zero_oid_like, OplogError, RefMove};
 
 /// For each old ref, in the given order: a create of its new name at its value (expected absent), then a delete of
 /// it (expected at its value, set to zeros of its id's length). A ref under neither old prefix is skipped. The Err
