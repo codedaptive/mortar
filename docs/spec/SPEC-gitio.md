@@ -65,7 +65,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     folder aside, putting it back empty when q64 fails, then asks q64, so its callers see git's behaviour (ADR 0008,
     ADR 0011). It takes a relative folder from the repository folder, as `worktree_remove` (q67) does.
   - A name starting with `-` is refused by `worktree_add` (q64) and `sparse_set`, `sparse_add` (q66). q64's branch
-    is a full ref Mortar names and its folder an absolute path, so Mortar never meets it; q66's folders come from
+    is a full ref Wuji names and its folder an absolute path, so Wuji never meets it; q66's folders come from
     the team's config, and one starting with `-` is a Git failure naming it.
   - `update_refs` (q52) refuses, before git runs, a delete that expects the ref absent (a move that changes
     nothing) as a Git failure. Undo and restore leave such a move out.
@@ -77,7 +77,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
     `core.hooksPath`. q47 fails there, as git does ("The empty string is not a valid path"), and gitio reads that
     failure as the empty value, so the guard check refuses it as it refuses every value it does not pass (SPEC-land
     06) (ADR 0013).
-- **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `MORTAR_OP=<op id>` on
+- **The op label.** An op's ref moves and its pushes carry ccvcslib's operation label (q72) `WUJI_OP=<op id>` on
   q52 and q69, through gitio's `update_refs_labelled` and `push_labelled` (`update_refs` and `push` are the same
   with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
   branches, never HEAD. The guard hook reads the label as before. The guard hook's own git calls take no slot,
@@ -87,9 +87,9 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 - **The two runs outside gitio move in.** folders' `make/attach_head.rs` asks q53 `put_on_branch`, and land's
   `guard/check_hooks_path.rs` reads q47 `hooks_folder` (its `configured`), each through a gitio operation. After this,
   no crate but gitio names ccvcslib, and no production code starts `git`.
-- **mr disk's object quarantine goes.** ccvcslib clears an inherited `GIT_OBJECT_DIRECTORY`, so `mr disk`'s joined
-  check (q57) writes the folder's blobs into the repository's store, as `mr status`'s check already does. They are
-  the blobs a save would write; those no ref reaches, git prunes.
+- **ccwuji disk's object quarantine goes.** ccvcslib clears an inherited `GIT_OBJECT_DIRECTORY`, so `ccwuji disk`'s
+  joined check (q57) writes the folder's blobs into the repository's store, as `ccwuji status`'s check already does.
+  They are the blobs a save would write; those no ref reaches, git prunes.
 - **The commit hooks ask q74 `commit_with_hooks`** (Bob's answer to W4, 2026-11-29; ADR 0006). gitio's
   `commit_hooks` and the runner pieces it kept are gone; gitio's `commit_with_hooks` asks q74 and answers as "Commit
   hooks" below says. ccvcslib runs pre-commit and commit-msg with `git hook run` on a private index holding the
@@ -159,6 +159,21 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   prove git's behaviour go when the operation moves: ccvcslib's own tests (`tests/vcs`) now prove it. The callers'
   tests in folders, snapshot, join, land and cli stay, and prove Wuji works on ccvcslib.
 
+## Step 3: paths on Windows (ADR 0026)
+- **`git_path(path: &Path) -> PathBuf`**: the form of a canonical path that git accepts as an argument. On Windows
+  std's canonicalize answers verbatim paths, which git refuses, so `\\?\C:\x` becomes `C:\x` and
+  `\\?\UNC\server\share\x` becomes `\\server\share\x`. Every other path comes back unchanged: a
+  `\\?\Volume{GUID}\...` path and one that is not valid UTF-8 included. On other platforms it is the identity.
+- **Every canonical path goes through it** before it is handed to git or compared with a path git gave. `common_dir`
+  answers its canonicalized store through `git_path`, so it compares equal to `git_dir`'s answer for the main
+  worktree.
+- **Folder paths in Windows' form.** On Windows each folder path gitio reads from git is answered with a backslash
+  for each forward slash, as `common_dir` already is: `toplevel`, `git_dir`, a `worktree_list` entry's path and
+  `hooks_path`. A path inside the repository (`changed_files`, `status_paths`, a tree entry) keeps git's forward
+  slash; a remote URL stays as git gives it; `hooks_path_configured` stays as written in the config. Elsewhere the
+  answers are unchanged.
+- **Tests.** ZUTs of `git_path` and of the slash conversion; the Windows run proves the rest.
+
 The sections below describe each operation as built before step 2. Their Returns still govern gitio's answers.
 Their git commands and runner rules now say how ccvcslib answers, and gitio no longer carries them.
 
@@ -168,10 +183,10 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   cwd override. Never a shell; args as a list.
 - Every run: clears inherited `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_PREFIX`, `GIT_OBJECT_DIRECTORY`,
   `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_NOGLOB_PATHSPECS`, `GIT_LITERAL_PATHSPECS`, `GIT_GLOB_PATHSPECS`,
-  `GIT_ICASE_PATHSPECS` (WO-gitio-4) unless the caller sets them (Mortar runs inside git hooks, which set them);
+  `GIT_ICASE_PATHSPECS` (WO-gitio-4) unless the caller sets them (Wuji runs inside git hooks, which set them);
   sets `LC_ALL=C`, `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0` for read commands. This list is gitio's runner
   before step 2. Since step 2, ccvcslib removes inherited git variables by its own list (its section 6) on every
-  run, whether or not Mortar's caller set them.
+  run, whether or not Wuji's caller set them.
 - `GitError{args, code, stderr}`: one error type; a non-zero exit is an error unless the caller says which codes
   are answers (merge-tree's 1 is an answer, not an error).
 - `Oid`: validated hex id, 40 (sha1) or 64 (sha256) chars.
@@ -221,13 +236,14 @@ Their git commands and runner rules now say how ccvcslib answers, and gitio no l
   commit-msg. The folder's own index and files are never written. No time limit, and the hooks take no slot. The
   commit holds `tree` whatever a hook adds to the index. No skip flag.
 - A caller that does not use the commit leaves it unreachable, and git's gc reaps it: squash's Same and
-  Unreadable, and a save whose commit-msg dropped or changed a Mortar trailer (it commits again with commit_tree).
-- Callers: mr save (and the save mr join makes of unsaved work first; refused: no commit, no branch move, no save
-  op, the index as it was; the safety snapshot taken before it stands, nothing joined), mr commit-files (zone and
-  integration folders) and land squash make their commit with it. On `Refused` (save: no commit, no branch move, no
-  save op, the index as it was; the safety snapshot taken before it stands; the others move nothing): cli exit 3,
-  the hook's output shown. mr snapshot, replays, resolved commits, partner merges, landing merges and remake_orphans
-  run no hooks (snapshot is the end-of-turn safety copy; the rest carry no new content, as git rebase and merge).
+  Unreadable, and a save whose commit-msg dropped or changed a Wuji trailer (it commits again with commit_tree).
+- Callers: ccwuji save (and the save ccwuji join makes of unsaved work first; refused: no commit, no branch move, no
+  save op, the index as it was; the safety snapshot taken before it stands, nothing joined), ccwuji commit-files (zone
+  and integration folders) and land squash make their commit with it. On `Refused` (save: no commit, no branch move,
+  no save op, the index as it was; the safety snapshot taken before it stands; the others move nothing): cli exit 3,
+  the hook's output shown. ccwuji snapshot, replays, resolved commits, partner merges, landing merges and
+  remake_orphans run no hooks (snapshot is the end-of-turn safety copy; the rest carry no new content, as git rebase
+  and merge).
 - Tests: ccvcslib's prove how the hooks run. The callers' tests stay: a refusing pre-commit and a refusing
   commit-msg, each with nothing committed; a commit-msg edit kept.
 

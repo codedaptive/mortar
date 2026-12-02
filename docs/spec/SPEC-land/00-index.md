@@ -5,7 +5,7 @@ after a publish), §4 (the guard), §5 (bisect, backup), SPEC-branch-flow-v5.5 �
 Crate `land` depends on join and snapshot (Layout), and on gitio and oplog below them. One file per order here.
 
 Rules for every order (settled calls S-56..S-61 in team/settled.md):
-- `LandRefs {origin_branch, integration_branch, remote}` comes from the caller on every call (S-56). Mortar holds
+- `LandRefs {origin_branch, integration_branch, remote}` comes from the caller on every call (S-56). Wuji holds
   no default names. The protected list is the origin branch (S-29); integration is guarded but may go back to origin.
 - The caller (cli) holds lock `land` and has run oplog recover (S-16), reads folder records, and moves folders
   (S-23, S-47). land moves refs only, every move through oplog apply or apply_protected, with its expected old value.
@@ -21,7 +21,7 @@ Rules for every order (settled calls S-56..S-61 in team/settled.md):
 | WO-land-3 land, back out | 03-land.md | WO-land-1 |
 | WO-land-4 publish | 04-publish.md | WO-land-3, WO-gitio-13 (push, fetch) |
 | WO-land-5 after a publish | 05-after-publish.md | WO-land-4 |
-| WO-land-6 the guard | 06-guard.md | WO-oplog-9 (MORTAR_OP), WO-gitio-13 (hooks path) |
+| WO-land-6 the guard | 06-guard.md | WO-oplog-9 (WUJI_OP), WO-gitio-13 (hooks path) |
 | WO-land-7 bisect | 07-bisect.md | WO-gitio-13 (first_parent_list); a gitio fill of the probe worktree; snapshot's exported runner (WO-snapshot-5, S-76) (S-78) |
 | WO-land-8 backup to the remote | 08-backup.md | WO-gitio-13 |
 | WO-gitio-13, WO-oplog-9 | 09-below.md | - |

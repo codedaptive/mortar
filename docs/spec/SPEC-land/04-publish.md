@@ -7,7 +7,7 @@
   the local origin branch to it, back_out, and the answer says to land again (v5.5 §8 step 4).
 - Step 2, the local origin branch: one apply_protected op, expected -> new (a fast-forward by construction; S-29
   refuses anything else). Then the clean-up (finish_publish). For each member of the batch in landing order (M9 G9,
-  S-241), when `refs/mortar/squash/<zone>` still holds that member's squash, one `publish-squash` op with its
+  S-241), when `refs/wuji/squash/<zone>` still holds that member's squash, one `publish-squash` op with its
   change ID deletes it. A ref already gone, or holding another commit (the zone squashed again during the landing),
   is left alone. Then the landing state is removed. A repeat after a kill finishes once. One push and one origin
   move serve the whole batch. The push and origin ops carry the newest member's change ID.
@@ -17,7 +17,7 @@
 - Kill between step 1 and 2: the repeat finds its open push intent by its key, reads the remote, closes the intent
   (Done when the remote contains `new`, Failed at `expected`), then skips the push when the remote contains `new`
   and finishes step 2 (S-110).
-  Status and the landing state report an open push intent: "a publish was interrupted; next: mr publish".
+  Status and the landing state report an open push intent: "a publish was interrupted; next: ccwuji publish".
 - After a push error, publish re-reads the remote; not at `expected` is OriginMoved (the guard's pre-push may refuse
   before git's lease does) (S-103), unless the remote contains `new` (next line).
 - A remote at or past `new` (`new` is the remote's tip or its ancestor): the push landed. Published {origin: new}, the
@@ -30,12 +30,12 @@
 - Origin is never moved backward by any path here.
 
 ## publish with push off (M9 G4, S-217)
-- The caller passes push = false (cli `mr publish --no-push`): for a repository whose published branch is itself the
-  gated one, where a check comes between the publish and the push, which then comes from the checker's own clone
+- The caller passes push = false (cli `ccwuji publish --no-push`): for a repository whose published branch is itself
+  the gated one, where a check comes between the publish and the push, which then comes from the checker's own clone
   (Bob #4728, S-222). A team whose base is develop uses the plain publish.
 - Step 1 does not run: no push, no remote intent, the remote is not read.
 - A push intent of this publish still open (a push-on run killed between its steps): refused, nothing changed; next
-  `mr publish`, which reads the remote and closes it (S-220).
+  `ccwuji publish`, which reads the remote and closes it (S-220).
 - Step 2 as above: one apply_protected op, local origin expected -> new, then the clean-up op.
 - Local origin already at `new`: the clean-up, Published (the repeat after a kill between step 2 and the clean-up).
 - Local origin anywhere else: OriginMoved {found: the local value}, back_out, land again; nothing is fetched.

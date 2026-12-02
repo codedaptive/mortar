@@ -2,18 +2,18 @@
 
 ## after_publish(git, refs, published_zone, other_zones, actor) -> Vec<ZoneMove>
 - The caller passes `other_zones`: the zones it wants moved now. A zone mid-test is left out by the caller and
-  moved later with the same call (which zone is testing is not Mortar's to know).
+  moved later with the same call (which zone is testing is not Wuji's to know).
 - After a batch (M9 G9, S-241), the caller makes one call per published member zone, each naming that zone as
   the published zone. The other zones go in any one call's `other_zones`, and no member of the batch is ever
   among them (S-236: a published zone passed as a plain zone replays its published commits again). Each member's
   squash is found on origin's first-parent line by its own trailers, so the order of the calls does not matter.
   No change to after_publish.
-- The publishing zone: its tip == the published squash's Mortar-Squash-Of -> one op puts `zone/<zone>` on origin.
+- The publishing zone: its tip == the published squash's Wuji-Squash-Of -> one op puts `zone/<zone>` on origin.
   It moved since (requests joined after the squash): replay(squash-of, tip, origin) and one op moves it there.
   Squash-of no longer in the zone (an earlier after_publish replayed the zone, S-58's older reviewed squash): the
-  source is its replayed counterpart, read from `refs/mortar/replayed/<zone>/<squash-of>`; the replay starts there.
+  source is its replayed counterpart, read from `refs/wuji/replayed/<zone>/<squash-of>`; the replay starts there.
 - Replay records (S-118 as amended by S-121): every op that moves a zone by a replay writes
-  `refs/mortar/replayed/<zone>/<old>` for each commit it replayed (from join's replay_mapped) and carries forward
+  `refs/wuji/replayed/<zone>/<old>` for each commit it replayed (from join's replay_mapped) and carries forward
   the records it holds; the record is read first and the source is not read when a record holds. The publishing
   zone's after_publish deletes, in its zone-move op, the published source's own record and every record of that
   zone whose value is at or behind the commit the zone holds for that source. When the zone holds neither the

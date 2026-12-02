@@ -11,6 +11,6 @@
 | is_ancestor | `merge-base --is-ancestor <a> <b>` (exit 1 = no, an answer) | bool |
 
 ## WO-oplog-9
-- apply and apply_protected run their update_refs with `MORTAR_OP=<op_id>` in the run's env, and offer the same
+- apply and apply_protected run their update_refs with `WUJI_OP=<op_id>` in the run's env, and offer the same
   env to a caller's push inside an open intent (publish, backup), so the guard's hooks can match the move (S-60).
 - `open_intent(op_id)` exported for the hook: the intent's moves, or none.
