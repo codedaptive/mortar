@@ -22,7 +22,7 @@ Two words you need. A **zone** is a part of the repository one group of agents o
 |---|---|
 | A coding agent working in a folder Wuji made | "If you are an agent in a request folder", below |
 | Asked "would this help us?" or "install this" | "Does Wuji fit" and "Installing for a user", below |
-| Building a harness or script on top of Wuji | [`README.md`](README.md): "Setting up a repository", "Landing", "Output, exit codes and help" |
+| Building a harness or script on top of Wuji | [`README.md`](README.md): "Setting up a repository", "Landing", "Output and exit codes" |
 | Changing Wuji's own code | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
 ## Reading order
@@ -114,7 +114,7 @@ Ask before you install anything. Then:
 
 Safety rules:
 
-- **Try Wuji in a scratch repository first.** The README's "A first run" makes one. Do not point a first run at the user's real repository.
+- **Try Wuji in a scratch repository first.** The README's "Quick start" makes one. Do not point a first run at the user's real repository.
 - **`ccwuji init` and `ccwuji guard install` change a repository's git folder.** `ccwuji init` writes a config there. `ccwuji guard install` adds two git hooks that refuse direct moves of the origin and integration branches. Get the user's agreement before running either in a repository they care about.
 - **Do not edit shell startup files without approval.** If `~/.local/bin` is not on the path, tell the user.
 - **Do not delete lock files, the operation log or hooks by hand.** Wuji takes over a lock whose holder on this machine has died, and it never overwrites a hook it did not write.

@@ -7,7 +7,7 @@ Wuji's documents are few on purpose. The program explains itself: every verb end
 ## How to find what you want
 
 **You are new and want to know what this is.**
-Read the top of [`../README.md`](../README.md): what Wuji is, who it is for and what it is not. Then "A first run", which takes a scratch repository from nothing to one joined request.
+Read the top of [`../README.md`](../README.md): what Wuji is, who it is for and what it is not. Then "Quick start", which takes a scratch repository from nothing to one joined request.
 
 **You are an AI deciding whether Wuji helps, or asked to install it.**
 [`../AI_START_HERE.md`](../AI_START_HERE.md) says what to read and in what order, what not to promise, and how to install without surprising the user. [`../llms.txt`](../llms.txt) is the compact index.
@@ -19,13 +19,13 @@ Read the top of [`../README.md`](../README.md): what Wuji is, who it is for and 
 [`../README.md`](../README.md), "Setting up a repository": `ccwuji init` and each of its flags, the guard, and the folder verbs.
 
 **You are writing the script that lands work.**
-[`../README.md`](../README.md), "Landing" for the verbs in order, and "Output, exit codes and help" for the `--json` object and the exit codes a script reads.
+[`../README.md`](../README.md), "Landing" for the verbs in order, and "Output and exit codes" for the `--json` object and the exit codes a script reads.
 
 **You want to know what a verb takes.**
 Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines live in one place in the code, [`../crates/cli/src/args/verbs.rs`](../crates/cli/src/args/verbs.rs) and the `*_spec.rs` files beside it.
 
 **You want to know what Wuji writes into a repository.**
-[`../README.md`](../README.md), "What Wuji keeps in the repository": the files under git's folder, the branches and the hidden refs.
+[`../llms.txt`](../llms.txt), "Where Wuji keeps things": the files under git's folder, the branches and the hidden refs.
 
 **You want to know what the guard protects, and what it does not.**
 [`../README.md`](../README.md), "The guard", then [`../SECURITY.md`](../SECURITY.md), which lists the limits plainly.
@@ -46,7 +46,7 @@ Ask the program: `ccwuji help <verb>` or `ccwuji <verb> --help`. The usage lines
 
 | Document | What it holds |
 |---|---|
-| [`../README.md`](../README.md) | What Wuji is and is not, install, a first run, every verb, output and exit codes, the guard, what is kept in the repository, status and license |
+| [`../README.md`](../README.md) | What Wuji is and is not, install, a quick start, every verb, output and exit codes, the guard, how it fits Code Chi, license |
 | [`../AI_START_HERE.md`](../AI_START_HERE.md) | The reading order for an AI, whether Wuji fits, the agent's rules, installing for a user, troubleshooting |
 | [`../llms.txt`](../llms.txt) | The index for machine readers: documents, verbs, exit codes, paths, code map |
 | [`../SECURITY.md`](../SECURITY.md) | What Wuji does to stay safe, what it does not defend against, how to report a vulnerability |
