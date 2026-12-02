@@ -6,7 +6,8 @@
 - Wuji's own binary search (S-61): for each probe, a detached throwaway worktree at that commit (gitio
   worktree_add --detach, under the system temp dir), the caller's command run in it with the timeout and in its own
   process group (as S-37), exit 0 = pass. The worktree is removed after each probe, also on failure. On Windows
-  there is no process group, so a probe past its timeout has only its own process killed (SPEC-snapshot, ADR 0024).
+  the probe runs in a job object of its own instead, and a probe past its timeout has the whole job ended
+  (SPEC-snapshot, SPEC-platforms On Windows 3, ADR 0029).
 - No `git bisect` state is written in any folder or the store. No ref moves.
 - Answers the first failing commit, with the change ID and zone from its squash's trailers (through the merge's
   second parent when the landing was a merge). failed passes, or last_pass fails: NotFound saying which.

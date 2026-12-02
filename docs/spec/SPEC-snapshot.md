@@ -53,8 +53,9 @@ gitio, oplog. Ref form: S-19.
 - The caller must set a timeout: it is required, with no default and no "no limit". The formatter starts as the
   leader of its own process group; past the timeout the whole group is killed, so nothing it started outlives the
   limit or writes into the snapshot. It is listed as failed (timed out) and the snapshot goes ahead (S-35, S-37;
-  WO-snapshot-4b, 4c). Unix process groups only. On Windows there is no process group: past the timeout only the
-  formatter's own process is killed, so a process it started can outlive the limit (SPEC-platforms, ADR 0024).
+  WO-snapshot-4b, 4c). On Windows, which has no process group, the formatter starts in a job object of its own and
+  past the timeout the whole job is ended, so there too nothing it started outlives the limit (SPEC-platforms On
+  Windows 3, ADR 0029).
 - All paths go in one argv, unbatched: too many paths fails the spawn, listed as a formatter failure naming the
   cause, and the snapshot goes ahead (S-35).
 - Conflicted paths are never formatted: a formatter must not rewrite conflict markers; resolve (WO-join-3) owns
