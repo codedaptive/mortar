@@ -17,6 +17,10 @@ mod takeover_guards;
 mod with_lock;
 mod undo_restore;
 mod recovery;
+mod rename_layout;
+#[cfg(unix)] // SIGKILL
+mod rename_kill;
+mod rename_race;
 mod ref_names;
 mod restore_ref_names;
 mod recoverable;

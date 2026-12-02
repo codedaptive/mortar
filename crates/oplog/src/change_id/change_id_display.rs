@@ -1,4 +1,4 @@
-//! How a change ID prints: its 32 chars, as the Mortar-Change-Id trailer carries it.
+//! How a change ID prints: its 32 chars, as the Wuji-Change-Id trailer carries it.
 
 use std::fmt;
 

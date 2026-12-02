@@ -16,7 +16,7 @@ fn guard(pid: u32, since: u64) -> LockRecord {
 #[test]
 fn held_gives_both_guards_in_order() {
     let err = LockError::Held {
-        path: PathBuf::from("/repo/.git/mortar/locks/land.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/land.lock"),
         holder: guard(4242, 1763030400),
         removed_guards: vec![guard(101, 1763030100), guard(202, 1763030200)],
     };
@@ -26,7 +26,7 @@ fn held_gives_both_guards_in_order() {
 #[test]
 fn io_gives_its_one_guard() {
     let err = LockError::Io {
-        path: PathBuf::from("/repo/.git/mortar/locks"),
+        path: PathBuf::from("/repo/.git/wuji/locks"),
         source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied here"),
         removed_guards: vec![guard(303, 1763030300)],
     };

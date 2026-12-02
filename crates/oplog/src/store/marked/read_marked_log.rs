@@ -12,7 +12,7 @@ use crate::store::{oplog_path, OplogError};
 
 use super::{decode_marked_log, MarkedLog};
 
-/// The log at `<common>/mortar/oplog.jsonl`; a missing file is an empty log.
+/// The log at `<common>/wuji/oplog.jsonl`; a missing file is an empty log.
 pub fn read_marked_log(common: &Path) -> Result<MarkedLog, OplogError> {
     let path = oplog_path(common);
     match std::fs::read(&path) {

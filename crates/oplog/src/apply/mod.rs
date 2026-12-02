@@ -1,5 +1,5 @@
 //! Applying an op: the repeat-safe lookup, the ref name check, the intent, the one ref transaction carrying the
-//! op label (MORTAR_OP naming the op for the guard hook), and its closing record; apply_with_values is the
+//! op label (WUJI_OP naming the op for the guard hook), and its closing record; apply_with_values is the
 //! entry point that writes the caller's values in the intent and closing record, apply the one with none; and
 //! running work under a held lock, logging the lock's guard removals and takeover first; and opening a remote
 //! intent, marked with the remote, with no ref transaction.
@@ -15,7 +15,6 @@ mod find_done_record;
 mod guard_removal_op;
 mod guard_removal_ops;
 mod held_lock_error;
-mod mortar_op_env;
 mod new_op_id;
 mod op_id_from_parts;
 mod op_label;
@@ -27,6 +26,7 @@ mod remote_intent_verdict;
 mod takeover_op;
 mod valued_outcome;
 mod with_lock;
+mod wuji_op_env;
 
 #[cfg(test)]
 mod check_ref_moves_tests;
@@ -56,7 +56,6 @@ pub use apply_outcome::ApplyOutcome;
 pub use apply_with_values::apply_with_values;
 pub use find_done_record::find_done_record;
 pub use held_lock_error::HeldLockError;
-pub use mortar_op_env::MORTAR_OP_ENV;
 pub use new_op_id::new_op_id;
 pub use op_label::op_label;
 pub use open_remote_intent::open_remote_intent;
@@ -64,6 +63,9 @@ pub use remote_intent_outcome::RemoteIntentOutcome;
 pub use takeover_op::takeover_op;
 pub use valued_outcome::ValuedOutcome;
 pub use with_lock::with_lock;
+/// Removed in rename set 2: the old name of WUJI_OP_ENV.
+pub use wuji_op_env::WUJI_OP_ENV as MORTAR_OP_ENV;
+pub use wuji_op_env::WUJI_OP_ENV;
 
 pub(crate) use check_ref_moves::check_ref_moves;
 pub(crate) use check_ref_names::check_ref_names;

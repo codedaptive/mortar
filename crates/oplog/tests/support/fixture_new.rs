@@ -14,7 +14,7 @@ impl Fixture {
             });
             Oid::parse(String::from_utf8(output.stdout).unwrap().trim_end()).unwrap()
         });
-        for name in ["refs/mortar/a", "refs/mortar/b"] {
+        for name in ["refs/wuji/a", "refs/wuji/b"] {
             set_ref(&git, name, &objects[0]);
         }
         let common = repo.path.join(".git");

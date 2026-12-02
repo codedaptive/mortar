@@ -12,7 +12,7 @@ fn work_observes_the_named_lock_and_success_or_work_error_always_releases_it() {
         (LockName::Join("sample".into()), "join-sample.lock")] {
         for fail in [false, true] {
             let f = Fixture::new();
-            let path = f.common.join("mortar/locks").join(filename);
+            let path = f.common.join("wuji/locks").join(filename);
             let before = refs(&f);
             let called = Cell::new(0);
             let result = with_lock(&f.git, &f.common, &name, "closure-key", &KillPidProbe, || {
@@ -42,7 +42,7 @@ fn stale_holder_takeover_is_durable_before_work_and_moves_no_ref() {
     // Joins real child death -> stale lock acquire -> durable takeover op -> closure entry and release.
     let f = Fixture::new();
     let stale = record(dead_pid(), "dead-holder");
-    let path = f.common.join("mortar/locks/land.lock");
+    let path = f.common.join("wuji/locks/land.lock");
     put(&path, &stale);
     let before = refs(&f);
     with_lock(&f.git, &f.common, &LockName::Land, "take-over", &KillPidProbe, || {
@@ -151,8 +151,8 @@ fn guard_fixture() -> (Fixture, PathBuf, PathBuf, LockRecord, LockRecord) {
     assert_ne!(stale.pid, guard.pid);
     assert!(one.wait().unwrap().success()); assert!(two.wait().unwrap().success());
     assert!(!KillPidProbe.pid_alive(stale.pid)); assert!(!KillPidProbe.pid_alive(guard.pid));
-    let path = f.common.join("mortar/locks/land.lock");
-    let guard_path = f.common.join("mortar/locks/land.lock.takeover");
+    let path = f.common.join("wuji/locks/land.lock");
+    let guard_path = f.common.join("wuji/locks/land.lock.takeover");
     put(&path, &stale); put(&guard_path, &guard);
     (f, path, guard_path, stale, guard)
 }

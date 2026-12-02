@@ -23,24 +23,24 @@ fn assert_names_holder(text: &str, path: &str) {
 #[test]
 fn held_names_holder_path_and_says_wait() {
     let err = LockError::Held {
-        path: PathBuf::from("/repo/.git/mortar/locks/land.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/land.lock"),
         holder: holder(),
         removed_guards: Vec::new(),
     };
     let text = err.to_string();
-    assert_names_holder(&text, "/repo/.git/mortar/locks/land.lock");
+    assert_names_holder(&text, "/repo/.git/wuji/locks/land.lock");
     assert!(text.contains("wait for it to finish"), "{text}");
 }
 
 #[test]
 fn takeover_in_progress_names_guard_holder_and_removal() {
     let err = LockError::TakeoverInProgress {
-        path: PathBuf::from("/repo/.git/mortar/locks/land.lock.takeover"),
+        path: PathBuf::from("/repo/.git/wuji/locks/land.lock.takeover"),
         holder: holder(),
         removed_guards: Vec::new(),
     };
     let text = err.to_string();
-    assert_names_holder(&text, "/repo/.git/mortar/locks/land.lock.takeover");
+    assert_names_holder(&text, "/repo/.git/wuji/locks/land.lock.takeover");
     assert!(text.contains("running or crashed"), "{text}");
     assert!(text.contains("by hand"), "{text}");
 }
@@ -48,34 +48,34 @@ fn takeover_in_progress_names_guard_holder_and_removal() {
 #[test]
 fn not_ours_with_holder_names_holder() {
     let err = LockError::NotOurs {
-        path: PathBuf::from("/repo/.git/mortar/locks/join-zone-a.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/join-zone-a.lock"),
         holder: Some(holder()),
     };
     let text = err.to_string();
-    assert_names_holder(&text, "/repo/.git/mortar/locks/join-zone-a.lock");
+    assert_names_holder(&text, "/repo/.git/wuji/locks/join-zone-a.lock");
     assert!(text.contains("leave it, its holder releases it"), "{text}");
 }
 
 #[test]
 fn not_ours_without_file_says_no_lock_file() {
     let err = LockError::NotOurs {
-        path: PathBuf::from("/repo/.git/mortar/locks/join-zone-a.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/join-zone-a.lock"),
         holder: None,
     };
     let text = err.to_string();
-    assert!(text.contains("/repo/.git/mortar/locks/join-zone-a.lock"), "{text}");
+    assert!(text.contains("/repo/.git/wuji/locks/join-zone-a.lock"), "{text}");
     assert!(text.contains("no lock file, so nothing to release"), "{text}");
 }
 
 #[test]
 fn contended_names_path_and_says_try_again() {
     let err = LockError::Contended {
-        path: PathBuf::from("/repo/.git/mortar/locks/land.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/land.lock"),
         removed_guards: Vec::new(),
     };
     assert_eq!(
         err.to_string(),
-        "/repo/.git/mortar/locks/land.lock changed hands repeatedly while acquiring; try again"
+        "/repo/.git/wuji/locks/land.lock changed hands repeatedly while acquiring; try again"
     );
 }
 
@@ -96,12 +96,12 @@ fn bad_record_names_the_reason() {
 #[test]
 fn malformed_names_path_and_reason() {
     let err = LockError::Malformed {
-        path: Some(PathBuf::from("/repo/.git/mortar/locks/land.lock")),
+        path: Some(PathBuf::from("/repo/.git/wuji/locks/land.lock")),
         reason: "has 3 lines, not 4".to_string(),
         removed_guards: Vec::new(),
     };
     let text = err.to_string();
-    assert!(text.contains("/repo/.git/mortar/locks/land.lock"), "{text}");
+    assert!(text.contains("/repo/.git/wuji/locks/land.lock"), "{text}");
     assert!(text.contains("has 3 lines, not 4"), "{text}");
     assert!(text.contains("then remove it by hand"), "{text}");
 }
@@ -115,7 +115,7 @@ fn malformed_without_path_names_reason() {
     };
     let text = err.to_string();
     assert!(text.contains("pid is empty"), "{text}");
-    assert!(text.contains("mortar did not write this text, so check what did"), "{text}");
+    assert!(text.contains("Wuji did not write this text, so check what did"), "{text}");
 }
 
 #[test]
@@ -128,12 +128,12 @@ fn host_unknown_names_the_reason() {
 #[test]
 fn io_names_path_and_cause() {
     let err = LockError::Io {
-        path: PathBuf::from("/repo/.git/mortar/locks"),
+        path: PathBuf::from("/repo/.git/wuji/locks"),
         source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied here"),
         removed_guards: Vec::new(),
     };
     let text = err.to_string();
-    assert!(text.contains("/repo/.git/mortar/locks"), "{text}");
+    assert!(text.contains("/repo/.git/wuji/locks"), "{text}");
     assert!(text.contains("denied here"), "{text}");
     assert!(text.contains("check that path's folder and its permissions, then run again"), "{text}");
 }

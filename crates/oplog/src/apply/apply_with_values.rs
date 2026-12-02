@@ -12,7 +12,7 @@
 //! intent then a failed record naming the ref and its actual value, both carrying the values
 //! (tests/oplog/values.rs); an op with no moves closes done (tests/oplog/takeover_guards.rs); an all-zero new
 //! deletes the ref (tests/oplog/undo_restore.rs); a reference-transaction hook sees the op label,
-//! MORTAR_OP=<op_id>, on the transaction (tests/oplog/attribution.rs). Integration tests should cover: a move with an empty ref name or one
+//! WUJI_OP=<op_id>, on the transaction (tests/oplog/attribution.rs). Integration tests should cover: a move with an empty ref name or one
 //! holding a NUL is refused with OplogError::BadMove before anything is written; a stale refusal of an absent ref
 //! records its actual value as null; a git failure in the transaction returns OplogError::Git with the intent left
 //! open; an error reading the refused ref after a stale refusal returns that error with the intent open; a kill
@@ -28,7 +28,7 @@ use crate::store::{
     append_valued_record, intent_record, read_ref_value, read_valued_log, unix_now, Op, OplogError,
 };
 
-/// Runs `op` against the log at `<common>/mortar/oplog.jsonl` and the refs of `git`, writing `values` (the
+/// Runs `op` against the log at `<common>/wuji/oplog.jsonl` and the refs of `git`, writing `values` (the
 /// caller's name/value pairs, in the caller's order) in the intent and the closing record.
 ///
 /// The caller runs recover first, as every command does at its start. Without it, a repeat after a kill
@@ -40,7 +40,7 @@ use crate::store::{
 /// refuses returns BadMove before the intent is written, so nothing is left open; a git failure while checking
 /// returns OplogError::Git, also with nothing written.
 ///
-/// The transaction runs through update_refs_labelled with the op label, MORTAR_OP=<op.op_id> (op_label), so the
+/// The transaction runs through update_refs_labelled with the op label, WUJI_OP=<op.op_id> (op_label), so the
 /// guard hook can match it to the open intent; the name check and the read after a stale refusal run unlabelled.
 ///
 /// The transaction runs even with no moves: git accepts an empty one. A git error in the transaction returns

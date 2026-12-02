@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// `<common>/mortar/oplog.jsonl`.
+/// `<common>/wuji/oplog.jsonl`.
 pub fn oplog_path(common: &Path) -> PathBuf {
-    common.join("mortar").join("oplog.jsonl")
+    common.join("wuji").join("oplog.jsonl")
 }

@@ -5,9 +5,9 @@ use gitio::Oid;
 use oplog::{apply, oplog_path, read_op_log, restore, undo, ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 use std::fs;
 
-const A: &str = "refs/mortar/a";
-const B: &str = "refs/mortar/b";
-const C: &str = "refs/mortar/created";
+const A: &str = "refs/wuji/a";
+const B: &str = "refs/wuji/b";
+const C: &str = "refs/wuji/created";
 
 #[test]
 fn undo_reverses_create_update_and_delete_as_one_op_and_repeat_does_not_redo_it() {

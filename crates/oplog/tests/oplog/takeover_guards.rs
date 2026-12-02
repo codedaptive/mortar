@@ -179,8 +179,8 @@ fn guard_case() -> GuardCase {
     let stale = LockRecord { pid: stale_pid, ..holder("stale-lock") };
     let dead_guard = LockRecord { pid: guard_pid, ..holder("dead-guard") };
     let me = holder("new-owner");
-    let path = f.common.join("mortar/locks/land.lock");
-    let guard = f.common.join("mortar/locks/land.lock.takeover");
+    let path = f.common.join("wuji/locks/land.lock");
+    let guard = f.common.join("wuji/locks/land.lock.takeover");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     write_record(&path, &stale);
     write_record(&guard, &dead_guard);
@@ -189,7 +189,7 @@ fn guard_case() -> GuardCase {
 
 fn reap_path(c: &GuardCase) -> PathBuf {
     // The reap-guard path spelled out literally, not built by the production path helper.
-    c.f.common.join(format!("mortar/locks/land.lock.takeover.reap-{}-100", c.dead_guard.pid))
+    c.f.common.join(format!("wuji/locks/land.lock.takeover.reap-{}-100", c.dead_guard.pid))
 }
 
 /// The record as lock file text, spelled out: four `name=value` lines, pid, host, key, since.

@@ -1,34 +1,62 @@
-//! Mortar's trailers: Mortar-Change-Id, Mortar-Request, Mortar-Zone and Mortar-Squash-Of. The
-//! first three are picked from and turned into (key, value) pairs, and read and written
-//! through gitio; Mortar-Squash-Of is a key only here.
+//! Wuji's trailers: Wuji-Change-Id, Wuji-Request, Wuji-Zone and Wuji-Squash-Of. The first three are
+//! picked from and turned into (key, value) pairs, and read and written through gitio; Wuji-Squash-Of is a
+//! key only here. A commit from before the rename carries the old Mortar- spelling of each: it is read
+//! as the old spelling of its Wuji- trailer, a Wuji- one winning when both are there, and never written.
 
-mod mortar_trailer_error;
-mod mortar_trailer_error_display;
-mod mortar_trailer_error_source;
-mod mortar_trailer_keys;
-mod mortar_trailer_pairs;
-mod mortar_trailers;
-mod pick_mortar_trailers;
-mod read_mortar_trailers;
-mod write_mortar_trailers;
+mod old_trailer_keys;
+mod pick_wuji_trailers;
+mod read_wuji_trailers;
+mod trailer_value;
+mod wuji_trailer_error;
+mod wuji_trailer_error_display;
+mod wuji_trailer_error_source;
+mod wuji_trailer_keys;
+mod wuji_trailer_pairs;
+mod wuji_trailers;
+mod write_wuji_trailers;
 
 #[cfg(test)]
-mod mortar_trailer_error_display_tests;
+mod old_trailer_keys_tests;
 #[cfg(test)]
-mod mortar_trailer_error_source_tests;
+mod pick_wuji_trailers_tests;
 #[cfg(test)]
-mod mortar_trailer_keys_tests;
+mod trailer_value_tests;
 #[cfg(test)]
-mod mortar_trailer_pairs_tests;
+mod wuji_trailer_error_display_tests;
 #[cfg(test)]
-mod pick_mortar_trailers_tests;
+mod wuji_trailer_error_source_tests;
+#[cfg(test)]
+mod wuji_trailer_keys_tests;
+#[cfg(test)]
+mod wuji_trailer_pairs_tests;
 
-pub use mortar_trailer_error::MortarTrailerError;
-pub use mortar_trailer_keys::{MORTAR_CHANGE_ID_KEY, MORTAR_SQUASH_OF_KEY, MORTAR_ZONE_KEY};
-pub use mortar_trailer_pairs::mortar_trailer_pairs;
-pub use mortar_trailers::MortarTrailers;
-pub use pick_mortar_trailers::pick_mortar_trailers;
-pub use read_mortar_trailers::read_mortar_trailers;
-pub use write_mortar_trailers::write_mortar_trailers;
+pub use old_trailer_keys::{OLD_CHANGE_ID_KEY, OLD_REQUEST_KEY, OLD_SQUASH_OF_KEY, OLD_ZONE_KEY};
+pub use pick_wuji_trailers::pick_wuji_trailers;
+pub use read_wuji_trailers::read_wuji_trailers;
+pub use trailer_value::trailer_value;
+pub use wuji_trailer_error::WujiTrailerError;
+pub use wuji_trailer_keys::{WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY, WUJI_ZONE_KEY};
+pub use wuji_trailer_pairs::wuji_trailer_pairs;
+pub use wuji_trailers::WujiTrailers;
+pub use write_wuji_trailers::write_wuji_trailers;
 
-pub(crate) use mortar_trailer_keys::MORTAR_REQUEST_KEY;
+pub(crate) use wuji_trailer_keys::WUJI_REQUEST_KEY;
+
+/// Removed in rename set 2: the old name of WUJI_CHANGE_ID_KEY.
+pub use wuji_trailer_keys::WUJI_CHANGE_ID_KEY as MORTAR_CHANGE_ID_KEY;
+/// Removed in rename set 2: the old name of WUJI_ZONE_KEY.
+pub use wuji_trailer_keys::WUJI_ZONE_KEY as MORTAR_ZONE_KEY;
+/// Removed in rename set 2: the old name of WUJI_SQUASH_OF_KEY.
+pub use wuji_trailer_keys::WUJI_SQUASH_OF_KEY as MORTAR_SQUASH_OF_KEY;
+/// Removed in rename set 2: the old name of WujiTrailers.
+pub use wuji_trailers::WujiTrailers as MortarTrailers;
+/// Removed in rename set 2: the old name of WujiTrailerError.
+pub use wuji_trailer_error::WujiTrailerError as MortarTrailerError;
+/// Removed in rename set 2: the old name of wuji_trailer_pairs.
+pub use wuji_trailer_pairs::wuji_trailer_pairs as mortar_trailer_pairs;
+/// Removed in rename set 2: the old name of pick_wuji_trailers.
+pub use pick_wuji_trailers::pick_wuji_trailers as pick_mortar_trailers;
+/// Removed in rename set 2: the old name of read_wuji_trailers.
+pub use read_wuji_trailers::read_wuji_trailers as read_mortar_trailers;
+/// Removed in rename set 2: the old name of write_wuji_trailers.
+pub use write_wuji_trailers::write_wuji_trailers as write_mortar_trailers;

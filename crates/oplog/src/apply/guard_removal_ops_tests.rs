@@ -18,7 +18,7 @@ fn record(pid: u32, host: &str, key: &str, since: u64) -> LockRecord {
 
 fn won(removed_guards: Vec<LockRecord>) -> Result<AcquiredLock, LockError> {
     Ok(AcquiredLock {
-        path: PathBuf::from("/won/mortar/locks/folders.lock"),
+        path: PathBuf::from("/won/wuji/locks/folders.lock"),
         record: record(100, "alpha", "make-zone", 1_700_000_100),
         took_over: None,
         removed_guards,
@@ -34,7 +34,7 @@ fn ops_for(acquired: &Result<AcquiredLock, LockError>) -> Vec<Op> {
     };
     guard_removal_ops(
         acquired,
-        Path::new("/asked/mortar/locks/folders.lock"),
+        Path::new("/asked/wuji/locks/folders.lock"),
         &record(200, "beta", "make-request", 1_700_000_200),
         &mut next,
         1_700_000_300,
@@ -57,7 +57,7 @@ fn a_won_lock_logs_each_removed_guard_in_order_as_its_holder() {
             (
                 "op-1",
                 "takeover-guard-removal",
-                "takeover-guard-removal:/won/mortar/locks/folders.lock.takeover:11@alpha:1600000001",
+                "takeover-guard-removal:/won/wuji/locks/folders.lock.takeover:11@alpha:1600000001",
                 "100@alpha",
                 1_700_000_300,
                 0,
@@ -65,7 +65,7 @@ fn a_won_lock_logs_each_removed_guard_in_order_as_its_holder() {
             (
                 "op-2",
                 "takeover-guard-removal",
-                "takeover-guard-removal:/won/mortar/locks/folders.lock.takeover:22@alpha:1600000002",
+                "takeover-guard-removal:/won/wuji/locks/folders.lock.takeover:22@alpha:1600000002",
                 "100@alpha",
                 1_700_000_300,
                 0,
@@ -85,7 +85,7 @@ fn a_contended_refusal_logs_its_guard_under_the_asked_lock_and_me() {
         summary,
         vec![(
             "op-1",
-            "takeover-guard-removal:/asked/mortar/locks/folders.lock.takeover:33@beta:1600000003",
+            "takeover-guard-removal:/asked/wuji/locks/folders.lock.takeover:33@beta:1600000003",
             "200@beta",
         )]
     );
@@ -94,12 +94,12 @@ fn a_contended_refusal_logs_its_guard_under_the_asked_lock_and_me() {
 #[test]
 fn a_held_refusal_logs_its_guard() {
     let ops = ops_for(&Err(LockError::Held {
-        path: PathBuf::from("/asked/mortar/locks/folders.lock"),
+        path: PathBuf::from("/asked/wuji/locks/folders.lock"),
         holder: record(44, "gamma", "live-holder", 1_600_000_004),
         removed_guards: vec![record(55, "beta", "old-five", 1_600_000_005)],
     }));
     let keys: Vec<_> = ops.iter().map(|op| op.key.as_str()).collect();
-    assert_eq!(keys, vec!["takeover-guard-removal:/asked/mortar/locks/folders.lock.takeover:55@beta:1600000005"]);
+    assert_eq!(keys, vec!["takeover-guard-removal:/asked/wuji/locks/folders.lock.takeover:55@beta:1600000005"]);
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn a_won_lock_with_no_removed_guard_logs_nothing() {
 #[test]
 fn a_contended_refusal_with_no_removed_guard_logs_nothing() {
     let ops = ops_for(&Err(LockError::Contended {
-        path: PathBuf::from("/asked/mortar/locks/folders.lock"),
+        path: PathBuf::from("/asked/wuji/locks/folders.lock"),
         removed_guards: vec![],
     }));
     assert_eq!(ops, vec![]);

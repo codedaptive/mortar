@@ -11,6 +11,7 @@ mod kill_apply;
 mod kill_worker;
 mod operation;
 mod refs;
+mod rename_layout;
 mod set_ref;
 
 pub use caller::caller;
@@ -24,4 +25,5 @@ pub use kill_apply::kill_apply;
 pub use kill_worker::kill_worker;
 pub use operation::operation;
 pub use refs::refs;
+pub use rename_layout::RenameLayout;
 pub use set_ref::set_ref;

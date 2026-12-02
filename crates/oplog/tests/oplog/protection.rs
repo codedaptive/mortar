@@ -25,16 +25,16 @@ fn protected_create_and_fast_forward_apply_while_unprotected_refs_can_rewind() {
     assert_eq!(f.git.read_ref(PROTECTED).unwrap(), Some(root.clone()));
     let forward = test_op("fast-forward", "publisher", vec![
         RefMove { refname: PROTECTED.into(), old: Some(root.clone()), new: child.clone() },
-        RefMove { refname: "refs/mortar/a".into(), old: Some(f.objects[0].clone()), new: f.objects[2].clone() },
+        RefMove { refname: "refs/wuji/a".into(), old: Some(f.objects[0].clone()), new: f.objects[2].clone() },
     ]);
     assert!(matches!(apply_protected(&f.git, &f.common, &forward, &policy).unwrap(), ApplyOutcome::Done(_)));
     assert_eq!(f.git.read_ref(PROTECTED).unwrap(), Some(child.clone()));
-    assert_eq!(f.git.read_ref("refs/mortar/a").unwrap(), Some(f.objects[2].clone()));
+    assert_eq!(f.git.read_ref("refs/wuji/a").unwrap(), Some(f.objects[2].clone()));
     let unprotected = test_op("unprotected-rewind", "publisher", vec![
-        RefMove { refname: "refs/mortar/a".into(), old: Some(f.objects[2].clone()), new: f.objects[0].clone() },
+        RefMove { refname: "refs/wuji/a".into(), old: Some(f.objects[2].clone()), new: f.objects[0].clone() },
     ]);
     assert!(matches!(apply_protected(&f.git, &f.common, &unprotected, &policy).unwrap(), ApplyOutcome::Done(_)));
-    assert_eq!(f.git.read_ref("refs/mortar/a").unwrap(), Some(f.objects[0].clone()));
+    assert_eq!(f.git.read_ref("refs/wuji/a").unwrap(), Some(f.objects[0].clone()));
     let log = read_op_log(&f.common).unwrap();
     assert!(log.torn_lines.is_empty());
     assert_eq!(log.records.len(), 6);
@@ -76,7 +76,7 @@ fn protected_rewind_sideways_unrelated_and_delete_are_refused_before_any_intent(
         let policy = [ProtectedRef { refname: PROTECTED.into(), by: "release-policy".into() }];
         let op = test_op(case, "publisher", vec![
             // A refused protected second move must not allow an earlier unprotected move through.
-            RefMove { refname: "refs/mortar/a".into(), old: Some(f.objects[0].clone()), new: f.objects[1].clone() },
+            RefMove { refname: "refs/wuji/a".into(), old: Some(f.objects[0].clone()), new: f.objects[1].clone() },
             RefMove { refname: PROTECTED.into(), old: Some(child.clone()), new: new.clone() },
         ]);
         let before = refs(&f);

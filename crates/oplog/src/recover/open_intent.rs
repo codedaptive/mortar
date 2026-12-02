@@ -1,4 +1,4 @@
-//! Reads `<common>/mortar/oplog.jsonl` and gives one op's moves while its intent is open, for the guard hook.
+//! Reads `<common>/wuji/oplog.jsonl` and gives one op's moves while its intent is open, for the guard hook.
 //! No unit test: it reads a real file; open_intent_moves_tests covers the decision. Covered by the
 //! crate's integration tests (tests/oplog/attribution.rs): on a real log written by append_op_record, an open
 //! intent's moves come back; after close_record's Done or Failed record is appended, None; a missing log

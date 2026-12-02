@@ -55,7 +55,7 @@ fn protected_values_bad_name_rewind_sideways_and_delete_are_refused_without_writ
         };
         set_ref(&f.git, PROTECTED, &child);
         let policy = [ProtectedRef { refname: PROTECTED.into(), by: "release-policy".into() }];
-        let first = if case == "bad_name" { "heads/main" } else { "refs/mortar/a" };
+        let first = if case == "bad_name" { "heads/main" } else { "refs/wuji/a" };
         let op = test_op(case, "publisher", vec![
             RefMove { refname: first.into(), old: Some(f.objects[0].clone()), new: f.objects[1].clone() },
             RefMove { refname: PROTECTED.into(), old: Some(child.clone()), new: new.clone() },

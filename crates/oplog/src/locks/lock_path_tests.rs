@@ -8,7 +8,7 @@ use super::{lock_path, LockError, LockName};
 fn land_path() {
     assert_eq!(
         lock_path(Path::new("/repo/.git"), &LockName::Land).unwrap(),
-        PathBuf::from("/repo/.git/mortar/locks/land.lock")
+        PathBuf::from("/repo/.git/wuji/locks/land.lock")
     );
 }
 
@@ -16,7 +16,7 @@ fn land_path() {
 fn join_path() {
     assert_eq!(
         lock_path(Path::new("/repo/.git"), &LockName::Join("zone-a".to_string())).unwrap(),
-        PathBuf::from("/repo/.git/mortar/locks/join-zone-a.lock")
+        PathBuf::from("/repo/.git/wuji/locks/join-zone-a.lock")
     );
 }
 

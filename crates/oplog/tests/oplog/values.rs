@@ -28,7 +28,7 @@ fn apply_with_values_writes_intent_and_done_carrying_the_values() {
     };
     assert_eq!(got.values, pairs());
     assert_eq!(done.result, Some(OpResult::Moved));
-    assert_eq!(refs(&f), format!("refs/mortar/a {0}\nrefs/mortar/b {0}\n", f.objects[1]));
+    assert_eq!(refs(&f), format!("refs/wuji/a {0}\nrefs/wuji/b {0}\n", f.objects[1]));
     let log = read_valued_log(&f.common).unwrap();
     assert!(log.torn_lines.is_empty());
     let phases: Vec<OpPhase> = log.records.iter().map(|v| v.record.phase).collect();
@@ -71,7 +71,7 @@ fn old_apply_writes_lines_without_values_byte_for_byte() {
     let at = closing_at(&text);
     let (old, new) = (&f.objects[0], &f.objects[1]);
     let moves = format!(
-        r#"[{{"ref":"refs/mortar/a","old":"{old}","new":"{new}"}},{{"ref":"refs/mortar/b","old":"{old}","new":"{new}"}}]"#
+        r#"[{{"ref":"refs/wuji/a","old":"{old}","new":"{new}"}},{{"ref":"refs/wuji/b","old":"{old}","new":"{new}"}}]"#
     );
     let head = r#"{"op_id":"integration-op-1","key":"integration-repeat-key","kind":"join","actor":"integration-actor","reason":"move two refs atomically""#;
     let expected = format!(
@@ -92,14 +92,14 @@ fn closing_at(text: &str) -> &str {
 fn stale_apply_with_values_closes_failed_keeping_the_values() {
     // Joins apply_with_values -> Git::update_refs_labelled stale -> read_ref_value -> the failed valued record.
     let f = Fixture::new();
-    set_ref(&f.git, "refs/mortar/b", &f.objects[2]);
+    set_ref(&f.git, "refs/wuji/b", &f.objects[2]);
     let got = apply_with_values(&f.git, &f.common, &operation(&f.objects), &pairs()).unwrap();
     let failed = match got.outcome {
         ApplyOutcome::Failed(record) => record,
         other => panic!("expected Failed: {other:?}"),
     };
     assert_eq!(failed.result, Some(OpResult::Stale {
-        refname: "refs/mortar/b".into(),
+        refname: "refs/wuji/b".into(),
         actual: Some(f.objects[2].clone()),
     }));
     assert_eq!(got.values, pairs());
@@ -109,14 +109,14 @@ fn stale_apply_with_values_closes_failed_keeping_the_values() {
     assert_eq!(records[1].record, failed);
     assert_eq!(records[0].values, pairs());
     assert_eq!(records[1].values, pairs());
-    assert_eq!(refs(&f), format!("refs/mortar/a {}\nrefs/mortar/b {}\n", f.objects[0], f.objects[2]));
+    assert_eq!(refs(&f), format!("refs/wuji/a {}\nrefs/wuji/b {}\n", f.objects[0], f.objects[2]));
 }
 
 #[test]
 #[ignore = "SIGKILL subprocess entry point; exercised explicitly by values_recover's kill test"]
 fn apply_values_worker() {
-    let path = std::path::PathBuf::from(std::env::var_os("MORTAR_TEST_REPO").unwrap());
-    let objects = ["MORTAR_TEST_OLD", "MORTAR_TEST_NEW", "MORTAR_TEST_FOREIGN"]
+    let path = std::path::PathBuf::from(std::env::var_os("WUJI_TEST_REPO").unwrap());
+    let objects = ["WUJI_TEST_OLD", "WUJI_TEST_NEW", "WUJI_TEST_FOREIGN"]
         .map(|key| Oid::parse(&std::env::var(key).unwrap()).unwrap());
     let git = Git::new(&path);
     apply_with_values(&git, &path.join(".git"), &operation(&objects), &pairs()).unwrap();

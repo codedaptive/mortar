@@ -3,7 +3,7 @@
 //! so the caller logs each one.
 //! No unit test: it creates directories and files and asks about real processes; the staleness
 //! decision it applies is decide_lock_staleness, tested on its own. Covered by the crate's integration tests
-//! (tests/oplog/locks.rs): acquire on a fresh dir (creates mortar/locks), refusal while held, stale takeover
+//! (tests/oplog/locks.rs): acquire on a fresh dir (creates wuji/locks), refusal while held, stale takeover
 //! (returns the previous holder), a holder on another host refused, two racing takers.
 
 use std::path::Path;

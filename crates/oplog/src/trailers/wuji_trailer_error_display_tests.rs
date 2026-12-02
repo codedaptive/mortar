@@ -2,12 +2,12 @@
 
 use gitio::GitError;
 
-use super::MortarTrailerError;
+use super::WujiTrailerError;
 use crate::change_id::ChangeIdError;
 
 #[test]
 fn git_says_trailers_failed_with_gits_text() {
-    let err = MortarTrailerError::Git(GitError {
+    let err = WujiTrailerError::Git(GitError {
         args: vec!["interpret-trailers".to_string(), "--parse".to_string()],
         code: Some(128),
         stderr: "fatal: boom\n".to_string(),
@@ -17,7 +17,7 @@ fn git_says_trailers_failed_with_gits_text() {
 
 #[test]
 fn change_id_is_the_refusal_text() {
-    let err = MortarTrailerError::ChangeId(ChangeIdError::Malformed {
+    let err = WujiTrailerError::ChangeId(ChangeIdError::Malformed {
         text: "abc".to_string(),
         reason: "it has 3 chars".to_string(),
     });

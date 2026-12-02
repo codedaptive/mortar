@@ -13,7 +13,7 @@ use gitio::Git;
 use super::{check_ref_names, remote_intent_verdict, RemoteIntentOutcome};
 use crate::store::{append_marked_record, intent_record, read_marked_log, MarkedRecord, Op, OplogError};
 
-/// Writes the intent record for `op` to the log at `<common>/mortar/oplog.jsonl`, marked with `remote` (the
+/// Writes the intent record for `op` to the log at `<common>/wuji/oplog.jsonl`, marked with `remote` (the
 /// remote's name) and with no values. It runs no ref transaction: the moves happen on the remote.
 ///
 /// The caller holds the lock and has run recover first. recover leaves this intent open; the caller

@@ -8,7 +8,7 @@ use crate::store::Op;
 
 fn lock(took_over: Option<LockRecord>) -> AcquiredLock {
     AcquiredLock {
-        path: PathBuf::from("/repo/.git/mortar/locks/landing.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/landing.lock"),
         record: LockRecord {
             pid: 4321,
             host: "mac-b".to_string(),
@@ -37,10 +37,10 @@ fn a_takeover_gives_the_logged_op() {
         takeover_op(&lock(Some(old)), "op-9".to_string(), 1763030501),
         Some(Op {
             op_id: "op-9".to_string(),
-            key: "lock-takeover:/repo/.git/mortar/locks/landing.lock:1234@mac-a:1763030400".to_string(),
+            key: "lock-takeover:/repo/.git/wuji/locks/landing.lock:1234@mac-a:1763030400".to_string(),
             kind: "lock-takeover".to_string(),
             actor: "4321@mac-b".to_string(),
-            reason: "took over the stale lock /repo/.git/mortar/locks/landing.lock from pid 1234 on host \
+            reason: "took over the stale lock /repo/.git/wuji/locks/landing.lock from pid 1234 on host \
                      mac-a, held for key land:zone-a"
                 .to_string(),
             at: 1763030501,

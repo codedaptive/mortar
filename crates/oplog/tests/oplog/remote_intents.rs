@@ -12,7 +12,7 @@ fn operation_text(objects: &[Oid; 3]) -> (String, String) {
     let (old, new) = (&objects[0], &objects[1]);
     let head = r#"{"op_id":"integration-op-1","key":"integration-repeat-key","kind":"join","actor":"integration-actor","reason":"move two refs atomically""#;
     let moves = format!(
-        r#"[{{"ref":"refs/mortar/a","old":"{old}","new":"{new}"}},{{"ref":"refs/mortar/b","old":"{old}","new":"{new}"}}]"#
+        r#"[{{"ref":"refs/wuji/a","old":"{old}","new":"{new}"}},{{"ref":"refs/wuji/b","old":"{old}","new":"{new}"}}]"#
     );
     (head.to_string(), moves)
 }
@@ -38,7 +38,7 @@ fn open_remote_intent_writes_one_marked_intent_and_moves_no_ref() {
     // Joins open_remote_intent -> check_ref_names -> append_marked_record -> read_marked_log.
     let f = Fixture::new();
     let intent = opened(open_remote_intent(&f.git, &f.common, &operation(&f.objects), "origin").unwrap());
-    assert_eq!(refs(&f), format!("refs/mortar/a {0}\nrefs/mortar/b {0}\n", f.objects[0]));
+    assert_eq!(refs(&f), format!("refs/wuji/a {0}\nrefs/wuji/b {0}\n", f.objects[0]));
     assert_eq!(intent.remote.as_deref(), Some("origin"));
     assert_eq!(intent.record.phase, OpPhase::Intent);
     assert_eq!(intent.record.result, None);
@@ -96,7 +96,7 @@ fn recover_leaves_the_remote_intent_open_and_settles_the_unmarked_one() {
     let f = Fixture::new();
     let remote = opened(open_remote_intent(&f.git, &f.common, &operation(&f.objects), "origin").unwrap());
     let local = test_op("op-local", "local-caller", vec![RefMove {
-        refname: "refs/mortar/b".into(),
+        refname: "refs/wuji/b".into(),
         old: Some(f.objects[0].clone()),
         new: f.objects[1].clone(),
     }]);
@@ -106,7 +106,7 @@ fn recover_leaves_the_remote_intent_open_and_settles_the_unmarked_one() {
     assert_eq!(closed[0].op_id, "op-local");
     assert_eq!(closed[0].phase, OpPhase::Failed);
     assert_eq!(closed[0].result, Some(OpResult::NotMoved {
-        refs: vec![("refs/mortar/b".into(), Some(f.objects[0].clone()))],
+        refs: vec![("refs/wuji/b".into(), Some(f.objects[0].clone()))],
     }));
     let log = read_marked_log(&f.common).unwrap();
     let shape: Vec<(&str, OpPhase, Option<&str>)> = log
@@ -120,7 +120,7 @@ fn recover_leaves_the_remote_intent_open_and_settles_the_unmarked_one() {
         ("op-local", OpPhase::Failed, None),
     ]);
     assert_eq!(open_intent(&f.common, "integration-op-1").unwrap(), Some(remote.record.moves));
-    assert_eq!(refs(&f), format!("refs/mortar/a {0}\nrefs/mortar/b {0}\n", f.objects[0]));
+    assert_eq!(refs(&f), format!("refs/wuji/a {0}\nrefs/wuji/b {0}\n", f.objects[0]));
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
     assert!(recover(&f.git, &f.common).unwrap().is_empty());
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), bytes);

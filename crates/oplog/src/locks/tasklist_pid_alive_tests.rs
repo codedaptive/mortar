@@ -6,8 +6,8 @@ use super::tasklist_pid_alive;
 fn tasklist_pid_alive_reads_the_pid_field() {
     // (case, exit_success, stdout, pid, expected alive)
     let cases: &[(&str, bool, &[u8], u32, bool)] = &[
-        ("the pid's row", true, b"\"mortar.exe\",\"4242\",\"Console\",\"1\",\"12,345 K\"\r\n", 4242, true),
-        ("another pid's row only", true, b"\"mortar.exe\",\"4243\",\"Console\",\"1\",\"12,345 K\"\r\n", 4242, false),
+        ("the pid's row", true, b"\"ccwuji.exe\",\"4242\",\"Console\",\"1\",\"12,345 K\"\r\n", 4242, true),
+        ("another pid's row only", true, b"\"ccwuji.exe\",\"4243\",\"Console\",\"1\",\"12,345 K\"\r\n", 4242, false),
         ("empty stdout", true, b"", 4242, false),
         (
             "english INFO line",
@@ -19,7 +19,7 @@ fn tasklist_pid_alive_reads_the_pid_field() {
         ("INFO line with a comma", true, b"INFO: Keine Tasks, \"4242\" laufen.\r\n", 4242, false),
         ("image name with comma and quote, its pid", true, b"\"a,\"\"b\"\".exe\",\"4242\",\"Console\",\"1\",\"1 K\"\r\n", 4242, true),
         ("image name with comma and quote, other pid", true, b"\"a,\"\"b\"\".exe\",\"4242\",\"Console\",\"1\",\"1 K\"\r\n", 4243, false),
-        ("leading BOM before the pid's row", true, b"\xEF\xBB\xBF\"mortar.exe\",\"4242\",\"Console\",\"1\",\"1 K\"\r\n", 4242, true),
+        ("leading BOM before the pid's row", true, b"\xEF\xBB\xBF\"ccwuji.exe\",\"4242\",\"Console\",\"1\",\"1 K\"\r\n", 4242, true),
         ("non-decimal PID field", true, b"\"x.exe\",\"N/A\",\"Console\",\"1\",\"1 K\"\r\n", 4242, true),
         ("PID field too big for u32", true, b"\"x.exe\",\"99999999999\",\"Console\",\"1\",\"1 K\"\r\n", 4242, true),
         ("unterminated quote", true, b"\"x.exe\",\"4243\",\"Console\r\n", 4242, true),

@@ -29,7 +29,7 @@ fn the_first_refused_name_after_a_good_one_is_named() {
 fn restore_refuses_a_refused_name_with_the_log_and_refs_unchanged() {
     let f = Fixture::new();
     let target = test_op("target", "original-agent", vec![RefMove {
-        refname: "refs/mortar/a".into(),
+        refname: "refs/wuji/a".into(),
         old: Some(f.objects[0].clone()),
         new: f.objects[1].clone(),
     }]);

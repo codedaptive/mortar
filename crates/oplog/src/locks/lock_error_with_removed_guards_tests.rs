@@ -17,13 +17,13 @@ fn guard(pid: u32, since: u64) -> LockRecord {
 #[test]
 fn contended_gains_the_list() {
     let err = LockError::Contended {
-        path: PathBuf::from("/repo/.git/mortar/locks/land.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/land.lock"),
         removed_guards: Vec::new(),
     }
     .with_removed_guards(vec![guard(101, 1763030100), guard(202, 1763030200)]);
     match err {
         LockError::Contended { path, removed_guards } => {
-            assert_eq!(path, PathBuf::from("/repo/.git/mortar/locks/land.lock"));
+            assert_eq!(path, PathBuf::from("/repo/.git/wuji/locks/land.lock"));
             assert_eq!(removed_guards, vec![guard(101, 1763030100), guard(202, 1763030200)]);
         }
         other => panic!("expected Contended: {other:?}"),
@@ -33,7 +33,7 @@ fn contended_gains_the_list() {
 #[test]
 fn takeover_in_progress_keeps_path_and_holder_and_gains_the_list() {
     let err = LockError::TakeoverInProgress {
-        path: PathBuf::from("/repo/.git/mortar/locks/land.lock.takeover"),
+        path: PathBuf::from("/repo/.git/wuji/locks/land.lock.takeover"),
         holder: guard(4242, 1763030400),
         removed_guards: Vec::new(),
     }
@@ -44,7 +44,7 @@ fn takeover_in_progress_keeps_path_and_holder_and_gains_the_list() {
             holder,
             removed_guards,
         } => {
-            assert_eq!(path, PathBuf::from("/repo/.git/mortar/locks/land.lock.takeover"));
+            assert_eq!(path, PathBuf::from("/repo/.git/wuji/locks/land.lock.takeover"));
             assert_eq!(holder, guard(4242, 1763030400));
             assert_eq!(removed_guards, vec![guard(101, 1763030100)]);
         }
@@ -63,7 +63,7 @@ fn bad_name_is_unchanged() {
 #[test]
 fn held_keeps_path_and_holder_and_gains_the_list() {
     let err = LockError::Held {
-        path: PathBuf::from("/repo/.git/mortar/locks/land.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/land.lock"),
         holder: guard(4242, 1763030400),
         removed_guards: vec![guard(999, 1763039999)],
     }
@@ -74,7 +74,7 @@ fn held_keeps_path_and_holder_and_gains_the_list() {
             holder,
             removed_guards,
         } => {
-            assert_eq!(path, PathBuf::from("/repo/.git/mortar/locks/land.lock"));
+            assert_eq!(path, PathBuf::from("/repo/.git/wuji/locks/land.lock"));
             assert_eq!(holder, guard(4242, 1763030400));
             assert_eq!(removed_guards, vec![guard(101, 1763030100), guard(202, 1763030200)]);
         }
@@ -85,7 +85,7 @@ fn held_keeps_path_and_holder_and_gains_the_list() {
 #[test]
 fn malformed_keeps_path_and_reason_and_gains_the_list() {
     let err = LockError::Malformed {
-        path: Some(PathBuf::from("/repo/.git/mortar/locks/land.lock.takeover")),
+        path: Some(PathBuf::from("/repo/.git/wuji/locks/land.lock.takeover")),
         reason: "has 3 lines, not 4".to_string(),
         removed_guards: vec![guard(999, 1763039999)],
     }
@@ -96,7 +96,7 @@ fn malformed_keeps_path_and_reason_and_gains_the_list() {
             reason,
             removed_guards,
         } => {
-            assert_eq!(path, Some(PathBuf::from("/repo/.git/mortar/locks/land.lock.takeover")));
+            assert_eq!(path, Some(PathBuf::from("/repo/.git/wuji/locks/land.lock.takeover")));
             assert_eq!(reason, "has 3 lines, not 4");
             assert_eq!(removed_guards, vec![guard(101, 1763030100)]);
         }
@@ -107,7 +107,7 @@ fn malformed_keeps_path_and_reason_and_gains_the_list() {
 #[test]
 fn io_keeps_path_and_source_and_gains_the_list() {
     let err = LockError::Io {
-        path: PathBuf::from("/repo/.git/mortar/locks/land.lock"),
+        path: PathBuf::from("/repo/.git/wuji/locks/land.lock"),
         source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied here"),
         removed_guards: vec![guard(999, 1763039999)],
     }
@@ -118,7 +118,7 @@ fn io_keeps_path_and_source_and_gains_the_list() {
             source,
             removed_guards,
         } => {
-            assert_eq!(path, PathBuf::from("/repo/.git/mortar/locks/land.lock"));
+            assert_eq!(path, PathBuf::from("/repo/.git/wuji/locks/land.lock"));
             assert_eq!(source.kind(), std::io::ErrorKind::PermissionDenied);
             assert_eq!(source.to_string(), "denied here");
             assert_eq!(removed_guards, vec![guard(101, 1763030100), guard(202, 1763030200)]);

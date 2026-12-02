@@ -10,7 +10,7 @@ use std::path::Path;
 
 use super::{decode_valued_log, oplog_path, OplogError, ValuedLog};
 
-/// The log at `<common>/mortar/oplog.jsonl`; a missing file is an empty log.
+/// The log at `<common>/wuji/oplog.jsonl`; a missing file is an empty log.
 pub fn read_valued_log(common: &Path) -> Result<ValuedLog, OplogError> {
     let path = oplog_path(common);
     match std::fs::read(&path) {

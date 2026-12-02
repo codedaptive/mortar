@@ -9,7 +9,7 @@ pub fn operation(objects: &[Oid; 3]) -> Op {
         actor: "integration-actor".into(),
         reason: "move two refs atomically".into(),
         at: 100,
-        moves: ["refs/mortar/a", "refs/mortar/b"].map(|name| RefMove {
+        moves: ["refs/wuji/a", "refs/wuji/b"].map(|name| RefMove {
             refname: name.into(),
             old: Some(objects[0].clone()),
             new: objects[1].clone(),

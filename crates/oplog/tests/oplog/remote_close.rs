@@ -45,7 +45,7 @@ fn close_intent_done_then_failed_each_append_one_closing_record_keeping_values_a
     assert_eq!(open_intent(&f.common, "op-failed").unwrap(), None);
     let text = fs::read_to_string(oplog_path(&f.common)).unwrap();
     assert!(text.lines().nth(2).unwrap().ends_with(r#""result":{"outcome":"moved"},"remote":"origin"}"#), "{text}");
-    assert_eq!(refs(&f), format!("refs/mortar/a {0}\nrefs/mortar/b {0}\n", f.objects[0]));
+    assert_eq!(refs(&f), format!("refs/wuji/a {0}\nrefs/wuji/b {0}\n", f.objects[0]));
 }
 
 #[test]
@@ -74,12 +74,12 @@ fn log_mixing_old_and_marked_lines_reads_whole() {
         old: Some(f.objects[old].clone()),
         new: f.objects[new].clone(),
     };
-    apply(&f.git, &f.common, &test_op("op-1", "old-caller", vec![step("refs/mortar/a", 0, 1)])).unwrap();
-    let valued = test_op("op-2", "valued-caller", vec![step("refs/mortar/b", 0, 1)]);
+    apply(&f.git, &f.common, &test_op("op-1", "old-caller", vec![step("refs/wuji/a", 0, 1)])).unwrap();
+    let valued = test_op("op-2", "valued-caller", vec![step("refs/wuji/b", 0, 1)]);
     apply_with_values(&f.git, &f.common, &valued, &pairs()).unwrap();
     open_remote_intent(&f.git, &f.common, &remote_op("op-3", &f.objects), "origin").unwrap();
     close_intent(&f.common, "op-3", IntentClose::Done).unwrap();
-    apply(&f.git, &f.common, &test_op("op-4", "old-caller", vec![step("refs/mortar/a", 1, 2)])).unwrap();
+    apply(&f.git, &f.common, &test_op("op-4", "old-caller", vec![step("refs/wuji/a", 1, 2)])).unwrap();
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
     let marked = read_marked_log(&f.common).unwrap();
     assert!(marked.torn_lines.is_empty());

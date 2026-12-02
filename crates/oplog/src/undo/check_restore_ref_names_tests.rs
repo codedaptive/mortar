@@ -7,7 +7,7 @@ use super::check_restore_ref_names;
 use crate::store::OplogError;
 
 fn no_git() -> Git {
-    Git::new("/nonexistent/mortar-no-repo")
+    Git::new("/nonexistent/wuji-no-repo")
 }
 
 fn refused_name(refs: &[&str]) -> String {

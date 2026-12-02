@@ -15,7 +15,7 @@ fn true_mixed_recovery_refuses_and_appends_nothing() {
     // Joins killed apply -> foreign ref write -> recover's mixed refusal, preserving the intent.
     let f = Fixture::new();
     kill_apply(&f, KillPoint::After);
-    set_ref(&f.git, "refs/mortar/b", &f.objects[2]);
+    set_ref(&f.git, "refs/wuji/b", &f.objects[2]);
     let bytes = fs::read(oplog_path(&f.common)).unwrap();
     match recover(&f.git, &f.common).unwrap_err() {
         OplogError::Mixed { op_id, key, refs } => {
@@ -29,7 +29,7 @@ fn true_mixed_recovery_refuses_and_appends_nothing() {
         other => panic!("expected Mixed: {other:?}"),
     }
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), bytes);
-    assert_eq!(refs(&f), format!("refs/mortar/a {}\nrefs/mortar/b {}\n", f.objects[1], f.objects[2]));
+    assert_eq!(refs(&f), format!("refs/wuji/a {}\nrefs/wuji/b {}\n", f.objects[1], f.objects[2]));
 }
 
 #[test]
