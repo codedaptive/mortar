@@ -130,7 +130,5 @@ support is in progress and arrives in a 0.x release.
 
 ## Version note
 
-The source on `main` is version 0.3.0, the last before the rename: built from
-it, the program is named `mortar` and answers to that name wherever this file
-says `ccwuji`. Wuji is built from source. The command line, the `--json`
-fields and the layout of the hidden refs may still change before 1.0.
+Wuji is built from source. The command line, the `--json` fields and the layout
+of the hidden refs may still change before 1.0.

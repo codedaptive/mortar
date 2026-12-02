@@ -23,10 +23,6 @@ worktree. Wuji runs `git` as a program and links no git library.
 ![platforms](https://img.shields.io/badge/platforms-macOS%20·%20Linux-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
-> **Release status.** The first release under the `ccwuji` name is being cut. `main` holds 0.3.0, the last version
-> before the rename: built from it, the program is named `mortar`, and it answers to that name wherever this page
-> says `ccwuji`. The verbs, flags, output and exit codes are the same.
-
 ## What it is
 
 - **For a harness, or a person, that runs several coding agents in one repository.** Wuji gives each agent a folder

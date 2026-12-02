@@ -12,7 +12,7 @@ The short version:
 - An agent uses six verbs and never types a git write command.
 - A harness, or a person, uses the other verbs to make folders and to land work.
 - Every verb ends with `next:`, the one step to take (except `--version`, and the guard hook when it allows a move).
-- The command is `ccwuji`. The source on `main` is 0.3.0, the last version before the rename: built from it, the program is named `mortar` and answers to that name wherever a document says `ccwuji`. See the release status note in [`README.md`](README.md).
+- The command is `ccwuji`.
 
 Two words you need. A **zone** is a part of the repository one group of agents owns. A **request** is one piece of work in a zone; it has its own folder and its own branch.
 
@@ -123,7 +123,7 @@ Safety rules:
 
 | What you see | What it means | What to do |
 |---|---|---|
-| `ccwuji` is not found | `~/.local/bin` is not on the path, or the build predates the rename | Add `~/.local/bin` to the path; see the release status note in the README |
+| `ccwuji` is not found | `~/.local/bin` is not on the path | Add `~/.local/bin` to the path |
 | `there is no Wuji config at ...` (exit 1) | `ccwuji init` has not run in this repository | The harness or person who sets up the repository runs `ccwuji init` |
 | `this directory is not in a Wuji folder` (exit 1) | An agent verb was run outside a request folder | Run it inside the request folder |
 | `this is a zone folder` (exit 1) | An agent verb was run in a zone's folder | Run it in a request folder |
