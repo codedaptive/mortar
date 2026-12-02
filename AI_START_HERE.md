@@ -47,7 +47,7 @@ It fits when:
 
 It does not fit when:
 
-- the machine runs Windows: Wuji is Unix only;
+- the machine runs Windows and you need it today: 0.3.0 runs on macOS and Linux, and Windows support is in progress for a 0.x release;
 - you want something to run tests, review code or decide what may land: Wuji does none of these, the caller does;
 - you want a hosting, pull-request or CI tool;
 - you need a security boundary between agents: the guard stops accidents, not a determined bypass.
@@ -101,7 +101,7 @@ Three folder kinds exist. In a **request folder** all six verbs work. In a **zon
 
 Ask before you install anything. Then:
 
-1. **Check the machine.** A Unix system (not Windows), `git --version` at 2.46 or newer, and a Rust toolchain (`cargo --version`).
+1. **Check the machine.** macOS or Linux (Windows support is in progress and not in 0.3.0), `git --version` at 2.46 or newer, and a Rust toolchain (`cargo --version`).
 2. **Build.**
 
        git clone https://github.com/codedaptive/wuji.git

@@ -123,8 +123,10 @@ Each works alone. Wuji needs neither and calls neither.
 ## What Wuji is not
 
 Not a replacement for git, not a harness that starts agents, not a test runner
-or reviewer, not a hosting or pull-request tool, not a security boundary, and
-not for Windows.
+or reviewer, not a hosting or pull-request tool, and not a security boundary.
+
+Platforms: macOS, Linux and Windows. 0.3.0 runs on macOS and Linux; Windows
+support is in progress and arrives in a 0.x release.
 
 ## Version note
 

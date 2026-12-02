@@ -53,7 +53,9 @@ What it is not:
   one remote you configure.
 - **Not a security boundary.** The guard stops accidental moves of the protected branches, not someone who sets
   out to work around it. See [`SECURITY.md`](SECURITY.md).
-- **Not for Windows.** Wuji uses Unix-only system calls.
+
+**Platforms.** Wuji is built for macOS, Linux and Windows. 0.3.0 runs on macOS and Linux. Windows support is in
+progress and arrives in a 0.x release.
 
 ## Install
 
