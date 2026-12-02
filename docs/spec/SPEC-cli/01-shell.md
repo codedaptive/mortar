@@ -103,8 +103,9 @@
   that git output (the baseline is what the agent would read without Wuji).
 - Where (ADR 0028): `savings.jsonl` is in `$XDG_STATE_HOME/ccwuji/`, and the record's user config is
   `$XDG_CONFIG_HOME/ccwuji/config.json`. An XDG variable that is unset, empty or not an absolute path is ignored, as
-  the XDG Base Directory spec says, and `$HOME/.local/state/ccwuji/` and `$HOME/.config/ccwuji/` are used. The files
-  the record kept under `mortar/` before the rename are neither read nor moved.
+  the XDG Base Directory spec says, and `$HOME/.local/state/ccwuji/` and `$HOME/.config/ccwuji/` are used. `$HOME`
+  here is the home folder of SPEC-platforms: `USERPROFILE` on Windows (ADR 0030). The files the record kept under
+  `mortar/` before the rename are neither read nor moved.
 - Each line carries `session`, the value of `CODETEAM_SESSION`. With `CODETEAM_SESSION` unset or empty, no line is
   written. codeteam-jj's deck totals only lines whose `session` matches.
 - Gortex's per-file caps (each file once per session, at most 8 per call) do not apply: the count has no files.

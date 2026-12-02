@@ -172,6 +172,9 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   `hooks_path`. A path inside the repository (`changed_files`, `status_paths`, a tree entry) keeps git's forward
   slash; a remote URL stays as git gives it; `hooks_path_configured` stays as written in the config. Elsewhere the
   answers are unchanged.
+  - A path that is not valid UTF-8 is answered unchanged: no slash in it is converted.
+  - A `worktree_list` entry's `prunable` (its folder gone from disk) is judged on the path as git printed it,
+    before the conversion, not on the converted one.
 - **Tests.** ZUTs of `git_path` and of the slash conversion; the Windows run proves the rest.
 
 The sections below describe each operation as built before step 2. Their Returns still govern gitio's answers.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # windows_run_tests.sh: checks what the Windows run decides without the machine: the suite line windows_suite.sh draws
-# from a commit, how windows_result.sh reads what came back, and the line and exit code accept_windows.sh gives for
-# each outcome of the run (windows_run.sh replaced by a stub through WINDOWS_RUN). Everything runs on a throwaway git
+# from a commit, how windows_result.sh reads what came back, and the line and exit code accept_run.sh gives for
+# each outcome of the run (the run replaced by a stub through RUN_STUB). Everything runs on a throwaway git
 # repository and folders under TMPDIR, removed at the end; no ssh, no push, no cargo.
 # Run from the repository root (make script-test). Exit 0 when every case passes, 1 otherwise.
 set -u
@@ -72,15 +72,15 @@ check_result "result 101 after a clean setup fails" \
   'git_init=0\r\ngit_fetch=0\r\ngit_checkout=0\r\ncargo_fetch=0\r\ncargo_test=101\r\n' '' 1 \
   "windows_run: abc123def456 on host: cargo test exit 101"
 
-# check_accept NAME STUB_EXIT EXIT LINE CALLED REPORT: in the repository, with the stub run exiting STUB_EXIT,
-# accept_windows.sh exits EXIT and prints LINE last; the stub was called when CALLED is yes; with REPORT yes the
+# check_accept NAME STUB_EXIT EXIT LINE CALLED REPORT [RUN]: in the repository, with the stub run exiting STUB_EXIT,
+# accept_run.sh for RUN (default windows) exits EXIT and prints LINE last; the stub was called when CALLED is yes; with REPORT yes the
 # report exists beforehand and ends with LINE afterwards, with REPORT no it is still absent.
 printf '%s\n' ': > "$STUB_MARK"; exit "$STUB_EXIT"' > "$t/stub.sh"
 check_accept() {
   report=$t/report.txt mark=$t/called
   rm -f "$report" "$mark"
   [ "$6" = no ] || printf 'head\n' > "$report"
-  out=$(cd "$repo" && STUB_MARK=$mark STUB_EXIT=$2 WINDOWS_RUN="sh $t/stub.sh" sh "$here/accept_windows.sh" "$report" 2>&1)
+  out=$(cd "$repo" && STUB_MARK=$mark STUB_EXIT=$2 RUN_STUB="sh $t/stub.sh" sh "$here/accept_run.sh" "$report" "${7:-windows}" 2>&1)
   rc=$?
   called=no; [ -f "$mark" ] && called=yes
   if [ "$6" = yes ]; then got=$(tail -n 1 "$report"); else got=no; [ -f "$report" ] && got=yes; fi
@@ -98,6 +98,12 @@ check_accept "accept fails when tests fail there" 1 1 \
 check_accept "the accept line is NOT RUN when the run is not made" 2 3 \
   "$prefix: NOT RUN (the run could not be made; windows_run.sh said why above)" yes yes
 check_accept "accept makes no report that is missing" 0 0 "$prefix: PASS" yes no
+linux="linux: Linux run green at the commit $sha"
+check_accept "the Linux line passes on a green run" 0 0 "$linux: PASS" yes yes linux
+check_accept "the Linux line fails when tests fail there" 1 1 \
+  "$linux: FAIL (tests failed there: target/linux-run/$short/out/cargo-test.txt)" yes yes linux
+check_accept "the Linux line is NOT RUN when the run is not made" 2 3 \
+  "$linux: NOT RUN (the run could not be made; linux_run.sh said why above)" yes yes linux
 put stray.txt
 check_accept "accept does not run a checkout with changes" 0 3 \
   "$prefix: NOT RUN (the checkout holds changes HEAD does not: the machine clones the commit, not the folder)" no yes

@@ -23,7 +23,7 @@ fn undo_bad_arguments_and_missing_config_stop_before_any_snapshot_or_ref_movemen
     let r = ours(&w, &["undo", "extra"], 2, "usage");
     assert_eq!(r.strings("lines")[0], "undo takes no arguments"); assert_eq!(r.text("next"), "mr undo [--key <key>] [--json]");
     assert_eq!(observe(&w), before);
-    let config = w.s.f.common.join("mortar/config.json"); fs::rename(&config, config.with_extension("held")).unwrap();
+    let config = w.s.f.common.join("mortar").join("config.json"); fs::rename(&config, config.with_extension("held")).unwrap();
     let r = ours(&w, &["undo"], 2, "no-config");
     assert_eq!(r.strings("lines"), &[format!("there is no Mortar config at {}", config.display()), "nothing ran".into()]);
     assert_eq!(r.text("next"), "mr init"); assert_eq!(observe(&w), before);
