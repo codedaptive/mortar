@@ -14,7 +14,7 @@ fn oid(hex: &str) -> Oid {
 
 #[test]
 fn creates_each_ref_from_absent_in_order() {
-    let created = [("refs/heads/zone/b".to_string(), oid(B)), ("refs/mortar/snap/s1".to_string(), oid(A))];
+    let created = [("refs/heads/zone/b".to_string(), oid(B)), ("refs/wuji/snap/s1".to_string(), oid(A))];
     let op = restore_op("h1", &created, "op-7".to_string(), "42@host", 1763030400);
     assert_eq!(
         op,
@@ -32,7 +32,7 @@ fn creates_each_ref_from_absent_in_order() {
                     new: oid("2222222222222222222222222222222222222222"),
                 },
                 RefMove {
-                    refname: "refs/mortar/snap/s1".to_string(),
+                    refname: "refs/wuji/snap/s1".to_string(),
                     old: None,
                     new: oid("1111111111111111111111111111111111111111"),
                 },

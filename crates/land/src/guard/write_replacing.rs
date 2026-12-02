@@ -11,7 +11,7 @@ use super::draw_temp_path::draw_temp_path;
 use super::set_exec_bits::set_exec_bits;
 use super::GuardError;
 
-/// Writes `bytes` to a temp file in `path`'s folder named by `draw_temp_path` (`<name>.mortar-tmp-<16 hex>`),
+/// Writes `bytes` to a temp file in `path`'s folder named by `draw_temp_path` (`<name>.wuji-tmp-<16 hex>`),
 /// sets `mode` on it when given (through set_exec_bits: on Windows no mode is set), and renames it over `path`. A
 /// reader (git running a hook, or the hook reading guard.json) sees the old file or the whole new one, never a part,
 /// and on unix a hook is executable from the moment it appears.

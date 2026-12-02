@@ -14,11 +14,11 @@ fn set(local: &str, backup: &str) -> (String, PushRef) {
 fn plan() -> PushPlan {
     PushPlan {
         push: vec![
-            set("refs/heads/zone/a", "refs/mortar-backup/h1/heads/zone/a"),
-            set("refs/heads/req/r", "refs/mortar-backup/h1/heads/req/r"),
-            set("refs/mortar/snap/s", "refs/mortar-backup/h1/mortar/snap/s"),
+            set("refs/heads/zone/a", "refs/wuji-backup/h1/heads/zone/a"),
+            set("refs/heads/req/r", "refs/wuji-backup/h1/heads/req/r"),
+            set("refs/wuji/snap/s", "refs/wuji-backup/h1/wuji/snap/s"),
         ],
-        unchanged: vec!["refs/mortar/squash/land".to_string()],
+        unchanged: vec!["refs/wuji/squash/land".to_string()],
     }
 }
 
@@ -26,8 +26,8 @@ fn plan() -> PushPlan {
 fn pushed_refs_are_pushed_and_up_to_date_ones_follow_the_plans_unchanged() {
     let outcomes = vec![PushOutcome::Pushed, PushOutcome::UpToDate, PushOutcome::Pushed];
     let expected = Backup {
-        pushed: vec!["refs/heads/zone/a".to_string(), "refs/mortar/snap/s".to_string()],
-        unchanged: vec!["refs/mortar/squash/land".to_string(), "refs/heads/req/r".to_string()],
+        pushed: vec!["refs/heads/zone/a".to_string(), "refs/wuji/snap/s".to_string()],
+        unchanged: vec!["refs/wuji/squash/land".to_string(), "refs/heads/req/r".to_string()],
     };
     assert_eq!(backup_answer(plan(), outcomes).ok(), Some(expected));
 }
@@ -48,7 +48,7 @@ fn the_first_refusal_names_its_backup_ref_and_why() {
     ];
     match backup_answer(plan(), outcomes) {
         Err(BackupError::Refused { refname, refusal }) => {
-            assert_eq!(refname, "refs/mortar-backup/h1/heads/req/r");
+            assert_eq!(refname, "refs/wuji-backup/h1/heads/req/r");
             assert_eq!(refusal, PushRefusal::StaleLease);
         }
         other => panic!("expected Refused, got {other:?}"),

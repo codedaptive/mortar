@@ -11,9 +11,10 @@ pub enum HookedCommitSquashError {
     Squash(SquashError),
     /// pre-commit or commit-msg refused the squash commit: nothing committed, no op.
     Refused(gitio::HookedCommitRefusal),
-    /// The message the hooks left does not read back as this squash: `part` is Mortar-Change-Id when any
-    /// Mortar-Change-Id value in the hooked message's trailers is malformed; else the first written Mortar trailer
-    /// (in written order: Mortar-Change-Id, Mortar-Zone, Mortar-Squash-Of) whose last value there is missing or
+    /// The message the hooks left does not read back as this squash: `part` is Wuji-Change-Id when a Change-Id
+    /// value of the spelling oplog's pick reads (Wuji-Change-Id, or the old Mortar-Change-Id only when no Wuji one
+    /// is there) is malformed; else the first written trailer
+    /// (in written order: Wuji-Change-Id, Wuji-Zone, Wuji-Squash-Of) whose last value there is missing or
     /// differs; else "requests". `message` is the hooked text. The hooked commit is left unreachable; no ref, no op.
     Unreadable { part: String, message: String },
 }

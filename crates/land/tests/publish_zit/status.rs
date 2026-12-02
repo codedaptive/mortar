@@ -25,7 +25,7 @@ fn killed_inside_the_push_the_landing_status_names_the_open_intent() {
     std::fs::create_dir(&shim).unwrap();
     write_git_path_verb_kill_shim(&shim, "push", 1, KillPoint::After).unwrap();
     let mut command = test_child("status::push_worker").unwrap();
-    command.env("MORTAR_TEST_REPO", &fx.repo.path).env("PATH", path_with_first(&shim));
+    command.env("WUJI_TEST_REPO", &fx.repo.path).env("PATH", path_with_first(&shim));
     let output = run_with_kill_gate(&mut command, &fx.repo.path).unwrap();
     assert_eq!(
         output.status.signal(),
@@ -55,7 +55,7 @@ fn killed_inside_the_push_the_landing_status_names_the_open_intent() {
     );
     assert_eq!(
         status.unwrap().open_push.unwrap().to_string(),
-        format!("push intent {op_id} is still open: a publish was interrupted; next: mr publish")
+        format!("push intent {op_id} is still open: a publish was interrupted; next: ccwuji publish")
     );
     assert_eq!(publish(&fx.git, &refs(), ACTOR).unwrap(), PublishAnswer::Published { origin: squash.commit.clone() });
     assert_eq!(read_landing_status(&fx.git, &refs()).unwrap(), None);
@@ -85,7 +85,7 @@ fn with_no_publish_in_progress_the_landing_status_carries_no_intent() {
 #[test]
 #[ignore = "SIGKILL subprocess entry point; run by the push kill case through test_child"]
 fn push_worker() {
-    let git = Git::new(PathBuf::from(std::env::var("MORTAR_TEST_REPO").unwrap()));
+    let git = Git::new(PathBuf::from(std::env::var("WUJI_TEST_REPO").unwrap()));
     let answer = publish(&git, &refs(), "worker@host");
     panic!("the crash shim returned without killing publish: {answer:?}");
 }

@@ -12,7 +12,7 @@ use super::GuardError;
 fn counting_draw(draws: &Cell<usize>) -> impl FnMut() -> PathBuf + '_ {
     move || {
         draws.set(draws.get() + 1);
-        PathBuf::from(format!("/nowhere/f.mortar-tmp-{}", draws.get()))
+        PathBuf::from(format!("/nowhere/f.wuji-tmp-{}", draws.get()))
     }
 }
 
@@ -35,7 +35,7 @@ fn every_name_taken_gives_up_after_eight_draws_naming_the_eighth() {
     let (path, kind) = io_parts(result);
     assert_eq!(draws.get(), 8);
     assert_eq!(opens.get(), 8);
-    assert_eq!(path, PathBuf::from("/nowhere/f.mortar-tmp-8"));
+    assert_eq!(path, PathBuf::from("/nowhere/f.wuji-tmp-8"));
     assert_eq!(kind, ErrorKind::AlreadyExists);
 }
 
@@ -43,14 +43,14 @@ fn every_name_taken_gives_up_after_eight_draws_naming_the_eighth() {
 fn first_name_taken_then_free_returns_the_second_path_and_its_value() {
     let draws = Cell::new(0);
     let result = create_with_redraw(counting_draw(&draws), |path: &Path| {
-        if path == Path::new("/nowhere/f.mortar-tmp-1") {
+        if path == Path::new("/nowhere/f.wuji-tmp-1") {
             Err(io::Error::from(ErrorKind::AlreadyExists))
         } else {
             Ok(42)
         }
     });
     assert_eq!(draws.get(), 2);
-    assert_eq!(result.ok(), Some((PathBuf::from("/nowhere/f.mortar-tmp-2"), 42)));
+    assert_eq!(result.ok(), Some((PathBuf::from("/nowhere/f.wuji-tmp-2"), 42)));
 }
 
 #[test]
@@ -61,6 +61,6 @@ fn any_other_failure_stops_at_the_first_draw() {
     });
     let (path, kind) = io_parts(result);
     assert_eq!(draws.get(), 1);
-    assert_eq!(path, PathBuf::from("/nowhere/f.mortar-tmp-1"));
+    assert_eq!(path, PathBuf::from("/nowhere/f.wuji-tmp-1"));
     assert_eq!(kind, ErrorKind::PermissionDenied);
 }

@@ -13,7 +13,7 @@ pub enum GuardError {
     Git(GitError),
     /// Reading or writing `path` failed.
     Io { path: PathBuf, error: std::io::Error },
-    /// A hook at `path` that Mortar did not write; the guard never overwrites one.
+    /// A hook at `path` that Wuji did not write; the guard never overwrites one.
     ForeignHook { path: PathBuf },
     /// guard.json at `path` could not be read as a guard config, for the reason `why`.
     BadConfig { path: PathBuf, why: String },

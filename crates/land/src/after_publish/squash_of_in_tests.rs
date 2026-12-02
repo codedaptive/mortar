@@ -1,92 +1,41 @@
-//! squash_of_in: the squash-of of this zone's squash; None for another zone's, for no Mortar-Zone and for no
-//! Mortar-Squash-Of. Keys match in any ASCII case (lowercase, mixed); when Mortar-Zone or Mortar-Squash-Of
-//! repeats, the last pair counts. Keys are written as literal trailer text, as a squash commit carries them.
+//! squash_of_in: zone selection and both spellings of the zone and squash-of trailers (Wuji- wins, else the old
+//! Mortar- one), keys written out as the literals a commit carries.
 
 use super::squash_of_in;
 
-const SQUASH_OF: &str = "4444444444444444444444444444444444444444";
-
-fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
-    list.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect()
-}
+/// One row: case name, trailer pairs, the expected squash-of.
+type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], Option<&'a str>);
 
 #[test]
-fn this_zones_squash_names_its_squash_of() {
-    let trailers = pairs(&[
-        ("Mortar-Change-Id", "klmnopqrstuvwxyzklmnopqrstuvwxyz"),
-        ("Mortar-Zone", "land"),
-        ("Mortar-Squash-Of", SQUASH_OF),
-    ]);
-    assert_eq!(squash_of_in(&trailers, "land"), Some(SQUASH_OF));
-}
-
-#[test]
-fn another_zones_squash_is_none() {
-    let trailers = pairs(&[("Mortar-Zone", "join"), ("Mortar-Squash-Of", SQUASH_OF)]);
-    assert_eq!(squash_of_in(&trailers, "land"), None);
-}
-
-#[test]
-fn a_squash_of_with_no_zone_trailer_is_none() {
-    let trailers = pairs(&[("Mortar-Squash-Of", SQUASH_OF)]);
-    assert_eq!(squash_of_in(&trailers, "land"), None);
-}
-
-#[test]
-fn this_zones_commit_with_no_squash_of_is_none() {
-    let trailers = pairs(&[("Mortar-Zone", "land"), ("Mortar-Request", "r1")]);
-    assert_eq!(squash_of_in(&trailers, "land"), None);
-}
-
-#[test]
-fn no_trailers_is_none() {
-    assert_eq!(squash_of_in(&[], "land"), None);
-}
-
-#[test]
-fn a_zone_name_that_only_starts_the_same_is_another_zone() {
-    let trailers = pairs(&[("Mortar-Zone", "landing"), ("Mortar-Squash-Of", SQUASH_OF)]);
-    assert_eq!(squash_of_in(&trailers, "land"), None);
-}
-
-#[test]
-fn lowercase_keys_are_found() {
-    let trailers = pairs(&[("mortar-zone", "land"), ("mortar-squash-of", SQUASH_OF)]);
-    assert_eq!(squash_of_in(&trailers, "land"), Some(SQUASH_OF));
-}
-
-#[test]
-fn mixed_case_keys_are_found() {
-    let trailers = pairs(&[("MORTAR-ZONE", "land"), ("mortar-Squash-Of", SQUASH_OF)]);
-    assert_eq!(squash_of_in(&trailers, "land"), Some(SQUASH_OF));
-}
-
-#[test]
-fn a_later_zone_of_another_zone_wins_and_is_none() {
-    let trailers = pairs(&[
-        ("Mortar-Zone", "land"),
-        ("Mortar-Squash-Of", SQUASH_OF),
-        ("Mortar-Zone", "join"),
-    ]);
-    assert_eq!(squash_of_in(&trailers, "land"), None);
-}
-
-#[test]
-fn a_later_zone_of_this_zone_wins_and_names_the_squash_of() {
-    let trailers = pairs(&[
-        ("Mortar-Zone", "join"),
-        ("Mortar-Zone", "land"),
-        ("Mortar-Squash-Of", SQUASH_OF),
-    ]);
-    assert_eq!(squash_of_in(&trailers, "land"), Some(SQUASH_OF));
-}
-
-#[test]
-fn a_repeated_squash_of_gives_the_last_value() {
-    let trailers = pairs(&[
-        ("Mortar-Zone", "land"),
-        ("Mortar-Squash-Of", "1111111111111111111111111111111111111111"),
-        ("Mortar-Squash-Of", SQUASH_OF),
-    ]);
-    assert_eq!(squash_of_in(&trailers, "land"), Some(SQUASH_OF));
+fn squash_of_in_cases() {
+    let cases: &[Case] = &[
+        ("this zone", &[("Wuji-Zone", "land"), ("Wuji-Squash-Of", "new")], Some("new")),
+        ("old squash-of spelling", &[("Wuji-Zone", "land"), ("Mortar-Squash-Of", "old")], Some("old")),
+        ("old zone spelling", &[("Mortar-Zone", "land"), ("Wuji-Squash-Of", "new")], Some("new")),
+        ("all old spellings", &[("Mortar-Zone", "land"), ("Mortar-Squash-Of", "old")], Some("old")),
+        (
+            "both squash-of spellings",
+            &[("Wuji-Zone", "land"), ("Wuji-Squash-Of", "new"), ("Mortar-Squash-Of", "old")],
+            Some("new"),
+        ),
+        ("both zone spellings", &[("Wuji-Zone", "join"), ("Mortar-Zone", "land"), ("Wuji-Squash-Of", "new")], None),
+        ("other zone", &[("Wuji-Zone", "join"), ("Wuji-Squash-Of", "new")], None),
+        ("no zone", &[("Wuji-Squash-Of", "new")], None),
+        ("no squash", &[("Wuji-Zone", "land"), ("Mortar-Request", "r1")], None),
+        ("no trailers", &[], None),
+        ("zone prefix", &[("Wuji-Zone", "landing"), ("Wuji-Squash-Of", "new")], None),
+        ("lowercase", &[("wuji-zone", "land"), ("wuji-squash-of", "new")], Some("new")),
+        ("mixed case", &[("WUJI-ZONE", "land"), ("wUjI-Squash-Of", "new")], Some("new")),
+        ("later other zone", &[("Wuji-Zone", "land"), ("Wuji-Squash-Of", "new"), ("Wuji-Zone", "join")], None),
+        ("later this zone", &[("Wuji-Zone", "join"), ("Wuji-Zone", "land"), ("Wuji-Squash-Of", "new")], Some("new")),
+        (
+            "last squash",
+            &[("Wuji-Zone", "land"), ("Wuji-Squash-Of", "first"), ("Wuji-Squash-Of", "last")],
+            Some("last"),
+        ),
+    ];
+    for (case, pairs, expected) in cases {
+        let trailers: Vec<_> = pairs.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();
+        assert_eq!(squash_of_in(&trailers, "land"), *expected, "{case}");
+    }
 }

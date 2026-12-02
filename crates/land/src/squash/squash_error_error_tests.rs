@@ -78,7 +78,7 @@ fn refusals_squash_and_read_squash_make_themselves_have_no_source() {
         SquashError::OpRepeated(record()),
         SquashError::TrailerMissing {
             commit: oid("3333333333333333333333333333333333333333"),
-            trailer: "Mortar-Squash-Of".to_string(),
+            trailer: "Wuji-Squash-Of".to_string(),
         },
         SquashError::TrailerMalformed {
             commit: oid("3333333333333333333333333333333333333333"),

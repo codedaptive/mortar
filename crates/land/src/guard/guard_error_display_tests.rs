@@ -28,7 +28,7 @@ fn foreign_hook_text_is_the_file_why_never_overwritten_then_what_to_do() {
     let err = GuardError::ForeignHook { path: PathBuf::from("/r/.git/hooks/pre-push") };
     assert_eq!(
         err.to_string(),
-        "/r/.git/hooks/pre-push is a hook Mortar did not write, and Mortar never overwrites one: move it aside or fold \
+        "/r/.git/hooks/pre-push is a hook Wuji did not write, and Wuji never overwrites one: move it aside or fold \
          it in by hand, then install the guard again"
     );
 }
@@ -36,11 +36,11 @@ fn foreign_hook_text_is_the_file_why_never_overwritten_then_what_to_do() {
 #[test]
 fn bad_config_text_is_the_file_not_a_guard_config_then_why() {
     let err = GuardError::BadConfig {
-        path: PathBuf::from("/r/.git/mortar/guard.json"),
+        path: PathBuf::from("/r/.git/wuji/guard.json"),
         why: "key \"remote\" appears twice".to_string(),
     };
     assert_eq!(
         err.to_string(),
-        "/r/.git/mortar/guard.json is not a Mortar guard config: key \"remote\" appears twice"
+        "/r/.git/wuji/guard.json is not a Wuji guard config: key \"remote\" appears twice"
     );
 }

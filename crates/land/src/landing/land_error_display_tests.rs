@@ -59,7 +59,7 @@ fn integration_elsewhere_names_both_commits_and_says_nothing_moved() {
 
 #[test]
 fn state_is_prefixed_with_landing() {
-    let inner = LandingStateError::Corrupt { path: PathBuf::from("/r/mortar/landing.json"), reason: "x".to_string() };
+    let inner = LandingStateError::Corrupt { path: PathBuf::from("/r/wuji/landing.json"), reason: "x".to_string() };
     let text = LandError::State(inner).to_string();
-    assert_eq!(text, "landing: landing state /r/mortar/landing.json is not a state land wrote: x");
+    assert_eq!(text, "landing: landing state /r/wuji/landing.json is not a state land wrote: x");
 }

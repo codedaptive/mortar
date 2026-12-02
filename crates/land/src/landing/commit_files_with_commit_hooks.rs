@@ -7,6 +7,7 @@
 //! it in a throwaway repository: commit_hooks::refusing_hooks_leave_landing_and_index_unchanged,
 //! commit_hooks::commit_msg_rewrite_becomes_the_committed_message,
 //! commit_hooks::same_content_skips_refusing_pre_commit, commit_hooks::absolute_path_is_refused_without_writes,
+//! commit_hooks::a_killed_pre_commit_refuses_like_any_other,
 //! committing::named_commit_is_published_without_the_unnamed_edit,
 //! committing::back_out_drops_the_landing_and_named_commit,
 //! committing::append_after_commit_files_uses_the_named_commit_as_parent,

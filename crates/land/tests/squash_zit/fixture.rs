@@ -11,8 +11,8 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 
 /// The zone every case squashes; its branch is `refs/heads/zone/land`.
 pub const ZONE: &str = "land";
-/// The ref land keeps the zone's squash at, `refs/mortar/squash/<zone>` for this zone.
-pub const SQUASH_REF: &str = "refs/mortar/squash/land";
+/// The ref land keeps the zone's squash at, `refs/wuji/squash/<zone>` for this zone.
+pub const SQUASH_REF: &str = "refs/wuji/squash/land";
 /// The actor every case's squash records.
 pub const ACTOR: &str = "zit@host";
 
@@ -124,6 +124,6 @@ impl Fixture {
 
     /// The bytes of the op log, or None when there is none.
     pub fn oplog(&self) -> Option<Vec<u8>> {
-        std::fs::read(self.path().join(".git").join("mortar").join("oplog.jsonl")).ok()
+        std::fs::read(oplog::oplog_path(&self.path().join(".git"))).ok()
     }
 }

@@ -96,7 +96,7 @@ pub fn origin_untouched(fx: &Fixture, origin: &Oid) {
 
 /// The replay record of `commit` in zone `zone`.
 pub fn record_ref(zone: &str, commit: &Oid) -> String {
-    format!("refs/mortar/replayed/{zone}/{}", commit.as_str())
+    format!("refs/wuji/replayed/{zone}/{}", commit.as_str())
 }
 
 /// The op log's delete of `refname`, which held `old`.
@@ -119,7 +119,7 @@ pub fn done_moves(fx: &Fixture) -> Vec<Vec<RefMove>> {
 /// landed and published, then after_publish(b, others=[land]).
 pub struct Replayed {
     pub a1: Oid,
-    /// Land's kept squash, its Mortar-Squash-Of A1.
+    /// Land's kept squash, its Wuji-Squash-Of A1.
     pub land_squash: Squash,
     pub b_origin: Oid,
     /// The replay of A1 onto b's origin: zone `land`'s tip.

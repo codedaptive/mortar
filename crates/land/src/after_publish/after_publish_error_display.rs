@@ -17,7 +17,7 @@ impl fmt::Display for AfterPublishError {
             ),
             AfterPublishError::NoSquashOf { zone } => write!(
                 f,
-                "no squash of zone {zone} on origin carries a Mortar-Squash-Of trailer; the zone was not moved"
+                "no squash of zone {zone} on origin carries a Wuji-Squash-Of trailer; the zone was not moved"
             ),
             AfterPublishError::SquashOfNotInZone { zone, squash_of } => write!(
                 f,

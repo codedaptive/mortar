@@ -12,9 +12,9 @@ const OTHER_VALUE: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const VALUE_256: &str = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const ZERO: &str = "0000000000000000000000000000000000000000";
 const ZERO_256: &str = "0000000000000000000000000000000000000000000000000000000000000000";
-const OWN_REF: &str = "refs/mortar/replayed/land/1111111111111111111111111111111111111111";
-const REF_8: &str = "refs/mortar/replayed/land/8888888888888888888888888888888888888888";
-const REF_9: &str = "refs/mortar/replayed/land/9999999999999999999999999999999999999999";
+const OWN_REF: &str = "refs/wuji/replayed/land/1111111111111111111111111111111111111111";
+const REF_8: &str = "refs/wuji/replayed/land/8888888888888888888888888888888888888888";
+const REF_9: &str = "refs/wuji/replayed/land/9999999999999999999999999999999999999999";
 
 /// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {

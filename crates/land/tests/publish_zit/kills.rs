@@ -19,7 +19,7 @@ fn killed_between_the_steps_recovers_and_the_repeat_publishes_once() {
     std::fs::create_dir(&shim).unwrap();
     write_git_path_kill_shim(&shim, 1, KillPoint::Before).unwrap();
     let mut command = test_child("kills::publish_worker").unwrap();
-    command.env("MORTAR_TEST_REPO", &fx.repo.path).env("PATH", path_with_first(&shim));
+    command.env("WUJI_TEST_REPO", &fx.repo.path).env("PATH", path_with_first(&shim));
     let output = run_with_kill_gate(&mut command, &fx.repo.path).unwrap();
     assert_eq!(
         output.status.signal(),
@@ -61,7 +61,7 @@ fn killed_between_the_steps_recovers_and_the_repeat_publishes_once() {
 #[test]
 #[ignore = "SIGKILL subprocess entry point; run by the kill case through test_child"]
 fn publish_worker() {
-    let git = Git::new(PathBuf::from(std::env::var("MORTAR_TEST_REPO").unwrap()));
+    let git = Git::new(PathBuf::from(std::env::var("WUJI_TEST_REPO").unwrap()));
     let answer = publish(&git, &refs(), "worker@host");
     panic!("the crash shim returned without killing publish: {answer:?}");
 }

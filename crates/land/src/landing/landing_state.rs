@@ -1,4 +1,4 @@
-//! LandingState: the landing batch in flight, as `<common>/mortar/landing.json` holds it. A bare type;
+//! LandingState: the landing batch in flight, as `<common>/wuji/landing.json` holds it. A bare type;
 //! tests/landing_zit exercises it through land_batch and back_out, tests/publish_zit through publish.
 
 use crate::landing::LandingMember;

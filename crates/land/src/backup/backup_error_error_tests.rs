@@ -53,7 +53,7 @@ fn oplog_source_is_the_inner_oplog_error() {
 fn refusals_backup_makes_itself_have_no_source() {
     let refusals = [
         BackupError::BadHost(String::new()),
-        BackupError::Refused { refname: "refs/mortar-backup/h1/heads/zone/a".to_string(), refusal: PushRefusal::Hook },
+        BackupError::Refused { refname: "refs/wuji-backup/h1/heads/zone/a".to_string(), refusal: PushRefusal::Hook },
         BackupError::OpFailed(record()),
         BackupError::OpRepeated(record()),
     ];

@@ -8,7 +8,7 @@ use gitio::{FetchRefOutcome, Git, Oid};
 use oplog::{apply_protected, new_op_id, unix_now, ChangeId, ProtectedRef};
 use std::path::Path;
 
-/// Fetches the remote's `refs/heads/<origin_branch>` onto `refs/mortar/fetched/<origin_branch>` (RemoteMissing when
+/// Fetches the remote's `refs/heads/<origin_branch>` onto `refs/wuji/fetched/<origin_branch>` (RemoteMissing when
 /// the remote has none) and reads it as F. Then one `publish-fetched` op, with the origin branch protected by
 /// `publish`, moves the local origin from `local` to F, so it only ever moves forward: a fetched F that is not a
 /// descendant of `local` is refused (Land). Returns F.
@@ -21,7 +21,7 @@ pub(crate) fn fetch_origin(
     actor: &str,
 ) -> Result<Oid, PublishError> {
     let origin_ref = format!("refs/heads/{}", refs.origin_branch);
-    let fetched_ref = format!("refs/mortar/fetched/{}", refs.origin_branch);
+    let fetched_ref = format!("refs/wuji/fetched/{}", refs.origin_branch);
     let outcome = git.fetch_ref(&refs.remote, &origin_ref, &fetched_ref).map_err(PublishError::Git)?;
     if outcome == FetchRefOutcome::MissingSource {
         return Err(PublishError::RemoteMissing { remote: refs.remote.clone(), refname: origin_ref });

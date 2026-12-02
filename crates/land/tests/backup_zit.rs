@@ -83,7 +83,7 @@ fn host() -> String {
 
 /// The remote's refs under this host's backup namespace, read with ls-remote, sorted by name.
 fn backed_up(git: &Git, refs: &LandRefs) -> Vec<(String, Oid)> {
-    let prefix = format!("refs/mortar-backup/{}/", host());
+    let prefix = format!("refs/wuji-backup/{}/", host());
     let mut listed: Vec<(String, Oid)> = git
         .ls_remote(&refs.remote, &[])
         .unwrap()
@@ -112,8 +112,8 @@ fn by_debug(mut entries: Vec<Restored>) -> Vec<Restored> {
 
 const ZONE: &str = "refs/heads/zone/a";
 const REQ: &str = "refs/heads/req/land/r1";
-const SNAP: &str = "refs/mortar/snap/s1";
-const SQUASH: &str = "refs/mortar/squash/land";
+const SNAP: &str = "refs/wuji/snap/s1";
+const SQUASH: &str = "refs/wuji/squash/land";
 
 /// The work store with one ref under each of the four backed-up prefixes, each at its own commit.
 fn four_refs(git: &Git) -> [(&'static str, Oid); 4] {
@@ -165,11 +165,11 @@ fn a_ref_deleted_locally_is_deleted_from_the_backup() {
     let next = backup(&work.git, &refs, ACTOR).unwrap();
     assert_eq!(next.pushed, names(&[ZONE]));
     assert_eq!(sorted(next.unchanged), names(&[REQ, SNAP, SQUASH]));
-    let prefix = format!("refs/mortar-backup/{}/", host());
+    let prefix = format!("refs/wuji-backup/{}/", host());
     let expected = vec![
         (format!("{prefix}heads/req/land/r1"), made[1].1.clone()),
-        (format!("{prefix}mortar/snap/s1"), made[2].1.clone()),
-        (format!("{prefix}mortar/squash/land"), made[3].1.clone()),
+        (format!("{prefix}wuji/snap/s1"), made[2].1.clone()),
+        (format!("{prefix}wuji/squash/land"), made[3].1.clone()),
     ];
     assert_eq!(backed_up(&work.git, &refs), expected);
 }
@@ -209,7 +209,7 @@ fn refs_outside_the_four_prefixes_are_never_backed_up() {
     settle(&work.git);
     let done = backup(&work.git, &refs, ACTOR).unwrap();
     assert_eq!(sorted(done.pushed), names(&[ZONE]));
-    let prefix = format!("refs/mortar-backup/{}/", host());
+    let prefix = format!("refs/wuji-backup/{}/", host());
     assert_eq!(backed_up(&work.git, &refs), vec![(format!("{prefix}heads/zone/a"), zone)]);
     assert_eq!(work.git.ls_remote(&refs.remote, &[]).unwrap().len(), 1);
 }
@@ -253,7 +253,7 @@ fn plan_a_moved_ref_is_pushed_again_over_its_old_backup() {
     // A set under lease Absent would be refused here, the backup ref being present: Ok proves the lease at the old id.
     let again = backup(&work.git, &refs, ACTOR).unwrap();
     assert_eq!(again, Backup { pushed: vec![ZONE.to_string()], unchanged: vec![] });
-    let prefix = format!("refs/mortar-backup/{}/", host());
+    let prefix = format!("refs/wuji-backup/{}/", host());
     assert_eq!(backed_up(&work.git, &refs), vec![(format!("{prefix}heads/zone/a"), moved)]);
 }
 
@@ -263,8 +263,8 @@ fn plan_remote_refs_outside_this_hosts_mapped_backups_are_never_pushed_or_delete
     let zone = commit(&work.git, "zone a\n");
     set(&work.git, ZONE, &zone);
     let remote = Git::new(&refs.remote);
-    let prefix = format!("refs/mortar-backup/{}/", host());
-    let longer_host = format!("refs/mortar-backup/{}0/", host());
+    let prefix = format!("refs/wuji-backup/{}/", host());
+    let longer_host = format!("refs/wuji-backup/{}0/", host());
     let strays: Vec<(String, Oid)> = [
         ("refs/heads/main".to_string(), "remote main\n"),
         (format!("{prefix}heads/main"), "backed-up main\n"),
@@ -293,13 +293,13 @@ fn plan_another_hosts_backup_of_the_same_ref_is_left_and_this_hosts_is_pushed() 
     let zone = commit(&work.git, "zone a\n");
     set(&work.git, ZONE, &zone);
     let remote = Git::new(&refs.remote);
-    let other = format!("refs/mortar-backup/{OTHER_HOST}/heads/zone/a");
+    let other = format!("refs/wuji-backup/{OTHER_HOST}/heads/zone/a");
     let others = set_on_remote(&remote, &other, "other host zone a\n");
     settle(&work.git);
     // Counted as this host's backup, its id would lease the set and the push of an absent ref would be refused.
     let done = backup(&work.git, &refs, ACTOR).unwrap();
     assert_eq!(done, Backup { pushed: vec![ZONE.to_string()], unchanged: vec![] });
-    assert_eq!(remote.read_ref(&format!("refs/mortar-backup/{}/heads/zone/a", host())).unwrap(), Some(zone.clone()));
+    assert_eq!(remote.read_ref(&format!("refs/wuji-backup/{}/heads/zone/a", host())).unwrap(), Some(zone.clone()));
     assert_eq!(remote.read_ref(&other).unwrap(), Some(others));
 }
 
@@ -325,7 +325,7 @@ fn plan_pushed_lists_sets_in_local_order_then_deletes_in_remote_order() {
 #[test]
 fn plan_restore_of_a_backed_up_main_gives_nothing_and_creates_nothing() {
     let (_work, refs) = work_and_remote();
-    set_on_remote(&Git::new(&refs.remote), &format!("refs/mortar-backup/{}/heads/main", host()), "main\n");
+    set_on_remote(&Git::new(&refs.remote), &format!("refs/wuji-backup/{}/heads/main", host()), "main\n");
     let fresh = store();
     settle(&fresh.git);
     assert_eq!(restore_backup(&fresh.git, &refs, &host(), ACTOR).unwrap(), vec![]);
@@ -336,12 +336,12 @@ fn plan_restore_of_a_backed_up_main_gives_nothing_and_creates_nothing() {
 fn plan_restore_skips_refs_outside_this_hosts_backup() {
     let (_work, refs) = work_and_remote();
     let remote = Git::new(&refs.remote);
-    set_on_remote(&remote, &format!("refs/mortar-backup/{OTHER_HOST}/heads/zone/b"), "other zone b\n");
+    set_on_remote(&remote, &format!("refs/wuji-backup/{OTHER_HOST}/heads/zone/b"), "other zone b\n");
     // With refs/heads/main on the remote, ls-remote also lists HEAD.
     set_on_remote(&remote, "refs/heads/main", "remote main\n");
     set_on_remote(&remote, "refs/heads/zone/a", "remote zone a\n");
-    set_on_remote(&remote, &format!("refs/mortar-backup/{}/tags/v1", host()), "backed-up tag\n");
-    set_on_remote(&remote, &format!("refs/mortar-backup/{}0/heads/zone/c", host()), "longer host zone c\n");
+    set_on_remote(&remote, &format!("refs/wuji-backup/{}/tags/v1", host()), "backed-up tag\n");
+    set_on_remote(&remote, &format!("refs/wuji-backup/{}0/heads/zone/c", host()), "longer host zone c\n");
     let fresh = store();
     settle(&fresh.git);
     assert_eq!(restore_backup(&fresh.git, &refs, &host(), ACTOR).unwrap(), vec![]);

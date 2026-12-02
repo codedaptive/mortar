@@ -50,7 +50,7 @@ fn push_off_killed_after_origin_move_finishes_push_on_without_push() {
     // Push off runs no push, so the first update-ref is publish-origin's move of the local origin.
     write_git_path_kill_shim(&shim, 1, KillPoint::After).unwrap();
     let mut command = test_child("repeats::push_off_worker").unwrap();
-    command.env("MORTAR_TEST_REPO", &fx.repo.path).env("PATH", path_with_first(&shim));
+    command.env("WUJI_TEST_REPO", &fx.repo.path).env("PATH", path_with_first(&shim));
     let output = run_with_kill_gate(&mut command, &fx.repo.path).unwrap();
     assert_eq!(output.status.signal(), Some(9), "worker was not killed after update-ref: {output:?}");
     assert_eq!(fx.branch("main"), squash.commit);
@@ -76,7 +76,7 @@ fn push_off_killed_after_origin_move_finishes_push_on_without_push() {
 #[test]
 #[ignore = "SIGKILL subprocess entry point; run by the push-off kill case"]
 fn push_off_worker() {
-    let git = Git::new(PathBuf::from(std::env::var("MORTAR_TEST_REPO").unwrap()));
+    let git = Git::new(PathBuf::from(std::env::var("WUJI_TEST_REPO").unwrap()));
     let answer = publish_with_push(&git, &refs(), "worker@host", false);
     panic!("the crash shim returned without killing publish: {answer:?}");
 }

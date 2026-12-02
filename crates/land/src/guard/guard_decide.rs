@@ -6,8 +6,8 @@ use oplog::RefMove;
 use super::{GuardHook, GuardVerdict};
 use crate::LandRefs;
 
-const OWNER: &str = "the landing surface: mr land and mr publish";
-const NEXT: &str = "bring your work in with `mr join`, or ask for a landing";
+const OWNER: &str = "the landing surface: ccwuji land and ccwuji publish";
+const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing";
 
 /// Decides one hook run from its stdin `input`. `op_moves` is the moves of the open intent MORTAR_OP names, None
 /// when MORTAR_OP is unset or names no open intent: the env var alone never allows anything, since anyone can set
@@ -61,7 +61,7 @@ fn transaction_refusal(line: &str, guarded: &[String], moves: &[RefMove]) -> Opt
     if !guarded.iter().any(|g| g == refname) {
         return None;
     }
-    let refused = Some(format!("only Mortar moves {refname}"));
+    let refused = Some(format!("only Wuji moves {refname}"));
     let (Value::Oid(old), Value::Oid(new)) = (old, new) else {
         return refused;
     };
@@ -99,7 +99,7 @@ fn push_refusal(line: &str, remote: &str, guarded: &[String], moves: &[RefMove])
     if !guarded.iter().any(|g| g == remote_ref) || intended(moves, remote_ref, old, new) {
         return None;
     }
-    Some(format!("only Mortar pushes {remote_ref} to {remote}"))
+    Some(format!("only Wuji pushes {remote_ref} to {remote}"))
 }
 
 /// Exactly N space-separated, non-empty fields; anything else is unreadable.

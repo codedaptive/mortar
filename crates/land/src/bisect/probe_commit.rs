@@ -29,7 +29,7 @@ pub(crate) fn probe_commit(
     timeout: Duration,
 ) -> Result<Probe, BisectError> {
     let n = NEXT_FOLDER.fetch_add(1, Ordering::Relaxed);
-    let folder = std::env::temp_dir().join(format!("mortar-bisect-{}-{n}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("wuji-bisect-{}-{n}", std::process::id()));
     git.worktree_add(&folder, commit, None).map_err(BisectError::Git)?;
     let outcome = run_in_folder(git, commit, command, timeout, &folder);
     let removed = git.worktree_remove(&folder, true).map_err(BisectError::Git);

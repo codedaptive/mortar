@@ -5,7 +5,7 @@ use land::{land_batch, publish, BatchLandAnswer, PublishAnswer, Squash};
 use oplog::{apply, read_op_log, ChangeId, Op, OpPhase, RefMove};
 
 const ID_B: &str = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
-const REF_B: &str = "refs/mortar/squash/other";
+const REF_B: &str = "refs/wuji/squash/other";
 
 fn second_and_tip(fx: &Fixture, first: &Oid) -> (Squash, Oid) {
     let second = Squash {
@@ -72,7 +72,7 @@ fn repeat_after_first_squash_cleanup_deletes_the_second_once() {
     fx.set_ref(REF_B, &second.commit);
     fx.set_ref("refs/heads/integration", &tip);
     let text = format!("{{\"origin_at_start\":\"{}\",\"landings\":[{{\"change_id\":\"{ID_A}\",\"zone\":\"land\",\"squash\":\"{}\",\"integration\":\"{}\"}},{{\"change_id\":\"{ID_B}\",\"zone\":\"other\",\"squash\":\"{}\",\"integration\":\"{tip}\"}}]}}\n", fx.base, first.commit, first.commit, second.commit);
-    std::fs::write(fx.common.join("mortar/landing.json"), text).unwrap();
+    std::fs::write(fx.common.join("wuji/landing.json"), text).unwrap();
     fx.push_remote_main(&tip);
     fx.set_ref("refs/heads/main", &tip);
     let zero = Oid::parse("0000000000000000000000000000000000000000").unwrap();

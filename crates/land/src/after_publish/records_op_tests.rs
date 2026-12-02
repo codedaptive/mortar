@@ -5,7 +5,7 @@ use gitio::Oid;
 use oplog::{Op, RefMove};
 
 const ZONE_REF: &str = "refs/heads/zone/land";
-const RECORD_REF: &str = "refs/mortar/replayed/land/1111111111111111111111111111111111111111";
+const RECORD_REF: &str = "refs/wuji/replayed/land/1111111111111111111111111111111111111111";
 const VALUE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const ZERO: &str = "0000000000000000000000000000000000000000";
 

@@ -25,7 +25,7 @@ fn record(phase: OpPhase) -> OpRecord {
 }
 
 fn refused(refusal: PushRefusal) -> String {
-    BackupError::Refused { refname: "refs/mortar-backup/h1/heads/zone/a".to_string(), refusal }.to_string()
+    BackupError::Refused { refname: "refs/wuji-backup/h1/heads/zone/a".to_string(), refusal }.to_string()
 }
 
 #[test]
@@ -43,25 +43,25 @@ fn refused_text_is_the_remote_refused_the_ref_each_refusals_why_what_moved_then_
     let cases = [
         (
             PushRefusal::StaleLease,
-            "the remote refused to move backup ref refs/mortar-backup/h1/heads/zone/a: it moved on the remote since \
+            "the remote refused to move backup ref refs/wuji-backup/h1/heads/zone/a: it moved on the remote since \
              it was read (stale lease); it was not moved, other backup refs in the same push may have been; run \
              backup again to compare afresh",
         ),
         (
             PushRefusal::NonFastForward,
-            "the remote refused to move backup ref refs/mortar-backup/h1/heads/zone/a: the move is not a \
+            "the remote refused to move backup ref refs/wuji-backup/h1/heads/zone/a: the move is not a \
              fast-forward; it was not moved, other backup refs in the same push may have been; run backup again to \
              compare afresh",
         ),
         (
             PushRefusal::Hook,
-            "the remote refused to move backup ref refs/mortar-backup/h1/heads/zone/a: a hook on the remote \
+            "the remote refused to move backup ref refs/wuji-backup/h1/heads/zone/a: a hook on the remote \
              declined it; it was not moved, other backup refs in the same push may have been; run backup again to \
              compare afresh",
         ),
         (
             PushRefusal::Other("[rejected] (fetch first)".to_string()),
-            "the remote refused to move backup ref refs/mortar-backup/h1/heads/zone/a: git said [rejected] (fetch \
+            "the remote refused to move backup ref refs/wuji-backup/h1/heads/zone/a: git said [rejected] (fetch \
              first); it was not moved, other backup refs in the same push may have been; run backup again to \
              compare afresh",
         ),
@@ -100,6 +100,7 @@ fn git_text_is_the_backup_prefix_then_gitios_command_exit_code_and_stderr() {
 }
 
 #[test]
-fn oplog_text_is_the_backup_prefix_cannot_restore_the_op_not_in_the_log_then_what_to_do() {
-    assert_eq!(BackupError::Oplog(OplogError::UnknownOp { op_id: "op-404".into() }).to_string(), "backup op log: cannot restore: op op-404 is not in the op log; find the op id with mr log");
+fn oplog_text_is_the_backup_prefix_then_oplogs_own_text() {
+    let unknown = || OplogError::UnknownOp { op_id: "op-404".into() };
+    assert_eq!(BackupError::Oplog(unknown()).to_string(), format!("backup op log: {}", unknown()));
 }

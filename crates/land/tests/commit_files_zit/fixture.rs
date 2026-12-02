@@ -84,7 +84,7 @@ impl Fixture {
                 std::slice::from_ref(&fx.base), &message),
             change_id: ChangeId::parse(ID).unwrap(), source: fx.base.clone(), requests: vec!["r1".into()],
         };
-        run(&fx.git, &["update-ref", "refs/mortar/squash/land", squash.commit.as_str()]);
+        run(&fx.git, &["update-ref", "refs/wuji/squash/land", squash.commit.as_str()]);
         assert_eq!(land_batch(&fx.git, &refs(), &squash, ACTOR).unwrap(), BatchLandAnswer::Landed { integration: squash.commit.clone() });
         let folder_git = fx.add_folder();
         (fx, squash, folder_git)
@@ -94,7 +94,7 @@ impl Fixture {
         self.git.read_ref(&format!("refs/heads/{name}")).unwrap().unwrap()
     }
     pub fn state(&self) -> Option<String> {
-        std::fs::read_to_string(self.common.join("mortar/landing.json")).ok()
+        std::fs::read_to_string(self.common.join("wuji/landing.json")).ok()
     }
     pub fn log(&self) -> Option<Vec<u8>> {
         std::fs::read(oplog_path(&self.common)).ok()

@@ -11,7 +11,7 @@
 
 use super::{plan_backup, PushPlan};
 
-const PREFIX: &str = "refs/mortar-backup/h1/";
+const PREFIX: &str = "refs/wuji-backup/h1/";
 
 #[test]
 fn nothing_local_and_no_backup_plans_nothing() {

@@ -3,7 +3,7 @@
 //! status::killed_inside_the_push_the_landing_status_names_the_open_intent reads one from a real op log.
 
 /// The op log record `op_id` of a push intent still open: a publish was killed inside its push, so whether the
-/// remote moved is not yet recorded. mr publish reads the remote and closes it.
+/// remote moved is not yet recorded. ccwuji publish reads the remote and closes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenPushIntent {
     pub op_id: String,

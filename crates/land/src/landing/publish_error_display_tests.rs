@@ -44,8 +44,8 @@ fn remote_missing_names_the_remote_and_the_ref() {
 #[test]
 fn push_intent_names_the_record_and_says_what_to_do_whether_open_or_done() {
     let rows = [
-        (OpPhase::Intent, "the push intent op-7 for this move is still open: a publish was interrupted between its steps, so nothing was pushed or changed; next: mr publish, which reads the remote and closes it"),
-        (OpPhase::Done, "the push intent op-7 for this move was already done when publish opened it, so nothing was pushed; next: check the remote's origin branch, then mr publish"),
+        (OpPhase::Intent, "the push intent op-7 for this move is still open: a publish was interrupted between its steps, so nothing was pushed or changed; next: ccwuji publish, which reads the remote and closes it"),
+        (OpPhase::Done, "the push intent op-7 for this move was already done when publish opened it, so nothing was pushed; next: check the remote's origin branch, then ccwuji publish"),
     ];
     let failures: Vec<_> = rows.into_iter().filter_map(|(phase, text)| {
         let actual = PublishError::PushIntent { op_id: "op-7".to_string(), phase }.to_string();
@@ -61,7 +61,7 @@ fn land_is_prefixed_with_publish() {
 
 #[test]
 fn state_is_prefixed_with_publish() {
-    let inner = LandingStateError::Corrupt { path: PathBuf::from("/r/mortar/landing.json"), reason: "x".to_string() };
+    let inner = LandingStateError::Corrupt { path: PathBuf::from("/r/wuji/landing.json"), reason: "x".to_string() };
     let text = PublishError::State(inner).to_string();
-    assert_eq!(text, "publish: landing state /r/mortar/landing.json is not a state land wrote: x");
+    assert_eq!(text, "publish: landing state /r/wuji/landing.json is not a state land wrote: x");
 }

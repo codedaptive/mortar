@@ -1,4 +1,4 @@
-//! Mortar's own binary search for the first failing landing, over a probe the caller supplies.
+//! Wuji's own binary search for the first failing landing, over a probe the caller supplies.
 
 use gitio::Oid;
 

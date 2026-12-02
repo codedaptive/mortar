@@ -8,7 +8,7 @@ use super::{GuardError, HookState};
 
 /// `hooks` is each guard hook's path and state, in GUARD_HOOK_NAMES order. Any Foreign: Err(ForeignHook) naming the
 /// first Foreign path, so nothing is written. Else one entry per hook, zipped with GUARD_HOOK_NAMES: Missing gives
-/// (path, Some(name)), write that hook's script; Mortar gives (path, None), set its mode only. Foreign gives no
+/// (path, Some(name)), write that hook's script; Wuji gives (path, None), set its mode only. Foreign gives no
 /// entry; it cannot occur after the refusal.
 pub(crate) fn decide_hook_writes(
     hooks: &[(PathBuf, HookState)],
@@ -21,7 +21,7 @@ pub(crate) fn decide_hook_writes(
         .zip(GUARD_HOOK_NAMES)
         .filter_map(|((path, state), name)| match state {
             HookState::Missing => Some((path.clone(), Some(name))),
-            HookState::Mortar => Some((path.clone(), None)),
+            HookState::Wuji => Some((path.clone(), None)),
             HookState::Foreign => None,
         })
         .collect())

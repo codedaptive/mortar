@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// Counts draws in this process, so no two draws hash the same input.
 static DRAWS: AtomicU64 = AtomicU64::new(0);
 
-/// Returns `<file name of path>.mortar-tmp-<16 lowercase hex digits>` in `path`'s own folder.
+/// Returns `<file name of path>.wuji-tmp-<16 lowercase hex digits>` in `path`'s own folder.
 ///
 /// The hex is a hash of a process-wide draw counter under `RandomState`'s keys, which std seeds from OS
 /// randomness: another writer cannot readily predict the name and plant a symlink there first. The clock is not used
@@ -19,6 +19,6 @@ static DRAWS: AtomicU64 = AtomicU64::new(0);
 pub(crate) fn draw_temp_path(path: &Path) -> PathBuf {
     let draw = RandomState::new().hash_one(DRAWS.fetch_add(1, Ordering::Relaxed));
     let mut name = OsString::from(path.file_name().unwrap_or_default());
-    name.push(format!(".mortar-tmp-{draw:016x}"));
+    name.push(format!(".wuji-tmp-{draw:016x}"));
     path.with_file_name(name)
 }

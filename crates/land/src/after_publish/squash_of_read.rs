@@ -1,11 +1,11 @@
-//! SquashOfRead: what move_zone read of the published squash's Mortar-Squash-Of. A declaration only;
+//! SquashOfRead: what move_zone read of the published squash's Wuji-Squash-Of. A declaration only;
 //! decide_zone_case_tests exercises each variant.
 
 use gitio::Oid;
 
 /// NotPublishing: the zone did not publish, so nothing was read. Missing: no squash of this zone on origin's line
-/// carries Mortar-Squash-Of. Found: the zone tip it names (`commit`) and `held`, the zone's commit standing for it:
-/// the value of its replay record `refs/mortar/replayed/<zone>/<commit>` when the zone tip holds that; else `commit`
+/// carries Wuji-Squash-Of. Found: the zone tip it names (`commit`) and `held`, the zone's commit standing for it:
+/// the value of its replay record `refs/wuji/replayed/<zone>/<commit>` when the zone tip holds that; else `commit`
 /// itself when it is the zone tip or an ancestor of it; None when the zone holds neither. Superseded: the zone holds
 /// the named commit (`commit`) in neither form, but it exists and is at or behind the existing source an
 /// earlier-published squash of this zone named, found on the first-parent line from the merge base back to what the

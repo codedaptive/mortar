@@ -1,9 +1,10 @@
 //! read_squash: a squash land::squash_with_commit_hooks made reads back as the same Squash (requests in message
-//! order, none for a zone without request commits); a commit missing Mortar-Squash-Of, one with a malformed
+//! order, none for a zone without request commits); a commit missing Wuji-Squash-Of, one with a malformed
 //! Mortar-Change-Id, and one whose request lines do not match its subject's count are refused naming the commit.
 
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, ZONE};
 use land::{read_squash, squash_with_commit_hooks, SquashError};
+use oplog::MORTAR_CHANGE_ID_KEY;
 
 /// A well-formed change ID: 32 letters k..z.
 const CHANGE_ID: &str = "klmnopqrstuvwxyzklmnopqrstuvwxyz";
@@ -44,7 +45,7 @@ fn a_squash_of_a_zone_with_no_request_commits_reads_no_requests() {
 }
 
 #[test]
-fn a_commit_without_mortar_squash_of_is_refused_naming_it() {
+fn a_commit_without_wuji_squash_of_is_refused_naming_it() {
     let fx = Fixture::new();
     let commit = commit_with_message(
         &fx,
@@ -57,9 +58,9 @@ fn a_commit_without_mortar_squash_of_is_refused_naming_it() {
         panic!("expected TrailerMissing, got {error:?}")
     };
     assert_eq!(named, &oid(&commit));
-    assert_eq!(trailer, "Mortar-Squash-Of");
+    assert_eq!(trailer, "Wuji-Squash-Of");
     let text = error.to_string();
-    assert!(text.contains("Mortar-Squash-Of"), "{text}");
+    assert!(text.contains("Wuji-Squash-Of"), "{text}");
     assert!(text.contains("squash the zone again"), "{text}");
 }
 
@@ -68,7 +69,7 @@ fn a_malformed_change_id_is_refused_naming_the_commit_and_the_trailer() {
     let fx = Fixture::new();
     let commit = commit_with_message(
         &fx,
-        &format!("land: 0 requests\n\nMortar-Change-Id: not-a-change-id\nMortar-Squash-Of: {}\n", fx.base),
+        &format!("land: 0 requests\n\nMortar-Change-Id: not-a-change-id\nWuji-Squash-Of: {}\n", fx.base),
     );
 
     let error = read_squash(&fx.land_git(), &oid(&commit)).unwrap_err();
@@ -77,10 +78,10 @@ fn a_malformed_change_id_is_refused_naming_the_commit_and_the_trailer() {
         panic!("expected TrailerMalformed, got {error:?}")
     };
     assert_eq!(named, &oid(&commit));
-    assert_eq!(trailer, "Mortar-Change-Id");
+    assert_eq!(trailer, MORTAR_CHANGE_ID_KEY);
     assert_eq!(value, "not-a-change-id");
     let text = error.to_string();
-    assert!(text.contains("Mortar-Change-Id"), "{text}");
+    assert!(text.contains(MORTAR_CHANGE_ID_KEY), "{text}");
     assert!(text.contains("squash the zone again"), "{text}");
 }
 
@@ -89,7 +90,7 @@ fn request_lines_that_do_not_match_the_count_are_refused() {
     let fx = Fixture::new();
     let commit = commit_with_message(
         &fx,
-        &format!("land: 2 requests\n\n- r1: x\n\nMortar-Change-Id: {CHANGE_ID}\nMortar-Squash-Of: {}\n", fx.base),
+        &format!("land: 2 requests\n\n- r1: x\n\nMortar-Change-Id: {CHANGE_ID}\nWuji-Squash-Of: {}\n", fx.base),
     );
 
     let error = read_squash(&fx.land_git(), &oid(&commit)).unwrap_err();

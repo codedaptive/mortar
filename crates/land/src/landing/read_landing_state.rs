@@ -1,4 +1,4 @@
-//! read_landing_state: reads `<common>/mortar/landing.json` back into a LandingState, or None when there is none.
+//! read_landing_state: reads `<common>/wuji/landing.json` back into a LandingState, or None when there is none.
 //! No unit test: it reads a real file; decode_landing_state_tests covers its text cases and
 //! tests/land_rit/state_codec.rs the codec through real files. Covered by the landing_zit tests
 //! a_repeat_of_the_first_squash_is_landed_with_the_log_unchanged,

@@ -6,7 +6,7 @@
 use gitio::{GitError, Oid};
 use oplog::{ChangeId, MortarTrailerError};
 
-/// A re-review that git could not answer, or that Mortar refuses.
+/// A re-review that git could not answer, or that Wuji refuses.
 #[derive(Debug)]
 pub enum RereviewError {
     /// git could not read a commit, produce the range-diff or a patch ID.

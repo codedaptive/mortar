@@ -12,7 +12,7 @@
 use crate::after_publish::{replay_record_ref, AfterPublishError, ZoneRecord};
 use gitio::{Git, Oid};
 
-/// Lists `refs/mortar/replayed/<zone>/` (replay_record_ref with an empty source), in git's order. Each record's
+/// Lists `refs/wuji/replayed/<zone>/` (replay_record_ref with an empty source), in git's order. Each record's
 /// `behind` is whether its value is `held` or an ancestor of it; false for every record when `held` is None, and
 /// then no ancestry is read. A failed git run is Git.
 pub(crate) fn read_zone_records(

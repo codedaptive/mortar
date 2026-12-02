@@ -7,7 +7,7 @@ use oplog::ChangeId;
 ///
 /// `commit` is the landing commit itself, on origin's first-parent line. `change_id` and `zone` are from its
 /// squash's Mortar trailers; each is None when that commit carries none, so a commit landed without
-/// Mortar is still named.
+/// Wuji is still named.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Culprit {
     /// The landing commit on origin's first-parent line.

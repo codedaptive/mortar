@@ -1,12 +1,22 @@
-//! classify_hook: an absent file is Missing. Mortar and Foreign are decided against guard_hook_script, another land
-//! file, so their tests go through guard_status and guard_install, in tests/land_rit/guard_installation.rs.
-//! Mortar: the exact script. Foreign: a user's hook, the other hook's script, the script with one byte more and an
-//! empty file.
+//! classify_hook: missing, exact old and new guard scripts, and foreign or edited scripts.
 
 use super::classify_hook::classify_hook;
 use super::HookState;
 
 #[test]
-fn no_file_is_missing() {
-    assert_eq!(classify_hook("pre-push", None), HookState::Missing);
+fn classify_hook_cases() {
+    let cases: &[(&str, &str, Option<&[u8]>, HookState)] = &[
+        ("missing", "pre-push", None, HookState::Missing),
+        ("old", "pre-push", Some(b"#!/bin/sh\nexec mortar guard-hook pre-push \"$@\"\n"), HookState::Wuji),
+        ("new", "pre-push", Some(b"#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\n"), HookState::Wuji),
+        ("user", "pre-push", Some(b"#!/bin/sh\necho user\n"), HookState::Foreign),
+        ("other hook", "pre-push", Some(b"#!/bin/sh\nexec ccwuji guard-hook reference-transaction \"$@\"\n"), HookState::Foreign),
+        ("other old hook", "pre-push", Some(b"#!/bin/sh\nexec mortar guard-hook reference-transaction \"$@\"\n"), HookState::Foreign),
+        ("edited new", "pre-push", Some(b"#!/bin/sh\nexec ccwuji guard-hook pre-push \"$@\"\nX"), HookState::Foreign),
+        ("edited old", "pre-push", Some(b"#!/bin/sh\nexec mortar guard-hook pre-push \"$@\"\nX"), HookState::Foreign),
+        ("empty", "pre-push", Some(b""), HookState::Foreign),
+    ];
+    for (case, name, bytes, expected) in cases {
+        assert_eq!(classify_hook(name, *bytes), *expected, "{case}");
+    }
 }

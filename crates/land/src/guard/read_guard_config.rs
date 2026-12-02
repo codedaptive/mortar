@@ -14,7 +14,7 @@ use super::GuardError;
 use crate::LandRefs;
 
 /// guard.json under `git`'s common dir: None when the guard is not installed; BadConfig naming the file when its
-/// text is not UTF-8 or not a guard config. `mortar guard-hook` reads this before guard_decide.
+/// text is not UTF-8 or not a guard config. `ccwuji guard-hook` reads this before guard_decide.
 pub fn read_guard_config(git: &Git) -> Result<Option<LandRefs>, GuardError> {
     let path = guard_config_path(&git.common_dir().map_err(GuardError::Git)?);
     let Some(bytes) = read_optional(&path)? else {

@@ -1,4 +1,4 @@
-//! decide_hook_writes: each mix of Missing, Mortar and Foreign, with literal paths and the hook names the contract
+//! decide_hook_writes: each mix of Missing, Wuji and Foreign, with literal paths and the hook names the contract
 //! gives (reference-transaction first, pre-push second).
 
 use std::path::PathBuf;
@@ -22,24 +22,24 @@ fn both_missing_write_both_scripts() {
 }
 
 #[test]
-fn both_mortar_only_set_modes() {
+fn both_wuji_only_set_modes() {
     assert_eq!(
-        decide_hook_writes(&hooks(HookState::Mortar, HookState::Mortar)).unwrap(),
+        decide_hook_writes(&hooks(HookState::Wuji, HookState::Wuji)).unwrap(),
         vec![(PathBuf::from("/hooks/reference-transaction"), None), (PathBuf::from("/hooks/pre-push"), None)]
     );
 }
 
 #[test]
-fn missing_and_mortar_mixed_write_only_the_missing_one() {
+fn missing_and_wuji_mixed_write_only_the_missing_one() {
     assert_eq!(
-        decide_hook_writes(&hooks(HookState::Mortar, HookState::Missing)).unwrap(),
+        decide_hook_writes(&hooks(HookState::Wuji, HookState::Missing)).unwrap(),
         vec![
             (PathBuf::from("/hooks/reference-transaction"), None),
             (PathBuf::from("/hooks/pre-push"), Some("pre-push")),
         ]
     );
     assert_eq!(
-        decide_hook_writes(&hooks(HookState::Missing, HookState::Mortar)).unwrap(),
+        decide_hook_writes(&hooks(HookState::Missing, HookState::Wuji)).unwrap(),
         vec![
             (PathBuf::from("/hooks/reference-transaction"), Some("reference-transaction")),
             (PathBuf::from("/hooks/pre-push"), None),
@@ -58,7 +58,7 @@ fn foreign_first_is_refused_naming_it() {
 
 #[test]
 fn foreign_second_is_refused_naming_it() {
-    let result = decide_hook_writes(&hooks(HookState::Mortar, HookState::Foreign));
+    let result = decide_hook_writes(&hooks(HookState::Wuji, HookState::Foreign));
     assert!(matches!(result, Err(GuardError::ForeignHook { ref path }) if path == &PathBuf::from("/hooks/pre-push")));
 }
 

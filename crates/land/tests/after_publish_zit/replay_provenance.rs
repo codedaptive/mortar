@@ -7,7 +7,7 @@
 //! SquashOfNotInZone, moving nothing, when the zone tip only shares the source's metadata.
 //! A replay drops a commit that becomes empty, so re-replaying an already published change collapses to nothing
 //! and the end state alone cannot show a wrong pick between two saves; that case also asserts the replay's record
-//! `refs/mortar/replayed/<zone>/<source>`.
+//! `refs/wuji/replayed/<zone>/<source>`.
 
 use crate::fixture::{
     land_and_publish, made, origin_untouched, refs, zone, Fixture, ACTOR, B_FILES, PUBLISHED, PUBLISHED_FILES,
@@ -46,7 +46,7 @@ fn two_saves_with_the_same_metadata_record_the_replay_of_the_later_one_and_publi
     let x2 = fx.join_onto(PUBLISHED, &x1, &X2_FILES, SUBJECT);
     let (land_squash, b_origin, x2_replayed) = replayed(&fx, &x2);
     // The squash source X2 is recorded as replayed to X2', the zone tip, and so not to X1'.
-    let recorded = fx.git.read_ref(&format!("refs/mortar/replayed/{PUBLISHED}/{}", x2.as_str()));
+    let recorded = fx.git.read_ref(&format!("refs/wuji/replayed/{PUBLISHED}/{}", x2.as_str()));
     assert_eq!(recorded.unwrap(), Some(x2_replayed.clone()));
     // Both saves were replayed, one for one: X2' on X1' on b's origin, X1' carrying X1's message, author and date.
     let x1_replayed = fx.git.commit_info(&x2_replayed).unwrap().parents[0].clone();

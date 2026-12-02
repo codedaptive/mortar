@@ -3,7 +3,7 @@
 
 use gitio::Oid;
 
-/// `refname` is the record's ref, `refs/mortar/replayed/<zone>/<source hex>` (replay_record_ref); `commit` its
+/// `refname` is the record's ref, `refs/wuji/replayed/<zone>/<source hex>` (replay_record_ref); `commit` its
 /// value, the zone commit standing for that source. `behind` is true when the record is at or behind the zone commit
 /// standing for the published squash source (its value is an ancestor of that commit, or that commit itself); false
 /// when that was not computed.

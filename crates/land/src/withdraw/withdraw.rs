@@ -13,7 +13,7 @@ use crate::withdraw::{decide_withdraw, withdraw_op, WithdrawAnswer, WithdrawErro
 use gitio::Git;
 use oplog::{apply, new_op_id, unix_now, ApplyOutcome, OplogError};
 
-/// Reads the origin tip, then `refs/mortar/squash/<zone>` and its commit's Mortar-Change-Id: no squash ref answers
+/// Reads the origin tip, then `refs/wuji/squash/<zone>` and its commit's Mortar-Change-Id: no squash ref answers
 /// Absent and writes nothing. Then the landing state is read and, when there is one, resolved against integration's
 /// tip (resolve_landing_state): a squash commit already in origin is refused as Published, and one that is a member
 /// of the batch in the landing state, newest or earlier, as Landing, each with nothing moved and no op. Otherwise one
