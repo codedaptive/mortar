@@ -17,14 +17,14 @@ impl State {
         let base_tree = f.git.commit_info(&base).unwrap().tree;
         let source_tree = f.git.commit_info(&f.source).unwrap().tree;
         let origin = commit(at, &base_tree, std::slice::from_ref(&base), "independent origin\n");
-        let message = format!("fixture squash\n\nMortar-Change-Id: {CID}\nMortar-Zone: {zone}\n");
+        let message = format!("fixture squash\n\nWuji-Change-Id: {CID}\nWuji-Zone: {zone}\n");
         let squash = Squash { commit: commit(at, &source_tree, &[base], &message), change_id: ChangeId::parse(CID).unwrap(), source: f.source.clone(), requests: vec![] };
         // The integration a hand-written state names, built without Land: origin adds no file change, so the merge
         // tree is the source tree.
         let integration = commit(at, &source_tree, &[origin.clone(), squash.commit.clone()], &format!("land {CID} ({zone})\n"));
         assert_ne!(squash.commit, origin); assert_ne!(integration, origin); assert_ne!(integration, squash.commit);
         raw(&f, &["update-ref", "refs/heads/main", origin.as_str()]); raw(&f, &["update-ref", INTEGRATION, origin.as_str()]);
-        let path = f.common.join("mortar/landing.json"); Self { f, squash, origin, integration, path, zone: zone.into() }
+        let path = f.common.join("wuji").join("landing.json"); Self { f, squash, origin, integration, path, zone: zone.into() }
     }
     // Literal JSON layout + controlled input values; deliberately no call to either kit's string encoder.
     fn text(&self, literal_json_zone: &str) -> String {
@@ -60,7 +60,7 @@ impl State {
         }
         let tree = self.f.git.commit_info(&self.f.source).unwrap().tree;
         let another = Squash { commit: commit(&self.f.git.repo, &tree, std::slice::from_ref(&self.squash.commit),
-            &format!("another squash\n\nMortar-Change-Id: {CID}\nMortar-Zone: {}\n", self.zone)), ..self.squash.clone() }; assert_ne!(another.commit, self.squash.commit);
+            &format!("another squash\n\nWuji-Change-Id: {CID}\nWuji-Zone: {}\n", self.zone)), ..self.squash.clone() }; assert_ne!(another.commit, self.squash.commit);
         assert_eq!(locked(&self.f, || land::land_batch(&self.f.git, &refs(), &another, "state-rit")),
             BatchLandAnswer::ZoneInBatch { zone: self.zone.clone(), change_id: ChangeId::parse(CID).unwrap() });
         assert_eq!(self.observe(), before); assert_eq!(fs::read(&self.path).unwrap(), text.as_bytes());
@@ -75,11 +75,11 @@ impl State {
             self.seed(text); raw(&self.f, &["update-ref", "refs/heads/main", self.integration.as_str()]);
             raw(&self.f, &["update-ref", INTEGRATION, self.integration.as_str()]);
             raw(&self.f, &["update-ref", zone_ref, self.squash.commit.as_str()]);
-            raw(&self.f, &["update-ref", "refs/mortar/squash/decoy", self.squash.commit.as_str()]);
+            raw(&self.f, &["update-ref", "refs/wuji/squash/decoy", self.squash.commit.as_str()]);
             assert_eq!(locked(&self.f, || land::publish(&self.f.git, &refs(), "state-rit")),
                 PublishAnswer::Published { origin: self.integration.clone() });
             assert_eq!(self.f.git.read_ref(zone_ref).unwrap(), None);
-            assert_eq!(self.f.git.read_ref("refs/mortar/squash/decoy").unwrap(), Some(self.squash.commit.clone()));
+            assert_eq!(self.f.git.read_ref("refs/wuji/squash/decoy").unwrap(), Some(self.squash.commit.clone()));
             assert!(!self.path.exists());
             assert!(oplog::read_op_log(&self.f.common).unwrap().records.iter().all(|r| r.kind != "publish-push"));
         }
@@ -99,17 +99,17 @@ impl State {
 #[test]
 fn rit_hand_written_text_reads_into_every_publicly_observable_field() {
     let s = State::new("land"); let text = s.text("land"); s.seed_for_read(&text);
-    s.assert_public_read(&text, Some("refs/mortar/squash/land"));
+    s.assert_public_read(&text, Some("refs/wuji/squash/land"));
 }
 #[test]
 fn rit_the_trailing_newline_is_optional() {
     let s = State::new("land"); let text = s.text("land"); let text = text.strip_suffix('\n').unwrap();
-    s.seed_for_read(text); s.assert_public_read(text, Some("refs/mortar/squash/land"));
+    s.seed_for_read(text); s.assert_public_read(text, Some("refs/wuji/squash/land"));
 }
 #[test]
 fn rit_escapes_encode_never_writes_are_read_as_json() {
     let s = State::new("land/x"); let text = s.text(r#"land\/x"#); s.seed_for_read(&text);
-    s.assert_public_read(&text, Some("refs/mortar/squash/land/x"));
+    s.assert_public_read(&text, Some("refs/wuji/squash/land/x"));
 }
 #[test]
 fn rit_a_missing_landing_state_key_is_refused() {
@@ -157,7 +157,7 @@ fn rit_a_landing_state_string_that_ends_early_is_refused_saying_why() {
 }
 #[test]
 fn rit_every_public_writer_state_round_trips_with_reachable_zone_inputs() {
-    for (zone, json_zone, zone_ref) in [("land", "land", Some("refs/mortar/squash/land")),
+    for (zone, json_zone, zone_ref) in [("land", "land", Some("refs/wuji/squash/land")),
         ("a\"b\\c", r#"a\"b\\c"#, None), ("zone \"q\" \\ é", r#"zone \"q\" \\ é"#, None)] {
         let mut s = State::new(zone); s.write_via_land(); let expected = s.text(json_zone);
         assert_eq!(fs::read(&s.path).unwrap(), expected.as_bytes()); s.assert_public_read(&expected, zone_ref);

@@ -35,7 +35,8 @@ stays refused in an attempt folder (exit 3, S-81(c)): keep carries only the atte
 - The sentence is one non-blank line (S-41); otherwise exit 3 with the rule.
 - **What may be saved** (ADR 0031; Bob, creator #7777: "save lists exactly what it saved and refuses files outside
   the request's paths and ignored-by-rule files (secrets, build output) unless named"). The paths save would commit
-  are those whose entry differs between the snapshot's tree and HEAD's tree. Before any commit, each is checked:
+  are those whose entry differs between the snapshot's tree and the tree of the commit the save is built on (HEAD,
+  or the HEAD join read for its save). Before any commit, each is checked:
   - **Outside the request's paths:** not at or under one of the folder record's work-order paths or needed paths.
     A root file counts as outside: it is in the folder to build, not the request's to change.
   - **Matched by the save rule** (an added or modified path; a deletion is not checked against it): the

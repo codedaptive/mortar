@@ -1,1 +1,1 @@
-pub const SQUASH: &str = "refs/mortar/squash/core";
+pub const SQUASH: &str = "refs/wuji/squash/core";

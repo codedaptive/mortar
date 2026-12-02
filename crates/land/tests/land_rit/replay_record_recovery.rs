@@ -69,7 +69,7 @@ impl Consumed {
         for (path, bytes) in [("file", b"zone change\n".as_slice()), ("peer", b"peer work\n".as_slice())] {
             assert_eq!(git_out(at, &["cat-file", "blob", &format!("{replayed}:{path}")], None), bytes);
         }
-        let record = format!("refs/mortar/replayed/core/{}", f.source);
+        let record = format!("refs/wuji/replayed/core/{}", f.source);
         assert_eq!(f.git.read_ref(&record).unwrap(), Some(replayed.clone()));
         let replay_op = done_after_publish(&f).last().unwrap().op_id.clone();
         let origin = published(&f, &kept);

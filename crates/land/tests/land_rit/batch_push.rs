@@ -35,6 +35,6 @@ fn rit_batch_push_intent_spans_origin_to_newest_integration_across_actual_kills(
             }, values: vec![], remote: Some("origin".into()) });
         }
         assert_eq!(p.push_count(), if mode == KillPoint::Before { 2 } else { 1 }); p.assert_finished(&p.new);
-        assert_eq!(p.f.git.read_ref("refs/mortar/squash/second").unwrap(), None); p.assert_inert_repeat();
+        assert_eq!(p.f.git.read_ref("refs/wuji/squash/second").unwrap(), None); p.assert_inert_repeat();
     }
 }

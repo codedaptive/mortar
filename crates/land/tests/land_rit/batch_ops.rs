@@ -52,13 +52,13 @@ fn rit_publish_logs_each_member_cleanup_in_order_and_the_newest_id_on_push_and_o
     raw(&b.f, &["init", "--bare", "--quiet", remote_path.to_str().unwrap()]);
     raw(&b.f, &["remote", "add", "origin", remote_path.to_str().unwrap()]);
     raw(&b.f, &["push", "--quiet", "origin", &format!("{}:{MAIN}", b.origin)]);
-    for (i, name) in ["refs/mortar/squash/core", "refs/mortar/squash/second"].iter().enumerate() {
+    for (i, name) in ["refs/wuji/squash/core", "refs/wuji/squash/second"].iter().enumerate() {
         raw(&b.f, &["update-ref", name, b.squashes[i].commit.as_str()]); b.land(i);
     }
     assert_eq!(locked(&b.f, || land::publish(&b.f.git, &refs(), ACTOR)), PublishAnswer::Published { origin: b.landed[1].clone() });
     let cleanups = records(&b, "publish-squash"); assert_eq!(cleanups.len(), 4);
     let zero = Oid::parse("0000000000000000000000000000000000000000").unwrap();
-    for (i, name) in ["refs/mortar/squash/core", "refs/mortar/squash/second"].iter().enumerate() {
+    for (i, name) in ["refs/wuji/squash/core", "refs/wuji/squash/second"].iter().enumerate() {
         assert_pair(&cleanups[i * 2..i * 2 + 2], "publish-squash", name, &b.squashes[i].commit, &zero, IDS[i]);
         assert_eq!(b.f.git.read_ref(name).unwrap(), None);
     }

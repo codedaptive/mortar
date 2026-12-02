@@ -20,13 +20,13 @@ fn configure(git: &Git, value: &str) {
 }
 
 fn checked_without_writes(git: &Git) -> Result<(), HooksPathError> {
-    let config = git.repo.join(".git/config");
+    let config = git.repo.join(".git").join("config");
     let before = fs::read(&config).unwrap();
     let result = check_hooks_path(git);
     assert_eq!(fs::read(config).unwrap(), before);
-    assert!(!git.repo.join(".git/mortar").exists());
-    assert!(!git.repo.join(".git/hooks/reference-transaction").exists());
-    assert!(!git.repo.join(".git/hooks/pre-push").exists());
+    assert!(!git.repo.join(".git").join("wuji").exists());
+    assert!(!git.repo.join(".git").join("hooks").join("reference-transaction").exists());
+    assert!(!git.repo.join(".git").join("hooks").join("pre-push").exists());
     result
 }
 
@@ -75,7 +75,7 @@ fn rit_check_hooks_path_tilde_value_passes_without_creating_hooks() {
 #[test]
 fn rit_check_hooks_path_git_failure_is_not_unset_and_keeps_git_display_and_source() {
     let (_repo, git) = repo();
-    fs::write(git.repo.join(".git/config"), "[broken\n").unwrap();
+    fs::write(git.repo.join(".git").join("config"), "[broken\n").unwrap();
     let error = checked_without_writes(&git).unwrap_err();
     let HooksPathError::Git(inner) = &error else { panic!("expected Git failure, got {error:?}") };
     assert_eq!(error.to_string(), format!("git could not read core.hooksPath: {inner}"));

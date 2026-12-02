@@ -24,14 +24,19 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   says why, as dir_fd.rs's calls do (SPEC-platforms, ADR 0025).
 
 ## WO-folders-2: need and the gap
-- `need(folder, path)`: sparse_add, and the path added to the record's `needed` list; `gaps()` = needed minus
-  work-order paths. Repeat-safe.
+- `need(git, folder, path, actor, pids)`: sparse_add, and the path added to the record's `needed` list; `actor` is
+  who asked, written to the line below, and `pids` is the lock's process probe. `gaps()` = needed minus work-order
+  paths. Repeat-safe.
 - **Every widening is recorded** (ADR 0031; Bob, creator #7777: "record every 'need' widening and report the
-  count"). A `need` that adds a path not already in the folder appends one line to `<git-common-dir>/wuji/needs.jsonl`
-  under the `folders` lock: `{"time", "zone", "request", "path", "gap": true|false, "actor"}`. A repeat that adds
-  nothing appends nothing. The file outlives the folder record, so `ccwuji stats` (SPEC-cli 05) counts requests that
-  are long gone. `need_records(git) -> Vec<NeedRecord>` reads it; a line that cannot be read is skipped and counted
-  as unreadable in the answer. Sweep leaves the file alone.
+  count"). A `need` that adds a path not already in the record's `needed` list appends one line to
+  `<git-common-dir>/wuji/needs.jsonl` under the `folders` lock: `{"time", "zone", "request", "path", "gap":
+  true|false, "actor"}`, `time` in unix seconds as the op log's `at`. A work-order path is in the cone already, yet
+  needing it still adds it to the list and writes a line with `gap` false. A repeat that adds nothing appends
+  nothing, but for the mending in Order below. The file outlives the folder record, so `ccwuji stats` (SPEC-cli 05)
+  counts requests that are long gone. `need_records(git) -> Result<NeedLog, FolderError>` reads it, with no lock:
+  `NeedLog {records: Vec<NeedRecord>, unreadable: usize}`, the records of every line that parses, in file order,
+  and the count of non-blank lines that do not (a torn last line among them); a missing file is an empty log.
+  Sweep leaves the file alone.
   - Order (Coord-folders #7841): the record's `needed` list is written first, then the line. A repeat that finds
     the path already needed appends the line only when `needs.jsonl` has none for this zone, request and path. So
     a kill between the two is mended by the repeat, and no widening is counted twice. A request name used again

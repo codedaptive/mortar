@@ -26,7 +26,7 @@ impl Batch {
         for (i, zone) in zones.iter().enumerate() {
             let parent = if i == 0 { &base } else { &squashes[i - 1].commit };
             let squash = commit(at, &tree, std::slice::from_ref(parent),
-                &format!("fixture squash\n\nMortar-Change-Id: {}\nMortar-Zone: {zone}\n", IDS[i]));
+                &format!("fixture squash\n\nWuji-Change-Id: {}\nWuji-Zone: {zone}\n", IDS[i]));
             let onto = if i == 0 { &origin } else { &landed[i - 1] };
             // Every squash after the first has the same tree. The independent origin forces merge commits;
             // these objects are the integrations a seeded state names, built without the Land merge or state writer.
@@ -34,7 +34,7 @@ impl Batch {
             squashes.push(Squash { commit: squash, change_id: ChangeId::parse(IDS[i]).unwrap(), source: f.source.clone(), requests: vec![] });
         }
         raw(&f, &["update-ref", MAIN, origin.as_str()]); raw(&f, &["update-ref", INTEGRATION, origin.as_str()]);
-        let path = f.common.join("mortar/landing.json");
+        let path = f.common.join("wuji").join("landing.json");
         Self { f, origin, squashes, landed, path, zones, json_second: json_second.into() }
     }
     pub fn text(&self, count: usize, pending: Option<&Oid>) -> String {

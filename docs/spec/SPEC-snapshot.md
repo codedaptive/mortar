@@ -31,12 +31,13 @@ gitio, oplog. Ref form: S-19.
   saved, and the refusals are always reported in the outcome, never silently (S-31).
 
 ## WO-snapshot-3: save
-- `save(folder, target, sentence, extra_folders, size_cap) -> SaveOutcome` (and `save_from_snapshot(folder, target,
-  sentence, built_on, snap) -> SavedWithSnapshot` for a caller that already took the snapshot under the same lock,
-  `built_on` being the HEAD it read after that snapshot: the parent, the change ID's source, and BranchMoved when the
-  branch is no longer there): snapshot_folder, then a commit on the folder's branch with that tree, parent HEAD, the
-  sentence as subject, trailers Wuji-Change-Id (the request's; S-2), Wuji-Request, Wuji-Zone;
-  branch moved by oplog apply; then the folder's index set to the new HEAD (gitio set_index, files untouched; S-33).
+- `save(folder, target, sentence, extra_folders, size_cap, rule) -> SaveOutcome` (and `save_from_snapshot(folder,
+  target, sentence, built_on, snap, rule) -> SavedWithSnapshot`, `rule` the SaveRule below, for a caller that
+  already took the snapshot under the same lock, `built_on` being the HEAD it read after that snapshot: the
+  parent, the change ID's source, and BranchMoved when the branch is no longer there): snapshot_folder, then a
+  commit on the folder's branch with that tree, parent HEAD, the sentence as subject, trailers Wuji-Change-Id (the
+  request's; S-2), Wuji-Request, Wuji-Zone; branch moved by oplog apply; then the folder's index set to the new
+  HEAD (gitio set_index, files untouched; S-33).
 - The change ID lives on the request's own commits (S-34): save reads HEAD's trailers; when HEAD's Wuji-Request
   and Wuji-Zone are the target's, it reuses HEAD's Wuji-Change-Id; otherwise (HEAD is the zone's tip or another
   request's commit) it makes a new one. A HEAD of this request with no Wuji-Change-Id is an error, not a new ID.
@@ -48,12 +49,15 @@ gitio, oplog. Ref form: S-19.
 - **The save check** (ADR 0031): save and save_from_snapshot take a `SaveRule {allowed: [path], named: [path],
   refuse: [pattern]}` from the caller (cli builds it: the record's work-order and needed paths, `--path`, the
   config's `save_refuse`). After the snapshot and before any commit, each path whose entry differs between the
-  snapshot's tree and HEAD's tree is checked as SPEC-cli 02 says; any failing path is
-  `SaveError::PathsRefused {paths: [{path, why}]}`: no commit, no branch move, no save op, the index as it was, the
-  snapshot ref kept. `allowed` empty means the caller has no record to check against (a zone folder), and only the
-  pattern check runs.
+  snapshot's tree and the tree of the commit the save is built on is checked as SPEC-cli 02 says. That commit is
+  HEAD as save reads it, and `built_on` for save_from_snapshot, which is not HEAD when the branch has moved. Any
+  failing path is `SaveError::PathsRefused {paths: [{path, why}]}`: no commit, no branch move, no save op, the index
+  as it was, the snapshot ref kept. The check runs before the branch is looked at, so when both apply PathsRefused
+  is the answer, not BranchMoved. `allowed` empty means the caller has no record to check against (a zone folder),
+  and only the pattern check runs.
 - **What was saved:** a written save's outcome carries `saved: [{path, change: Added | Modified | Deleted}]`, the
-  diff of the new commit's tree against HEAD's, in path order.
+  diff of the new commit's tree against the tree of the commit it was built on (its parent), in path order; empty
+  when nothing was written.
 
 ## WO-snapshot-4: formatter
 - `snapshot_folder_formatted(folder, target, extra_folders, size_cap, formatter)`: the entry point that runs a

@@ -50,7 +50,8 @@
 - **Operator flow as help text.** The repository holds no other markdown (product rules), and help ships in the
   binary, so the flow matches the installed version, as the agent's skill does. Seven steps, one command each.
 - **`needs.jsonl`, not the op log.** `need` moves no ref, and a ref-less op would mean nothing to recover. The folder
-  record dies with the folder; the count must not. One line per widening, none for a repeat.
+  record dies with the folder; the count must not. One line per widening; a repeat writes one only where a
+  kill lost the line (later, 2026-12-02: the record is written first, so the repeat mends the gap).
 - **Save's checks.** The request's paths are the work order's plus what `need` added, so `need` is the way to widen
   them on purpose. A root file is outside them: it is in the folder for the build. Secrets and build-output patterns
   are checked on added and modified paths only: deleting a leaked key must never be refused. `--path` names a file
