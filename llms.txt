@@ -1,10 +1,10 @@
-# Mortar documentation map
+# Wuji documentation map
 
-Mortar writes version-control history for teams of coding agents, with plain
+Wuji writes version-control history for teams of coding agents, with plain
 git. It makes the folders agents work in, saves their work, joins a request to
 its zone, squashes a zone's work, lands it, and guards the branches that hold
 proven code. It runs `git` as a program and links no git library. The command
-is `mr`; `mortar` is the long name for the same program. This file routes
+is `ccwuji`. This file routes
 humans and AI agents to the maintained sources.
 
 ## Start here
@@ -19,15 +19,15 @@ humans and AI agents to the maintained sources.
 
 ## The program is a source
 
-- `mr help` lists every verb with one line each.
-- `mr help <verb>` and `mr <verb> --help` print one verb's usage.
+- `ccwuji help` lists every verb with one line each.
+- `ccwuji help <verb>` and `ccwuji <verb> --help` print one verb's usage.
 - A command line that cannot be read exits 4, lists the verbs, and gives as its
   next step the verb's usage line when the verb is known, or the list of verbs
   when it is not.
 - Every verb's last line is `next: <one step>`. `--version` prints its one line only, and the guard hook prints nothing when it allows a move.
 - `--json` on any verb prints one JSON object on one line: verb, ok, outcome,
   exit, next, lines, owner, then the verb's own fields. `--version --json`
-  prints verb, ok, version and commit; `mortar --json guard-hook` prints
+  prints verb, ok, version and commit; `ccwuji --json guard-hook` prints
   nothing when it allows a move.
 
 When a document and the program disagree, the program is right.
@@ -37,72 +37,69 @@ When a document and the program disagree, the program is right.
 Agent verbs, run inside a request folder, with no folder argument and no
 `--actor`:
 
-- `mr status`
-- `mr save "<sentence>"`
-- `mr join`
-- `mr resolve`
-- `mr need <path>`
-- `mr undo`
+- `ccwuji status`
+- `ccwuji save "<sentence>"`
+- `ccwuji join`
+- `ccwuji resolve`
+- `ccwuji need <path>`
+- `ccwuji undo`
 
 Set-up and folder verbs, run by a harness or a person, with `--actor <name>`:
 
-- `mr init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=<path>[,<path>...]]...`
-- `mr guard install`, `mr guard status`
-- `mr folder zone <zone> <path> [--start <commit>]`
-- `mr folder refresh <zone folder path>`: set a zone folder's paths to the config's zone paths and bring it to the zone tip; refused on a request or attempt folder (next `mr join`)
-- `mr folder request <zone> <request> <path> --paths <path>...`: make a request folder from the zone branch; clones the zone folder's build dirs into it (copy-on-write); JSON `build_output` lists each dir's outcome (shared, absent, kept, refused, with why on refused); a dir not shared never fails the verb
-- `mr folder remove <path>`
-- `mr folder attempts <n> <dir>`, `mr folder keep <k>`, `mr folder drop`
-- `mr snapshot`, `mr overlap <zone>`, `mr disk`, `mr sweep [--idle-days <n>] [--ref <full ref name>]...`
-- `mr restore <op id> <full ref name>...`
+- `ccwuji init --origin <branch> --integration <branch> --remote <name> [--zone <zone>=<path>[,<path>...]]...`
+- `ccwuji guard install`, `ccwuji guard status`
+- `ccwuji folder zone <zone> <path> [--start <commit>]`
+- `ccwuji folder refresh <zone folder path>`: set a zone folder's paths to the config's zone paths and bring it to the zone tip; refused on a request or attempt folder (next `ccwuji join`)
+- `ccwuji folder request <zone> <request> <path> --paths <path>...`: make a request folder from the zone branch; clones the zone folder's build dirs into it (copy-on-write); JSON `build_output` lists each dir's outcome (shared, absent, kept, refused, with why on refused); a dir not shared never fails the verb
+- `ccwuji folder remove <path>`
+- `ccwuji folder attempts <n> <dir>`, `ccwuji folder keep <k>`, `ccwuji folder drop`
+- `ccwuji snapshot`, `ccwuji overlap <zone>`, `ccwuji disk`, `ccwuji sweep [--idle-days <n>] [--ref <full ref name>]...`
+- `ccwuji restore <op id> <full ref name>...`
 
 Landing verbs, with `--actor <name>`:
 
-- `mr squash <zone> [--message <text>]`: the caller's subject and body lead the squash message; the text carries no trailers
-- `mr withdraw <zone>`: withdraw a zone's squash before it lands; JSON `withdrawn`; exit 0 when there is nothing to withdraw, exit 1 when it is published or landing
-- `mr would-merge <commit or change ID>`
-- `mr rereview <reviewed commit> <new commit>`
-- `mr land <commit>`
-- `mr back-out`
-- `mr publish [--no-push]`: with `--no-push`, move the local origin branch only (no push, nothing fetched); JSON `pushed` is true only when this publish's push intent closed done
-- `mr after-publish <zone> [--move <zone>]...`
-- `mr backup`, `mr restore-backup <host>`
-- `mr bisect <last pass> <failed> --timeout <seconds> -- <command>...`
+- `ccwuji squash <zone> [--message <text>]`: the caller's subject and body lead the squash message; the text carries no trailers
+- `ccwuji withdraw <zone>`: withdraw a zone's squash before it lands; JSON `withdrawn`; exit 0 when there is nothing to withdraw, exit 1 when it is published or landing
+- `ccwuji would-merge <commit or change ID>`
+- `ccwuji rereview <reviewed commit> <new commit>`
+- `ccwuji land <commit>`
+- `ccwuji back-out`
+- `ccwuji publish [--no-push]`: with `--no-push`, move the local origin branch only (no push, nothing fetched); JSON `pushed` is true only when this publish's push intent closed done
+- `ccwuji after-publish <zone> [--move <zone>]...`
+- `ccwuji backup`, `ccwuji restore-backup <host>`
+- `ccwuji bisect <last pass> <failed> --timeout <seconds> -- <command>...`
 
 Read only, no `--actor` needed:
 
-- `mr log [--ref <full ref name>] [--actor <name>] [--key <operation key>]`
+- `ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>]`
 
 Run by git's hooks, never by hand:
 
-- `mortar guard-hook`
+- `ccwuji guard-hook`
 
 Program verbs:
 
-- `mortar install`, `mortar uninstall`, `mortar --version`, `mr help [<verb>]`
+- `ccwuji install`, `ccwuji uninstall`, `ccwuji --version`, `ccwuji help [<verb>]`
 
 ## Exit codes
 
 - 0: done, or already done (a repeat of a finished command)
 - 1: refused; the text says why, who owns the thing in the way, and what to do
 - 2: conflict; the files are listed
-- 3: busy; a lock is held, or a branch or snapshot ref moved while mr save
-  or mr snapshot ran (repeat later); or a landing is in flight (finish it
-  first with mr publish or mr back-out)
+- 3: busy; a lock is held, or a branch or snapshot ref moved while ccwuji save
+  or ccwuji snapshot ran (repeat later); or a landing is in flight (finish it
+  first with ccwuji publish or ccwuji back-out)
 - 4: usage
 - 5: failure; git or the disk failed. The report says what happened, and its
   next line says what to do: usually the same command again, sometimes a path
   to remove by hand first.
 
-## Where Mortar keeps things
+## Where Wuji keeps things
 
-- Config: `<git common dir>/mortar/config.json`
-- Operation log: `<git common dir>/mortar/oplog.jsonl`
-- Locks: `<git common dir>/mortar/locks/`
-- Guard config and landing in flight: `<git common dir>/mortar/guard.json`, `<git common dir>/mortar/landing.json`
-- A folder's record and a paused join: `mortar-folder.json` and `mortar-join.json` in the worktree's own git dir
+- Config, operation log, locks, guard config and the landing in flight: files in a folder of Wuji's own under the git common dir
+- A folder's record and a paused join: two files in the worktree's own git dir
 - Branches: `zone/<zone>`, `req/<zone>/<request>`, `try/<zone>/<request>/<k>`
-- Hidden refs: `refs/mortar/snap/<zone>/<request>`, `refs/mortar/trysnap/<zone>/<request>/<k>`, `refs/mortar/squash/<zone>`
+- Hidden refs: snapshots of request and attempt folders, and each zone's squash
 
 ## Code map
 
@@ -117,12 +114,13 @@ Program verbs:
 
 ## Sibling tools
 
-- Tessera (`ts`) reads a codebase and answers questions about it from an index.
-- Temperare (`tm`) checks code against the rules a repository has chosen.
+- Code Chi Ting (`ccting`) reads a codebase and answers questions about it from an index.
+- Code Chi Tao (`cctao`) checks code against the rules a repository has chosen.
+- Code Chi Jin (`ccjin`) runs a repository's tests and builds and keeps a receipt of each run.
 
-Each works alone. Mortar needs neither and calls neither.
+Each works alone. Wuji needs neither and calls neither.
 
-## What Mortar is not
+## What Wuji is not
 
 Not a replacement for git, not a harness that starts agents, not a test runner
 or reviewer, not a hosting or pull-request tool, not a security boundary, and
@@ -130,6 +128,7 @@ not for Windows.
 
 ## Version note
 
-This is version 0.3.0. Mortar is built from source.
-The command line, the `--json` fields and the layout under `refs/mortar/` may
-still change before 1.0.
+The source on `main` is version 0.3.0, the last before the rename: built from
+it, the program is named `mortar` and answers to that name wherever this file
+says `ccwuji`. Wuji is built from source. The command line, the `--json`
+fields and the layout of the hidden refs may still change before 1.0.
