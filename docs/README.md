@@ -7,7 +7,7 @@ Wuji's documents are few on purpose. The program explains itself: every verb end
 ## How to find what you want
 
 **You are new and want to know what this is.**
-Read the top of [`../README.md`](../README.md): what Wuji is, who it is for and what it is not. Then "Quick start", which takes a scratch repository from nothing to one joined request.
+Read the top of [`../README.md`](../README.md): what Wuji is, the problem it solves and what it adds for agents. Then "Quick start", which takes a scratch repository from nothing to one request landed on the main branch.
 
 **You are an AI deciding whether Wuji helps, or asked to install it.**
 [`../AI_START_HERE.md`](../AI_START_HERE.md) says what to read and in what order, what not to promise, and how to install without surprising the user. [`../llms.txt`](../llms.txt) is the compact index.
