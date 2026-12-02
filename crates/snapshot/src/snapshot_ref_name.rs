@@ -3,7 +3,7 @@
 
 use crate::{SnapshotError, SnapshotTarget};
 
-/// `refs/mortar/snap/<zone>/<request>` with no attempt, `refs/mortar/trysnap/<zone>/<request>/<k>`
+/// `refs/wuji/snap/<zone>/<request>` with no attempt, `refs/wuji/trysnap/<zone>/<request>/<k>`
 /// for attempt k, k from 1 in decimal. A zone or request that is empty or holds '/' is refused with BadTarget naming
 /// the field and its text, since it would change which ref is named; attempt 0 is refused with BadTarget naming the
 /// field and its value, since folders numbers attempts from 1. Other ref-name checks are left to oplog apply:
@@ -18,8 +18,8 @@ pub fn snapshot_ref_name(target: &SnapshotTarget) -> Result<String, SnapshotErro
         }
     }
     Ok(match target.attempt {
-        None => format!("refs/mortar/snap/{}/{}", target.zone, target.request),
+        None => format!("refs/wuji/snap/{}/{}", target.zone, target.request),
         Some(0) => return Err(SnapshotError::BadTarget { reason: "attempt 0 is not 1 or more".to_string() }),
-        Some(k) => format!("refs/mortar/trysnap/{}/{}/{k}", target.zone, target.request),
+        Some(k) => format!("refs/wuji/trysnap/{}/{}/{k}", target.zone, target.request),
     })
 }

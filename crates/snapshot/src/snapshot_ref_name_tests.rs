@@ -15,14 +15,14 @@ fn refusal(zone: &str, request: &str, attempt: Option<u32>) -> String {
 
 #[test]
 fn names_the_zone_and_request_ref() {
-    assert_eq!(snapshot_ref_name(&target("snapshot", "r1", None)).unwrap(), "refs/mortar/snap/snapshot/r1");
+    assert_eq!(snapshot_ref_name(&target("snapshot", "r1", None)).unwrap(), "refs/wuji/snap/snapshot/r1");
 }
 
 #[test]
 fn names_the_attempt_trysnap_ref() {
     assert_eq!(
         snapshot_ref_name(&target("snapshot", "r1", Some(3))).unwrap(),
-        "refs/mortar/trysnap/snapshot/r1/3"
+        "refs/wuji/trysnap/snapshot/r1/3"
     );
 }
 
@@ -30,7 +30,7 @@ fn names_the_attempt_trysnap_ref() {
 fn names_the_largest_attempt_in_decimal() {
     assert_eq!(
         snapshot_ref_name(&target("snapshot", "r1", Some(u32::MAX))).unwrap(),
-        "refs/mortar/trysnap/snapshot/r1/4294967295"
+        "refs/wuji/trysnap/snapshot/r1/4294967295"
     );
 }
 

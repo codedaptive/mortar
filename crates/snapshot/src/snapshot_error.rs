@@ -9,7 +9,7 @@
 //! folder_saved_state, in sizing_edges.rs; BadTarget (attempt 0, through snapshot_folder and folder_saved_state) in
 //! saved_state_cases.rs.
 //! Through save, in save_cases.rs: BadSentence, DetachedHead and UnbornHead, ChangeIdMissing, Trailers from a
-//! malformed Mortar-Change-Id, and IndexNotSet (also in save_repair.rs); BranchMoved in save_race.rs.
+//! malformed Wuji-Change-Id, and IndexNotSet (also in save_repair.rs); BranchMoved in save_race.rs.
 //! Through save_from_snapshot, BranchMoved on the changed and the unchanged shape is in save_from_snapshot_cases.rs.
 //! ChangeId comes only from new_change_id's I/O in save_snapshot_onto and no integration test reaches it there (its
 //! Display is in snapshot_error_display_inner_tests.rs::change_id_variant_keeps_oplogs_quoted_bad_text_and_reason_after_snapshot_prefix);
@@ -33,12 +33,12 @@ pub enum SnapshotError {
     BadTarget { reason: String },
     /// The sentence cannot be a commit subject; the reason says why.
     BadSentence { reason: String },
-    /// HEAD's Mortar-Request and Mortar-Zone are the target's but it carries no Mortar-Change-Id; the save writes
+    /// HEAD's Wuji-Request and Wuji-Zone are the target's but it carries no Wuji-Change-Id; the save writes
     /// no commit and moves no branch rather than make a second ID for the request. Its snapshot step has already
     /// run, so the target's snapshot ref may have moved.
     ChangeIdMissing { head: Oid },
     /// HEAD's message trailers could not be read.
-    Trailers(oplog::MortarTrailerError),
+    Trailers(oplog::WujiTrailerError),
     /// A new change ID could not be drawn.
     ChangeId(oplog::ChangeIdError),
     /// The snapshot ref was not at the value read before the move, so nothing moved; the failed record names the

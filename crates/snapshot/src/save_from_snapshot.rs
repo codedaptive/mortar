@@ -26,8 +26,8 @@ use std::path::Path;
 /// source of the change ID. Every run uses git from PATH in `folder`, which must be the folder's top.
 ///
 /// The commit is made by Git::commit_with_hooks, which runs the pre-commit and commit-msg hooks as `git commit`
-/// would on `snap`'s tree and the built message; it is made again with Mortar-Change-Id, Mortar-Request and
-/// Mortar-Zone added when commit-msg dropped or changed them. A save that writes no commit (the unchanged shape)
+/// would on `snap`'s tree and the built message; it is made again with Wuji-Change-Id, Wuji-Request and
+/// Wuji-Zone added when commit-msg dropped or changed them. A save that writes no commit (the unchanged shape)
 /// runs no hook.
 ///
 /// When HEAD is no longer at `built_on`, the branch's op apply refuses with BranchMoved, with the commit written and

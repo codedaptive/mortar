@@ -9,7 +9,7 @@ use crate::{Formatter, SnapshotError, SnapshotOutcome, SnapshotTarget};
 use std::path::Path;
 
 /// Runs `formatter` over `folder`'s changed files, then saves `folder`'s files as a commit on the target's snapshot
-/// ref (snapshot_ref_name: `refs/mortar/snap/<zone>/<request>`, or `refs/mortar/trysnap/<zone>/<request>/<k>` with
+/// ref (snapshot_ref_name: `refs/wuji/snap/<zone>/<request>`, or `refs/wuji/trysnap/<zone>/<request>/<k>` with
 /// attempt k (from 1)), with parents [HEAD] for the ref's first snapshot and [HEAD, previous snapshot] after that.
 /// The tree leaves out each folder named in `extra_folders` at any depth with everything under it (a file of that
 /// name is kept), the built-in folders target, node_modules and .build likewise, and each new file (not in HEAD) over

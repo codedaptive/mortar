@@ -1,14 +1,11 @@
 use crate::support::{assert_snapshot_written, blob, write, Fixture};
 use snapshot::{run_in_group, snapshot_folder_formatted, Formatter, FormatterResult, GroupRunEnd, DEFAULT_SIZE_CAP};
 use std::{ffi::OsString, path::PathBuf, time::Duration};
-// Unix only: these serve the tests below whose formatter_script writes through testkit's write_git_shim or whose
-// shim_child writes through testkit's write_git_path_shim, both cfg(unix) (they set an exec bit); Windows starts no
-// #!/bin/sh script as a program.
+// Unix only, both imports below: they serve the tests whose formatter_script writes through testkit's write_git_shim
+// or whose shim_child writes through testkit's write_git_path_shim, both cfg(unix) (they set an exec bit); Windows
+// starts no #!/bin/sh script as a program.
 #[cfg(unix)]
 use crate::support::{child_repo, fixture_target, formatter_script, shim_child, write_child_outcome};
-// Unix only: these serve the tests below whose formatter_script writes through testkit's write_git_shim or whose
-// shim_child writes through testkit's write_git_path_shim, both cfg(unix) (they set an exec bit); Windows starts no
-// #!/bin/sh script as a program.
 #[cfg(unix)]
 use {gitio::Oid, snapshot::{folder_saved_state, SnapshotOutcome}, std::fs};
 
@@ -133,8 +130,8 @@ fn no_formatter_skips_git_status_and_returns_none_while_saving_changed_files() {
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"no formatter configured\n");
     let marker = f.common.join("unexpected-status-call");
-    let outcome = shim_child(&f, b"if [ \"$#\" -eq 7 ] && [ \"$1\" = -C ] && [ \"$2\" = \"$MORTAR_CHILD_REPO\" ] && [ \"$3\" = status ] && [ \"$4\" = --porcelain=v2 ] && [ \"$5\" = -z ] && [ \"$6\" = --untracked-files=all ] && [ \"$7\" = --no-renames ]; then printf 'called\\n' >\"$MORTAR_STATUS_MARKER\"; exit 71; fi\nexec \"$real_git\" \"$@\"\n",
-        "formatter::no_formatter_snapshot_child", &[("MORTAR_STATUS_MARKER", marker.clone().into_os_string())]);
+    let outcome = shim_child(&f, b"if [ \"$#\" -eq 7 ] && [ \"$1\" = -C ] && [ \"$2\" = \"$WUJI_CHILD_REPO\" ] && [ \"$3\" = status ] && [ \"$4\" = --porcelain=v2 ] && [ \"$5\" = -z ] && [ \"$6\" = --untracked-files=all ] && [ \"$7\" = --no-renames ]; then printf 'called\\n' >\"$WUJI_STATUS_MARKER\"; exit 71; fi\nexec \"$real_git\" \"$@\"\n",
+        "formatter::no_formatter_snapshot_child", &[("WUJI_STATUS_MARKER", marker.clone().into_os_string())]);
     let [written, commit, tree, formatted] = outcome.splitn(4, ' ').collect::<Vec<_>>()[..] else { panic!("outcome {outcome:?}") };
     assert_eq!(formatted, "None");
     let saved = SnapshotOutcome {

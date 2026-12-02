@@ -3,7 +3,7 @@
 //! Unit tests over pure Display code against literal text. The other cases, OpRepeated included (its text shows only
 //! the record's key and op id), are in snapshot_error_display_tests.rs.
 use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, MortarTrailerError, OpPhase, OpRecord, OpResult, OplogError, RefMove};
+use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, RefMove, WujiTrailerError};
 use crate::SnapshotError;
 
 const HEX: &str = "abcdefabcdefabcdefabcdefabcdefabcdefabcd";
@@ -30,18 +30,18 @@ fn git_variant_preserves_gitios_command_exit_and_trimmed_stderr_after_snapshot_p
 fn oplog_variant_keeps_oplogs_complete_malformed_diagnostic_after_snapshot_prefix() {
     let inner = OplogError::Malformed { line: None, reason: "no op_id".into() };
     assert_eq!(SnapshotError::Oplog(inner).to_string(),
-        "the op log refused: malformed op data: no op_id; mortar did not write this text, so check what did");
+        "the op log refused: malformed op data: no op_id; Wuji did not write this text, so check what did");
 }
 
 #[test]
 fn change_id_missing_formats_the_real_gitio_head_oid_and_exact_no_write_no_move_account() {
     assert_eq!(SnapshotError::ChangeIdMissing { head: oid() }.to_string(),
-        "HEAD abcdefabcdefabcdefabcdefabcdefabcdefabcd is this request's and zone's but carries no Mortar-Change-Id; no commit was written and no branch moved");
+        "HEAD abcdefabcdefabcdefabcdefabcdefabcdefabcd is this request's and zone's but carries no Wuji-Change-Id; no commit was written and no branch moved");
 }
 
 #[test]
 fn trailers_variant_keeps_both_oplog_and_gitio_error_layers_after_snapshot_prefix() {
-    let inner = MortarTrailerError::Git(git_error());
+    let inner = WujiTrailerError::Git(git_error());
     assert_eq!(SnapshotError::Trailers(inner).to_string(),
         "HEAD's trailers could not be read: git trailers failed: git read-tree HEAD: exit code 128: fatal: no");
 }

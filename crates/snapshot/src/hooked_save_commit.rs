@@ -1,5 +1,5 @@
 //! hooked_save_commit: save_snapshot_onto's commit step, for save and save_from_snapshot: commit the tree through
-//! Git::commit_with_hooks, and commit it again with the Mortar trailers when commit-msg dropped or changed them.
+//! Git::commit_with_hooks, and commit it again with the Wuji trailers when commit-msg dropped or changed them.
 //! No unit test: it runs git and the hooks; keeps_save_trailers is its decision and has its tests. The integration
 //! cases are listed in save.rs (tests/snapshot/forms_save.rs).
 
@@ -11,7 +11,7 @@ use gitio::{Git, HookedCommitOutcome, Oid};
 /// (Git::commit_with_hooks, with `message`), and answers it. A refusing hook is HookRefused, with no commit written;
 /// a failing git run is Snapshot(Git).
 ///
-/// A commit-msg hook may drop or change the Mortar trailers `pairs`. When the hooked commit's message no longer
+/// A commit-msg hook may drop or change the Wuji trailers `pairs`. When the hooked commit's message no longer
 /// carries exactly them (keeps_save_trailers), the tree is committed again on `parent` with the message as the hook
 /// left it and the trailers added with Git::with_trailers, and that commit is answered; the hooked one is left
 /// unreachable. They are not added unconditionally because git's default trailer rule compares a new trailer only

@@ -1,4 +1,4 @@
-//! keeps_save_trailers: whether a message's trailers still carry exactly the save's Mortar trailers, so
+//! keeps_save_trailers: whether a message's trailers still carry exactly the save's Wuji trailers, so
 //! hooked_save_commit knows whether to add them again after the commit-msg hook. keeps_save_trailers_tests.rs checks
 //! it.
 
@@ -6,7 +6,7 @@
 /// ASCII case-insensitively, as git and oplog match trailer keys, and values exactly; pairs with other keys are
 /// ignored.
 ///
-/// A commit-msg hook may drop or change the Mortar trailers, so hooked_save_commit adds them again with
+/// A commit-msg hook may drop or change the Wuji trailers, so hooked_save_commit adds them again with
 /// Git::with_trailers when this is false. It is not done unconditionally because git's default trailer rule
 /// (addIfDifferentNeighbor) compares a new trailer only with the last one, so adding them to a message that still
 /// carries them would repeat all three on every save.

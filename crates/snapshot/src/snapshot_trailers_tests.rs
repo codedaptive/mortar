@@ -12,8 +12,8 @@ fn request_then_zone() {
     assert_eq!(
         snapshot_trailers(&target),
         vec![
-            ("Mortar-Request".to_string(), "r1".to_string()),
-            ("Mortar-Zone".to_string(), "snapshot".to_string()),
+            ("Wuji-Request".to_string(), "r1".to_string()),
+            ("Wuji-Zone".to_string(), "snapshot".to_string()),
         ]
     );
 }

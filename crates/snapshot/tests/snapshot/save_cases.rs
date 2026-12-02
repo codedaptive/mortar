@@ -2,7 +2,7 @@
 //! needed, and the commit hooks.
 use crate::support::{blob, run, run_with_input, tree_names, write, Fixture};
 use gitio::Oid;
-use oplog::{oplog_path, read_mortar_trailers, read_op_log, ChangeIdError, MortarTrailerError, OpPhase, OpResult};
+use oplog::{oplog_path, read_op_log, read_wuji_trailers, ChangeIdError, OpPhase, OpResult, WujiTrailerError};
 use snapshot::{save, SaveError, SnapshotError, DEFAULT_SIZE_CAP};
 use std::fs;
 // Unix only: these serve the hook tests below; hook_script writes the hook with testkit's write_git_shim,
@@ -16,7 +16,7 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     // save.
     let f = Fixture::new(&[]);
     let zone_id = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
-    let zone_head = seed_head(&f, &format!("zone tip\n\nMortar-Change-Id: {zone_id}\nMortar-Request: zone-root\nMortar-Zone: snapshot-zone\n"));
+    let zone_head = seed_head(&f, &format!("zone tip\n\nWuji-Change-Id: {zone_id}\nWuji-Request: zone-root\nWuji-Zone: snapshot-zone\n"));
     write(&f.repo.path, "root.txt", b"first saved change\n");
     write(&f.repo.path, "added.txt", b"new saved file\n");
     let first = save(&f.repo.path, &f.target, "Save the first change", &[], DEFAULT_SIZE_CAP).unwrap();
@@ -29,7 +29,7 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     let info = f.git.commit_info(&first.commit).unwrap();
     assert_eq!(info.parents, vec![zone_head]);
     assert!(info.message.starts_with("Save the first change\n\n"), "{}", info.message);
-    let trailers = read_mortar_trailers(&f.git, &info.message).unwrap();
+    let trailers = read_wuji_trailers(&f.git, &info.message).unwrap();
     assert_eq!(trailers.change_id, Some(id.clone()));
     assert_eq!(trailers.request.as_deref(), Some(f.target.request.as_str()));
     assert_eq!(trailers.zone.as_deref(), Some(f.target.zone.as_str()));
@@ -52,7 +52,7 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     assert_eq!(second.change_id, Some(id.clone()));
     let info = f.git.commit_info(&second.commit).unwrap();
     assert_eq!(info.parents, vec![first.commit]);
-    assert_eq!(read_mortar_trailers(&f.git, &info.message).unwrap().change_id, Some(id));
+    assert_eq!(read_wuji_trailers(&f.git, &info.message).unwrap().change_id, Some(id));
     assert_eq!(blob(&f.git, &second.tree, "root.txt"), b"second saved change\n");
     assert!(run(&f.git, &["status", "--porcelain=v1", "-z"]).is_empty());
     assert_eq!(read_op_log(&f.common).unwrap().records.len(), 8);
@@ -94,7 +94,7 @@ fn unchanged_save_keeps_index_at_heads_tree_and_entries_and_repeat_writes_no_his
 fn this_requests_head_without_change_id_refuses_after_snapshot_without_saving_a_branch_commit() {
     // Joins actual HEAD trailers -> missing-ID refusal -> snapshot history without branch/index mutation.
     let f = Fixture::new(&[]);
-    let head = seed_head(&f, "ours without id\n\nMortar-Request: request-17\nMortar-Zone: snapshot-zone\n");
+    let head = seed_head(&f, "ours without id\n\nWuji-Request: request-17\nWuji-Zone: snapshot-zone\n");
     write(&f.repo.path, "root.txt", b"work preserved in snapshot\n");
     let before = commit_ids(&f);
     let index = fs::read(f.common.join("index")).unwrap();
@@ -110,12 +110,12 @@ fn malformed_change_id_in_real_head_trailers_is_typed_and_preserves_branch_index
     // Joins real git interpret-trailers -> oplog malformed-ID decision -> save's Trailers error, without a branch
     // save.
     let f = Fixture::new(&[]);
-    let head = seed_head(&f, "malformed id\n\nMortar-Change-Id: not-an-id\nMortar-Request: request-17\nMortar-Zone: snapshot-zone\n");
+    let head = seed_head(&f, "malformed id\n\nWuji-Change-Id: not-an-id\nWuji-Request: request-17\nWuji-Zone: snapshot-zone\n");
     write(&f.repo.path, "root.txt", b"malformed-head work stays\n");
     let before = commit_ids(&f);
     let index = fs::read(f.common.join("index")).unwrap();
     match save(&f.repo.path, &f.target, "Must refuse malformed id", &[], DEFAULT_SIZE_CAP).unwrap_err() {
-        SaveError::Snapshot(SnapshotError::Trailers(MortarTrailerError::ChangeId(ChangeIdError::Malformed { text, reason }))) => {
+        SaveError::Snapshot(SnapshotError::Trailers(WujiTrailerError::ChangeId(ChangeIdError::Malformed { text, reason }))) => {
             assert_eq!(text, "not-an-id");
             assert!(!reason.is_empty());
         }
@@ -237,7 +237,7 @@ fn hooks_refusing_commit_msg_stops_save_and_leaves_branch_index_and_commits_but_
 #[cfg(unix)]
 #[test]
 fn hooks_commit_msg_rewrite_of_the_subject_is_the_saved_commits_message() {
-    // Case 4 (save): the hook replaces the first line and keeps the rest, the Mortar trailers included.
+    // Case 4 (save): the hook replaces the first line and keeps the rest, the Wuji trailers included.
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"rewritten subject\n");
     hook_script(&f, "commit-msg", b"{ printf 'hooked subject\\n'; tail -n +2 \"$1\"; } > \"$1.new\"\nmv \"$1.new\" \"$1\"\n");
@@ -245,7 +245,7 @@ fn hooks_commit_msg_rewrite_of_the_subject_is_the_saved_commits_message() {
     assert!(saved.written);
     let id = saved.change_id.unwrap();
     let message = f.git.commit_info(&saved.commit).unwrap().message;
-    assert_eq!(message, format!("hooked subject\n\nMortar-Change-Id: {}\nMortar-Request: request-17\nMortar-Zone: snapshot-zone\n", id.as_str()));
+    assert_eq!(message, format!("hooked subject\n\nWuji-Change-Id: {}\nWuji-Request: request-17\nWuji-Zone: snapshot-zone\n", id.as_str()));
     assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(saved.commit));
 }
 

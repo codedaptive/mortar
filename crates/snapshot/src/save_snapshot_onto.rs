@@ -14,9 +14,9 @@ use crate::save_unchanged::save_unchanged;
 use crate::saved_with_snapshot_from::saved_with_snapshot_from;
 use crate::{SaveError, SavedWithSnapshot, SnapshotError, SnapshotOutcome, SnapshotTarget};
 use gitio::{Git, Oid};
-use oplog::{apply, new_change_id, new_op_id, read_mortar_trailers, unix_now};
+use oplog::{apply, new_change_id, new_op_id, read_wuji_trailers, unix_now};
 
-/// Saves `snap`'s tree as a commit on `head`'s branch with `subject` and the Mortar trailers. `git` is rooted at the
+/// Saves `snap`'s tree as a commit on `head`'s branch with `subject` and the Wuji trailers. `git` is rooted at the
 /// folder (`git.repo`). `head` is save_head's (branch, HEAD as read now); `built_on` is the commit `snap` was taken
 /// on, and is the commit's parent, the source of the change ID and the op's old value. A tree equal to `built_on`'s
 /// with HEAD still at `built_on` writes no commit and sets the folder's index to that tree; otherwise the commit is
@@ -24,7 +24,7 @@ use oplog::{apply, new_change_id, new_op_id, read_mortar_trailers, unix_now};
 /// branch is not at `built_on`, and the index is set to the saved tree.
 ///
 /// The commit runs through hooked_save_commit on the written shape only, after the message (`subject` with the
-/// Mortar trailers) is built, with the snapshot's tree, `built_on` as the parent, that message and the trailer pairs.
+/// Wuji trailers) is built, with the snapshot's tree, `built_on` as the parent, that message and the trailer pairs.
 /// Its HookRefused is returned as it is, with no branch moved, no save op logged and the index as it was. The
 /// unchanged shape runs no hook. Errors are the Snapshot errors save names from after its snapshot step, then
 /// HookRefused.
@@ -44,7 +44,7 @@ pub(crate) fn save_snapshot_onto(
             .map_err(|error| SnapshotError::IndexNotSet { commit: built_on.clone(), error })?;
         return Ok(saved_with_snapshot_from(snap, built_on, false, None));
     }
-    let trailers = read_mortar_trailers(git, &info.message).map_err(SnapshotError::Trailers)?;
+    let trailers = read_wuji_trailers(git, &info.message).map_err(SnapshotError::Trailers)?;
     let change_id = match save_change_id(&built_on, &trailers, target)? {
         Some(id) => id,
         None => new_change_id().map_err(SnapshotError::ChangeId)?,

@@ -18,7 +18,7 @@ fn added_file_between_tree_builds_is_named_without_changing_snapshot() {
 
     for call in ["snapshot_folder", "folder_saved_state"] {
         // The first write-tree completes the full tree, before the capped tree starts.
-        let outcome = shim_child(&f, b"if has_arg write-tree \"$@\" && mkdir \"$(dirname \"$0\")/added-once\" 2>/dev/null; then\n  status=0\n  \"$real_git\" \"$@\" || status=$?\n  if [ \"$status\" -eq 0 ]; then printf x >\"$MORTAR_CHILD_REPO/late.txt\"; fi\n  exit \"$status\"\nfi\nexec \"$real_git\" \"$@\"\n", "cap_mismatch_race::child", &[("MORTAR_CAP_CALL", call.into())]);
+        let outcome = shim_child(&f, b"if has_arg write-tree \"$@\" && mkdir \"$(dirname \"$0\")/added-once\" 2>/dev/null; then\n  status=0\n  \"$real_git\" \"$@\" || status=$?\n  if [ \"$status\" -eq 0 ]; then printf x >\"$WUJI_CHILD_REPO/late.txt\"; fi\n  exit \"$status\"\nfi\nexec \"$real_git\" \"$@\"\n", "cap_mismatch_race::child", &[("WUJI_CAP_CALL", call.into())]);
         assert_eq!(outcome, "Err(CapMismatch { paths: [\"late.txt\"] })", "{call}");
         assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before_log, "{call}");
         assert_eq!(fs::read(f.common.join("index")).unwrap(), before_index, "{call}");
@@ -37,7 +37,7 @@ fn added_file_between_tree_builds_is_named_without_changing_snapshot() {
 fn child() {
     let repo = child_repo();
     let target = fixture_target();
-    let outcome = match std::env::var("MORTAR_CAP_CALL").unwrap().as_str() {
+    let outcome = match std::env::var("WUJI_CAP_CALL").unwrap().as_str() {
         "snapshot_folder" => snapshot_folder(&repo, &target, &[], 3).map(|_| ()),
         "folder_saved_state" => folder_saved_state(&repo, &target, &[], 3).map(|_| ()),
         other => panic!("unknown call {other}"),

@@ -18,13 +18,13 @@ fn new_candidates_deleted_under_a_replaced_parent_or_now_plain_directories_do_no
         let source = f.repo.path.join("probe");
         let backup = f.common.join("preserved-probe");
         let marker = f.common.join("probe-event-done");
-        let outcome = shim_child(&f, b"if has_arg diff \"$@\" && mkdir \"$MORTAR_NONE_ONCE\" 2>/dev/null; then\n  \"$real_git\" \"$@\"\n  mv \"$MORTAR_NONE_SOURCE\" \"$MORTAR_NONE_BACKUP\"\n  case \"$MORTAR_NONE_KIND\" in\n    under-file) printf 'replacement parent\\n' >\"$MORTAR_NONE_SOURCE\";;\n    directory) mkdir \"$MORTAR_NONE_SOURCE\";;\n    deleted) :;;\n    *) exit 97;;\n  esac\n  printf 'done\\n' >\"$MORTAR_NONE_MARKER\"\n  exit 0\nfi\nexec \"$real_git\" \"$@\"\n",
+        let outcome = shim_child(&f, b"if has_arg diff \"$@\" && mkdir \"$WUJI_NONE_ONCE\" 2>/dev/null; then\n  \"$real_git\" \"$@\"\n  mv \"$WUJI_NONE_SOURCE\" \"$WUJI_NONE_BACKUP\"\n  case \"$WUJI_NONE_KIND\" in\n    under-file) printf 'replacement parent\\n' >\"$WUJI_NONE_SOURCE\";;\n    directory) mkdir \"$WUJI_NONE_SOURCE\";;\n    deleted) :;;\n    *) exit 97;;\n  esac\n  printf 'done\\n' >\"$WUJI_NONE_MARKER\"\n  exit 0\nfi\nexec \"$real_git\" \"$@\"\n",
             "sizing_none::zero_cap_snapshot_child", &[
-            ("MORTAR_NONE_ONCE", f.common.join("probe-once").into_os_string()),
-            ("MORTAR_NONE_SOURCE", source.clone().into_os_string()),
-            ("MORTAR_NONE_BACKUP", backup.clone().into_os_string()),
-            ("MORTAR_NONE_MARKER", marker.clone().into_os_string()),
-            ("MORTAR_NONE_KIND", kind.into()),
+            ("WUJI_NONE_ONCE", f.common.join("probe-once").into_os_string()),
+            ("WUJI_NONE_SOURCE", source.clone().into_os_string()),
+            ("WUJI_NONE_BACKUP", backup.clone().into_os_string()),
+            ("WUJI_NONE_MARKER", marker.clone().into_os_string()),
+            ("WUJI_NONE_KIND", kind.into()),
         ]);
         let [written, tree, refused] = outcome.splitn(3, ' ').collect::<Vec<_>>()[..] else { panic!("{kind}: outcome {outcome:?}") };
         assert_eq!(written, "true", "{kind}");
