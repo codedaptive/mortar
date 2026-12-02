@@ -64,7 +64,7 @@ fn installed_version_stdout(repo: &GitRepo) -> String {
 fn git_version_reports_shimmed_release() {
     let mut failures = Vec::new();
     for (line, expected) in [
-        ("git version 2.45.4", "error [] None git 2.45.4 found; mortar needs git 2.46 or newer"),
+        ("git version 2.45.4", "error [] None git 2.45.4 found; ccwuji needs git 2.46 or newer"),
         ("git version 2.46.0", "ok 2.46.0"),
         ("git version 2.46.0 (Apple Git-150)", "ok 2.46.0"),
     ] {

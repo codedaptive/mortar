@@ -28,7 +28,7 @@ fn path_kill_shim_stops_at_the_selected_ref_update() {
         ).unwrap();
         let mut worker = test_child("path_git_worker").unwrap();
         worker.env("PATH", path).env("TESTKIT_WORKER_REPO", &repo.path)
-            .env("TESTKIT_COMMIT", &oid).env_remove("MORTAR_TEST_WORKER_PID");
+            .env("TESTKIT_COMMIT", &oid);
         let output = run_with_kill_gate(&mut worker, &repo.path).unwrap();
         assert_eq!(output.status.signal(), Some(9), "{point:?}: {output:?}");
         for (name, exists) in ["r1", "r2", "r3"].into_iter().zip(expected) {
@@ -90,7 +90,7 @@ fn path_verb_kill_shim_counts_only_the_selected_verb() {
         ).unwrap();
         let mut worker = test_child("path_git_verb_worker").unwrap();
         worker.env("PATH", path).env("TESTKIT_WORKER_REPO", &repo.path)
-            .env("TESTKIT_COMMIT", &oid).env_remove("MORTAR_TEST_WORKER_PID");
+            .env("TESTKIT_COMMIT", &oid);
         for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX",
             "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"] {
             worker.env_remove(name);

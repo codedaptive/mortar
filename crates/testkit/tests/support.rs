@@ -25,7 +25,7 @@ fn repositories_are_initialized_independently_and_removed_on_drop_or_close() {
         std::path::Path::new(String::from_utf8(output.stdout).unwrap().trim_end()).canonicalize().unwrap(),
         first.path.canonicalize().unwrap()
     );
-    for (key, value) in [("user.name", "Mortar Test\n"), ("user.email", "test@example.invalid\n")] {
+    for (key, value) in [("user.name", "Wuji Test\n"), ("user.email", "test@example.invalid\n")] {
         let config = raw_git(&first.path, &["config", "--get", key], &isolated);
         assert_eq!(String::from_utf8(config.stdout).unwrap(), value, "{key}");
     }
@@ -44,7 +44,7 @@ fn shared_child_selector_runs_the_requested_worker_with_its_environment() {
     let repo = TestRepo::new().unwrap();
     let marker = repo.path.join("child-marker");
     let output = test_child("child_worker").unwrap()
-        .env("MORTAR_TESTKIT_CHILD_MARKER", &marker).output().unwrap();
+        .env("WUJI_TESTKIT_CHILD_MARKER", &marker).output().unwrap();
     assert!(output.status.success(), "stdout: {}\nstderr: {}",
         String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
     assert_eq!(fs::read(marker).unwrap(), b"child-ran\n");
@@ -74,6 +74,6 @@ fn executable_shim_delegates_arguments_to_real_git_in_the_owned_repository() {
 #[test]
 #[ignore = "subprocess entry point; the parent verifies its independent filesystem outcome"]
 fn child_worker() {
-    let marker = std::env::var_os("MORTAR_TESTKIT_CHILD_MARKER").unwrap();
+    let marker = std::env::var_os("WUJI_TESTKIT_CHILD_MARKER").unwrap();
     fs::write(marker, b"child-ran\n").unwrap();
 }

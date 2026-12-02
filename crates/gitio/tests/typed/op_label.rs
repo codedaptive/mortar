@@ -10,7 +10,7 @@ use testkit::raw_git;
 
 fn install_hook(repo: &Path) {
     let hook = repo.join(".git/hooks/reference-transaction");
-    fs::write(&hook, format!("#!/bin/sh\nprintf '%s %s\\n' \"$1\" \"$MORTAR_OP\" >> '{}'\n", repo.join("labels-seen").display())).unwrap();
+    fs::write(&hook, format!("#!/bin/sh\nprintf '%s %s\\n' \"$1\" \"$WUJI_OP\" >> '{}'\n", repo.join("labels-seen").display())).unwrap();
     // Unix only: an exec bit; git for Windows runs a #!/bin/sh hook with its own sh without one.
     #[cfg(unix)]
     fs::set_permissions(hook, fs::Permissions::from_mode(0o755)).unwrap();
@@ -21,7 +21,7 @@ fn update_refs_labelled_passes_the_label_only_to_its_git_run() {
     let r = repo();
     let base = commit(&r.git, &tree(&r.git, &[]), &[], "base\n");
     install_hook(&r.path);
-    let label = OperationLabel { name: "MORTAR_OP".into(), value: "op-123".into() };
+    let label = OperationLabel { name: "WUJI_OP".into(), value: "op-123".into() };
     for (refname, label, expected) in [
         ("refs/heads/labelled", Some(&label), "committed op-123"),
         ("refs/heads/unlabelled", None, "committed "),
@@ -42,7 +42,7 @@ fn put_on_branch_passes_the_label_to_the_reference_transaction_hook() {
     let folder = r.path.join("linked");
     raw_git(&r.git.repo, &["worktree", "add", "--detach", folder.to_str().unwrap(), base.as_str()], &raw_opts());
     install_hook(&r.path);
-    let label = OperationLabel { name: "MORTAR_OP".into(), value: "op-123".into() };
+    let label = OperationLabel { name: "WUJI_OP".into(), value: "op-123".into() };
     r.git.put_on_branch(&folder, "refs/heads/feature", Some(&label)).unwrap();
     let seen = fs::read_to_string(r.path.join("labels-seen")).unwrap();
     assert!(seen.lines().any(|line| line == "committed op-123"), "{seen:?}");

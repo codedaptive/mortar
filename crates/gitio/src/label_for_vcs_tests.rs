@@ -7,8 +7,8 @@ use crate::OperationLabel;
 fn converts_labels() {
     let cases = [
         ("no label", None, None),
-        ("a label", Some(("MORTAR_OP", "op-123")), Some(("MORTAR_OP", "op-123"))),
-        ("an empty value", Some(("MORTAR_OP", "")), Some(("MORTAR_OP", ""))),
+        ("a label", Some(("WUJI_OP", "op-123")), Some(("WUJI_OP", "op-123"))),
+        ("an empty value", Some(("WUJI_OP", "")), Some(("WUJI_OP", ""))),
         ("a name ccvcslib refuses passes as given", Some(("GIT_DIR", "x")), Some(("GIT_DIR", "x"))),
     ];
     for (name, label, expected) in cases {
