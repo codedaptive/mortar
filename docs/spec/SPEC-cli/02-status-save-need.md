@@ -39,8 +39,8 @@ stays refused in an attempt folder (exit 3, S-81(c)): keep carries only the atte
   - **Outside the request's paths:** not at or under one of the folder record's work-order paths or needed paths.
     A root file counts as outside: it is in the folder to build, not the request's to change.
   - **Matched by the save rule** (an added or modified path; a deletion is not checked against it): the
-    config's `save_refuse` (01 "Config"). Unset, the default list: `**/.env`,
-    `**/.env.*` except `**/.env.example` and `**/.env.sample`, `**/*.pem`, `**/*.key`, `**/*.p12`, `**/*.pfx`,
+    config's `save_refuse` (01 "Config"). Unset, the default list, in this order: `**/.env`, `**/.env.*`,
+    `!**/.env.example`, `!**/.env.sample`, `**/*.pem`, `**/*.key`, `**/*.p12`, `**/*.pfx`,
     `**/*.keystore`, `**/id_rsa`, `**/id_dsa`, `**/id_ecdsa`, `**/id_ed25519`, `**/.netrc`, `**/.npmrc`,
     `**/.pypirc`, `**/credentials.json`, and build output not already left out: `**/*.o`, `**/*.a`, `**/*.so`,
     `**/*.dylib`, `**/*.dll`, `**/*.exe`, `**/*.class`, `**/*.pyc`, `**/__pycache__/**`. Folders snapshot leaves

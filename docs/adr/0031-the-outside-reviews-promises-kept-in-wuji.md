@@ -17,6 +17,9 @@
   - SPEC-cli 08: `ccwuji help operator`, and the help tables' new rows.
   - SPEC-folders WO-folders-2: each widening `need` appends to `needs.jsonl`.
   - SPEC-snapshot WO-snapshot-3: the save check and the saved-path list.
+  - SPEC-gitio (added the same day, Orc #7827 from Coord-gitio #7820): `push_labelled`'s `atomic`, which
+    publish's push of the branch with its evidence needs. A remote without atomic pushes fails rather than taking
+    the branch without its evidence.
   - SPEC-platforms (cli #7774, carried in the same change): the Windows gates install's tests may keep, and the
     `--json` item for a moved binary.
 

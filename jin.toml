@@ -1,4 +1,4 @@
-# Mortar's checks, one file for the workspace (ccjin, SPEC-jin s4). Four levels, after the team's test kinds:
+# Wuji's checks, one file for the workspace (ccjin, SPEC-jin s4). Four levels, after the team's test kinds:
 #   unit         one crate's library tests (--lib), minus cli's `integration::` module;
 #   zone         one crate's tests that run its parts together, inside its own zone;
 #   integration  tests across crates (the *_rit targets and cli's across_kits);
@@ -148,7 +148,7 @@ level  = "zone"
 
 [[check]]
 id     = "land-zone"
-run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/land/Cargo.toml --test after_publish_zit --test backup_zit --test bisect_zit --test commit_files_zit --test landing_zit --test publish_zit --test rereview_zit --test squash_zit --test withdraw_zit"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/land/Cargo.toml --test after_publish_zit --test backup_zit --test bisect_zit --test commit_files_zit --test guard_zit --test landing_zit --test publish_zit --test rereview_zit --test squash_zit --test withdraw_zit"
 runner = "cargo"
 package = "land"
 covers = "package"
