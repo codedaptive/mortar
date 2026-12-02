@@ -68,6 +68,9 @@ moves no ref (as guard-hook, 01 "Folder context"). It runs from any directory.
      folder, `~/.agents` and the folders on the way down. A folder that already existed is not install's and is not
      listed (S-177).
    - A repeat install keeps the earlier record's items and adds its own.
+   - A refused install, or a placement or skill write that fails (exit 5), leaves the record as it was and removes
+     the folders this run made that are still empty, so a repeat starts from where the last good install left off.
+     This holds on every platform (SPEC-platforms, "Install and uninstall on Windows").
    - When `$HOME/.local/bin` is not on PATH, the report says so and its `next:` is to add it. Until then, `ccwuji`
      can't be found, and the guard hooks, which exec `ccwuji`, refuse every move they guard (01 "Names").
    - With placement skipped and no `ccwuji` on PATH that is this binary, the report says so, and its `next:` is to
@@ -89,7 +92,9 @@ files and the folders it created. Wuji has no MCP entries.
 - With no record, there is nothing to remove: exit 0, saying so.
 - The guard hooks and config that `ccwuji guard install` and `ccwuji init` wrote in repositories are not install's.
   They stay.
-- Output and exit codes as install's.
+- Output and exit codes as install's. Its lines add `moved`, on Windows only: the running binary renamed into the
+  temporary folder. Its words, its `--json` item (`action`, `path`, `to`, `note`) and the line when that rename
+  fails too are in SPEC-platforms, "Install and uninstall on Windows".
 
 ## --version
 `ccwuji --version` prints one line, `ccwuji <crate version> <commit>`, and exits 0 (S-174; PLAN-finish-wuji step 4).

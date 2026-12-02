@@ -111,7 +111,9 @@ names in three steps, so it works under `ccwuji` with no step by hand.
 - **3. The refs** (oplog). Trigger: any ref under `refs/mortar/` or `refs/mortar-backup/`. Under the lock `rename`,
   each is moved to the same name under `refs/wuji/` and `refs/wuji-backup/`, as one op (WO-oplog-1): each new ref
   created at the old one's value and each old ref deleted, expected olds given, in one transaction. A kill part way
-  is recovered as any op is, and a repeat moves nothing twice.
+  is recovered as any op is, and a repeat moves nothing twice. The op's actor is always `ccwuji`: the tool moves
+  these refs and no caller asked, the step runs before the verb's folder and config are read, and a read-only verb
+  that runs it has no actor of its own. So an agent's `ccwuji undo` never picks this op.
 - **Who runs what.** oplog gives the folder step and the refs step as two functions; land gives the hook rewrite,
   since the guard's script is land's and oplog sits below land; cli runs the three in the order above.
 - **What is not moved.** Trailers on commits already made (history is not rewritten; WO-oplog-4 reads them), a
