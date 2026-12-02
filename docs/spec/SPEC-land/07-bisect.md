@@ -3,7 +3,7 @@
 ## bisect(git, refs, last_pass, failed, test_command, timeout) -> Culprit {commit, change_id: Option, zone: Option} | NotFound
 - Candidates: `rev-list --first-parent last_pass..failed` on the origin branch, oldest first: each landing, and each
   commit-files commit on it (03, commit_files_with_commit_hooks), probed like any other commit (S-234).
-- Mortar's own binary search (S-61): for each probe, a detached throwaway worktree at that commit (gitio
+- Wuji's own binary search (S-61): for each probe, a detached throwaway worktree at that commit (gitio
   worktree_add --detach, under the system temp dir), the caller's command run in it with the timeout and in its own
   process group (as S-37), exit 0 = pass. The worktree is removed after each probe, also on failure. On Windows
   there is no process group, so a probe past its timeout has only its own process killed (SPEC-snapshot, ADR 0024).
@@ -14,10 +14,10 @@
 - last_pass not on failed's first-parent line: refused before any probe, naming both commits (S-78).
 - change_id and zone are each an Option: a commit with no squash trailers is still named as the culprit, and the
   report says it carries no squash trailers (S-78). A commit-files commit is such a commit: one parent, so it is read
-  as itself, and a message with no Mortar trailers reads as all absent (oplog read_mortar_trailers), not as
-  CulpritError::Trailers, which is only git failing or a malformed Mortar-Change-Id. It is named as itself, never
+  as itself, and a message with no Wuji trailers reads as all absent (oplog read_wuji_trailers), not as
+  CulpritError::Trailers, which is only git failing or a malformed Wuji-Change-Id. It is named as itself, never
   as the landing below it: that landing passed when probed, so the committed files changed the outcome (S-234).
-- Mortar picks no tests: the command is the caller's.
+- Wuji picks no tests: the command is the caller's.
 
 ## Tests
 ZUT: the search over a pass/fail table; reading the change ID from a fast-forward and a merge landing; a one-parent

@@ -31,22 +31,22 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
 - On make, on macOS, the parent's build dir (`target/` by default; caller list) is cloned with `clonefile(2)`
   (APFS). Where clonefile is refused (another filesystem), nothing is copied and status says so: never a byte copy.
 - On Windows, which has no clonefile, the build dir is copied instead; the missing clone is no refusal
-  (PLAN-finish-wuji step 3, ADR 0024). The copy takes the dir's directories and files. A symlink inside it is never
-  followed and is left out. The outcome is `Copied` (JSON `copied`). cli names it among the dirs not shared, and
-  why: copied, since Windows has no copy-on-write clone, so it takes its full size on disk. The checks that come
-  before a clone come first here too, by path as off macOS today: a dir that is not a plain relative path, a symlink
-  at the dir in the parent, or a symlinked ancestor on either side is Refused; a parent without the dir is Absent; a
-  folder that has it already is Kept. A copy that fails part way removes what it made and is Refused with the error,
-  so a repeat copies again rather than keeping half a dir.
+  (PLAN-finish-wuji step 3, ADR 0024). The copy takes the dir's directories and files. A link inside it (a symlink, a
+  junction or any other reparse point) is never followed and is left out. The outcome is `Copied` (JSON `copied`). cli
+  names it among the dirs not shared, and why: copied, since Windows has no copy-on-write clone, so it takes its full
+  size on disk. The checks that come before a clone come first here too, by path as off macOS today: a dir that is not
+  a plain relative path, a symlink at the dir in the parent, or a symlinked ancestor on either side is Refused; a
+  parent without the dir is Absent; a folder that has it already is Kept. A copy that fails part way removes what it
+  made and is Refused with the error, so a repeat copies again rather than keeping half a dir.
 - On Linux, as before: every clone is Refused ("clonefile(2) is macOS only; nothing copied").
-- Parents (S-223): a request folder's parent is its zone folder; cli clones on `mr folder request` (clone_build_dirs).
-  An attempt folder's parent is its request folder; cli does not clone for attempts yet (found work after 0.3.0).
-  A zone folder has no parent named, so nothing is cloned for it (on the next review list).
+- Parents (S-223): a request folder's parent is its zone folder; cli clones on `ccwuji folder request`
+  (clone_build_dirs). An attempt folder's parent is its request folder; cli does not clone for attempts yet (found
+  work after 0.3.0). A zone folder has no parent named, so nothing is cloned for it (on the next review list).
 
 ## WO-folders-4: move a folder
 - `move_folder(git, folder, old, new, saved, actor)` (S-49): only when the caller passes `saved = true` (the caller
   asks snapshot's `folder_saved_state`; folders does not depend on snapshot, a sibling crate, as S-23); otherwise refused
-  with the next step (`mr save`). The caller holds the lock (S-16, S-25).
+  with the next step (`ccwuji save`). The caller holds the lock (S-16, S-25).
 - gitio folder_move, then the branch: still at `old` -> moved to `new` as one oplog op; already at `new` (join's op
   moved it, S-47) -> no second op; anywhere else -> refused (BranchElsewhere).
 - `index_tree: Option<&Oid>`, a seventh argument (S-87), for the move after a resolve, where the resolved files
@@ -68,8 +68,8 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   dir included; S-52).
 - `sweep_refs(git, actor, extra_refs, protected)`: snapshot refs of closed requests; a joined `req/` branch with no worktree,
   with its snapshot ref (S-52); and `extra_refs`, the full names the caller passes. t3code's checkpoint refs come
-  in that way: Mortar knows no t3code prefix and maps no checkpoint to a request; the caller (Forge, which records
-  each checkpoint ref against its order) names them (S-53). An extra ref under `refs/heads/`, `refs/mortar/` or
+  in that way: Wuji knows no t3code prefix and maps no checkpoint to a request; the caller (Forge, which records
+  each checkpoint ref against its order) names them (S-53). An extra ref under `refs/heads/`, `refs/wuji/` or
   `refs/remotes/`, is refused; an absent one is skipped. folders holds no protected list: the caller supplies `protected`
   (SPEC-oplog WO-oplog-2) and every deletion goes through oplog's protected apply, which refuses a protected ref (S-54).
   Then gitio maintenance.
@@ -78,7 +78,7 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
 
 ## WO-folders-6: attempt folders
 - Names (S-69, replacing S-17's attempt name, which git cannot hold beside the request branch): attempt branch
-  `try/<zone>/<request>/<k>` under refs/heads; attempt snapshots `refs/mortar/trysnap/<zone>/<request>/<k>`.
+  `try/<zone>/<request>/<k>` under refs/heads; attempt snapshots `refs/wuji/trysnap/<zone>/<request>/<k>`.
   The folder record gains kind Attempt with its number.
 - `make_attempts(request, n)`: n folders on those branches from the request's tip, under the folders lock, as
   make_request_folder.
@@ -92,11 +92,11 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   removed (no force), then one op deletes every try branch; the request branch does not move.
 - An attempt with a try branch and no folder (S-94): the caller passes it saved only when its trysnap ref exists
   and that ref's tree equals the try tip's tree; otherwise it is refused, naming it, next step: make its folder
-  again on its try branch and `mr save` there.
+  again on its try branch and `ccwuji save` there.
 - An orphan attempt folder (its try branch gone; HEAD unborn, so git refuses a no-force remove) (S-95, S-96):
   `remake_orphans(request)`, under the same lock and recover: for each orphan of the request, with T its trysnap
   commit and P T's first parent, R = commit_tree(T's tree, [P]), message `<request>: attempt <k> re-made from its
-  snapshot`, carrying P's Mortar-Change-Id, Mortar-Request and Mortar-Zone when P names this request and zone,
+  snapshot`, carrying P's Wuji-Change-Id, Wuji-Request and Wuji-Zone when P names this request and zone,
   else no trailers (S-98); set_index to that tree; one op re-makes the try branch at R; files untouched. Answers
   the folders re-made; a repeat changes nothing. No trysnap ref or a parentless T: refused, naming the folder;
   next step: copy out anything wanted, remove it by hand. The cli runs it first, then reads folder_saved_state for every
@@ -105,7 +105,7 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
 - `remove` of a request folder refuses while a try branch or attempt folder of that request remains
   (AttemptsRemain), next step keep or drop_attempts (S-82).
 - Dropped attempts' snapshot refs stay until the request closes, so a drop can be recovered; sweep_refs sweeps
-  `refs/mortar/trysnap/` of closed requests with the rest.
+  `refs/wuji/trysnap/` of closed requests with the rest.
 
 ## WO-folders-7: a request on its partners' merge (M9 G6; S-228, S-231, S-233; added 2026-11-23, Orc #4937)
 - Types `RequestPartner {zone, tip}` and `RecordedBase {base, partners}`, field for field join's Partner and

@@ -1,7 +1,7 @@
 # WO-land-2: re-review diff
 
 ## answer_rereview(git, reviewed, new) -> RereviewAnswer { text, same_patch } (M7, published 92e15af2)
-- `reviewed` and `new` are two commits of one squash (same Mortar-Change-Id; otherwise refused naming both ids).
+- `reviewed` and `new` are two commits of one squash (same Wuji-Change-Id; otherwise refused naming both ids).
 - `text`: gitio range_diff_ranges(`reviewed^`, `reviewed`, `new^`, `new`) (S-77, WO-gitio-15): only what changed since
   the reviewed commit, also when origin moved between them. Identical trees and parents: a line saying nothing changed.
 - `same_patch` is true when the two have the same tree and parents, or when gitio patch_id of each (against its own

@@ -15,7 +15,7 @@ gitio, oplog. Ref form: S-19.
   snapshot_folder_formatted's formatter (WO-snapshot-4) rewrites files, before the snapshot.
 - If the tree equals the last snapshot's tree: nothing written, the existing one returned (repeat-safe).
 - Otherwise commit_tree with parents [HEAD, previous snapshot if any], message `snapshot`, trailers
-  Mortar-Request/Mortar-Zone; ref `refs/mortar/snap/<zone>/<request>` moved through oplog apply (S-19).
+  Wuji-Request/Wuji-Zone; ref `refs/wuji/snap/<zone>/<request>` moved through oplog apply (S-19).
 - `folder_saved_state(folder, &SnapshotTarget, extra_folders, size_cap) -> SavedState{saved, tree, refused}`: `saved`
   is whether the folder's current tree, built as snapshot_folder builds it with no formatter, equals its last
   snapshot's, false when there is no snapshot ref yet (S-23); `tree` is that tree; `refused` the files the cap left
@@ -35,11 +35,11 @@ gitio, oplog. Ref form: S-19.
   sentence, built_on, snap) -> SavedWithSnapshot` for a caller that already took the snapshot under the same lock,
   `built_on` being the HEAD it read after that snapshot: the parent, the change ID's source, and BranchMoved when the
   branch is no longer there): snapshot_folder, then a commit on the folder's branch with that tree, parent HEAD, the
-  sentence as subject, trailers Mortar-Change-Id (the request's; S-2), Mortar-Request, Mortar-Zone;
+  sentence as subject, trailers Wuji-Change-Id (the request's; S-2), Wuji-Request, Wuji-Zone;
   branch moved by oplog apply; then the folder's index set to the new HEAD (gitio set_index, files untouched; S-33).
-- The change ID lives on the request's own commits (S-34): save reads HEAD's trailers; when HEAD's Mortar-Request
-  and Mortar-Zone are the target's, it reuses HEAD's Mortar-Change-Id; otherwise (HEAD is the zone's tip or another
-  request's commit) it makes a new one. A HEAD of this request with no Mortar-Change-Id is an error, not a new ID.
+- The change ID lives on the request's own commits (S-34): save reads HEAD's trailers; when HEAD's Wuji-Request
+  and Wuji-Zone are the target's, it reuses HEAD's Wuji-Change-Id; otherwise (HEAD is the zone's tip or another
+  request's commit) it makes a new one. A HEAD of this request with no Wuji-Change-Id is an error, not a new ID.
 - Nothing changed since HEAD: no commit and no branch move, says so (the snapshot ref still moves when the tree
   differs from the last snapshot, as snapshot does; S-41); the index is still set to HEAD's tree (set_index),
   which repairs an earlier save whose branch moved but whose index step failed (IndexNotSet) (S-41; WO-snapshot-3b).
@@ -63,7 +63,7 @@ gitio, oplog. Ref form: S-19.
 ## WO-snapshot-5: commit named paths (G8's shared step; S-227, S-229; added 2026-11-23, Orc #4833)
 - `commit_paths(folder, parent, paths, message) -> Result<CommitPathsOutcome::{Committed{commit, tree} | Same}, CommitPathsFailure::{Paths(CommitPathsError) | HookRefused(HookedCommitRefusal)}>`
   (the failure as "Commit hooks" below), `folder` the folder's top as for save. The shared step under
-  `mr commit-files`: land's commit_files_with_commit_hooks wraps it for the integration folder, cli for a zone
+  `ccwuji commit-files`: land's commit_files_with_commit_hooks wraps it for the integration folder, cli for a zone
   folder (S-229). Objects only: snapshot moves no ref and writes no op; the caller holds the lock and its
   op moves the branch (S-25, S-16).
 - The tree is `parent`'s tree with the named paths taken as the folder has them on disk: added, changed, or removed
@@ -86,12 +86,12 @@ gitio, oplog. Ref form: S-19.
 - save and save_from_snapshot are the save entry points. They make the save
   commit through gitio commit_with_hooks (SPEC-gitio "Commit hooks") on the saved tree and the built message, so the
   folder's pre-commit and commit-msg hooks run first, as under git commit; a save that writes no commit runs none.
-  The commit message is the one commit-msg leaves. When the hook dropped or changed Mortar-Change-Id, Mortar-Request
-  or Mortar-Zone, they are added again and the commit is made again with commit_tree; the hooked one is left
+  The commit message is the one commit-msg leaves. When the hook dropped or changed Wuji-Change-Id, Wuji-Request
+  or Wuji-Zone, they are added again and the commit is made again with commit_tree; the hooked one is left
   unreachable. A refusing hook is SaveError::HookRefused, carrying gitio's HookedCommitRefusal: no save commit, no
   branch move, no save op, the index as it was; a snapshot step that wrote keeps its snapshot ref and op (the
-  hookless safety copy mr snapshot makes). Every other error is SaveError::Snapshot, carrying the SnapshotError.
-  SavedWithSnapshot carries no snapshot_written: mr join reports no snapshot move (Orc #5663).
+  hookless safety copy ccwuji snapshot makes). Every other error is SaveError::Snapshot, carrying the SnapshotError.
+  SavedWithSnapshot carries no snapshot_written: ccwuji join reports no snapshot move (Orc #5663).
 - commit_paths is the named-paths step with the hooks. Same runs none; otherwise the commit is made through gitio
   commit_with_hooks and carries the message commit-msg leaves, and a refusing hook is CommitPathsFailure::HookRefused,
   carrying the HookedCommitRefusal, with no commit written and the index untouched. Other errors are
@@ -106,11 +106,11 @@ git reads the worktree as it does for every git user. git lstats a file, then op
 same user writing inside the folder can swap an ancestor folder for a symlink between those two calls. git then hashes
 a file from outside the folder under the inside path.
 - **Not closed.** That writer can already copy the file into the folder itself, as the same user. SECURITY.md "Your
-  machine is the boundary": Mortar adds no access control between processes of one user. S-224 made the same call
+  machine is the boundary": Wuji adds no access control between processes of one user. S-224 made the same call
   for folders' clone race.
 - **What snapshot does do.** It refuses a path through a symlink that is in place (commit_paths' ancestor check).
   git's own walk never follows a symlinked folder.
-- **Not chosen:** a descriptor walk with a gitio hash-given-bytes step. Mortar would then read the worktree itself
+- **Not chosen:** a descriptor walk with a gitio hash-given-bytes step. Wuji would then read the worktree itself
   and re-implement `git add`. Its promise is plain git.
 
 ## Tests

@@ -18,7 +18,7 @@ suite.
 Copied from Jin's `scripts/windows_run.sh` and Tao's `make windows-run`. Both files are orc's, as the Makefile and
 `scripts/` are (product.md, the orchestrator's walls).
 - `make windows-run [COMMIT=<rev>]` runs `sh scripts/windows_run.sh <rev>` (default `develop`). Settings:
-  `WINDOWS_HOST` (default `gammaAI`) and `MORTAR_REPO` (default this checkout). Below, `<short>` is the commit's first
+  `WINDOWS_HOST` (default `gammaAI`) and `WUJI_REPO` (default this checkout). Below, `<short>` is the commit's first
   12 hex digits.
 - It pushes the commit to origin as a throwaway branch `ci/<short>`, from a throwaway bare repository that borrows
   this one's objects, so nothing is written in the shared repository. The branch is deleted after the run, also
@@ -75,13 +75,13 @@ Where Wuji does something different on Windows, the spec of each verb says so to
 3. **The formatter's and a bisect probe's time limit** (SPEC-snapshot, SPEC-land 07): there is no process group,
    so only the command's own process is killed.
 4. **The guard's hooks** (SPEC-land 06): the same scripts, which begin `#!/bin/sh`. git for Windows runs such a hook
-   with its own sh, and that sh finds `mortar.exe` by the bare name. No exec bit is set or read.
-5. **A program on PATH** (cli `first_on_path`, for `mr install` and `mr guard install`): it is found as cmd and
-   PowerShell find a bare name. In each PATH entry in order, the name is tried with each of `PATHEXT`'s extensions,
-   in PATHEXT's order; when `PATHEXT` is unset or lists none, that list is `.COM;.EXE;.BAT;.CMD`. A name that already
-   ends in one of those extensions, in any case, is tried as given instead. A name that ends in none of them is never
-   matched as given, since cmd adds an extension to it. Any regular file counts: there is no exec bit to read. This
-   is Tao's rule for the same lookup (Tao's SPEC-procio, `which`).
+   with its own sh, and that sh finds `ccwuji.exe` by the bare name. No exec bit is set or read.
+5. **A program on PATH** (cli `first_on_path`, for `ccwuji install` and `ccwuji guard install`): it is found as cmd
+   and PowerShell find a bare name. In each PATH entry in order, the name is tried with each of `PATHEXT`'s
+   extensions, in PATHEXT's order; when `PATHEXT` is unset or lists none, that list is `.COM;.EXE;.BAT;.CMD`. A name
+   that already ends in one of those extensions, in any case, is tried as given instead. A name that ends in none of
+   them is never matched as given, since cmd adds an extension to it. Any regular file counts: there is no exec bit to
+   read. This is Tao's rule for the same lookup (Tao's SPEC-procio, `which`).
 6. **A lock's holder** (SPEC-oplog WO-oplog-3): Windows has no `kill`, so whether the holder's pid is alive is asked
    with `tasklist`, reading the PID field of its CSV rows. A dead holder on this host is taken over, as on Unix, and
    a probe that cannot run answers alive.
@@ -89,6 +89,17 @@ Where Wuji does something different on Windows, the spec of each verb says so to
    refused on Windows (Access denied), and NTFS journals a folder's entries itself.
 8. **Free disk** (SPEC-folders WO-folders-1): asked of the system with GetDiskFreeSpaceExW, the bytes free to the
    caller, through `windows-sys`. There is no `df`.
+9. **Where a repository sits** (SPEC-gitio, Step 3): a repository and its folders sit on a drive letter or a UNC
+   share. A canonical path is handed to git without its verbatim prefix (`\\?\C:\x` is given as `C:\x`, and
+   `\\?\UNC\server\share\x` as `\\server\share\x`). A volume with no drive letter, which canonicalizes to
+   `\\?\Volume{GUID}\...`, is passed to git unchanged; Wuji does not refuse it, and git's own error stands.
+10. **Folder paths Wuji prints** (SPEC-gitio, Step 3): each folder path gitio reads from git (the top of a folder,
+    its git dir, the store, a folder in the worktree list, the hooks folder) is answered in Windows' own form, a
+    backslash for each forward slash. A path inside the repository keeps git's forward slash, a remote URL stays as
+    git gives it, and core.hooksPath as written stays as written.
+11. **A core.hooksPath starting with a slash** (SPEC-land 06): `/x` or `\x` names one folder (the top of the current
+    drive, or under Git for Windows' install), as git reads it, so it passes the guard check. A drive-relative value
+    such as `C:x` is refused, as any value that is not plainly one folder is.
 
 ## Orders
 - Orc runs `make check-cross`, then the first Windows run at develop. He cuts one order per crate from what fails,
@@ -101,5 +112,5 @@ Where Wuji does something different on Windows, the spec of each verb says so to
 ## Done
 - At one develop commit: `make accept`'s report reads `windows: Windows run green at the commit <commit>: PASS`, and
   `make check-cross` is clean. Every step 3 squash message carries its gate list, and Kong has cleared each squash.
-- After it: the README's "Not for Windows" line, and its "never a byte copy" for `mr folder request`, say what
+- After it: the README's "Not for Windows" line, and its "never a byte copy" for `ccwuji folder request`, say what
   Windows does (orc's docs).

@@ -34,8 +34,8 @@ stops after a rebase: S-20. Conflict state: S-21.
 - The caller holds lock `join-<zone>` and has run oplog recover (S-16). Request base == zone tip: one op moves `zone/<zone>` to the
   request tip (fast-forward only). Zone moved: replay the request onto the zone tip; clean: one op moves the request
   branch; join returns the old and new tips and the caller runs folders move_folder (join does not depend on
-  folders; S-47); stop, saying the unit tests must run again and the next step is `mr join`
-  (S-20). Conflicted: no ref moves; the conflict state written (S-21); the files listed; next step `mr resolve`.
+  folders; S-47); stop, saying the unit tests must run again and the next step is `ccwuji join`
+  (S-20). Conflicted: no ref moves; the conflict state written (S-21); the files listed; next step `ccwuji resolve`.
 - Repeat-safe: a request already contained in the zone answers "joined" and moves nothing.
 
 ## WO-join-3: resolve
@@ -69,16 +69,17 @@ stops after a rebase: S-20. Conflict state: S-21.
 
 ## WO-join-5: remembered resolutions and merge rules by path
 - On resolve, record per path: key = (base, ours, theirs blob ids), value = resolved blob, in
-  `<common>/mortar/resolutions/`. In replay, a conflicted path whose key is known gets its remembered blob.
-- `merge=union` honoured through `--attr-source`. Paths whose attribute is `merge=mortar-regenerate` (lock files)
-  are taken from the onto side and listed as needing regeneration; Mortar runs no build.
+  `<common>/wuji/resolutions/`. In replay, a conflicted path whose key is known gets its remembered blob.
+- `merge=union` honoured through `--attr-source`. Paths whose attribute is `merge=wuji-regenerate` (or
+  `merge=mortar-regenerate`, its spelling before the rename; ADR 0027) (lock files) are taken from the onto side and
+  listed as needing regeneration; Wuji runs no build.
 
 ## WO-join-6: a request on its partners' merge (M9 G6; S-228, S-231, S-233; added 2026-11-23, Coord-join #4866)
 - `make_partner_merge(git, zone_tip, partners) -> Merged(RequestBase{base, partners}) | Conflicted{zone, files}`:
   the zone tip merged with each partner tip in turn (merge_tree with `--attr-source`, rules by path as in replay),
   then commit_tree with parents the zone tip and the partners as given. Partners already in the zone are dropped;
   with none left the base is the zone tip. Deterministic: the zone tip's author is M's author and committer, with
-  its date, so a repeat makes the same M (S-233 (1)). Used by the cut (`mr folder request --with`) and by
+  its date, so a repeat makes the same M (S-233 (1)). Used by the cut (`ccwuji folder request --with`) and by
   join_on_base's moved case. A conflict names the partner zone and files and makes nothing.
 - `join_on_base(git, folder, zone, request_ref, &RequestBase, actor) -> Plain(JoinAnswer) | ZoneJoined{..} |
   Rebased{.., base} | PartnersConflicted{zone, files}`. No partners: today's join, as Plain. Zone and partners where
@@ -86,7 +87,7 @@ stops after a rebase: S-20. Conflict state: S-21.
   M' made as above, M..tip replayed onto it, the request ref moved, the new base returned for the caller's record,
   stop (S-20). A conflict making M' is PartnersConflicted: a refusal, nothing moved, no paused state. A missing
   partner ref is JoinRunError::ZoneMissing.
-- A replay conflict pauses as WO-join-3. The paused state (mortar-join.json) gains optional `base` and `partners`
+- A replay conflict pauses as WO-join-3. The paused state (wuji-join.json) gains optional `base` and `partners`
   keys, absent for a plain join, so resolve hands the caller the request's new base. `resolve_on_base` returns it
   with Rebased. In the unchanged case the base after the resolve is {zone tip, no partners}: the request's commits now
   sit on the zone tip without the partners' content, and the folder moves there with them (S-87, S-88), so it holds
@@ -116,7 +117,7 @@ request, and must finish or undo that rewrite after a kill (SPEC-cli 03). So joi
   - Any phase is read. An undo leaves the undone op's values in the log, so `before` stays readable.
 - **`resolve_on_base` answers the base after beside every Rebased:** the state's base, or `{onto tip, []}` for a
   plain pause. Before this change a plain Rebased answered None. Every other answer is still None.
-- **`mortar-join.json` may carry `base_before` and `partners_before`,** after `base`/`partners`. They are written
+- **`wuji-join.json` may carry `base_before` and `partners_before`,** after `base`/`partners`. They are written
   only when set, so older states read unchanged.
 - **The join-zone-request op keeps the zone ref Protected** (Orc #5067), and goes through oplog's
   `apply_protected_with_values` (SPEC-oplog WO-oplog-1; WO-join-zone-move-protected). Orc's ruling (#5148) covers a

@@ -5,8 +5,8 @@
   onto integration in turn, then one test run and one publish. The landing state holds the batch in landing order
   (below). The batch's tip is its newest member's `integration`, resolved as below, so a commit_files_with_commit_hooks commit on
   it counts.
-- **land_batch is the only landing entry** (land uynvrklr, Orc #5626): a single landing is a batch of one. `mr land`
-  calls it and `mr back-out` calls back_out_batch (SPEC-cli 06).
+- **land_batch is the only landing entry** (land uynvrklr, Orc #5626): a single landing is a batch of one. `ccwuji
+  land` calls it and `ccwuji back-out` calls back_out_batch (SPEC-cli 06).
 - land_batch decides in this order:
   - **Repeat:** the squash is a member and integration is at the batch tip. Answers Landed with that member's
     `integration` and moves nothing.
@@ -31,7 +31,7 @@
 - Conflicted: integration not moved (it stays where it was before this squash), no state written, files listed,
   next step: back to the zone. The batch goes on: the next land appends to the same tip (v5.5 §8 step 1).
 - One op moves integration (expected old = the tip it was decided on: origin, or the batch tip), with the squash's
-  change ID. The landing state `<common>/mortar/landing.json` {origin_at_start, landings: [{change_id, zone,
+  change ID. The landing state `<common>/wuji/landing.json` {origin_at_start, landings: [{change_id, zone,
   squash, integration}...], pending?} is written before the op and read by back_out, publish,
   commit_files_with_commit_hooks, status and recovery (S-59). A state in the one-landing form ({change_id, zone, squash, origin_at_start,
   integration, pending?}, as written before G9) is read as a batch of one, so a landing in flight across the
@@ -53,7 +53,7 @@
   written: no landing state (NotLanding); the state, resolved, names another commit than integration's tip (NotLanded);
   the folder's HEAD is not at the tip (FolderOffTip).
 - snapshot commit_paths (SPEC-snapshot WO-snapshot-5) writes one commit of the tip's tree with `paths` as the folder
-  has them, one parent (the tip), the caller's message, no Mortar trailers; its Paths refusals pass through as Paths,
+  has them, one parent (the tip), the caller's message, no Wuji trailers; its Paths refusals pass through as Paths,
   its HookRefused as Refused. Same: no op, nothing moved.
 - Committed: the state is written with `pending` = the commit; one `land-commit-files` op (the newest member's
   change ID, through apply, so the guard passes it) moves integration from the tip to the commit; the state is
