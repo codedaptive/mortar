@@ -1,6 +1,4 @@
-<!-- Hero image slot: the Code Chi family cover graphic goes here when it lands.
-<img src="docs/assets/wuji-hero.png" alt="Code Chi Wuji: version-control history for teams of coding agents, with plain git." width="100%">
--->
+<img src="docs/assets/wuji-hero.png" alt="Code Chi Wuji: many agents, one clean git history." width="100%">
 
 <div align="center">
 
