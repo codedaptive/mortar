@@ -5,10 +5,10 @@ use super::record_moves;
 use gitio::Oid;
 use oplog::RefMove;
 
-const REF_1: &str = "refs/mortar/replayed/land/1111111111111111111111111111111111111111";
-const REF_2: &str = "refs/mortar/replayed/land/2222222222222222222222222222222222222222";
-const REF_3: &str = "refs/mortar/replayed/land/3333333333333333333333333333333333333333";
-const REF_4: &str = "refs/mortar/replayed/land/4444444444444444444444444444444444444444";
+const REF_1: &str = "refs/wuji/replayed/land/1111111111111111111111111111111111111111";
+const REF_2: &str = "refs/wuji/replayed/land/2222222222222222222222222222222222222222";
+const REF_3: &str = "refs/wuji/replayed/land/3333333333333333333333333333333333333333";
+const REF_4: &str = "refs/wuji/replayed/land/4444444444444444444444444444444444444444";
 const RECORDED: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const REPLAYED: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const ZERO: &str = "0000000000000000000000000000000000000000";

@@ -1,4 +1,4 @@
-//! remove_landing_state: removes `<common>/mortar/landing.json` once a landing is backed out or published.
+//! remove_landing_state: removes `<common>/wuji/landing.json` once a landing is backed out or published.
 //! No unit test: it removes a real file. Covered by the landing_zit test
 //! back_out_restores_integration_then_has_nothing_to_back_out (landing.json gone) and the publish_zit tests
 //! publish_moves_the_remote_then_the_local_origin_and_cleans_up (landing.json gone) and

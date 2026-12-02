@@ -19,7 +19,7 @@ fn kill(point: KillPoint) -> (Fixture, Oid) {
     std::fs::create_dir(&shim).unwrap();
     write_git_path_kill_shim(&shim, 1, point).unwrap();
     let mut child = test_child("kills::commit_worker").unwrap();
-    child.env("PATH", path_with_first(&shim)).env("MORTAR_TEST_FOLDER", &fx.folder);
+    child.env("PATH", path_with_first(&shim)).env("WUJI_TEST_FOLDER", &fx.folder);
     let output = run_with_kill_gate(&mut child, &fx.repo.path).unwrap();
     assert_eq!(output.status.signal(), Some(9), "worker: {:?}\n{}\n{}", output.status,
         String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
@@ -72,7 +72,7 @@ fn killed_after_update_ref_recovers_done_repeats_same_and_publishes() {
 #[test]
 #[ignore = "SIGKILL subprocess entry point; run by the kill cases through test_child"]
 fn commit_worker() {
-    let git = Git::new(PathBuf::from(std::env::var_os("MORTAR_TEST_FOLDER").unwrap()));
+    let git = Git::new(PathBuf::from(std::env::var_os("WUJI_TEST_FOLDER").unwrap()));
     let answer = commit_files_with_commit_hooks(&git, &refs(), &[PathBuf::from(RECEIPT)], "receipt\n", ACTOR);
     panic!("the kill shim returned without killing the worker: {answer:?}");
 }

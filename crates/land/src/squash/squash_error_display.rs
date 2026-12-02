@@ -37,8 +37,8 @@ impl fmt::Display for SquashError {
             ),
             SquashError::TrailerMissing { commit, trailer } => write!(
                 f,
-                "commit {commit} has no {trailer} trailer, so it is not a squash mortar made; name the commit at \
-                 refs/mortar/squash/<zone>, or squash the zone again"
+                "commit {commit} has no {trailer} trailer, so it is not a squash Wuji made; name the commit at \
+                 refs/wuji/squash/<zone>, or squash the zone again"
             ),
             SquashError::TrailerMalformed { commit, trailer, value } => write!(
                 f,

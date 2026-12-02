@@ -77,7 +77,7 @@ impl Fixture {
         moved
     }
 
-    /// A squash of zone `land` on `parent` holding `files`, its message carrying the Mortar trailers.
+    /// A squash of zone `land` on `parent` holding `files`, its message carrying the squash trailers.
     pub fn squash(&self, parent: &Oid, files: &[(&str, &str)], id: &str) -> Squash {
         let message = format!(
             "land: squash of r1\n\nMortar-Change-Id: {id}\nMortar-Zone: land\nMortar-Request: r1\n"
@@ -90,8 +90,8 @@ impl Fixture {
         }
     }
 
-    /// The text of `<common>/mortar/landing.json`, or None when there is none.
+    /// The text of `<common>/wuji/landing.json`, or None when there is none.
     pub fn landing_json(&self) -> Option<String> {
-        std::fs::read_to_string(self.common.join("mortar").join("landing.json")).ok()
+        std::fs::read_to_string(self.common.join("wuji").join("landing.json")).ok()
     }
 }

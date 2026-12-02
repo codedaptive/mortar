@@ -14,7 +14,7 @@ use oplog::new_change_id;
 
 /// Groups the commits from `base` to `source` by request, reads the prior squash at `zone`'s squash ref against
 /// `origin`, keeps its change ID while choose_change_id says so (else draws a new one, a failure being
-/// SquashError::ChangeId), and composes the message (`message` leading it when given) with the Mortar trailers.
+/// SquashError::ChangeId), and composes the message (`message` leading it when given) with the squash trailers.
 /// A failure reading the commits or the prior squash is that reader's SquashError; a git failure writing the
 /// trailers is SquashError::Git.
 pub(crate) fn compose_squash(

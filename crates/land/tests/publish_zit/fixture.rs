@@ -29,7 +29,7 @@ pub const SQUASH_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("s.txt", "squ
 /// What someone else pushes onto the remote's main: the base plus o.txt.
 pub const OTHER_FILES: [(&str, &str); 2] = [("a.txt", "base\n"), ("o.txt", "other\n")];
 /// The squash ref of the zone named in every squash's Mortar-Zone trailer.
-pub const SQUASH_REF: &str = "refs/mortar/squash/land";
+pub const SQUASH_REF: &str = "refs/wuji/squash/land";
 /// The op id of the push intent a case opens by hand; new_op_id never makes this form.
 pub const OPEN_PUSH_OP_ID: &str = "zit-open-push";
 
@@ -110,7 +110,7 @@ impl Fixture {
         self.remote.read_ref("refs/heads/main").unwrap()
     }
 
-    /// A squash of zone `land` on `parent` holding `files`, its message carrying the Mortar trailers.
+    /// A squash of zone `land` on `parent` holding `files`, its message carrying the squash trailers.
     pub fn squash(&self, parent: &Oid, files: &[(&str, &str)]) -> Squash {
         let message = format!(
             "land: squash of r1\n\nMortar-Change-Id: {ID_A}\nMortar-Zone: land\nMortar-Request: r1\n"
@@ -151,9 +151,9 @@ impl Fixture {
         std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
-    /// The text of `<common>/mortar/landing.json`, or None when there is none.
+    /// The text of `<common>/wuji/landing.json`, or None when there is none.
     pub fn landing_json(&self) -> Option<String> {
-        std::fs::read_to_string(self.common.join("mortar").join("landing.json")).ok()
+        std::fs::read_to_string(self.common.join("wuji").join("landing.json")).ok()
     }
 
     /// Opens publish's push intent for the move of the remote's main from the base to `new`, marked with the remote

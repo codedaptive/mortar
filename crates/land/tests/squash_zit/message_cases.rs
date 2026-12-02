@@ -1,9 +1,10 @@
 //! squash_with_commit_hooks with a caller message and no hooks installed: the caller's text, trimmed, comes before
-//! Mortar's request lines and trailers and reads back with read_squash; the same message again answers Same and moves
+//! Wuji's request lines and trailers and reads back with read_squash; the same message again answers Same and moves
 //! no ref and no op; a new message on an unchanged zone is a new commit with the same tree, parent and change ID.
 
 use crate::fixture::{made, oid, refs, Fixture, ACTOR, SQUASH_REF, ZONE};
 use land::{read_squash, squash_with_commit_hooks, SquashAnswer};
+use oplog::{MORTAR_CHANGE_ID_KEY, MORTAR_ZONE_KEY};
 
 #[test]
 fn a_caller_message_comes_before_the_request_lines_and_reads_back() {
@@ -20,7 +21,7 @@ fn a_caller_message_comes_before_the_request_lines_and_reads_back() {
 
     let expected = format!(
         "Fix the guard\n\nWhy it was wrong.\n\n- r2: add z; add x\n- r1: add y\n\n\
-         Mortar-Change-Id: {}\nMortar-Zone: land\nMortar-Squash-Of: {z3}\n",
+         {MORTAR_CHANGE_ID_KEY}: {}\n{MORTAR_ZONE_KEY}: land\nWuji-Squash-Of: {z3}\n",
         made_squash.change_id.as_str()
     );
     assert_eq!(fx.message(&made_squash.commit.to_string()), expected);

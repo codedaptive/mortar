@@ -6,7 +6,7 @@
 
 use super::{squash_from_parts, Squash, SquashError};
 use gitio::Oid;
-use oplog::{ChangeId, ChangeIdError, MortarTrailers};
+use oplog::{ChangeId, ChangeIdError, MortarTrailers, MORTAR_CHANGE_ID_KEY};
 
 const COMMIT: &str = "3333333333333333333333333333333333333333";
 const SOURCE: &str = "4444444444444444444444444444444444444444";
@@ -31,7 +31,7 @@ fn pairs(squash_of: &str) -> Vec<(String, String)> {
     vec![
         ("Mortar-Change-Id".to_string(), CHANGE.to_string()),
         ("Mortar-Zone".to_string(), "land".to_string()),
-        ("Mortar-Squash-Of".to_string(), squash_of.to_string()),
+        ("Wuji-Squash-Of".to_string(), squash_of.to_string()),
     ]
 }
 
@@ -60,7 +60,7 @@ fn a_missing_change_id_is_trailer_missing() {
     let error = squash_from_parts(oid(COMMIT), picked, &pairs(SOURCE), MESSAGE).unwrap_err();
     assert!(
         matches!(&error, SquashError::TrailerMissing { commit, trailer }
-            if *commit == oid(COMMIT) && trailer == "Mortar-Change-Id"),
+            if *commit == oid(COMMIT) && trailer == MORTAR_CHANGE_ID_KEY),
         "{error:?}"
     );
 }
@@ -71,7 +71,7 @@ fn a_malformed_change_id_is_trailer_malformed_with_its_text() {
     let error = squash_from_parts(oid(COMMIT), picked, &pairs(SOURCE), MESSAGE).unwrap_err();
     assert!(
         matches!(&error, SquashError::TrailerMalformed { commit, trailer, value }
-            if *commit == oid(COMMIT) && trailer == "Mortar-Change-Id" && value == "abc"),
+            if *commit == oid(COMMIT) && trailer == MORTAR_CHANGE_ID_KEY && value == "abc"),
         "{error:?}"
     );
 }
@@ -89,7 +89,7 @@ fn a_missing_squash_of_is_trailer_missing() {
     let error = squash_from_parts(oid(COMMIT), picked(), &trailers, MESSAGE).unwrap_err();
     assert!(
         matches!(&error, SquashError::TrailerMissing { commit, trailer }
-            if *commit == oid(COMMIT) && trailer == "Mortar-Squash-Of"),
+            if *commit == oid(COMMIT) && trailer == "Wuji-Squash-Of"),
         "{error:?}"
     );
 }
@@ -99,7 +99,7 @@ fn a_malformed_squash_of_is_trailer_malformed_with_its_text() {
     let error = squash_from_parts(oid(COMMIT), picked(), &pairs("not-an-oid"), MESSAGE).unwrap_err();
     assert!(
         matches!(&error, SquashError::TrailerMalformed { commit, trailer, value }
-            if *commit == oid(COMMIT) && trailer == "Mortar-Squash-Of" && value == "not-an-oid"),
+            if *commit == oid(COMMIT) && trailer == "Wuji-Squash-Of" && value == "not-an-oid"),
         "{error:?}"
     );
 }

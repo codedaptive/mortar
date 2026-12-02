@@ -19,7 +19,7 @@ fn no_squash_of_names_the_zone_and_says_it_was_not_moved() {
     let error = AfterPublishError::NoSquashOf { zone: "land".to_string() };
     assert_eq!(
         error.to_string(),
-        "no squash of zone land on origin carries a Mortar-Squash-Of trailer; the zone was not moved"
+        "no squash of zone land on origin carries a Wuji-Squash-Of trailer; the zone was not moved"
     );
 }
 
@@ -40,7 +40,11 @@ fn after_publish_join_error_runs_the_join_formatter() {
 
 #[test]
 fn after_publish_land_error_runs_the_nested_oplog_formatter() {
-    assert_eq!(AfterPublishError::Land(LandError::Oplog(OplogError::UnknownOp { op_id: "op-404".into() })).to_string(), "after-publish: landing op log: cannot restore: op op-404 is not in the op log; find the op id with mr log");
+    let unknown = || OplogError::UnknownOp { op_id: "op-404".into() };
+    assert_eq!(
+        AfterPublishError::Land(LandError::Oplog(unknown())).to_string(),
+        format!("after-publish: landing op log: {}", unknown())
+    );
 }
 
 #[test]

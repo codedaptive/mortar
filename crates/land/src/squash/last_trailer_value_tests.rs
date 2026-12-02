@@ -9,14 +9,14 @@ fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
 
 #[test]
 fn a_present_key_gives_its_value() {
-    let trailers = pairs(&[("Mortar-Zone", "land"), ("Mortar-Squash-Of", "4444444444444444444444444444444444444444")]);
+    let trailers = pairs(&[("Mortar-Zone", "land"), ("Wuji-Squash-Of", "4444444444444444444444444444444444444444")]);
     assert_eq!(last_trailer_value(&trailers, "Mortar-Zone"), Some("land"));
 }
 
 #[test]
 fn an_absent_key_is_none() {
     let trailers = pairs(&[("Mortar-Zone", "land")]);
-    assert_eq!(last_trailer_value(&trailers, "Mortar-Squash-Of"), None);
+    assert_eq!(last_trailer_value(&trailers, "Wuji-Squash-Of"), None);
 }
 
 #[test]

@@ -21,10 +21,10 @@ fn kill_land_worker(fx: &Fixture, squash: &Squash, point: KillPoint) {
     let mut command = test_child("kills::land_worker").unwrap();
     command
         .env("PATH", path_with_first(&shim))
-        .env("MORTAR_TEST_REPO", &fx.repo.path)
-        .env("MORTAR_TEST_SQUASH", squash.commit.as_str())
-        .env("MORTAR_TEST_CHANGE_ID", squash.change_id.as_str())
-        .env("MORTAR_TEST_SOURCE", squash.source.as_str());
+        .env("WUJI_TEST_REPO", &fx.repo.path)
+        .env("WUJI_TEST_SQUASH", squash.commit.as_str())
+        .env("WUJI_TEST_CHANGE_ID", squash.change_id.as_str())
+        .env("WUJI_TEST_SOURCE", squash.source.as_str());
     let output = run_with_kill_gate(&mut command, &fx.repo.path).unwrap();
     assert_eq!(
         output.status.signal(),
@@ -140,11 +140,11 @@ fn killed_second_member_recovers_then_back_out_discards_both() {
 fn land_worker() {
     let var = |key: &str| std::env::var(key).unwrap();
     let squash = Squash {
-        commit: Oid::parse(&var("MORTAR_TEST_SQUASH")).unwrap(),
-        change_id: ChangeId::parse(&var("MORTAR_TEST_CHANGE_ID")).unwrap(),
-        source: Oid::parse(&var("MORTAR_TEST_SOURCE")).unwrap(),
+        commit: Oid::parse(&var("WUJI_TEST_SQUASH")).unwrap(),
+        change_id: ChangeId::parse(&var("WUJI_TEST_CHANGE_ID")).unwrap(),
+        source: Oid::parse(&var("WUJI_TEST_SOURCE")).unwrap(),
         requests: vec!["r1".to_string()],
     };
-    let answer = land_batch(&Git::new(PathBuf::from(var("MORTAR_TEST_REPO"))), &refs(), &squash, "worker@host");
+    let answer = land_batch(&Git::new(PathBuf::from(var("WUJI_TEST_REPO"))), &refs(), &squash, "worker@host");
     panic!("the kill shim returned without killing land: {answer:?}");
 }

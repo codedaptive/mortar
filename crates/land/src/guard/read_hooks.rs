@@ -1,5 +1,5 @@
 //! read_hooks: each guard hook's path and state in one hooks folder. It reads files, so it has no unit test.
-//! tests/land_rit/guard_installation.rs asserts missing, Mortar's and foreign hooks through guard_status and
+//! tests/land_rit/guard_installation.rs asserts missing, Wuji's and foreign hooks through guard_status and
 //! guard_install.
 
 use std::path::{Path, PathBuf};

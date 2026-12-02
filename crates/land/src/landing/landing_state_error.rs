@@ -4,7 +4,7 @@
 use std::io;
 use std::path::PathBuf;
 
-/// A failure finding the landing state (a git run) or on `<common>/mortar/landing.json` (or its temp file), naming
+/// A failure finding the landing state (a git run) or on `<common>/wuji/landing.json` (or its temp file), naming
 /// the path. Debug only: io::Error is neither Clone nor Eq.
 #[derive(Debug)]
 pub enum LandingStateError {

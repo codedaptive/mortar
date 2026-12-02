@@ -15,9 +15,10 @@ use gitio::{Git, Oid};
 
 /// Walks the first-parent line from `origin` newest first, back to what `zone_tip` reaches; at each commit, the
 /// commit itself and then its other parents, because a landing merge (integration, squash) carries no trailers and
-/// holds the squash as its second parent. The first commit whose trailers carry Mortar-Zone `zone` and a
-/// Mortar-Squash-Of gives (that commit, the Mortar-Squash-Of value as an id); None when no commit does. A failed
-/// git run or a Mortar-Squash-Of that is not an id is Git.
+/// holds the squash as its second parent. The first commit whose trailers carry the zone `zone` and a squash-of
+/// (squash_of_in: Wuji-Zone and Wuji-Squash-Of, each else its old Mortar- spelling) gives (that commit, the squash-of
+/// value as an id);
+/// None when no commit does. A failed git run or a squash-of that is not an id is Git.
 pub(crate) fn read_squash_of(
     git: &Git,
     origin: &Oid,

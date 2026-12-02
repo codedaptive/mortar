@@ -3,6 +3,7 @@
 
 use crate::fixture::{made, oid, refs, split_trailers, Fixture, ACTOR, SQUASH_REF, ZONE};
 use land::{squash_with_commit_hooks, SquashAnswer};
+use oplog::{MORTAR_CHANGE_ID_KEY, MORTAR_ZONE_KEY};
 use std::path::PathBuf;
 
 #[test]
@@ -27,9 +28,9 @@ fn a_squash_keeps_origins_newer_change_and_adds_only_the_zones() {
     let (text, trailers) = split_trailers(&fx.message(&commit));
     assert_eq!(text, "land: 1 requests\n\n- r1: add z\n");
     let expected = [
-        format!("Mortar-Change-Id: {}", squash.change_id.as_str()),
-        "Mortar-Zone: land".to_string(),
-        format!("Mortar-Squash-Of: {z}"),
+        format!("{MORTAR_CHANGE_ID_KEY}: {}", squash.change_id.as_str()),
+        format!("{MORTAR_ZONE_KEY}: land"),
+        format!("Wuji-Squash-Of: {z}"),
     ];
     assert_eq!(trailers, expected);
 }

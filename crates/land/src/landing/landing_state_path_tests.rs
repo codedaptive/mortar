@@ -4,11 +4,11 @@ use super::landing_state_path;
 use std::path::{Path, PathBuf};
 
 #[test]
-fn absolute_common_dir_gets_mortar_landing_json_inside_it() {
-    assert_eq!(landing_state_path(Path::new("/repo/.git")), PathBuf::from("/repo/.git/mortar/landing.json"));
+fn absolute_common_dir_gets_wuji_landing_json_inside_it() {
+    assert_eq!(landing_state_path(Path::new("/repo/.git")), PathBuf::from("/repo/.git/wuji/landing.json"));
 }
 
 #[test]
 fn relative_common_dir_stays_relative() {
-    assert_eq!(landing_state_path(Path::new("a/b")), PathBuf::from("a/b/mortar/landing.json"));
+    assert_eq!(landing_state_path(Path::new("a/b")), PathBuf::from("a/b/wuji/landing.json"));
 }

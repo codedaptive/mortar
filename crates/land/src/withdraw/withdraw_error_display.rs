@@ -14,13 +14,13 @@ impl fmt::Display for WithdrawError {
             WithdrawError::Published { zone, commit, origin } => write!(
                 f,
                 "squash {commit} of zone {zone} is already in origin (at {origin}), so it was published and cannot \
-                 be withdrawn; nothing was moved; next: commit new work on the zone, then mr squash {zone} starts a \
-                 new change"
+                 be withdrawn; nothing was moved; next: commit new work on the zone, then ccwuji squash {zone} starts \
+                 a new change"
             ),
             WithdrawError::Landing { zone, commit, change_id } => write!(
                 f,
                 "squash {commit} of zone {zone} is the landing in flight ({change_id}), so it cannot be withdrawn; \
-                 nothing was moved; next: mr back-out, then mr withdraw {zone}"
+                 nothing was moved; next: ccwuji back-out, then ccwuji withdraw {zone}"
             ),
             WithdrawError::OpFailed(record) => write!(
                 f,

@@ -96,7 +96,8 @@ fn an_earlier_batch_member_cannot_be_withdrawn() {
     let id = "zyxwvutsrqponmlkzyxwvutsrqponmlk";
     fx.set_branch("integration", &newest);
     let state = format!("{{\"origin_at_start\":\"{}\",\"landings\":[{{\"change_id\":\"{}\",\"zone\":\"land\",\"squash\":\"{}\",\"integration\":\"{}\"}},{{\"change_id\":\"{id}\",\"zone\":\"other\",\"squash\":\"{newest}\",\"integration\":\"{newest}\"}}]}}\n", fx.base, first.change_id, first.commit, first.commit);
-    let path = fx.repo.path.join(".git/mortar/landing.json");
+    let path = fx.repo.path.join(".git/wuji/landing.json");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, &state).unwrap();
     let refs_before = fx.ref_lines();
     let log_before = fx.oplog();

@@ -10,7 +10,7 @@ use join::JoinError;
 /// LandError are neither Clone nor Eq.
 #[derive(Debug)]
 pub enum AfterPublishError {
-    /// A git run failed, or a Mortar-Squash-Of value is not an object id.
+    /// A git run failed, or a Wuji-Squash-Of value is not an object id.
     Git(GitError),
     /// The origin branch or a zone branch could not be read: absent, or git failed.
     Squash(SquashError),
@@ -20,9 +20,9 @@ pub enum AfterPublishError {
     Land(LandError),
     /// The zone tip and origin share no history.
     Unrelated { zone: String, origin: Oid, tip: Oid },
-    /// No squash of the publishing zone on origin's line carries a Mortar-Squash-Of.
+    /// No squash of the publishing zone on origin's line carries a Wuji-Squash-Of.
     NoSquashOf { zone: String },
     /// The publishing zone's squash names a zone tip that the zone branch holds neither itself nor as a recorded
-    /// replay of it (`refs/mortar/replayed/<zone>/<source>`).
+    /// replay of it (`refs/wuji/replayed/<zone>/<source>`).
     SquashOfNotInZone { zone: String, squash_of: Oid },
 }

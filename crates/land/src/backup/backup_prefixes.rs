@@ -4,4 +4,4 @@
 /// The in-flight refs: zone and request branches, snapshots and squashes. Nothing else is backed up or restored,
 /// so a stray backup ref can never become `refs/heads/main` or any other local ref.
 pub(crate) const BACKUP_PREFIXES: [&str; 4] =
-    ["refs/heads/zone/", "refs/heads/req/", "refs/mortar/snap/", "refs/mortar/squash/"];
+    ["refs/heads/zone/", "refs/heads/req/", "refs/wuji/snap/", "refs/wuji/squash/"];

@@ -8,14 +8,14 @@ use oplog::{ApplyOutcome, OpPhase, OpRecord, OpResult, OplogError, RefMove};
 fn record(phase: OpPhase, result: OpResult) -> OpRecord {
     OpRecord {
         op_id: "op-1".to_string(),
-        key: "land-squash:refs/mortar/squash/land:none:2222222222222222222222222222222222222222:op-1".to_string(),
+        key: "land-squash:refs/wuji/squash/land:none:2222222222222222222222222222222222222222:op-1".to_string(),
         kind: "land-squash".to_string(),
         actor: "42@host".to_string(),
         reason: "r".to_string(),
         at: 5,
         phase,
         moves: vec![RefMove {
-            refname: "refs/mortar/squash/land".to_string(),
+            refname: "refs/wuji/squash/land".to_string(),
             old: None,
             new: Oid::parse("2222222222222222222222222222222222222222").unwrap(),
         }],
@@ -42,7 +42,7 @@ fn repeated_is_refused_with_the_done_record() {
 
 #[test]
 fn failed_is_refused_with_its_record() {
-    let stale = OpResult::Stale { refname: "refs/mortar/squash/land".to_string(), actual: None };
+    let stale = OpResult::Stale { refname: "refs/wuji/squash/land".to_string(), actual: None };
     match squash_applied(Ok(ApplyOutcome::Failed(record(OpPhase::Failed, stale.clone())))) {
         Err(SquashError::OpFailed(got)) => {
             assert_eq!(got.op_id, "op-1");
@@ -55,10 +55,10 @@ fn failed_is_refused_with_its_record() {
 
 #[test]
 fn an_apply_error_is_oplog() {
-    let refusal = OplogError::BadMove { refname: "refs/mortar/squash/land".to_string(), reason: "bad".to_string() };
+    let refusal = OplogError::BadMove { refname: "refs/wuji/squash/land".to_string(), reason: "bad".to_string() };
     match squash_applied(Err(refusal)) {
         Err(SquashError::Oplog(OplogError::BadMove { refname, reason })) => {
-            assert_eq!(refname, "refs/mortar/squash/land");
+            assert_eq!(refname, "refs/wuji/squash/land");
             assert_eq!(reason, "bad");
         }
         other => panic!("expected Oplog(BadMove), got {other:?}"),

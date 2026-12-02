@@ -9,8 +9,8 @@ pub(super) fn in_child(fx: &Fixture, folder: &Path, entry: &str, env: &[(&str, S
     let output = test_child(entry)
         .unwrap()
         .env("PATH", path_with_first(folder))
-        .env("MORTAR_TEST_REPO", &fx.git.repo)
-        .env("MORTAR_TEST_OUTCOME", &outcome)
+        .env("WUJI_TEST_REPO", &fx.git.repo)
+        .env("WUJI_TEST_OUTCOME", &outcome)
         .envs(env.iter().map(|(name, value)| (name, value)))
         .output()
         .unwrap();

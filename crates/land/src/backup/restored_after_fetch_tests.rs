@@ -23,8 +23,8 @@ fn fetched_with_an_id_is_created_at_that_id() {
 #[test]
 fn missing_source_is_vanished() {
     assert_eq!(
-        restored_after_fetch("refs/mortar/snap/s1".to_string(), FetchRefOutcome::MissingSource, None),
-        Restored::Vanished { refname: "refs/mortar/snap/s1".to_string() }
+        restored_after_fetch("refs/wuji/snap/s1".to_string(), FetchRefOutcome::MissingSource, None),
+        Restored::Vanished { refname: "refs/wuji/snap/s1".to_string() }
     );
 }
 

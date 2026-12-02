@@ -28,7 +28,7 @@ fn ordered_squashes_merge_cleanly() {
 fn second_squash_conflicts_with_first_result() {
     let fx = Fixture::new();
     let (first, second) = squashes(&fx, "f");
-    let second_commit = oid(&fx.git(&["rev-parse", "refs/mortar/squash/join"]));
+    let second_commit = oid(&fx.git(&["rev-parse", "refs/wuji/squash/join"]));
 
     assert_eq!(
         would_merge_with(&fx.land_git(), &refs(), &first, &[second]).unwrap(),

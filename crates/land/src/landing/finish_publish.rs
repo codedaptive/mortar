@@ -14,7 +14,7 @@ use gitio::{Git, Oid};
 use oplog::{apply, new_op_id, unix_now};
 use std::path::Path;
 
-/// For each member in landing order, when `refs/mortar/squash/<zone>` of that member holds its squash, one
+/// For each member in landing order, when `refs/wuji/squash/<zone>` of that member holds its squash, one
 /// `publish-squash` op, with the member's change ID, deletes it (its new value is the all-zero id of the squash id's
 /// length); a squash ref already gone or holding another commit (the zone squashed again during the landing) is left
 /// alone, so a repeat after a kill deletes each remaining ref once. Then the landing state is removed.

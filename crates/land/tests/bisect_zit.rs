@@ -40,7 +40,7 @@ fn bisect_names_the_merge_landing_that_broke_the_script() {
 #[test]
 fn a_command_that_cannot_start_stops_the_search() {
     let history = build(Third::Merge("exit 1\n"), None);
-    let command = TestCommand { program: "/nonexistent/mortar-no-such-program".into(), args: vec![] };
+    let command = TestCommand { program: "/nonexistent/wuji-no-such-program".into(), args: vec![] };
     let result = bisect_in(&history, 0, &command);
     let Err(BisectError::ProbeCouldNotRun { commit, .. }) = &result else {
         panic!("not ProbeCouldNotRun: {result:?}")

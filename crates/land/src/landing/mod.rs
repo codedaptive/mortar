@@ -1,7 +1,7 @@
 //! landing: land a squash on integration (land_batch: further squashes append as the batch's next members), commit
 //! named paths of the integration folder onto it (commit_files_with_commit_hooks, with the pre-commit and commit-msg
 //! hooks run), back it out (back_out, or back_out_batch for the batch answer: the whole batch goes) and publish it
-//! (one push for the batch), with the landing state `<common>/mortar/landing.json` that land_batch and
+//! (one push for the batch), with the landing state `<common>/wuji/landing.json` that land_batch and
 //! commit_files_with_commit_hooks write before their ops and back_out and publish read, and
 //! would_merge_with (a squash and further squashes merged in order onto integration, as successive landings would),
 //! read_landing_status (the landing in flight and whether its publish push intent is open, for status) and

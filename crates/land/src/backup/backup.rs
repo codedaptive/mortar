@@ -1,4 +1,4 @@
-//! backup: this host's in-flight refs mirrored to `refs/mortar-backup/<host>/` on the remote. It takes no lock:
+//! backup: this host's in-flight refs mirrored to `refs/wuji-backup/<host>/` on the remote. It takes no lock:
 //! the caller holds `land` and has run oplog recover, so no recover races its open intent.
 //! It never touches the remote's origin or integration branch, nor any ref outside the host's backup namespace.
 //! No unit test: it runs git and writes the op log; plan_backup_tests, backup_answer_tests and
@@ -12,7 +12,7 @@ use crate::squash::LandRefs;
 use gitio::{Git, PushRef};
 use oplog::{append_op_record, close_record, host_name, intent_record, new_op_id, op_label, unix_now, OpPhase, OpResult};
 
-/// Pushes every local ref under BACKUP_PREFIXES to its backup ref under `refs/mortar-backup/<host>/` on
+/// Pushes every local ref under BACKUP_PREFIXES to its backup ref under `refs/wuji-backup/<host>/` on
 /// `refs.remote`, `host` being this machine's name (Host when it cannot be read, BadHost when it cannot name a
 /// namespace). Backups already equal are not pushed; a backup whose local ref is gone is deleted; each set or
 /// delete is leased at the backup's listed value, so it moves whatever its history, and one moved meanwhile on

@@ -1,7 +1,7 @@
 //! The replay record consumed by the publish it serves. Zone `land` is squashed at A1 and the squash
 //! kept; zone `b` is squashed, landed and published first, and after_publish(b, others=[land]) replays A1 onto b's
-//! origin as A1' and records `refs/mortar/replayed/land/<A1>` = A1' (fixture replayed). The kept squash, naming A1
-//! in its Mortar-Squash-Of, then lands as a merge and publishes. after_publish(land) moves zone `land` past A1 and
+//! origin as A1' and records `refs/wuji/replayed/land/<A1>` = A1' (fixture replayed). The kept squash, naming A1
+//! in its Wuji-Squash-Of, then lands as a merge and publishes. after_publish(land) moves zone `land` past A1 and
 //! deletes the record in the same op: when A1' is the zone tip (put on origin) and when a join J sits on A1' (J
 //! replayed onto origin); a repeat after the consuming publish moves nothing and writes no op. Origin is never
 //! rewritten.

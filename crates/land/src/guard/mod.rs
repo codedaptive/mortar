@@ -1,4 +1,4 @@
-//! guard: installs and reads Mortar's git hooks and decides that only Mortar moves integration and origin.
+//! guard: installs and reads Wuji's git hooks and decides that only Wuji moves integration and origin.
 
 mod check_hooks_path;
 mod classify_hook;
@@ -6,6 +6,7 @@ mod create_with_redraw;
 mod decide_config_write;
 mod decide_hook_writes;
 mod decide_hooks_path;
+mod decide_hooks_path_for;
 mod draw_temp_path;
 mod guard_config_path;
 mod guard_config_text;
@@ -20,14 +21,19 @@ mod guard_install;
 mod guard_state;
 mod guard_status;
 mod guard_verdict;
+mod hook_mode;
 mod hook_state;
+mod hook_state_mortar;
 mod hooks_path_error;
 mod hooks_path_error_display;
 mod hooks_path_error_source;
+mod old_guard_hook_script;
 mod parse_guard_config;
 mod read_guard_config;
 mod read_hooks;
 mod read_optional;
+mod rewrite_old_guard_hooks;
+mod rewrite_old_hooks_in;
 mod set_exec_bits;
 mod write_replacing;
 
@@ -39,6 +45,8 @@ mod create_with_redraw_tests;
 mod decide_config_write_tests;
 #[cfg(test)]
 mod decide_hook_writes_tests;
+#[cfg(test)]
+mod decide_hooks_path_for_tests;
 #[cfg(test)]
 mod decide_hooks_path_tests;
 #[cfg(test)]
@@ -58,6 +66,8 @@ mod hooks_path_error_display_tests;
 #[cfg(test)]
 mod hooks_path_error_source_tests;
 #[cfg(test)]
+mod old_guard_hook_script_tests;
+#[cfg(test)]
 mod parse_guard_config_tests;
 
 pub use check_hooks_path::check_hooks_path;
@@ -71,3 +81,4 @@ pub use guard_verdict::GuardVerdict;
 pub use hook_state::HookState;
 pub use hooks_path_error::HooksPathError;
 pub use read_guard_config::read_guard_config;
+pub use rewrite_old_guard_hooks::rewrite_old_guard_hooks;

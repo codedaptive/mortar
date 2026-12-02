@@ -13,7 +13,7 @@ use crate::squash::LandRefs;
 use gitio::{FetchRefOutcome, Git, Oid};
 use oplog::{apply, new_op_id, unix_now};
 
-/// Restores `host`'s backup (`refs/mortar-backup/<host>/`) from `refs.remote`. The caller holds lock `land` and
+/// Restores `host`'s backup (`refs/wuji-backup/<host>/`) from `refs.remote`. The caller holds lock `land` and
 /// has run oplog recover. Only backup refs that map back under the four backed-up prefixes count. A local
 /// ref already at the backup's id is Same; one at another id is Differs and is not moved. Each ref absent locally
 /// is fetched to the same backup name here; one gone from the remote by then is Vanished and nothing is created

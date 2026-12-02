@@ -1,6 +1,6 @@
 //! The publishing zone landed as a merge. Zone `land` is squashed on the base; zone `b` is then squashed,
 //! landed and published first, so `land`'s squash lands as a merge commit [origin, squash] and origin is that merge,
-//! whose message carries no trailers. after_publish must find the squash's Mortar-Squash-Of through the merge's
+//! whose message carries no trailers. after_publish must find the squash's Wuji-Squash-Of through the merge's
 //! second parent and put the zone on origin.
 
 use crate::fixture::{land_and_publish, made, refs, zone, Fixture, ACTOR, B_FILES, PUBLISHED, PUBLISHED_FILES};

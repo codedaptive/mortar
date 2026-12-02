@@ -1,4 +1,4 @@
-//! squash: a zone's changes squashed onto origin as one commit at `refs/mortar/squash/<zone>` with the commit hooks
+//! squash: a zone's changes squashed onto origin as one commit at `refs/wuji/squash/<zone>` with the commit hooks
 //! run (squash_with_commit_hooks, through Git::commit_with_hooks), with its message, trailers, change-ID choice and
 //! repeat decision, whether that squash merges into integration, and a squash commit read back as a Squash.
 
@@ -30,6 +30,7 @@ mod squash_from_parts;
 mod squash_message;
 mod squash_message_requests;
 mod squash_of_key;
+mod squash_of_value;
 mod squash_op;
 mod squash_ref;
 mod squash_request;
@@ -66,6 +67,8 @@ mod squash_message_requests_tests;
 #[cfg(test)]
 mod squash_message_tests;
 #[cfg(test)]
+mod squash_of_value_tests;
+#[cfg(test)]
 mod squash_ref_tests;
 #[cfg(test)]
 mod squash_requests_tests;
@@ -101,7 +104,8 @@ pub(crate) use squash_draft::SquashDraft;
 pub(crate) use squash_from_parts::squash_from_parts;
 pub(crate) use squash_message::squash_message;
 pub(crate) use squash_message_requests::squash_message_requests;
-pub(crate) use squash_of_key::MORTAR_SQUASH_OF_KEY;
+pub(crate) use squash_of_key::WUJI_SQUASH_OF_KEY;
+pub(crate) use squash_of_value::squash_of_value;
 pub(crate) use squash_op::squash_op;
 pub(crate) use squash_ref::squash_ref;
 pub(crate) use squash_request::SquashRequest;

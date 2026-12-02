@@ -20,8 +20,8 @@ const ORIGIN_SSH: &str = "git@example.com:team/app.git";
 const ORIGIN_HTTPS: &str = "https://example.com/team/app.git";
 const FORK_URL: &str = "git@example.com:me/app.git";
 
-const OWNER: &str = "the landing surface: mr land and mr publish";
-const NEXT: &str = "bring your work in with `mr join`, or ask for a landing";
+const OWNER: &str = "the landing surface: ccwuji land and ccwuji publish";
+const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing";
 
 fn refs() -> LandRefs {
     LandRefs { origin_branch: "main".into(), integration_branch: "integration".into(), remote: "origin".into() }
@@ -78,31 +78,31 @@ fn transaction_cases() -> Vec<Case> {
         case("non-prepared not read", tx("committed"), "garbage", None, GuardVerdict::Allow),
         case("unguarded ref no intent", tx("prepared"), &format!("{A} {B} refs/heads/feature\n"), None,
             GuardVerdict::Allow),
-        case("origin no intent", tx("prepared"), &main_ab, None, refuse("only Mortar moves refs/heads/main")),
+        case("origin no intent", tx("prepared"), &main_ab, None, refuse("only Wuji moves refs/heads/main")),
         case("integration no intent", tx("prepared"), &integ_ab, None,
-            refuse("only Mortar moves refs/heads/integration")),
-        case("empty intent", tx("prepared"), &main_ab, Some(vec![]), refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/integration")),
+        case("empty intent", tx("prepared"), &main_ab, Some(vec![]), refuse("only Wuji moves refs/heads/main")),
         case("wrong old", tx("prepared"), &main_ab, Some(vec![mv("refs/heads/main", Some(C), B)]),
-            refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/main")),
         case("wrong new", tx("prepared"), &main_ab, Some(vec![mv("refs/heads/main", Some(A), C)]),
-            refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/main")),
         case("other ref", tx("prepared"), &main_ab, Some(vec![mv("refs/heads/integration", Some(A), B)]),
-            refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/main")),
         case("exact match", tx("prepared"), &main_ab, Some(vec![mv("refs/heads/main", Some(A), B)]),
             GuardVerdict::Allow),
         case("zero old matched by None", tx("prepared"), &format!("{Z} {B} refs/heads/main"),
             Some(vec![mv("refs/heads/main", None, B)]), GuardVerdict::Allow),
         case("zero old against Some", tx("prepared"), &format!("{Z} {B} refs/heads/main"),
-            Some(vec![mv("refs/heads/main", Some(A), B)]), refuse("only Mortar moves refs/heads/main")),
+            Some(vec![mv("refs/heads/main", Some(A), B)]), refuse("only Wuji moves refs/heads/main")),
         case("real old against None", tx("prepared"), &main_ab, Some(vec![mv("refs/heads/main", None, B)]),
-            refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/main")),
         case("deletion with zero new", tx("prepared"), &format!("{A} {Z} refs/heads/main"),
             Some(vec![mv("refs/heads/main", Some(A), Z)]), GuardVerdict::Allow),
         case("deletion with real new", tx("prepared"), &format!("{A} {Z} refs/heads/main"),
-            Some(vec![mv("refs/heads/main", Some(A), B)]), refuse("only Mortar moves refs/heads/main")),
+            Some(vec![mv("refs/heads/main", Some(A), B)]), refuse("only Wuji moves refs/heads/main")),
         case("unguarded then guarded", tx("prepared"),
             &format!("{A} {B} refs/heads/feature\n{A} {B} refs/heads/integration\n"),
-            Some(vec![mv("refs/heads/main", Some(A), B)]), refuse("only Mortar moves refs/heads/integration")),
+            Some(vec![mv("refs/heads/main", Some(A), B)]), refuse("only Wuji moves refs/heads/integration")),
         case("two guarded both matched", tx("prepared"),
             &format!("{A} {B} refs/heads/main\n{B} {C} refs/heads/integration\n"),
             Some(vec![mv("refs/heads/integration", Some(B), C), mv("refs/heads/main", Some(A), B)]),
@@ -112,7 +112,7 @@ fn transaction_cases() -> Vec<Case> {
         case("sha256 zero old", tx("prepared"), &format!("{Z64} {B64} refs/heads/main\n"),
             Some(vec![mv("refs/heads/main", None, B64)]), GuardVerdict::Allow),
         case("sha256 unmatched", tx("prepared"), &format!("{A64} {B64} refs/heads/main\n"), None,
-            refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/main")),
         case("empty input", tx("prepared"), "", None, GuardVerdict::Allow),
         case("two fields", tx("prepared"), &format!("{A} {B}\n"), None,
             refuse(&format!("cannot read the reference-transaction hook's input line \"{A} {B}\""))),
@@ -131,12 +131,12 @@ fn transaction_cases() -> Vec<Case> {
         case("HEAD symref to symref", tx("prepared"), "ref:refs/heads/a ref:refs/heads/b HEAD", None,
             GuardVerdict::Allow),
         case("origin to a symref no intent", tx("prepared"), &main_symref, None,
-            refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/main")),
         case("origin to a symref with intent", tx("prepared"), &main_symref,
-            Some(vec![mv("refs/heads/main", None, A)]), refuse("only Mortar moves refs/heads/main")),
+            Some(vec![mv("refs/heads/main", None, A)]), refuse("only Wuji moves refs/heads/main")),
         case("integration from a symref with intent", tx("prepared"),
             &format!("ref:refs/heads/x {B} refs/heads/integration"),
-            Some(vec![mv("refs/heads/integration", None, B)]), refuse("only Mortar moves refs/heads/integration")),
+            Some(vec![mv("refs/heads/integration", None, B)]), refuse("only Wuji moves refs/heads/integration")),
         case("empty symref target new", tx("prepared"), &format!("{A} ref: HEAD"), None,
             refuse(&format!("cannot read the reference-transaction hook's input line \"{A} ref: HEAD\""))),
         case("empty symref target old", tx("prepared"), &format!("ref: {B} HEAD"), None,
@@ -145,7 +145,7 @@ fn transaction_cases() -> Vec<Case> {
             refuse("cannot read the reference-transaction hook's input line \"abc ref:refs/heads/a HEAD\"")),
         case("symref line then guarded oid line", tx("prepared"),
             &format!("{Z} ref:refs/heads/x HEAD\n{A} {B} refs/heads/main\n"), None,
-            refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/main")),
         // The hook lines git writes for `git worktree add -b x <dir>` with an open intent that moves another ref.
         case("new branch from zero, unrelated intent", tx("prepared"), &format!("{Z} {A} refs/heads/x"),
             Some(vec![mv("refs/heads/zone/other", Some(A), B)]), GuardVerdict::Allow),
@@ -160,12 +160,12 @@ fn transaction_cases() -> Vec<Case> {
         case("sha256 origin unchanged no intent", tx("prepared"), &format!("{A64} {A64} refs/heads/main"), None,
             GuardVerdict::Allow),
         case("origin zero to zero no intent", tx("prepared"), &format!("{Z} {Z} refs/heads/main"), None,
-            refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/main")),
         case("sha256 integration zero to zero no intent", tx("prepared"),
-            &format!("{Z64} {Z64} refs/heads/integration"), None, refuse("only Mortar moves refs/heads/integration")),
+            &format!("{Z64} {Z64} refs/heads/integration"), None, refuse("only Wuji moves refs/heads/integration")),
         case("integration unchanged then origin moved", tx("prepared"),
             &format!("{A} {A} refs/heads/integration\n{A} {B} refs/heads/main\n"), None,
-            refuse("only Mortar moves refs/heads/main")),
+            refuse("only Wuji moves refs/heads/main")),
         case("worktree add of integration, unrelated intent", tx("prepared"),
             &format!("{A} {A} refs/heads/integration"), Some(vec![mv("refs/heads/zone/other", Some(A), B)]),
             GuardVerdict::Allow),
@@ -180,9 +180,9 @@ fn push_cases() -> Vec<Case> {
         case("guarded matched", origin(), &main_line, Some(vec![mv("refs/heads/main", Some(A), B)]),
             GuardVerdict::Allow),
         case("guarded unmatched", origin(), &main_line, None,
-            refuse("only Mortar pushes refs/heads/main to origin")),
+            refuse("only Wuji pushes refs/heads/main to origin")),
         case("guarded wrong old", origin(), &main_line, Some(vec![mv("refs/heads/main", Some(C), B)]),
-            refuse("only Mortar pushes refs/heads/main to origin")),
+            refuse("only Wuji pushes refs/heads/main to origin")),
         case("integration new on remote", origin(), &format!("refs/heads/x {B} refs/heads/integration {Z}"),
             Some(vec![mv("refs/heads/integration", None, B)]), GuardVerdict::Allow),
         case("unguarded branch", origin(), &format!("refs/heads/x {B} refs/heads/x {A}"), None,
@@ -190,7 +190,7 @@ fn push_cases() -> Vec<Case> {
         case("delete matched", origin(), &format!("(delete) {Z} refs/heads/main {A}"),
             Some(vec![mv("refs/heads/main", Some(A), Z)]), GuardVerdict::Allow),
         case("delete unmatched", origin(), &format!("(delete) {Z} refs/heads/main {A}"), None,
-            refuse("only Mortar pushes refs/heads/main to origin")),
+            refuse("only Wuji pushes refs/heads/main to origin")),
         case("push empty input", origin(), "", None, GuardVerdict::Allow),
         case("push unreadable", origin(), &format!("refs/heads/main {B} refs/heads/main"), None,
             refuse(&format!("cannot read the pre-push hook's input line \"refs/heads/main {B} refs/heads/main\""))),
@@ -203,7 +203,7 @@ fn push_url_cases() -> Vec<Case> {
     let main_line = format!("refs/heads/main {B} refs/heads/main {A}\n");
     let main_ab = || Some(vec![mv("refs/heads/main", Some(A), B)]);
     let both: &[&str] = &[ORIGIN_SSH, ORIGIN_HTTPS];
-    let unmatched = refuse("only Mortar pushes refs/heads/main to origin");
+    let unmatched = refuse("only Wuji pushes refs/heads/main to origin");
     let unreadable_urls = refuse("cannot read origin's push URLs, so the guard cannot tell whether the push to \
         git@example.com:me/app.git is to origin");
     vec![

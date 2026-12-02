@@ -6,7 +6,7 @@ use std::io;
 use std::path::PathBuf;
 
 fn path() -> PathBuf {
-    PathBuf::from("/r/mortar/landing.json")
+    PathBuf::from("/r/wuji/landing.json")
 }
 
 /// The kind of the io error the source holds, or None when there is no io source.

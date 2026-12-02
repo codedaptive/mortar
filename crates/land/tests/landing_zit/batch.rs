@@ -29,8 +29,8 @@ fn state(fx: &Fixture, members: &[(&str, &str, &Squash, &Oid)]) -> String {
 }
 
 fn seed(fx: &Fixture, members: &[(&str, &str, &Squash, &Oid)]) {
-    std::fs::create_dir_all(fx.common.join("mortar")).unwrap();
-    std::fs::write(fx.common.join("mortar/landing.json"), state(fx, members)).unwrap();
+    std::fs::create_dir_all(fx.common.join("wuji")).unwrap();
+    std::fs::write(fx.common.join("wuji/landing.json"), state(fx, members)).unwrap();
     fx.set_branch("integration", members.last().unwrap().3);
 }
 

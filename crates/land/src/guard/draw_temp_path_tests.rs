@@ -32,7 +32,7 @@ fn sits_in_the_same_folder() {
 
 #[test]
 fn name_is_the_file_name_then_sixteen_lowercase_hex_digits() {
-    let suffix = suffix_after(&draw_temp_path(Path::new("/a/b/hooks/pre-push")), "pre-push.mortar-tmp-");
+    let suffix = suffix_after(&draw_temp_path(Path::new("/a/b/hooks/pre-push")), "pre-push.wuji-tmp-");
     assert_eq!(suffix.len(), 16);
     assert!(suffix.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')), "{suffix} is not lowercase hex");
 }
@@ -40,14 +40,14 @@ fn name_is_the_file_name_then_sixteen_lowercase_hex_digits() {
 #[test]
 fn name_is_never_the_bare_fixed_temp_name() {
     let drawn = draw_temp_path(Path::new("/a/b/hooks/pre-push"));
-    assert_ne!(drawn.file_name(), Some("pre-push.mortar-tmp".as_ref()));
+    assert_ne!(drawn.file_name(), Some("pre-push.wuji-tmp".as_ref()));
 }
 
 #[test]
 fn works_for_guard_json() {
-    let drawn = draw_temp_path(Path::new("/repo/.git/mortar/guard.json"));
-    assert_eq!(drawn.parent(), Some(Path::new("/repo/.git/mortar")));
-    let suffix = suffix_after(&drawn, "guard.json.mortar-tmp-");
+    let drawn = draw_temp_path(Path::new("/repo/.git/wuji/guard.json"));
+    assert_eq!(drawn.parent(), Some(Path::new("/repo/.git/wuji")));
+    let suffix = suffix_after(&drawn, "guard.json.wuji-tmp-");
     assert_eq!(suffix.len(), 16);
     assert!(suffix.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')), "{suffix} is not lowercase hex");
 }

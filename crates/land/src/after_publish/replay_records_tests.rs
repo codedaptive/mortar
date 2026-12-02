@@ -13,10 +13,10 @@ const SOURCE_2: &str = "2222222222222222222222222222222222222222";
 const REPLAYED_1: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const REPLAYED_2: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const ELSEWHERE: &str = "cccccccccccccccccccccccccccccccccccccccc";
-const REF_1: &str = "refs/mortar/replayed/land/1111111111111111111111111111111111111111";
-const REF_2: &str = "refs/mortar/replayed/land/2222222222222222222222222222222222222222";
-const REF_8: &str = "refs/mortar/replayed/land/8888888888888888888888888888888888888888";
-const REF_9: &str = "refs/mortar/replayed/land/9999999999999999999999999999999999999999";
+const REF_1: &str = "refs/wuji/replayed/land/1111111111111111111111111111111111111111";
+const REF_2: &str = "refs/wuji/replayed/land/2222222222222222222222222222222222222222";
+const REF_8: &str = "refs/wuji/replayed/land/8888888888888888888888888888888888888888";
+const REF_9: &str = "refs/wuji/replayed/land/9999999999999999999999999999999999999999";
 
 /// The one helper building values only a constructor makes (Oid::parse).
 fn oid(hex: &str) -> Oid {
