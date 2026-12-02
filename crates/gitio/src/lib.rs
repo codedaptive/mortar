@@ -41,6 +41,7 @@ mod git_maintenance;
 mod git_merge_base;
 mod git_merge_tree;
 mod git_new;
+mod git_object_bytes;
 mod git_output_chars;
 mod git_patch_id;
 mod git_path;
