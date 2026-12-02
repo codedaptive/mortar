@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use gitio::Git;
 
 /// The first worktree that is neither bare nor prunable whose branch is "refs/heads/<integration_branch>"; None
-/// when no worktree has it checked out. It is found from git alone: the integration folder is not a Mortar folder
+/// when no worktree has it checked out. It is found from git alone: the integration folder is not a Wuji folder
 /// kind, so it has no folder record. A worktree list git cannot give is the cli's reason "the worktrees could not
 /// be listed".
 pub fn integration_folder(git: &Git, integration_branch: &str) -> Result<Option<PathBuf>, String> {

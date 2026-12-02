@@ -1,9 +1,9 @@
-//! save_step_failure: the report of mr save failing in a snapshot or save step: an error from the pending move's
+//! save_step_failure: the report of ccwuji save failing in a snapshot or save step: an error from the pending move's
 //! snapshot (finish_pending_move), or the SnapshotError inside SaveError::Snapshot from join's save_from_formatted
 //! (snapshot_folder_formatted, then snapshot::save_from_snapshot: save with a formatter) or snapshot::save (save
 //! without one); a hook's refusal goes to hooked_commit_refusal_report instead, in run_save.
 //! Its Git, Trailers, ChangeId and Oplog errors are snapshot_step_failure's; every other error is save_error_report's,
-//! which mr status shares.
+//! which ccwuji status shares.
 
 use snapshot::SnapshotError;
 

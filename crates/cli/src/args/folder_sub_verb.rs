@@ -1,4 +1,4 @@
-//! folder_sub_verb: which of folder's sub-verbs a `mr folder` line names. parse_args reads it before the line goes
+//! folder_sub_verb: which of folder's sub-verbs a `ccwuji folder` line names. parse_args reads it before the line goes
 //! further, so a missing or unknown sub-verb is a usage error before the git floor (SPEC-cli 01, Folder context);
 //! parse_folder_args reads it again to choose what the words after it mean.
 

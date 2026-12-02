@@ -1,5 +1,5 @@
 //! disk_report: per folder, a line with its files and build bytes then a line with what it holds; the object store
-//! counted once, the ref counts by namespace and what a plain mr sweep frees, in the cli's words (never folders'
+//! counted once, the ref counts by namespace and what a plain ccwuji sweep frees, in the cli's words (never folders'
 //! reason text); the holds field last; a folder whose joined answer is unknown is reported among the answered ones,
 //! exit 0; the next is a sweep of idle build dirs when any build bytes exist, else nothing to do.
 
@@ -39,7 +39,7 @@ fn disk(request_build_bytes: u64) -> DiskReport {
             folder("/w/fix-1", FolderKind::Request, Some("fix-1"), 300, request_build_bytes),
         ],
         store_bytes: 50_000,
-        refs: vec![("refs/heads".to_string(), 12), ("refs/mortar".to_string(), 7)],
+        refs: vec![("refs/heads".to_string(), 12), ("refs/wuji".to_string(), 7)],
         sweep: SweepEstimate { bytes: 4096, reason: Some(REASON.to_string()) },
     }
 }
@@ -65,15 +65,15 @@ fn a_zone_and_a_request_folder_are_measured_with_the_store_counted_once() {
                     .to_string(),
                 "/w/fix-1: unsaved 0 tracked, 0 untracked; joined to zone core".to_string(),
                 "object store: 50000 bytes, counted once".to_string(),
-                "refs by namespace: refs/heads 12, refs/mortar 7".to_string(),
-                "an mr sweep with no --idle-days frees up to 4096 bytes".to_string(),
+                "refs by namespace: refs/heads 12, refs/wuji 7".to_string(),
+                "a ccwuji sweep with no --idle-days frees up to 4096 bytes".to_string(),
             ],
             owner: None,
-            next: "mr sweep --idle-days <n> --actor <name>".to_string(),
+            next: "ccwuji sweep --idle-days <n> --actor <name>".to_string(),
             fields: vec![
                 ("folders".to_string(), OutValue::Texts(vec!["/w/core".to_string(), "/w/fix-1".to_string()])),
                 ("store_bytes".to_string(), OutValue::Number(50_000)),
-                ("refs".to_string(), OutValue::Texts(vec!["refs/heads 12".to_string(), "refs/mortar 7".to_string()])),
+                ("refs".to_string(), OutValue::Texts(vec!["refs/heads 12".to_string(), "refs/wuji 7".to_string()])),
                 ("sweep_bytes".to_string(), OutValue::Number(4096)),
                 (
                     "holds".to_string(),
@@ -104,7 +104,7 @@ fn no_build_bytes_anywhere_leaves_nothing_to_do() {
 
 #[test]
 fn any_build_bytes_point_at_a_sweep_of_idle_build_dirs() {
-    assert_eq!(disk_report(&disk(1), &HOLDS).next, "mr sweep --idle-days <n> --actor <name>");
+    assert_eq!(disk_report(&disk(1), &HOLDS).next, "ccwuji sweep --idle-days <n> --actor <name>");
 }
 
 #[test]

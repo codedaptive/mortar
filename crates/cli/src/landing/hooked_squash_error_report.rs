@@ -1,4 +1,4 @@
-//! hooked_squash_error_report: the report of mr squash when land's squash_with_commit_hooks refused, in the cli's
+//! hooked_squash_error_report: the report of ccwuji squash when land's squash_with_commit_hooks refused, in the cli's
 //! words.
 
 use land::HookedCommitSquashError;
@@ -26,7 +26,7 @@ pub(crate) fn hooked_squash_error_report(verb: &str, error: &HookedCommitSquashE
                 NO_REF_MOVED.to_string(),
             ],
             "whoever maintains the commit-msg hook",
-            "repeat mr squash; if it fails again, the commit message part named is unreadable".to_string(),
+            "repeat ccwuji squash; if it fails again, the commit message part named is unreadable".to_string(),
         ),
     }
 }

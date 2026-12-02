@@ -4,14 +4,14 @@ use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
 use land::{LandError, LandingStateError, SquashError};
-use oplog::{ChangeIdError, MortarTrailerError, OpPhase, OpRecord, OpResult, OplogError};
+use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_ZONE_KEY};
 
 use super::land_error_report;
 use crate::report::{ExitCode, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";
-const RESTORE: &str = "find the op that moved it with mr log --ref refs/heads/integ, then mr restore <op id> \
+const RESTORE: &str = "find the op that moved it with ccwuji log --ref refs/heads/integ, then ccwuji restore <op id> \
                        refs/heads/integ --actor <name>";
 
 fn oid(hex: &str) -> Oid {
@@ -75,9 +75,9 @@ fn a_squash_error_is_squashs_report() {
 
 #[test]
 fn a_state_error_is_the_landing_states_report() {
-    let path = PathBuf::from("/r/.git/mortar/landing.json");
+    let path = PathBuf::from("/r/.git/wuji/landing.json");
     let error = LandError::State(LandingStateError::Read { path, source: std::io::Error::other("gone") });
-    assert_eq!(report(&error), failed("reading /r/.git/mortar/landing.json failed"));
+    assert_eq!(report(&error), failed("reading /r/.git/wuji/landing.json failed"));
 }
 
 #[test]
@@ -87,8 +87,8 @@ fn git_oplog_and_trailers_are_failures_in_the_clis_words() {
     let oplog = LandError::Oplog(OplogError::Malformed { line: None, reason: "oplog text".to_string() });
     assert_eq!(report(&oplog), failed("the op log could not be read or written"));
     let malformed = ChangeIdError::Malformed { text: "x".to_string(), reason: "r".to_string() };
-    let trailers = LandError::Trailers(MortarTrailerError::ChangeId(malformed));
-    assert_eq!(report(&trailers), failed("the squash commit's Mortar trailers could not be read"));
+    let trailers = LandError::Trailers(WujiTrailerError::ChangeId(malformed));
+    assert_eq!(report(&trailers), failed("the squash commit's Wuji trailers could not be read"));
 }
 
 #[test]
@@ -96,9 +96,9 @@ fn a_squash_commit_with_no_zone_is_refused_naming_it() {
     assert_eq!(
         report(&LandError::NoZone { commit: oid(A) }),
         refused(
-            "squash commit 1111111111111111111111111111111111111111 carries no Mortar-Zone trailer",
+            &format!("squash commit 1111111111111111111111111111111111111111 carries no {WUJI_ZONE_KEY} trailer"),
             "the squash commit",
-            "make the squash again: mr squash <zone> --actor <name>",
+            "make the squash again: ccwuji squash <zone> --actor <name>",
         )
     );
 }

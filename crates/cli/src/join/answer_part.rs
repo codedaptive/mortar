@@ -7,9 +7,9 @@ use super::AnswerPart;
 use crate::report::{ExitCode, OutValue};
 
 /// Joined and FastForwarded are exit 0 "joined", next "wait for the zone's tests"; Rebased is exit 0 "rebased", next
-/// "mr join", since the unit tests must run again first; Conflicted is exit 1 "conflicted", each file
-/// indented, then a line saying mr resolve writes both sides into those files with markers to fix before running mr
-/// resolve again, next "mr resolve". FilesWritten, which only resolve gives, is None. `moved` (moved_before's line)
+/// "ccwuji join", since the unit tests must run again first; Conflicted is exit 1 "conflicted", each file
+/// indented, then a line saying ccwuji resolve writes both sides into those files with markers to fix before running ccwuji
+/// resolve again, next "ccwuji resolve". FilesWritten, which only resolve gives, is None. `moved` (moved_before's line)
 /// names the refs the save or snapshot before the join moved: Joined says it before "nothing else moved",
 /// Conflicted before "no other ref moved", and FastForwarded and Rebased at the end of their first line; None keeps
 /// "nothing moved", "no ref moved" and FastForwarded's and Rebased's lines as they are.
@@ -47,7 +47,7 @@ pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) 
             fields: vec![text("from", from), text("to", to)],
             exit: ExitCode::Done,
             outcome: "rebased",
-            next: "mr join",
+            next: "ccwuji join",
         },
         JoinAnswer::Conflicted { commit, files, state } => {
             let paths: Vec<String> = files.iter().map(|file| file.display().to_string()).collect();
@@ -57,7 +57,7 @@ pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) 
             )];
             lines.extend(paths.iter().map(|path| format!("  {path}")));
             lines.push(
-                "mr resolve writes both sides into these files with markers; fix them, then run mr resolve again"
+                "ccwuji resolve writes both sides into these files with markers; fix them, then run ccwuji resolve again"
                     .to_string(),
             );
             AnswerPart {
@@ -69,7 +69,7 @@ pub fn answer_part(answer: &JoinAnswer, request_ref: &str, moved: Option<&str>) 
                 ],
                 exit: ExitCode::Conflict,
                 outcome: "conflicted",
-                next: "mr resolve",
+                next: "ccwuji resolve",
             }
         }
         JoinAnswer::FilesWritten { .. } => return None,

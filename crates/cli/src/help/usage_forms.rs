@@ -3,8 +3,8 @@
 use super::split_usage_forms;
 use crate::args::find_verb;
 
-/// `mr --version` is read before the verb table (version::version_asked), so its usage is not in it.
-const VERSION_USAGE: &str = "mr --version [--json]";
+/// `ccwuji --version` is read before the verb table (version::version_asked), so its usage is not in it.
+const VERSION_USAGE: &str = "ccwuji --version [--json]";
 
 /// "--version": its one usage line. A verb of the table: its usage, one line per form (split_usage_forms). Any
 /// other name: no lines.

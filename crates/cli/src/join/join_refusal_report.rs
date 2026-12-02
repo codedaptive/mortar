@@ -22,16 +22,16 @@ fn refusal(error: &JoinRunError) -> Report {
     const REQUEST: &str = "this request";
     const COORDINATOR: &str = "the zone's coordinator";
     let (owner, next) = match error {
-        JoinRunError::ZoneMissing(_) => (COORDINATOR, "have the zone made, then mr join".to_string()),
+        JoinRunError::ZoneMissing(_) => (COORDINATOR, "have the zone made, then ccwuji join".to_string()),
         JoinRunError::Oplog(OplogError::Protected { refname, .. }) => {
-            (COORDINATOR, format!("ask the zone's coordinator why {refname} moved, then mr join"))
+            (COORDINATOR, format!("ask the zone's coordinator why {refname} moved, then ccwuji join"))
         }
-        JoinRunError::RequestMissing(_) => (REQUEST, "make the request folder again, then mr join".to_string()),
+        JoinRunError::RequestMissing(_) => (REQUEST, "make the request folder again, then ccwuji join".to_string()),
         JoinRunError::Unrelated { .. } => (REQUEST, "cut the request again from the zone".to_string()),
-        JoinRunError::StatePath(_) => (REQUEST, "rename that file to a UTF-8 name, then mr join".to_string()),
+        JoinRunError::StatePath(_) => (REQUEST, "rename that file to a UTF-8 name, then ccwuji join".to_string()),
         JoinRunError::Replay(JoinError::MergeCommit(_) | JoinError::RootCommit(_) | JoinError::EmptyAuthorDate(_)) => (
             REQUEST,
-            "rewrite the request's commits as one-parent commits with author dates, then mr join".to_string(),
+            "rewrite the request's commits as one-parent commits with author dates, then ccwuji join".to_string(),
         ),
         _ => return failure_report("join", &error.to_string()),
     };

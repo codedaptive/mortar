@@ -3,11 +3,11 @@ use std::fs;
 
 #[test]
 fn status_reads_clean_saved_unjoined_and_joined_tips_without_changing_the_repository() {
-    // mortar status -> read_tips/folder_saved_state/ancestry -> literal next/fields, both branch states.
+    // ccwuji status -> read_tips/folder_saved_state/ancestry -> literal next/fields, both branch states.
     let f = Fixture::new(); f.save_topic();
     let saved = status(&f, "saved");
     assert!(saved.flag("saved")); assert!(!saved.flag("joined")); assert!(!saved.flag("zone_moved"));
-    assert_eq!(saved.text("next"), "mr join");
+    assert_eq!(saved.text("next"), "ccwuji join");
     f.report(&["--json", "join"], "join", 0, "joined");
     let joined = status(&f, "joined");
     assert!(joined.flag("saved")); assert!(joined.flag("joined")); assert!(!joined.flag("zone_moved"));
@@ -17,12 +17,12 @@ fn status_reads_clean_saved_unjoined_and_joined_tips_without_changing_the_reposi
 
 #[test]
 fn status_unsaved_tracked_edit_and_new_cap_refusal_name_actual_bytes() {
-    // mortar status -> Snapshot folder_saved_state/cap + Gitio paths, no snapshot/save operation.
+    // ccwuji status -> Snapshot folder_saved_state/cap + Gitio paths, no snapshot/save operation.
     let f = Fixture::new(); f.save_topic();
     let mut config = f.init_args.clone(); config.cap_bytes = 3; f.configure(&config);
     f.write("src/file", b"tracked work not yet saved\n"); f.write("src/large", b"1234567");
     let report = status(&f, "unsaved");
-    assert!(!report.flag("saved")); assert_eq!(report.text("next"), "mr save \"<sentence>\"");
+    assert!(!report.flag("saved")); assert_eq!(report.text("next"), "ccwuji save \"<sentence>\"");
     assert_eq!(report.strings("changed"), &["src/file"]);
     assert_eq!(report.strings("untracked"), &["src/large"]);
     assert_eq!(report.strings("refused"), &["src/large"]); assert_eq!(report.number("cap"), 3);
@@ -32,11 +32,11 @@ fn status_unsaved_tracked_edit_and_new_cap_refusal_name_actual_bytes() {
 
 #[test]
 fn status_reports_zone_moves_by_ancestry_not_the_original_cut() {
-    // mortar status -> real request/zone Gitio ancestry.
+    // ccwuji status -> real request/zone Gitio ancestry.
     let f = Fixture::new(); f.save_topic(); f.advance_zone(false);
     let report = status(&f, "saved");
     assert!(report.flag("zone_moved")); assert!(!report.flag("joined"));
-    assert_eq!(report.text("next"), "mr join");
+    assert_eq!(report.text("next"), "ccwuji join");
     assert!(report.lines().contains("the zone has commits this request has not taken in"));
     f.report(&["--json", "join"], "join", 0, "rebased");
     // The rebase moved the folder to the new tip, so its tree is the tip's: saved. The zone does not hold the
@@ -46,19 +46,19 @@ fn status_reports_zone_moves_by_ancestry_not_the_original_cut() {
 
 #[test]
 fn status_reads_a_real_paused_join_commit_and_files_without_resolving_it() {
-    // Actual mortar join -> durable Join pause -> actual mortar status, not fabricated PausedJoin data.
+    // Actual ccwuji join -> durable Join pause -> actual ccwuji status, not fabricated PausedJoin data.
     let f = Fixture::new(); let bad = f.save_topic(); f.advance_zone(true);
     let paused = f.report(&["--json", "join"], "join", 1, "conflicted");
     assert_eq!(paused.text("commit"), bad.as_str());
     let report = status(&f, "paused");
     assert_eq!(report.text("paused_commit"), bad.as_str()); assert_eq!(report.strings("paused_files"), &["src/file"]);
-    assert_eq!(report.text("next"), "mr resolve"); assert!(report.is_null("stalled_to"));
+    assert_eq!(report.text("next"), "ccwuji resolve"); assert!(report.is_null("stalled_to"));
     assert_eq!(fs::read(f.request.join("src/file")).unwrap(), b"topic work\n", "status must not write markers");
 }
 
 #[test]
 fn status_missing_request_or_zone_ref_refuses_without_mutation() {
-    // mortar status -> read_tips -> real missing refs, not synthetic report values.
+    // ccwuji status -> read_tips -> real missing refs, not synthetic report values.
     for missing in [REQUEST, ZONE] {
         let f = Fixture::new(); f.save_topic(); raw(&f.git, &["update-ref", "-d", missing]);
         let old = before(&f, &f.request);
@@ -71,7 +71,7 @@ fn status_missing_request_or_zone_ref_refuses_without_mutation() {
 
 #[test]
 fn status_two_real_requests_report_their_shared_path_symmetrically() {
-    // mortar status -> read_overlaps -> actual records/snapshot tips -> join::overlap (two kits).
+    // ccwuji status -> read_overlaps -> actual records/snapshot tips -> join::overlap (two kits).
     let f = Fixture::new(); f.save_topic();
     let other = peer(&f, "peer", &["src".into(), "sub".into()]);
     write(&other, "src/file", b"other request work\n");
@@ -95,7 +95,7 @@ fn status_rebased_request_excludes_zone_only_changes_from_overlap() {
     let report = status(&f, "saved");
     assert!(report.strings("overlaps").is_empty()); assert!(report.strings("overlap_paths").is_empty());
     assert!(!report.flag("zone_moved"));
-    assert_eq!(report.text("next"), "mr join", "the folder's tree is the rebased tip's; the zone does not hold it yet");
+    assert_eq!(report.text("next"), "ccwuji join", "the folder's tree is the rebased tip's; the zone does not hold it yet");
 }
 
 #[test]
@@ -135,6 +135,6 @@ fn status_unstaged_edit_after_completed_rebase_is_not_a_stalled_move() {
     f.write("src/file", b"new unstaged local work\n");
     let report = status(&f, "unsaved");
     assert!(report.is_null("stalled_from")); assert!(report.is_null("stalled_to"));
-    assert_eq!(report.text("next"), "mr save \"<sentence>\"");
+    assert_eq!(report.text("next"), "ccwuji save \"<sentence>\"");
     assert_eq!(report.strings("changed"), &["src/file"]);
 }

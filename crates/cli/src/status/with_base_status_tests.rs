@@ -22,7 +22,7 @@ fn report() -> Report {
         outcome: "clean".to_string(),
         lines: vec!["request task in zone core".to_string()],
         owner: None,
-        next: "mr join".to_string(),
+        next: "ccwuji join".to_string(),
         fields: vec![("gaps".to_string(), OutValue::Texts(vec![]))],
     }
 }

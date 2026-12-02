@@ -6,7 +6,7 @@
 pub enum RefusedMoveNext {
     /// The next ends by repeating the same command.
     Repeat,
-    /// For mr land's own move after its landing, where another zone may append to the batch before a repeat (SPEC-cli
-    /// 06, mr land row): the next ends by backing out the batch and landing again each squash that stands.
+    /// For ccwuji land's own move after its landing, where another zone may append to the batch before a repeat (SPEC-cli
+    /// 06, ccwuji land row): the next ends by backing out the batch and landing again each squash that stands.
     BackOutThenLandAgain,
 }

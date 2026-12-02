@@ -3,7 +3,7 @@
 use oplog::JsonValue;
 
 /// The string in `slot`; refused, naming `key`, when the key is missing, the value is not a string, or the
-/// string is empty (a branch or remote has a name; Mortar holds no default).
+/// string is empty (a branch or remote has a name; Wuji holds no default).
 pub(crate) fn take_name(slot: Option<JsonValue>, key: &str) -> Result<String, String> {
     match slot {
         Some(JsonValue::String(s)) if s.is_empty() => Err(format!("{key} is empty; it must name something")),

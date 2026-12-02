@@ -16,6 +16,7 @@ mod agent_session;
 mod agent_verbs_check;
 mod agent_verbs_outside_six;
 mod agent_zone_check;
+mod ccwuji_verb;
 mod conflict_seen;
 mod copy_agent_logs;
 mod git_call_is_read;
@@ -23,7 +24,6 @@ mod help_or_version_call;
 mod log_call;
 mod log_call_from_agent;
 mod log_call_shown;
-mod mr_verb;
 mod non_read_git_calls;
 mod parse_log_line;
 mod run_agent;
@@ -42,6 +42,8 @@ mod agent_not_run_tests;
 #[cfg(test)]
 mod agent_verbs_outside_six_tests;
 #[cfg(test)]
+mod ccwuji_verb_tests;
+#[cfg(test)]
 mod conflict_seen_tests;
 #[cfg(test)]
 mod git_call_is_read_tests;
@@ -51,8 +53,6 @@ mod help_or_version_call_tests;
 mod log_call_from_agent_tests;
 #[cfg(test)]
 mod log_call_shown_tests;
-#[cfg(test)]
-mod mr_verb_tests;
 #[cfg(test)]
 mod non_read_git_calls_tests;
 #[cfg(test)]
@@ -72,12 +72,12 @@ pub use agent_session::agent_session;
 pub use agent_verbs_check::agent_verbs_check;
 pub use agent_verbs_outside_six::agent_verbs_outside_six;
 pub use agent_zone_check::agent_zone_check;
+pub use ccwuji_verb::ccwuji_verb;
 pub use conflict_seen::conflict_seen;
 pub use copy_agent_logs::copy_agent_logs;
 pub use git_call_is_read::git_call_is_read;
 pub use help_or_version_call::help_or_version_call;
 pub use log_call::LogCall;
-pub use mr_verb::mr_verb;
 pub use non_read_git_calls::non_read_git_calls;
 pub use parse_log_line::parse_log_line;
 pub use run_agent::run_agent;

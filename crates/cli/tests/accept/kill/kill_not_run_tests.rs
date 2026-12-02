@@ -12,14 +12,14 @@ fn from_the_first_case_lists_every_check_of_every_case() {
     assert_eq!(
         lines[0],
         fail(
-            "1. mr join in r1 (a fast-forward), killed before its ref transaction: the op log's open intent is that join",
+            "1. ccwuji join in r1 (a fast-forward), killed before its ref transaction: the op log's open intent is that join",
             "not run: the set-up failed",
         )
     );
     assert_eq!(
         lines[10],
         fail(
-            "2. mr join in r2 (a rebase), killed after its ref transaction: the op log's open intent is that join",
+            "2. ccwuji join in r2 (a rebase), killed after its ref transaction: the op log's open intent is that join",
             "not run: the set-up failed",
         )
     );
@@ -35,5 +35,5 @@ fn from_a_later_case_starts_there() {
     kill_not_run(&mut checks, 4, "case 3 after failed");
     let lines = checks.lines();
     assert_eq!(lines.len(), 10);
-    assert_eq!(lines[2], fail("4. mr publish again: published", "not run: case 3 after failed"));
+    assert_eq!(lines[2], fail("4. ccwuji publish again: published", "not run: case 3 after failed"));
 }

@@ -1,4 +1,4 @@
-//! The report of a folder move that folders::move_folder refused during `mr join`. folders' own Display text is
+//! The report of a folder move that folders::move_folder refused during `ccwuji join`. folders' own Display text is
 //! never printed: it carries next steps that are not cli commands; the facts are folder_error_why's.
 
 use folders::FolderError;
@@ -26,15 +26,15 @@ pub fn move_refusal_report(error: &FolderError, before: Vec<String>, moved: Opti
             lines.push("the folder could not move; these files stand in the way:".to_string());
             lines.extend(paths.iter().map(|path| format!("  {}", path.display())));
             lines.push(
-                "the request branch already stands at the new tip; the next mr join, mr resolve, mr save or mr undo \
+                "the request branch already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo \
                  finishes the move first"
                     .to_string(),
             );
-            "move those files out of the way, then mr join".to_string()
+            "move those files out of the way, then ccwuji join".to_string()
         }
         FolderError::BranchElsewhere { .. } => {
             lines.extend(folder_error_why(error));
-            "put the request branch back where mortar left it, then mr join".to_string()
+            "put the request branch back where Wuji left it, then ccwuji join".to_string()
         }
         other => match folder_refusal(other) {
             Some((ExitCode::Refused, next)) => {

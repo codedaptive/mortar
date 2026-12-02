@@ -1,5 +1,5 @@
-//! The verb table's entry for `mr help`. entry::main_entry answers help before `run` parses the line,
-//! so this entry never reaches dispatch; it is in the table so a usage error lists help and `mr help help` has a
+//! The verb table's entry for `ccwuji help`. entry::main_entry answers help before `run` parses the line,
+//! so this entry never reaches dispatch; it is in the table so a usage error lists help and `ccwuji help help` has a
 //! usage.
 //! A bare const; verbs_setup_tests covers it.
 
@@ -10,5 +10,5 @@ pub const HELP_SPEC: VerbSpec = VerbSpec {
     kind: VerbKind::Setup,
     lock: LockNeed::NoLock,
     needs_config: false,
-    usage: "mr help [<verb>] [--json]",
+    usage: "ccwuji help [<verb>] [--json]",
 };

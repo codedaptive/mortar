@@ -4,7 +4,7 @@
 //! resolve step undone).
 //! No unit test: it reads and writes the record file in the folder's git dir with git. The integration tests
 //! crates/cli/tests/save_join_runs/{plain_base_tests,partner_join_tests}.rs, resolve_runs/resolve_base_tests.rs and
-//! across_kits/undo_save_join_resolve/base_undo.rs cover it through mr join, mr resolve and mr undo in a throwaway
+//! across_kits/undo_save_join_resolve/base_undo.rs cover it through ccwuji join, ccwuji resolve and ccwuji undo in a throwaway
 //! repository.
 
 use folders::{rewrite_request_base, RecordedBase};

@@ -1,5 +1,5 @@
-//! uninstall_in: `mr uninstall` under a given HOME: removes what install's record lists that is on install's map
-//! (on_install_map) and still as install placed it. Files and links go first, then
+//! uninstall_in: `ccwuji uninstall` under a given home folder: removes what install's record lists that is on install's map
+//! (on_install_map) and still as install placed it. Files go first, then
 //! each recorded folder that is still a folder and empty, deepest first, except the folders holding the record; then
 //! the record; then the folders holding it, deepest first. A recorded folder that is not empty or is no longer a
 //! folder is left and named. A record entry off the map is skipped and named, whatever stands there. Nothing else is
@@ -13,9 +13,10 @@ use std::path::{Path, PathBuf};
 
 use crate::report::{ExitCode, Report};
 
+use super::remove_plan_file::remove_plan_file;
 use super::{
     install_paths_for, observe_item, plan_uninstall, read_record, uninstall_failure, uninstall_report, InstallItem,
-    ItemState, UninstallPlan,
+    InstallPaths, ItemState, UninstallPlan,
 };
 
 /// Uninstall's report, a refusal for an unreadable record, or a failure (exit 5) when the disk fails. A failure
@@ -23,36 +24,42 @@ use super::{
 /// removed reads as gone). A failure after it names the recorded folders left before the failure, the failed
 /// folder and those not yet tried, which a repeat no longer sees.
 pub fn uninstall_in(home: &Path) -> Report {
-    let record_path = install_paths_for(home).record;
-    let record = match read_record(&record_path) {
-        Err(why) => return record_refusal(&why, &record_path),
-        Ok(None) => return uninstall_report(&record_path, None),
+    let paths = install_paths_for(home);
+    let record = match read_record(&paths.record) {
+        Err(why) => return record_refusal(&why, &paths.record),
+        Ok(None) => return uninstall_report(&paths.record, None),
         Ok(Some(record)) => record,
     };
     let states: Vec<ItemState> = record.iter().map(observe_item).collect();
     let mut plan = plan_uninstall(&record, &states, home);
-    match remove(&plan, &record_path) {
+    match remove(&mut plan, &paths) {
         Ok(dir_items) => {
             plan.items.extend(dir_items);
-            uninstall_report(&record_path, Some(&plan.items))
+            uninstall_report(&paths.record, Some(&plan.items))
         }
-        Err((error, left)) => uninstall_failure(&error, &left),
+        Err(failure) => failure,
     }
 }
 
-/// Removes, in order: the plan's files and links; the folders of `dirs` that do not hold the record; the record; the
-/// folders of `dirs` that hold it. Each stage keeps `dirs`' deepest-first order, and a folder's parent holds the
-/// record whenever the folder does, so every folder is still tried after the ones inside it. The folders' items
-/// ("removed", or "left" when not empty or no longer a folder; none for a folder already gone). A record already
-/// gone (removed after it was read) counts as removed. On an error, the folders that install's record no longer
-/// lists and are still on disk: none while the record is in place; after it is gone, the folders that do not hold
-/// the record and were left (in the order tried), then the record-holding folders already tried and left, the failed
-/// folder, and those not yet tried. Every folder still comes before the folders holding it: a folder holding a
-/// record-holding folder holds the record too, so none of the first group holds one of the second.
-fn remove(plan: &UninstallPlan, record_path: &Path) -> Result<Vec<InstallItem>, (String, Vec<PathBuf>)> {
-    let kept = |error: String| (error, Vec::new());
+/// Removes, in order: the plan's files (remove_plan_file; a placed binary moved aside instead gets its "moved"
+/// item in place of its "removed" one in `plan.items`); the folders of `dirs` that do not hold the record; the
+/// record; the folders of `dirs` that hold it. Each stage keeps `dirs`' deepest-first order, and a folder's parent
+/// holds the record whenever the folder does, so every folder is still tried after the ones inside it. The folders'
+/// items ("removed", or "left" when not empty or no longer a folder; none for a folder already gone). A record
+/// already gone (removed after it was read) counts as removed. On an error, the failure report, naming the folders
+/// that install's record no longer lists and are still on disk: none while the record is in place; after it is
+/// gone, the folders that do not hold the record and were left (in the order tried), then the record-holding folders
+/// already tried and left, the failed folder, and those not yet tried. Every folder still comes before the folders
+/// holding it: a folder holding a record-holding folder holds the record too, so none of the first group holds one
+/// of the second.
+fn remove(plan: &mut UninstallPlan, paths: &InstallPaths) -> Result<Vec<InstallItem>, Report> {
+    let record_path = &paths.record;
+    let kept = |error: String| uninstall_failure(&error, &[], None);
     for path in &plan.remove {
-        fs::remove_file(path).map_err(|error| kept(cannot(path, &error)))?;
+        let Some(moved) = remove_plan_file(path, paths)? else { continue };
+        if let Some(line) = plan.items.iter_mut().find(|item| item.action == "removed" && item.path == *path) {
+            *line = moved;
+        }
     }
     let (holding, others): (Vec<&PathBuf>, Vec<&PathBuf>) =
         plan.dirs.iter().partition(|dir| record_path.starts_with(dir));
@@ -69,7 +76,9 @@ fn remove(plan: &UninstallPlan, record_path: &Path) -> Result<Vec<InstallItem>, 
     }
     for (tried, dir) in holding.iter().enumerate() {
         let item = remove_dir(dir).map_err(|error| {
-            (error, left.iter().cloned().chain(holding[tried..].iter().map(|dir| dir.to_path_buf())).collect())
+            let left: Vec<PathBuf> =
+                left.iter().cloned().chain(holding[tried..].iter().map(|dir| dir.to_path_buf())).collect();
+            uninstall_failure(&error, &left, None)
         })?;
         left.extend(left_path(&item));
         items.extend(item);
@@ -92,7 +101,7 @@ fn remove_dir(dir: &Path) -> Result<Option<InstallItem>, String> {
         Err(error) if error.kind() == ErrorKind::NotADirectory => ("left", "no longer a folder"),
         Err(error) => return Err(cannot(dir, &error)),
     };
-    Ok(Some(InstallItem { action: action.to_string(), path: dir.to_path_buf(), note: note.to_string() }))
+    Ok(Some(InstallItem { action: action.to_string(), path: dir.to_path_buf(), to: None, note: note.to_string() }))
 }
 
 fn cannot(path: &Path, error: &io::Error) -> String {
@@ -106,7 +115,7 @@ fn record_refusal(why: &str, record_path: &Path) -> Report {
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines: vec![why.to_string(), "nothing changed".to_string()],
-        owner: Some("the person uninstalling Mortar".to_string()),
+        owner: Some("the person uninstalling Wuji".to_string()),
         next: format!("fix or remove {}", record_path.display()),
         fields: Vec::new(),
     }

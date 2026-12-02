@@ -1,4 +1,4 @@
-//! run_folder_remove: `mr folder remove <path>`, a joined and saved request folder removed with its branch and its
+//! run_folder_remove: `ccwuji folder remove <path>`, a joined and saved request folder removed with its branch and its
 //! snapshot ref; a folder_saved_state refusal for an attempt folder's unborn HEAD names the try branch
 //! (attempt_head_next).
 //! No sibling test: it takes a real lock and runs git, the op log, snapshot and folders;
@@ -31,7 +31,7 @@ use crate::shell::ShellContext;
 const VERB: &str = "folder";
 
 /// `path` is taken from `cwd` when relative; read_folder_at finds the top of its worktree and its record before any
-/// lock, git finding no worktree there, or a worktree with no Mortar record, being exit 3 "not-a-folder". Under join-<record's zone> after recover
+/// lock, git finding no worktree there, or a worktree with no Wuji record, being exit 3 "not-a-folder". Under join-<record's zone> after recover
 /// (locked_act), keyed by --key or op_key("folder-remove", the folder): a request or attempt folder's saved state is
 /// snapshot's folder_saved_state against its own snapshot ref, with the config's build_dirs as folder names and its
 /// cap, its cap-refused files passed as refused; then folders' remove with the cap, as the actor. A
@@ -71,15 +71,15 @@ pub fn run_folder_remove(context: &ShellContext, config: &Config, cwd: &Path, pa
     .unwrap_or_else(|report| report)
 }
 
-/// Exit 3 "not-a-folder": nothing at `path` is a folder Mortar made, for `reason`; nothing was removed.
+/// Exit 3 "not-a-folder": nothing at `path` is a folder Wuji made, for `reason`; nothing was removed.
 fn not_a_folder(path: &Path, reason: &str) -> Report {
     Report {
         verb: VERB.to_string(),
         exit: ExitCode::Refused,
         outcome: "not-a-folder".to_string(),
-        lines: vec![format!("{} is not a Mortar folder: {reason}", path.display()), "nothing was removed".to_string()],
+        lines: vec![format!("{} is not a Wuji folder: {reason}", path.display()), "nothing was removed".to_string()],
         owner: None,
-        next: "repeat with the path of a request folder Mortar made".to_string(),
+        next: "repeat with the path of a request folder Wuji made".to_string(),
         fields: Vec::new(),
     }
 }

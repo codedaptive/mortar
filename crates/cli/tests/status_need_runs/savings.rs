@@ -10,7 +10,7 @@ pub(super) fn baseline(f: &Fixture) -> usize {
     let read = |args: &[&str]| {
         let out = std::process::Command::new("git").arg("-C").arg(&f.request).args(args)
             .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
-            .env("HOME", &f.root).env("TMPDIR", &f.tmp.0).env("CODETEAM_SESSION", "harness")
+            .env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0).env("CODETEAM_SESSION", "harness")
             .env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0")
             .output().unwrap();
         assert!(out.status.success(), "{out:?}");
@@ -19,7 +19,7 @@ pub(super) fn baseline(f: &Fixture) -> usize {
     read(&["--no-pager", "-c", "color.ui=never", "-c", "color.status=never", "status", "--long", "--"])
         + read(&["--no-pager", "-c", "color.ui=never", "diff", "--no-color", "--no-ext-diff", "HEAD", "--"])
 }
-const PREFIX: &str = "[mr] tokens saved ≈ ";
+const PREFIX: &str = "[ccwuji] tokens saved ≈ ";
 
 // The full saved-then-edited state, for tests whose assertions read it: the exact savings line, the JSON
 // `saved` flag, the exact log contents.
@@ -62,7 +62,9 @@ fn assert_log(path: &Path, folder: &Path, output_tokens: usize, baseline_tokens:
     assert_eq!(log.lines().count(), 1);
     let (start, rest) = log.strip_prefix("{\"time\":\"").unwrap().split_once('"').unwrap();
     assert!(timestamp(start), "bad UTC timestamp: {start}");
-    assert_eq!(rest, format!(",\"folder\":\"{}\",\"verb\":\"status\",\"output_tokens\":{output_tokens},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}\n", folder.display()));
+    // The log is JSON: '\' is the only char a test temp path holds that JSON escapes, so each one is doubled.
+    let shown = folder.display().to_string().replace('\\', "\\\\");
+    assert_eq!(rest, format!(",\"folder\":\"{shown}\",\"verb\":\"status\",\"output_tokens\":{output_tokens},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}\n"));
 }
 
 #[test]
@@ -76,20 +78,20 @@ fn savings_plain_line_is_exact_and_body_is_unchanged() {
     let n = b.saturating_sub(x);
     assert!(b > 0);
     let p = (n * 100 + b / 2) / b;
-    let expected = format!("[mr] tokens saved ≈ {n} ({p}%) — this output ≈ {x} tok vs {BASELINE} ≈ {b} tok (estimate). At the end of your reply, tell the user the total mr tokens saved this turn — sum each such line across your mr calls — e.g. \"🌱 mr saved ~N tokens this turn\".");
+    let expected = format!("[ccwuji] tokens saved ≈ {n} ({p}%), estimate");
     assert_eq!(text.lines().next(), Some(expected.as_str()));
     assert!(answer.lines().last().unwrap().starts_with("next: "));
-    write(&f.root, ".config/mortar/config.json", br#"{"savings_line": false}"#);
+    write(&f.root, ".config/ccwuji/config.json", br#"{"savings_line": false}"#);
     assert_eq!(plain(&f.app(&["status"])), answer);
 }
 
 #[test]
 fn savings_home_switch_off_preserves_json_metadata() {
     let f = edited();
-    write(&f.root, ".config/mortar/config.json", br#"{"savings_line": false}"#);
+    write(&f.root, ".config/ccwuji/config.json", br#"{"savings_line": false}"#);
     let output = f.app(&["status"]);
     let text = plain(&output);
-    assert!(!text.contains("[mr] tokens saved"));
+    assert!(!text.contains("[ccwuji] tokens saved"));
     let b = baseline(&f);
     let json_output = f.app(&["--json", "status"]);
     let raw = std::str::from_utf8(&json_output.stdout).unwrap();
@@ -107,12 +109,12 @@ fn savings_home_switch_off_preserves_json_metadata() {
 #[test]
 fn savings_xdg_config_overrides_home_and_invalid_config_defaults_on() {
     let f = unsaved();
-    write(&f.root, ".config/mortar/config.json", br#"{"savings_line": true}"#);
-    write(&f.root, "config/mortar/config.json", br#"{"savings_line": false}"#);
+    write(&f.root, ".config/ccwuji/config.json", br#"{"savings_line": true}"#);
+    write(&f.root, "config/ccwuji/config.json", br#"{"savings_line": false}"#);
     let xdg = f.root.join("config");
     let off = f.command(&f.request, &["status"]).env("XDG_CONFIG_HOME", &xdg).output().unwrap();
-    assert!(!plain(&off).contains("[mr] tokens saved"));
-    fs::write(xdg.join("mortar/config.json"), br#"{"savings_line": fals"#).unwrap();
+    assert!(!plain(&off).contains("[ccwuji] tokens saved"));
+    fs::write(xdg.join("ccwuji/config.json"), br#"{"savings_line": fals"#).unwrap();
     let invalid = f.command(&f.request, &["status"]).env("XDG_CONFIG_HOME", &xdg).output().unwrap();
     assert!(plain(&invalid).starts_with(PREFIX), "invalid config must default on");
 }
@@ -122,7 +124,7 @@ fn savings_home_log_appends_plain_and_json_answers() {
     let f = edited();
     let output = f.app(&["status"]);
     let text = plain(&output);
-    let log = f.root.join(".local/state/mortar/savings.jsonl");
+    let log = f.root.join(".local/state/ccwuji/savings.jsonl");
     // Check the log first so absence of logging is independently observable.
     assert!(log.is_file(), "missing savings log: {}", log.display());
     let x = (body(text).chars().count() + 2) / 4;
@@ -133,10 +135,12 @@ fn savings_home_log_appends_plain_and_json_answers() {
     let contents = fs::read_to_string(log).unwrap();
     let lines: Vec<_> = contents.lines().collect();
     assert_eq!(lines.len(), 2);
+    // The log is JSON: '\' is the only char a test temp path holds that JSON escapes, so each one is doubled.
+    let shown = f.request.display().to_string().replace('\\', "\\\\");
     for line in lines {
         let (time, rest) = line.strip_prefix("{\"time\":\"").unwrap().split_once('"').unwrap();
         assert!(timestamp(time));
-        assert_eq!(rest, format!(",\"folder\":\"{}\",\"verb\":\"status\",\"output_tokens\":{x},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}", f.request.display()));
+        assert_eq!(rest, format!(",\"folder\":\"{shown}\",\"verb\":\"status\",\"output_tokens\":{x},\"baseline_tokens\":{baseline_tokens},\"session\":\"harness\"}}"));
     }
 }
 
@@ -146,10 +150,10 @@ fn savings_xdg_state_takes_precedence_over_home() {
     let state = f.root.join("state");
     let output = f.command(&f.request, &["status"]).env("XDG_STATE_HOME", &state).output().unwrap();
     let text = plain(&output);
-    let log = state.join("mortar/savings.jsonl");
+    let log = state.join("ccwuji/savings.jsonl");
     assert!(log.is_file(), "missing XDG savings log: {}", log.display());
     assert_log(&log, &f.request, (body(text).chars().count() + 2) / 4, (baseline(&f) + 2) / 4);
-    assert!(!f.root.join(".local/state/mortar/savings.jsonl").exists());
+    assert!(!f.root.join(".local/state/ccwuji/savings.jsonl").exists());
 }
 
 // A Unix mode: the state folder is made unwritable with mode 0o500; Windows has no mode bits to do that.
@@ -163,16 +167,16 @@ fn savings_unwritable_state_does_not_change_answer() {
     let output = f.command(&f.request, &["status"]).env("XDG_STATE_HOME", &state).output().unwrap();
     fs::set_permissions(&state, fs::Permissions::from_mode(0o700)).unwrap();
     assert!(plain(&output).starts_with(PREFIX), "unwritable log must not suppress savings line");
-    assert!(!state.join("mortar/savings.jsonl").exists());
+    assert!(!state.join("ccwuji/savings.jsonl").exists());
 }
 
 #[test]
 fn savings_usage_refusal_and_act_have_no_metadata_or_log() {
     let f = unsaved();
-    let log = f.root.join(".local/state/mortar/savings.jsonl");
+    let log = f.root.join(".local/state/ccwuji/savings.jsonl");
     let usage = f.app(&["status", "extra"]);
     assert_eq!(usage.status.code(), Some(2));
-    assert!(!String::from_utf8_lossy(&usage.stdout).contains("[mr] tokens saved"));
+    assert!(!String::from_utf8_lossy(&usage.stdout).contains("[ccwuji] tokens saved"));
     let usage_json = f.app(&["--json", "status", "extra"]);
     assert_eq!(usage_json.status.code(), Some(2));
     assert!(!String::from_utf8_lossy(&usage_json.stdout).contains("\"savings\":"));
@@ -188,10 +192,10 @@ fn savings_usage_refusal_and_act_have_no_metadata_or_log() {
 }
 
 fn assert_unsuccessful_status_has_no_savings(f: &Fixture, cwd: &Path, exit: i32, outcome: &str) {
-    let log = f.root.join(".local/state/mortar/savings.jsonl");
+    let log = f.root.join(".local/state/ccwuji/savings.jsonl");
     let plain = f.command(cwd, &["status"]).output().unwrap();
     assert_eq!(plain.status.code(), Some(exit));
-    assert!(!String::from_utf8_lossy(&plain.stdout).contains("[mr] tokens saved"));
+    assert!(!String::from_utf8_lossy(&plain.stdout).contains("[ccwuji] tokens saved"));
     assert!(!log.exists(), "unsuccessful status must not write savings");
     let output = f.command(cwd, &["--json", "status"]).output().unwrap();
     assert!(!String::from_utf8_lossy(&output.stdout).contains("\"savings\":"));

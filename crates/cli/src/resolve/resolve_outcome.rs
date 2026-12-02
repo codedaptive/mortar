@@ -1,4 +1,4 @@
-//! What one `mr resolve` did, as resolve_report reads it.
+//! What one `ccwuji resolve` did, as resolve_report reads it.
 //! A bare type; resolve_report_tests exercises it.
 
 use ::join::JoinAnswer;

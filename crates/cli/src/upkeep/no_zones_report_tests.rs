@@ -11,12 +11,12 @@ fn expected(verb: &str) -> Report {
         outcome: "refused".to_string(),
         lines: vec![
             "the config names no zone".to_string(),
-            "with no zone listed, a sweep would delete every zone's replay records (refs/mortar/replayed/); nothing \
+            "with no zone listed, a sweep would delete every zone's replay records (refs/wuji/replayed/); nothing \
              was read or deleted"
                 .to_string(),
         ],
-        owner: Some("the repository's mortar config".to_string()),
-        next: "mr init --replace with every value the config holds and at least one --zone <zone>=<path> --actor \
+        owner: Some("the repository's Wuji config".to_string()),
+        next: "ccwuji init --replace with every value the config holds and at least one --zone <zone>=<path> --actor \
                <name>, then repeat the same command"
             .to_string(),
         fields: Vec::new(),

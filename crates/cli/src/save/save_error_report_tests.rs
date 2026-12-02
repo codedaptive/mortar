@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, MortarTrailerError, OpPhase, OpRecord, OpResult, OplogError};
+use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use super::save_error_report;
@@ -67,7 +67,7 @@ fn a_bad_sentence_is_refused_with_its_reason() {
             "refused",
             &["the sentence is empty or only whitespace", "nothing ran"],
             None,
-            "mr save \"<one line saying what changed>\"",
+            "ccwuji save \"<one line saying what changed>\"",
         )
     );
 }
@@ -82,7 +82,7 @@ fn an_unborn_head_is_refused_naming_the_folder() {
             "refused",
             &["HEAD of the folder /w/a-r1 has no commit", "no save commit was written"],
             Some("the folder's HEAD"),
-            "check out the request's branch in this folder, then mr save again",
+            "check out the request's branch in this folder, then ccwuji save again",
         )
     );
 }
@@ -97,7 +97,7 @@ fn a_detached_head_is_refused_naming_the_folder() {
             "refused",
             &["HEAD of the folder /w/a-r1 names no branch", "no save commit was written"],
             Some("the folder's HEAD"),
-            "check out the request's branch in this folder, then mr save again",
+            "check out the request's branch in this folder, then ccwuji save again",
         )
     );
 }
@@ -110,7 +110,7 @@ fn a_head_without_a_change_id_is_refused_naming_the_commit() {
             ExitCode::Refused,
             "refused",
             &[
-                "HEAD 0123456789abcdef0123456789abcdef01234567 is this request's but carries no Mortar-Change-Id",
+                &format!("HEAD 0123456789abcdef0123456789abcdef01234567 is this request's but carries no {WUJI_CHANGE_ID_KEY}"),
                 "no save commit was written; the snapshot ref may have moved",
             ],
             Some("the commit 0123456789abcdef0123456789abcdef01234567"),
@@ -129,7 +129,7 @@ fn a_path_that_is_not_utf8_is_refused_naming_the_file() {
             &["the refused file \"data/big.bin\" has a name that is not UTF-8, so it cannot be passed to git; this snapshot \
                wrote no commit"],
             Some("the file data/big.bin"),
-            "rename the file to a UTF-8 name, then mr save again",
+            "rename the file to a UTF-8 name, then ccwuji save again",
         )
     );
 }
@@ -187,7 +187,7 @@ fn a_moved_snapshot_ref_without_a_stale_result_is_busy() {
 fn a_repeated_op_is_already_done() {
     assert_eq!(
         save_error_report(&SnapshotError::OpRepeated(record(Some(OpResult::Moved)))),
-        report(ExitCode::Done, "already-done", &["this save was already done"], None, "mr join")
+        report(ExitCode::Done, "already-done", &["this save was already done"], None, "ccwuji join")
     );
 }
 
@@ -254,13 +254,13 @@ fn an_oplog_error_is_a_failure_with_its_text() {
     let error = SnapshotError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() });
     assert_eq!(
         save_error_report(&error),
-        failed("malformed op data: no op_id; mortar did not write this text, so check what did")
+        failed("malformed op data: no op_id; Wuji did not write this text, so check what did")
     );
 }
 
 #[test]
 fn a_trailers_error_is_a_failure_with_its_text() {
-    let error = SnapshotError::Trailers(MortarTrailerError::Git(git_error()));
+    let error = SnapshotError::Trailers(WujiTrailerError::Git(git_error()));
     assert_eq!(
         save_error_report(&error),
         failed("git trailers failed: git read-tree HEAD: exit code 128: fatal: index.lock exists")

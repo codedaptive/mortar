@@ -18,7 +18,7 @@ fn ordered_squashes_merge_cleanly_without_moving_refs() {
         format!("then change {} (commit {}) merges cleanly onto step 1", peer.change_id, peer.commit),
         "no ref moved; any merge commit the trial wrote is reached by nothing".to_string(),
     ]);
-    assert_eq!(r.text("next"), format!("mr land {} --actor <name>, then mr land {} --actor <name>", s.squash.commit, peer.commit));
+    assert_eq!(r.text("next"), format!("ccwuji land {} --actor <name>, then ccwuji land {} --actor <name>", s.squash.commit, peer.commit));
     assert_eq!(s.observe(), before);
 }
 
@@ -71,7 +71,7 @@ fn missing_with_change_id_is_refused_like_plain_form_without_moving_refs() {
     let missing = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
     let before = s.observe();
     let plain = s.run("would-merge", Some(missing), 3, "refused");
-    assert!(plain.lines().contains("no squash at refs/mortar/squash/* carries change ID"));
+    assert!(plain.lines().contains("no squash at refs/wuji/squash/* carries change ID"));
     let with = check(s.command("would-merge", Some(s.squash.commit.as_str()))
         .args(["--with", missing]).output().unwrap(), "would-merge", 3, "refused");
     assert_eq!(with.strings("lines"), plain.strings("lines"));

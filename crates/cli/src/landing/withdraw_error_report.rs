@@ -31,7 +31,7 @@ pub fn withdraw_error_report(verb: &str, error: &WithdrawError) -> Report {
                  withdrawn"
             )),
             "the squash ref",
-            format!("commit new work on zone {zone}, then mr squash {zone} --actor <name> starts a new change"),
+            format!("commit new work on zone {zone}, then ccwuji squash {zone} --actor <name> starts a new change"),
         ),
         WithdrawError::Landing { zone, commit, change_id } => landing_refusal(
             verb,
@@ -40,7 +40,7 @@ pub fn withdraw_error_report(verb: &str, error: &WithdrawError) -> Report {
                  withdrawn"
             )),
             "the landing in flight",
-            format!("mr back-out --actor <name>, then mr withdraw {zone} --actor <name>"),
+            format!("ccwuji back-out --actor <name>, then ccwuji withdraw {zone} --actor <name>"),
         ),
         WithdrawError::OpFailed(record) => squash_error_report(verb, &SquashError::OpFailed(record.clone())),
         WithdrawError::OpRepeated(record) => squash_error_report(verb, &SquashError::OpRepeated(record.clone())),

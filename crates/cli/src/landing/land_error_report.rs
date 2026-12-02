@@ -3,6 +3,7 @@
 //! an error's oids, op ids and keys are.
 
 use land::LandError;
+use oplog::WUJI_ZONE_KEY;
 
 use super::{landing_refusal, landing_state_error_report, squash_error_report};
 use crate::report::{failure_report, Report};
@@ -19,7 +20,7 @@ pub fn land_error_report(verb: &str, error: &LandError, integration_branch: &str
     let refused = |line: String, owner: &str, next: String| landing_refusal(verb, vec![line], owner, next);
     let integration_ref = format!("refs/heads/{integration_branch}");
     let restore = format!(
-        "find the op that moved it with mr log --ref {integration_ref}, then mr restore <op id> \
+        "find the op that moved it with ccwuji log --ref {integration_ref}, then ccwuji restore <op id> \
          {integration_ref} --actor <name>"
     );
     match error {
@@ -27,11 +28,11 @@ pub fn land_error_report(verb: &str, error: &LandError, integration_branch: &str
         LandError::State(error) => landing_state_error_report(verb, error),
         LandError::Git(_) => failure_report(verb, "git failed while reading or moving integration"),
         LandError::Oplog(_) => failure_report(verb, "the op log could not be read or written"),
-        LandError::Trailers(_) => failure_report(verb, "the squash commit's Mortar trailers could not be read"),
+        LandError::Trailers(_) => failure_report(verb, "the squash commit's Wuji trailers could not be read"),
         LandError::NoZone { commit } => refused(
-            format!("squash commit {commit} carries no Mortar-Zone trailer"),
+            format!("squash commit {commit} carries no {WUJI_ZONE_KEY} trailer"),
             "the squash commit",
-            "make the squash again: mr squash <zone> --actor <name>".to_string(),
+            "make the squash again: ccwuji squash <zone> --actor <name>".to_string(),
         ),
         LandError::NoLandingState { origin, integration } => refused(
             format!(

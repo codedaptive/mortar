@@ -15,8 +15,8 @@ fn installed_state(refs: Option<LandRefs>) -> GuardState {
     GuardState {
         refs,
         hooks_dir: PathBuf::from("/r/.git/hooks"),
-        reference_transaction: HookState::Mortar,
-        pre_push: HookState::Mortar,
+        reference_transaction: HookState::Wuji,
+        pre_push: HookState::Wuji,
     }
 }
 
@@ -41,11 +41,11 @@ fn a_fresh_install() {
                 "it guards refs/heads/develop and refs/heads/release, and pushes of them to upstream".to_string(),
             ],
             owner: None,
-            next: "nothing to do: git now refuses moves of develop and release that Mortar did not make".to_string(),
+            next: "nothing to do: git now refuses moves of develop and release that Wuji did not make".to_string(),
             fields: vec![
                 ("hooks_dir".to_string(), text("/r/.git/hooks")),
-                ("reference_transaction".to_string(), text("mortar")),
-                ("pre_push".to_string(), text("mortar")),
+                ("reference_transaction".to_string(), text("wuji")),
+                ("pre_push".to_string(), text("wuji")),
                 ("origin_branch".to_string(), text("release")),
                 ("integration_branch".to_string(), text("develop")),
                 ("remote".to_string(), text("upstream")),
@@ -66,7 +66,7 @@ fn a_repeat_is_already_installed_with_nothing_written() {
             "it guards refs/heads/develop and refs/heads/release, and pushes of them to upstream".to_string(),
         ]
     );
-    assert_eq!(report.next, "nothing to do: git now refuses moves of develop and release that Mortar did not make");
+    assert_eq!(report.next, "nothing to do: git now refuses moves of develop and release that Wuji did not make");
 }
 
 #[test]
@@ -74,6 +74,6 @@ fn a_guard_json_gone_before_it_was_read_back_sends_the_reader_to_install() {
     let report = guard_installed_report(false, &installed_state(None));
     assert_eq!(report.outcome, "installed");
     assert_eq!(report.lines[1], "guard.json names no branches to guard");
-    assert_eq!(report.next, "mr guard install --actor <name>");
+    assert_eq!(report.next, "ccwuji guard install --actor <name>");
     assert_eq!(report.fields[3], ("origin_branch".to_string(), OutValue::Null));
 }

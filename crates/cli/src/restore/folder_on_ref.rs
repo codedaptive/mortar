@@ -1,4 +1,4 @@
-//! A Mortar folder standing on a ref an `mr restore` names.
+//! A Wuji folder standing on a ref a `ccwuji restore` names.
 //! A bare type; restore_refusal_tests and restore_report_tests exercise it.
 
 use std::path::PathBuf;

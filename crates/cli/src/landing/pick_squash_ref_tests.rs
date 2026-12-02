@@ -22,7 +22,7 @@ fn change(letters: &str) -> ChangeId {
 }
 
 fn entry(zone: &str, commit: &str, carried: Option<&str>) -> (String, Oid, Option<ChangeId>) {
-    (format!("refs/mortar/squash/{zone}"), oid(commit), carried.map(change))
+    (format!("refs/wuji/squash/{zone}"), oid(commit), carried.map(change))
 }
 
 #[test]
@@ -35,7 +35,7 @@ fn the_one_ref_carrying_the_change_is_picked_with_its_commit() {
     let squashes = [entry("core", COMMIT_A, Some(OTHER)), entry("web", COMMIT_B, Some(CHANGE))];
     assert_eq!(
         pick_squash_ref(&change(CHANGE), &squashes),
-        SquashPick::One { refname: "refs/mortar/squash/web".to_string(), commit: oid(COMMIT_B) }
+        SquashPick::One { refname: "refs/wuji/squash/web".to_string(), commit: oid(COMMIT_B) }
     );
 }
 
@@ -56,7 +56,7 @@ fn an_unreadable_ref_beside_the_carrying_one_leaves_it_the_one() {
     let squashes = [entry("core", COMMIT_A, None), entry("web", COMMIT_B, Some(CHANGE)), entry("db", COMMIT_C, None)];
     assert_eq!(
         pick_squash_ref(&change(CHANGE), &squashes),
-        SquashPick::One { refname: "refs/mortar/squash/web".to_string(), commit: oid(COMMIT_B) }
+        SquashPick::One { refname: "refs/wuji/squash/web".to_string(), commit: oid(COMMIT_B) }
     );
 }
 
@@ -72,9 +72,9 @@ fn several_refs_carrying_the_change_are_named_in_input_order() {
         pick_squash_ref(&change(CHANGE), &squashes),
         SquashPick::Several {
             refnames: vec![
-                "refs/mortar/squash/web".to_string(),
-                "refs/mortar/squash/db".to_string(),
-                "refs/mortar/squash/api".to_string(),
+                "refs/wuji/squash/web".to_string(),
+                "refs/wuji/squash/db".to_string(),
+                "refs/wuji/squash/api".to_string(),
             ]
         }
     );

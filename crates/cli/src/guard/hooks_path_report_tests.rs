@@ -24,7 +24,7 @@ fn a_relative_hooks_path_is_refused_naming_it_with_nothing_written() {
                 "nothing was written".to_string(),
             ],
             owner: Some("the repository's git config".to_string()),
-            next: "unset core.hooksPath or set it to an absolute path, then mr guard install --actor <name>"
+            next: "unset core.hooksPath or set it to an absolute path, then ccwuji guard install --actor <name>"
                 .to_string(),
             fields: Vec::new(),
         }
@@ -47,7 +47,7 @@ fn a_dot_relative_hooks_path_is_refused_naming_it() {
                 "nothing was written".to_string(),
             ],
             owner: Some("the repository's git config".to_string()),
-            next: "unset core.hooksPath or set it to an absolute path, then mr guard install --actor <name>"
+            next: "unset core.hooksPath or set it to an absolute path, then ccwuji guard install --actor <name>"
                 .to_string(),
             fields: Vec::new(),
         }

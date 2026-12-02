@@ -1,4 +1,4 @@
-//! guard_in_place: true only for both hooks Mortar's and guard.json naming exactly the config's branches and remote.
+//! guard_in_place: true only for both hooks Wuji's and guard.json naming exactly the config's branches and remote.
 
 use std::path::PathBuf;
 
@@ -23,17 +23,17 @@ fn config_refs() -> LandRefs {
 }
 
 #[test]
-fn both_hooks_mortar_and_the_same_refs_is_in_place() {
-    assert!(guard_in_place(&state(Some(config_refs()), HookState::Mortar, HookState::Mortar), &config_refs()));
+fn both_hooks_wuji_and_the_same_refs_is_in_place() {
+    assert!(guard_in_place(&state(Some(config_refs()), HookState::Wuji, HookState::Wuji), &config_refs()));
 }
 
 #[test]
-fn any_hook_not_mortar_is_not_in_place() {
+fn any_hook_not_wuji_is_not_in_place() {
     for (reference_transaction, pre_push) in [
-        (HookState::Missing, HookState::Mortar),
-        (HookState::Foreign, HookState::Mortar),
-        (HookState::Mortar, HookState::Missing),
-        (HookState::Mortar, HookState::Foreign),
+        (HookState::Missing, HookState::Wuji),
+        (HookState::Foreign, HookState::Wuji),
+        (HookState::Wuji, HookState::Missing),
+        (HookState::Wuji, HookState::Foreign),
         (HookState::Missing, HookState::Missing),
         (HookState::Foreign, HookState::Foreign),
     ] {
@@ -44,7 +44,7 @@ fn any_hook_not_mortar_is_not_in_place() {
 
 #[test]
 fn no_guard_json_is_not_in_place() {
-    assert!(!guard_in_place(&state(None, HookState::Mortar, HookState::Mortar), &config_refs()));
+    assert!(!guard_in_place(&state(None, HookState::Wuji, HookState::Wuji), &config_refs()));
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn guard_json_naming_another_branch_or_remote_is_not_in_place() {
         refs("main", "integration", "upstream"),
         refs("integration", "main", "origin"),
     ] {
-        let found = state(Some(other.clone()), HookState::Mortar, HookState::Mortar);
+        let found = state(Some(other.clone()), HookState::Wuji, HookState::Wuji);
         assert!(!guard_in_place(&found, &config_refs()), "{other:?}");
     }
 }

@@ -10,7 +10,7 @@ fn a_case_has_its_own_checks_then_the_five_consistency_items() {
     let lines = CaseLines::new(2);
     assert_eq!(lines.own, 4);
     assert_eq!(lines.titles.len(), 9);
-    assert_eq!(lines.titles[1], "3. before: mr land <same commit> again: landed");
+    assert_eq!(lines.titles[1], "3. before: ccwuji land <same commit> again: landed");
     assert_eq!(lines.titles[4], "3. before: consistent: git fsck clean");
     assert_eq!(lines.titles[8], "3. before: consistent: repeating the finished command once more moves nothing");
 }
@@ -29,12 +29,12 @@ fn checks_take_the_titles_in_order_and_not_run_fills_the_rest_of_the_case() {
         recorded[0],
         line(
             true,
-            "1. mr join in r1 (a fast-forward), killed before its ref transaction: the op log's open intent is that join",
+            "1. ccwuji join in r1 (a fast-forward), killed before its ref transaction: the op log's open intent is that join",
             "killed by signal 9"
         )
     );
     assert_eq!(recorded[1], line(false, "1. zone/a unmoved", "zone/a moved"));
-    assert_eq!(recorded[2], line(false, "1. mr join in r1 again finishes", "not run: the kill failed"));
+    assert_eq!(recorded[2], line(false, "1. ccwuji join in r1 again finishes", "not run: the kill failed"));
     assert_eq!(recorded[4], line(false, "1. the zone moved once", "not run: the kill failed"));
     assert_eq!(recorded[5], line(true, "1. consistent: git fsck clean", "exit 0"));
 }

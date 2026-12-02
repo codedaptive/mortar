@@ -1,7 +1,7 @@
 //! A plain resolve records the zone tip; a killed or failed record rewrite is finished by the next save.
 use crate::{paused::Paused, support::{raw, REQUEST}};
 use std::fs;
-// A signal: only the test that SIGKILLs mortar at testkit's #!/bin/sh git shim uses these.
+// A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
 use {std::os::unix::process::ExitStatusExt, testkit::KillPoint};
 
@@ -13,7 +13,7 @@ fn resolve_base_plain_rebase() {
     assert_eq!(r.f.status().text("base"), r.zone.as_str());
 }
 
-// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]
 fn resolve_base_recovers_kill_before_record_rewrite() {
@@ -43,7 +43,7 @@ fn resolve_base_rewrite_failure_finishes_on_save() {
     let r = Paused::new(false); r.first(); let f = &r.f;
     f.write("src/file", b"chosen resolution\n");
     let index = raw(&f.local(), &["ls-files", "--stage", "-z"]);
-    let temp = f.git.git_dir(&f.request).unwrap().join("mortar-folder.json.tmp");
+    let temp = f.git.git_dir(&f.request).unwrap().join("wuji-folder.json.tmp");
     fs::create_dir(&temp).unwrap();
     let out = f.app(&["--json", "resolve"]); fs::remove_dir(&temp).unwrap();
     let new = f.head(); assert_ne!(new, r.old);

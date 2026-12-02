@@ -18,8 +18,8 @@ const A_ID: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";
 const B_ID: &str = "llllllllllllllllllllllllllllllll";
 const C_ID: &str = "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm";
 const NOTHING_REACHED: &str = "no ref moved; any merge commit the trial wrote is reached by nothing";
-const CONFLICT_NEXT: &str = "fix the conflict in the change's zone through a request (mr folder request <zone> \
-                             <request> <path> --paths <path>... --actor <name>), then mr squash <zone> --actor <name>";
+const CONFLICT_NEXT: &str = "fix the conflict in the change's zone through a request (ccwuji folder request <zone> \
+                             <request> <path> --paths <path>... --actor <name>), then ccwuji squash <zone> --actor <name>";
 
 fn squash(commit: &str, id: &str) -> Squash {
     Squash {
@@ -88,7 +88,7 @@ fn reports_each_step_of_the_answer() {
                      cleanly into integration",
                     NOTHING_REACHED,
                 ],
-                "mr land 1111111111111111111111111111111111111111 --actor <name>",
+                "ccwuji land 1111111111111111111111111111111111111111 --actor <name>",
             ),
         ),
         (
@@ -105,8 +105,8 @@ fn reports_each_step_of_the_answer() {
                      merges cleanly onto step 2",
                     NOTHING_REACHED,
                 ],
-                "mr land 1111111111111111111111111111111111111111 --actor <name>, then mr land \
-                 3333333333333333333333333333333333333333 --actor <name>, then mr land \
+                "ccwuji land 1111111111111111111111111111111111111111 --actor <name>, then ccwuji land \
+                 3333333333333333333333333333333333333333 --actor <name>, then ccwuji land \
                  4444444444444444444444444444444444444444 --actor <name>",
             ),
         ),

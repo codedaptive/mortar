@@ -12,7 +12,7 @@ use crate::request_base::{partners_json, recorded_base_of};
 /// moves, as zone and partners stood where the request's base had them and the merge's tree already ran its tests
 /// in the folder; when the request had no commits of its own and the zone had not moved (`from == to`), the
 /// line says the zone stays at `to` instead of naming a zone move. Rebased with partners is exit 0 "rebased", next
-/// "run the unit tests, then mr join": the request now stands on a new merge of the zone with its partners, whose tree
+/// "run the unit tests, then ccwuji join": the request now stands on a new merge of the zone with its partners, whose tree
 /// no test has run on. Rebased with no partners (every partner already in the zone, so the base is the zone tip) is
 /// answer_part's plain Rebased.
 /// `moved` (moved_before's line) ends the first line of ZoneJoined and Rebased. PartnersConflicted
@@ -62,7 +62,7 @@ pub(crate) fn base_answer_part(answer: &BaseJoinAnswer, request_ref: &str, moved
             ],
             exit: ExitCode::Done,
             outcome: "rebased",
-            next: "run the unit tests, then mr join",
+            next: "run the unit tests, then ccwuji join",
         },
         BaseJoinAnswer::PartnersConflicted { .. } => return None,
     })

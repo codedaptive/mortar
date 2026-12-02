@@ -1,4 +1,4 @@
-//! The working repository's git common dir, where Mortar keeps its op log, locks and landing state. Real processes:
+//! The working repository's git common dir, where Wuji keeps its op log, locks and landing state. Real processes:
 //! run_kill.rs reads the locks and the landing state under it on every drive.
 
 use std::path::PathBuf;

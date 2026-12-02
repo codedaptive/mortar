@@ -28,7 +28,7 @@ fn backed_up(lines: &[&str], pushed: &[&str], unchanged: &[&str]) -> Report {
 fn nothing_pushed_says_the_backup_already_holds_every_ref() {
     let answer = Backup {
         pushed: Vec::new(),
-        unchanged: strings(&["refs/heads/zone/cli", "refs/mortar/squash/cli"]),
+        unchanged: strings(&["refs/heads/zone/cli", "refs/wuji/squash/cli"]),
     };
     assert_eq!(
         backup_report(&answer),
@@ -38,7 +38,7 @@ fn nothing_pushed_says_the_backup_already_holds_every_ref() {
                 "2 refs were already backed up",
             ],
             &[],
-            &["refs/heads/zone/cli", "refs/mortar/squash/cli"],
+            &["refs/heads/zone/cli", "refs/wuji/squash/cli"],
         )
     );
 }
@@ -47,7 +47,7 @@ fn nothing_pushed_says_the_backup_already_holds_every_ref() {
 fn pushed_refs_are_counted_then_listed_one_per_line() {
     let answer = Backup {
         pushed: strings(&["refs/heads/zone/land", "refs/heads/req/land/r7"]),
-        unchanged: strings(&["refs/heads/zone/cli", "refs/mortar/squash/cli", "refs/heads/zone/join"]),
+        unchanged: strings(&["refs/heads/zone/cli", "refs/wuji/squash/cli", "refs/heads/zone/join"]),
     };
     assert_eq!(
         backup_report(&answer),
@@ -59,7 +59,7 @@ fn pushed_refs_are_counted_then_listed_one_per_line() {
                 "3 refs were already backed up",
             ],
             &["refs/heads/zone/land", "refs/heads/req/land/r7"],
-            &["refs/heads/zone/cli", "refs/mortar/squash/cli", "refs/heads/zone/join"],
+            &["refs/heads/zone/cli", "refs/wuji/squash/cli", "refs/heads/zone/join"],
         )
     );
 }

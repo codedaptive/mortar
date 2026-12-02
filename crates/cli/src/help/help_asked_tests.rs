@@ -4,13 +4,14 @@
 
 use super::{help_asked, HelpTopic};
 
-/// The answer for `words` as plain words: None, or (json, "program" | "verb <group> <name>" | "unknown <word>" |
-/// "too-many"), so each expectation is a literal.
+/// The answer for `words` as plain words: None, or (json, "program" | "operator" | "verb <group> <name>" |
+/// "unknown <word>" | "too-many"), so each expectation is a literal.
 fn asked(words: &[&str]) -> Option<(bool, String)> {
     let argv = words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
     help_asked(&argv).map(|request| {
         let topic = match request.topic {
             HelpTopic::Program => "program".to_string(),
+            HelpTopic::Operator => "operator".to_string(),
             HelpTopic::Verb(group, entry) => format!("verb {} {}", group.key, entry.name),
             HelpTopic::Unknown(word) => format!("unknown {word}"),
             HelpTopic::TooMany => "too-many".to_string(),
@@ -60,8 +61,15 @@ fn help_has_a_help() {
 }
 
 #[test]
+fn help_operator_is_the_operators_flow() {
+    assert_eq!(asked(&["help", "operator"]), yes(false, "operator"));
+    assert_eq!(asked(&["--json", "help", "operator"]), yes(true, "operator"));
+}
+
+#[test]
 fn help_of_an_unknown_verb_is_unknown() {
     assert_eq!(asked(&["help", "nosuch"]), yes(false, "unknown nosuch"));
+    assert_eq!(asked(&["help", "help operator"]), yes(false, "unknown help operator"));
 }
 
 #[test]
@@ -73,6 +81,7 @@ fn help_with_two_verbs_is_too_many() {
 fn lines_that_do_not_ask_for_help_are_none() {
     for words in [
         &["nosuch", "--help"][..],
+        &["help operator", "--help"],
         &["save"],
         &["bisect", "a", "b", "--timeout", "5", "--", "cmd", "--help"],
         &["--", "help"],

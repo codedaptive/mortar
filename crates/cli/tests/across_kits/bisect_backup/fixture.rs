@@ -72,11 +72,11 @@ impl Harness {
     }
     pub fn assert_no_probes_left(&self) {
         for entry in fs::read_dir(&self.f.root).unwrap() {
-            let name = entry.unwrap().file_name(); assert!(!name.to_string_lossy().starts_with("mortar-bisect-"), "left a probe folder: {name:?}");
+            let name = entry.unwrap().file_name(); assert!(!name.to_string_lossy().starts_with("wuji-bisect-"), "left a probe folder: {name:?}");
         }
         let common_entries: Vec<_> = fs::read_dir(&self.f.common).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert!(!common_entries.iter().any(|n| n.to_string_lossy().starts_with("BISECT")), "left Git bisect state");
-        assert!(!self.f.common.join("mortar/locks/land.lock").exists());
+        assert!(!oplog::lock_path(&self.f.common, &oplog::LockName::Land).unwrap().exists());
     }
     pub fn clone_store(&self) -> (PathBuf, Git) {
         let path = self.f.root.join("fresh-clone");

@@ -1,4 +1,4 @@
-//! The report of an `mr land` that land's land_batch answered, with the landing batch read after it.
+//! The report of a `ccwuji land` that land's land_batch answered, with the landing batch read after it.
 
 use std::path::Path;
 
@@ -45,8 +45,8 @@ pub fn land_report(
             let mut lines = vec![format!("landed change {id} (commit {commit}): integration is at {integration}")];
             lines.extend(batch_place_line(&id.to_string(), &ids));
             lines.push(integration_folder_line(folder, integration));
-            let next = "run the integration tests on integration, then mr publish --actor <name> when they pass, \
-                        or mr back-out --actor <name> when they fail";
+            let next = "run the integration tests on integration, then ccwuji publish --actor <name> when they pass, \
+                        or ccwuji back-out --actor <name> when they fail";
             (ExitCode::Done, "landed", lines, None, next.to_string())
         }
         BatchLandAnswer::Conflicted { files } => {
@@ -60,8 +60,8 @@ pub fn land_report(
             fields.push(text("busy_with", other.to_string()));
             let line = format!("change {other}'s landing is in flight on integration; change {id} was not landed");
             let next = format!(
-                "finish that landing first (mr publish --actor <name>, or mr back-out --actor <name>), \
-                 then mr land {commit} --actor <name>"
+                "finish that landing first (ccwuji publish --actor <name>, or ccwuji back-out --actor <name>), \
+                 then ccwuji land {commit} --actor <name>"
             );
             (ExitCode::Busy, "busy", vec![line], Some(format!("change {other}'s landing")), next)
         }
@@ -76,8 +76,8 @@ pub fn land_report(
                 "integration and the batch were not moved".to_string(),
             ];
             let next = format!(
-                "publish or back out the batch first (mr publish --actor <name>, or mr back-out --actor <name>), \
-                 then mr land {commit} --actor <name>"
+                "publish or back out the batch first (ccwuji publish --actor <name>, or ccwuji back-out --actor <name>), \
+                 then ccwuji land {commit} --actor <name>"
             );
             (ExitCode::Refused, "zone-in-batch", lines, Some(format!("change {member}'s landing")), next)
         }
@@ -106,8 +106,8 @@ fn conflicted_lines(id: &str, commit: &Oid, files: &[String], ids: &[String]) ->
     }
     lines.push(format!("integration was not moved and the batch of {} is unchanged: {}", ids.len(), ids.join(", ")));
     let next = format!(
-        "{CHANGE_CONFLICT_NEXT}; the batch is kept: land another zone's squash onto it with mr land <commit> \
-         --actor <name> (mr would-merge <change id> --actor <name> names a squash's commit)"
+        "{CHANGE_CONFLICT_NEXT}; the batch is kept: land another zone's squash onto it with ccwuji land <commit> \
+         --actor <name> (ccwuji would-merge <change id> --actor <name> names a squash's commit)"
     );
     (lines, next)
 }

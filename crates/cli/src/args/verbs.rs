@@ -14,7 +14,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "mr back-out --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji back-out --actor <name> [--key <operation key>] [--json]",
     },
     BACKUP_SPEC,
     BISECT_SPEC,
@@ -26,14 +26,14 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "mr guard (install | status) --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji guard (install | status) --actor <name> [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "guard-hook",
         kind: VerbKind::Hook,
         lock: LockNeed::NoLock,
         needs_config: false,
-        usage: "mortar guard-hook (reference-transaction <state> | pre-push <remote> <url>)",
+        usage: "ccwuji guard-hook (reference-transaction <state> | pre-push <remote> <url>)",
     },
     HELP_SPEC,
     VerbSpec {
@@ -41,10 +41,11 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::NoLock,
         needs_config: false,
-        usage: "mr init --actor <name> --origin <branch> --integration <branch> --remote <name> \
+        usage: "ccwuji init --actor <name> --origin <branch> --integration <branch> --remote <name> \
                 [--zone <zone>=<path>[,<path>...]]... [--root-file <path>]... [--build-dir <path>]... \
                 [--cap-bytes <n>] [--floor-bytes <n>] [--formatter <word>]... [--formatter-timeout <seconds>] \
-                [--replace] [--json]",
+                [--require-land <name>]... [--require-publish <name>]... [--require-none] \
+                [--save-refuse <pattern>]... [--save-refuse-none] [--replace] [--json]",
     },
     INSTALL_SPEC,
     VerbSpec {
@@ -52,28 +53,28 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Agent,
         lock: LockNeed::Join,
         needs_config: true,
-        usage: "mr join [--key <operation key>] [--json]",
+        usage: "ccwuji join [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "land",
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "mr land <commit> --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji land <commit> --actor <name> [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "log",
         kind: VerbKind::ReadOnly,
         lock: LockNeed::NoLock,
         needs_config: true,
-        usage: "mr log [--ref <full ref name>] [--actor <name>] [--key <operation key>] [--json]",
+        usage: "ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "need",
         kind: VerbKind::Agent,
         lock: LockNeed::Join,
         needs_config: true,
-        usage: "mr need <path> [--key <key>] [--json]",
+        usage: "ccwuji need <path> [--key <key>] [--json]",
     },
     OVERLAP_SPEC,
     VerbSpec {
@@ -81,28 +82,28 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "mr publish [--no-push] --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji publish [--no-push] --actor <name> [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "rereview",
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "mr rereview <reviewed commit> <new commit> --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji rereview <reviewed commit> <new commit> --actor <name> [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "resolve",
         kind: VerbKind::Agent,
         lock: LockNeed::Join,
         needs_config: true,
-        usage: "mr resolve [--key <operation key>] [--json]",
+        usage: "ccwuji resolve [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "restore",
         kind: VerbKind::Harness,
         lock: LockNeed::FromRefs,
         needs_config: true,
-        usage: "mr restore <op id> <full ref name>... --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji restore <op id> <full ref name>... --actor <name> [--key <operation key>] [--json]",
     },
     RESTORE_BACKUP_SPEC,
     VerbSpec {
@@ -110,7 +111,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Agent,
         lock: LockNeed::Join,
         needs_config: true,
-        usage: "mr save \"<sentence>\" [--key <key>] [--json]",
+        usage: "ccwuji save \"<sentence>\" [--key <key>] [--json]",
     },
     SNAPSHOT_SPEC,
     VerbSpec {
@@ -118,14 +119,14 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "mr squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]",
+        usage: "ccwuji squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]",
     },
     VerbSpec {
         name: "status",
         kind: VerbKind::Agent,
         lock: LockNeed::NoLock,
         needs_config: true,
-        usage: "mr status [--json]",
+        usage: "ccwuji status [--json]",
     },
     SWEEP_SPEC,
     UNDO_SPEC,
@@ -136,7 +137,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Harness,
         lock: LockNeed::Land,
         needs_config: true,
-        usage: "mr would-merge <commit or change ID> [--with <commit or change ID>]... --actor <name> \
+        usage: "ccwuji would-merge <commit or change ID> [--with <commit or change ID>]... --actor <name> \
                 [--key <operation key>] [--json]",
     },
 ];

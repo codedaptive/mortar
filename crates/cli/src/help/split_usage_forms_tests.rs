@@ -6,20 +6,20 @@ use super::split_usage_forms;
 
 #[test]
 fn a_bar_inside_brackets_is_not_split() {
-    assert_eq!(split_usage_forms("mr x (a [b | c] | d) [--json]"), vec!["mr x a [b | c] [--json]", "mr x d [--json]"]);
+    assert_eq!(split_usage_forms("ccwuji x (a [b | c] | d) [--json]"), vec!["ccwuji x a [b | c] [--json]", "ccwuji x d [--json]"]);
 }
 
 #[test]
 fn a_nested_group_is_not_split() {
-    assert_eq!(split_usage_forms("mr x (a (b | c) | d)"), vec!["mr x a (b | c)", "mr x d"]);
+    assert_eq!(split_usage_forms("ccwuji x (a (b | c) | d)"), vec!["ccwuji x a (b | c)", "ccwuji x d"]);
 }
 
 #[test]
 fn a_usage_with_no_group_is_one_line_unchanged() {
-    assert_eq!(split_usage_forms("mr x [--y a|b] [--json]"), vec!["mr x [--y a|b] [--json]"]);
+    assert_eq!(split_usage_forms("ccwuji x [--y a|b] [--json]"), vec!["ccwuji x [--y a|b] [--json]"]);
 }
 
 #[test]
 fn nothing_after_the_group_adds_no_space() {
-    assert_eq!(split_usage_forms("mr x (a | b)"), vec!["mr x a", "mr x b"]);
+    assert_eq!(split_usage_forms("ccwuji x (a | b)"), vec!["ccwuji x a", "ccwuji x b"]);
 }

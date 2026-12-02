@@ -1,4 +1,4 @@
-//! The words of `mr squash` after its globals, read into the zone it squashes and the caller's message.
+//! The words of `ccwuji squash` after its globals, read into the zone it squashes and the caller's message.
 
 use crate::config::Config;
 use crate::landing::known_zone;

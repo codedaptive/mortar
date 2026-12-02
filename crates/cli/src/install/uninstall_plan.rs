@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use super::InstallItem;
 
-/// `remove`: the files and links still as install placed them. `dirs`: the recorded folders on install's map that are
+/// `remove`: the files still as install placed them. `dirs`: the recorded folders on install's map that are
 /// still folders, deepest first, removed when empty: those holding the record after it, the rest before it. `items`:
 /// the report's lines for the record's items, except the folders in `dirs` (their lines come when they are tried)
 /// and gone folders (no line).

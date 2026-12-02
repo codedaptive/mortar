@@ -1,4 +1,4 @@
-//! The verb table's entry for `mr backup`.
+//! The verb table's entry for `ccwuji backup`.
 //! A bare const; verbs_tests covers it.
 
 use super::{LockNeed, VerbKind, VerbSpec};
@@ -8,5 +8,5 @@ pub const BACKUP_SPEC: VerbSpec = VerbSpec {
     kind: VerbKind::Harness,
     lock: LockNeed::Land,
     needs_config: true,
-    usage: "mr backup --actor <name> [--key <operation key>] [--json]",
+    usage: "ccwuji backup --actor <name> [--key <operation key>] [--json]",
 };

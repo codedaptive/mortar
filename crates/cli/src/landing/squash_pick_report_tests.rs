@@ -17,7 +17,7 @@ fn change() -> ChangeId {
 
 #[test]
 fn one_is_no_report() {
-    let pick = SquashPick::One { refname: "refs/mortar/squash/core".to_string(), commit: Oid::parse(COMMIT).unwrap() };
+    let pick = SquashPick::One { refname: "refs/wuji/squash/core".to_string(), commit: Oid::parse(COMMIT).unwrap() };
     assert_eq!(squash_pick_report("would-merge", &change(), &pick), None);
 }
 
@@ -30,10 +30,10 @@ fn missing_is_a_refusal_that_says_to_make_the_squash() {
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
             lines: vec![
-                "no squash at refs/mortar/squash/* carries change ID kkkkllllmmmmnnnnooooppppqqqqrrrr".to_string()
+                "no squash at refs/wuji/squash/* carries change ID kkkkllllmmmmnnnnooooppppqqqqrrrr".to_string()
             ],
             owner: Some("the zones' squash refs".to_string()),
-            next: "make the change's squash with mr squash <zone> --actor <name>, then repeat the same command"
+            next: "make the change's squash with ccwuji squash <zone> --actor <name>, then repeat the same command"
                 .to_string(),
             fields: Vec::new(),
         })
@@ -43,7 +43,7 @@ fn missing_is_a_refusal_that_says_to_make_the_squash() {
 #[test]
 fn several_is_a_refusal_naming_each_ref_and_the_verb_to_repeat_by_commit() {
     let pick = SquashPick::Several {
-        refnames: vec!["refs/mortar/squash/web".to_string(), "refs/mortar/squash/core".to_string()],
+        refnames: vec!["refs/wuji/squash/web".to_string(), "refs/wuji/squash/core".to_string()],
     };
     assert_eq!(
         squash_pick_report("land", &change(), &pick),
@@ -53,11 +53,11 @@ fn several_is_a_refusal_naming_each_ref_and_the_verb_to_repeat_by_commit() {
             outcome: "refused".to_string(),
             lines: vec![
                 "change ID kkkkllllmmmmnnnnooooppppqqqqrrrr is carried by more than one squash ref: \
-                 refs/mortar/squash/web, refs/mortar/squash/core"
+                 refs/wuji/squash/web, refs/wuji/squash/core"
                     .to_string()
             ],
             owner: Some("the zones' squash refs".to_string()),
-            next: "name the squash by its commit instead: mr land <commit> --actor <name>".to_string(),
+            next: "name the squash by its commit instead: ccwuji land <commit> --actor <name>".to_string(),
             fields: Vec::new(),
         })
     );
@@ -66,9 +66,9 @@ fn several_is_a_refusal_naming_each_ref_and_the_verb_to_repeat_by_commit() {
 #[test]
 fn several_names_the_verb_it_was_given() {
     let pick = SquashPick::Several {
-        refnames: vec!["refs/mortar/squash/a".to_string(), "refs/mortar/squash/b".to_string()],
+        refnames: vec!["refs/wuji/squash/a".to_string(), "refs/wuji/squash/b".to_string()],
     };
     let report = squash_pick_report("would-merge", &change(), &pick).expect("a refusal");
     assert_eq!(report.verb, "would-merge");
-    assert_eq!(report.next, "name the squash by its commit instead: mr would-merge <commit> --actor <name>");
+    assert_eq!(report.next, "name the squash by its commit instead: ccwuji would-merge <commit> --actor <name>");
 }

@@ -3,12 +3,12 @@
 use crate::support::{raw, Fixture, REQUEST};
 use oplog::{OpPhase, OpRecord, RefMove};
 use std::fs;
-// A signal: only the test that SIGKILLs mortar at testkit's #!/bin/sh git shim uses these.
+// A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
 use {crate::support::{pass_testkit_real_git, ZONE}, oplog::{KillPidProbe, PidProbe}, std::os::unix::process::ExitStatusExt,
     testkit::{path_with_first, run_with_kill_gate, write_git_path_kill_shim, KillPoint}};
 
-// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]
 fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_join_finishes_once() {
@@ -38,7 +38,7 @@ fn status_reads_a_killed_rebases_open_intent_as_stalled_without_writing_then_joi
     let before_index = fs::read(&index).unwrap(); let before = f.observe();
     let report = f.report(&["--json", "status"], "status", 0, "stalled");
     assert_eq!(report.text("stalled_from"), old.as_str()); assert_eq!(report.text("stalled_to"), new.as_str());
-    assert_eq!(report.text("next"), "mr join");
+    assert_eq!(report.text("next"), "ccwuji join");
     assert_eq!(f.observe(), before); assert_eq!(fs::read(&index).unwrap(), before_index);
     assert_eq!(fs::read(f.lock_path()).unwrap(), holder_bytes, "read-only status must not take over the dead lock");
     assert_eq!(oplog::open_intent(&f.common, &intent.op_id).unwrap(), Some(intent.moves.clone()));
@@ -73,7 +73,7 @@ fn status_leaves_a_true_mixed_recovery_intent_open_without_inventing_a_stalled_m
     let index = f.git.git_dir(&f.request).unwrap().join("index"); let before_index = fs::read(&index).unwrap();
     let report = f.report(&["--json", "status"], "status", 0, "unsaved");
     assert!(report.is_null("stalled_from")); assert!(report.is_null("stalled_to"));
-    assert_eq!(report.text("next"), "mr save \"<sentence>\"");
+    assert_eq!(report.text("next"), "ccwuji save \"<sentence>\"");
     assert_eq!(f.observe(), before); assert_eq!(fs::read(&index).unwrap(), before_index);
     assert_eq!(oplog::open_intent(&f.common, &intent.op_id).unwrap(), Some(intent.moves.clone()));
     assert!(matches!(oplog::recover(&f.git, &f.common), Err(oplog::OplogError::Mixed { .. })));

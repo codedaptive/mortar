@@ -1,5 +1,5 @@
-//! Whether a logged `mr`/`mortar` call asks for help or the version, which reads no repository and changes nothing
-//! (step 4's check 4). It mirrors mr's own reading in crates/cli/src/help/scan_help_words.rs and
+//! Whether a logged `ccwuji` call asks for help or the version, which reads no repository and changes nothing
+//! (step 4's check 4). It mirrors ccwuji's own reading in crates/cli/src/help/scan_help_words.rs and
 //! crates/cli/src/version/version_asked.rs, which the accept target cannot call (the cli crate exports only
 //! main_entry), so a change there must be made here too.
 
@@ -7,7 +7,7 @@
 /// globals, hold `--help` or `-h` anywhere, or their first word that is no global flag is `help`. `--json` is a
 /// global flag; `--key` and `--actor` take the next word as their value unless it is `--help` or `-h` (so
 /// `--key --` keeps that `--` as the value); `--key=<v>` and `--actor=<v>` are one word. Any `--help` counts, so
-/// `mr nosuch --help`, which mr answers with a usage error and no change, counts too. Also true when the words
+/// `ccwuji nosuch --help`, which ccwuji answers with a usage error and no change, counts too. Also true when the words
 /// after the program are exactly `--version`, with at most one `--json` before or after it. Else false.
 pub fn help_or_version_call(args: &[String]) -> bool {
     let argv: Vec<&str> = args.iter().skip(1).map(String::as_str).collect();

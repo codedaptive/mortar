@@ -194,10 +194,10 @@ fn setting_the_index_to_head_removes_the_stall_and_does_not_invent_a_worktree_co
 fn word<'a>(s: &'a Landing, verb: &str) -> Option<&'a str> { (verb == "land").then_some(s.squash.commit.as_str()) }
 fn repeat_outcome(verb: &str) -> &str { match verb { "land" => "landed", "back-out" => "nothing-to-back-out", "publish" => "nothing-to-publish", _ => unreachable!() } }
 fn repeat_next(s: &Landing, verb: &str) -> String {
-    format!("move each path listed out of the integration folder {}, or put it back to the folder's index copy, and leave the index as it is; then repeat the same command: mr {verb}{} --actor <name>", s.folder.display(), if verb == "land" { format!(" {}", s.squash.commit) } else { String::new() })
+    format!("move each path listed out of the integration folder {}, or put it back to the folder's index copy, and leave the index as it is; then repeat the same command: ccwuji {verb}{} --actor <name>", s.folder.display(), if verb == "land" { format!(" {}", s.squash.commit) } else { String::new() })
 }
 fn back_out_next(s: &Landing) -> String {
-    format!("move each path listed out of the integration folder {}, or put it back to the folder's index copy, and leave the index as it is; then back out the batch: mr back-out --actor <name>; then land again each squash that stands, in landing order, this one with: mr land {} --actor <name>", s.folder.display(), s.squash.commit)
+    format!("move each path listed out of the integration folder {}, or put it back to the folder's index copy, and leave the index as it is; then back out the batch: ccwuji back-out --actor <name>; then land again each squash that stands, in landing order, this one with: ccwuji land {} --actor <name>", s.folder.display(), s.squash.commit)
 }
 fn refusal(s: &Landing, r: &Report, old: &Oid, tip: &Oid, next: &str) {
     assert_eq!(r.text("folder"), s.folder.to_str().unwrap()); assert_eq!(r.text("old"), old.as_str()); assert_eq!(r.text("new"), tip.as_str());

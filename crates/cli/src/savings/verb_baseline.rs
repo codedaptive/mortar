@@ -1,7 +1,7 @@
 //! The git read a verb's answer replaces, in words.
 
 /// The words of the git read each counted verb's answer replaces: status, rereview, would-merge and overlap. Every
-/// other verb is None. mr log reads Mortar's own op log, not git history, so it replaces no git read.
+/// other verb is None. ccwuji log reads Wuji's own op log, not git history, so it replaces no git read.
 pub fn verb_baseline(verb: &str) -> Option<&'static str> {
     match verb {
         "status" => Some("git status and git diff HEAD over this folder"),

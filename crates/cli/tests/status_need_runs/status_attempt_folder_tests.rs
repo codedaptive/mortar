@@ -1,10 +1,10 @@
-//! status in an attempt folder: in attempt folder k, `mr status` exits 0 and reports attempt k's
+//! status in an attempt folder: in attempt folder k, `ccwuji status` exits 0 and reports attempt k's
 //! own progress, its branch try/<zone>/<request>/<k> and its trysnap snapshot, never the request's. Its next is
-//! `mr save "<sentence>"` while the attempt is unsaved, "make your change, then mr save" while a fresh
+//! `ccwuji save "<sentence>"` while the attempt is unsaved, "make your change, then ccwuji save" while a fresh
 //! attempt has no work yet, otherwise "wait for the harness to keep or drop the attempts", never join, even
 //! when the zone has moved. `need` stays refused in an attempt folder.
 //! Status reads only: refs, index, record, op log and files are unchanged by it (observe::status_at).
-//! The mortar binary runs as a child in a throwaway repository, with the attempts made by the
+//! The ccwuji binary runs as a child in a throwaway repository, with the attempts made by the
 //! folders crate directly; the cli lane owns it.
 
 use crate::json::check;
@@ -38,7 +38,7 @@ fn fresh_attempt_reports_saved_and_next_make_your_change() {
     let (one, _) = attempts(&f);
     let report = status_at(&f, &one, "saved");
     assert!(report.flag("saved"));
-    assert_eq!(report.text("next"), "make your change, then mr save");
+    assert_eq!(report.text("next"), "make your change, then ccwuji save");
     assert_eq!(report.number("attempt"), 1);
     assert_eq!(report.text("branch"), "try/core/task/1");
     assert!(report.lines().contains("try/core/task/1"));

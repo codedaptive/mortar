@@ -15,7 +15,7 @@ fn plain_join_rebase_reads_no_folder_tree_without_mutation_before_and_after_its_
     assert_eq!(pending.record.op_id, rebase[1].record.op_id); assert!(pending.values.is_empty());
     let status = f.status();
     assert_eq!(status.text("stalled_from"), old.as_str()); assert_eq!(status.text("stalled_to"), new.as_str());
-    assert_eq!(status.text("next"), "mr join");
+    assert_eq!(status.text("next"), "ccwuji join");
     assert_eq!(f.observe(), before);
     assert!(!f.request.join("src/upstream").exists());
 

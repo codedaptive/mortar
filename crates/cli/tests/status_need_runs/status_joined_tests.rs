@@ -1,10 +1,10 @@
-//! status joined: `mr status` reports joined only when the folder's saved work is the joined request tip's.
-//! Work snapshotted after a join (`mr snapshot`) but never saved to the request branch is unsaved and not joined,
-//! next mr save (a snapshot is not a save);
-//! a join with nothing new since, and a formatted save (the formatter set by `mr init --replace`) then a join, stay
+//! status joined: `ccwuji status` reports joined only when the folder's saved work is the joined request tip's.
+//! Work snapshotted after a join (`ccwuji snapshot`) but never saved to the request branch is unsaved and not joined,
+//! next ccwuji save (a snapshot is not a save);
+//! a join with nothing new since, and a formatted save (the formatter set by `ccwuji init --replace`) then a join, stay
 //! joined, next "wait for the zone's tests".
 //! Status reads only: refs, index, record, op log and files are unchanged by it (observe::status_at).
-//! Every step drives the mortar binary as a child in a throwaway repository, reaching the
+//! Every step drives the ccwuji binary as a child in a throwaway repository, reaching the
 //! snapshot, join, folders and oplog crates below cli through it; the cli lane owns it. More status
 //! tests are in status.rs.
 
@@ -15,7 +15,7 @@ use crate::support::{Fixture, SNAP};
 use crate::support::script;
 use gitio::Oid;
 
-/// `mr snapshot` in the request folder as the harness runs it (actor core/task): the folder's work goes to its
+/// `ccwuji snapshot` in the request folder as the harness runs it (actor core/task): the folder's work goes to its
 /// snapshot ref without a save to the request branch. Returns its report's commit and whether it was written.
 fn snapshot_only(f: &Fixture) -> (Oid, bool) {
     let report = f.report(&["--json", "--actor", "core/task", "snapshot"], "snapshot", 0, "snapshotted");
@@ -37,7 +37,7 @@ fn snapshot_only_work_after_a_join_is_not_joined() {
     // A snapshot is not a save: the folder's tree is the snapshot's, not the tip's, so it reads unsaved.
     let report = status(&f, "unsaved");
     assert!(!report.flag("saved")); assert!(!report.flag("joined"));
-    assert_eq!(report.text("next"), "mr save \"<sentence>\"");
+    assert_eq!(report.text("next"), "ccwuji save \"<sentence>\"");
     assert_eq!(f.head(), tip);
 }
 
@@ -52,14 +52,15 @@ fn joined_with_nothing_new_stays_joined() {
 
 // An exec bit: only the test whose formatter is a #!/bin/sh script uses it.
 #[cfg(unix)]
-/// `mr init --replace` with the fixture's config written out as flags (Fixture::new's values), plus the formatter:
+/// `ccwuji init --replace` with the fixture's config written out as flags (Fixture::new's values), plus the formatter:
 /// formatter is the one key that changes.
 fn set_formatter(f: &Fixture, formatter: &str) {
     let report = f.report(&["--json", "--actor", "harness", "init", "--origin", "main", "--integration", "integration",
         "--remote", "origin", "--zone", "core=src,sub", "--root-file", "root.txt", "--build-dir", "d/",
         "--cap-bytes", &snapshot::DEFAULT_SIZE_CAP.to_string(), "--floor-bytes", "0", "--formatter", formatter, "--formatter-timeout", "30", "--replace"],
         "init", 0, "replaced");
-    assert!(report.lines().ends_with("; changed: formatter"), "{}", report.lines());
+    // The first line names what changed; the fixture sets no evidence rule, so a line saying so follows it.
+    assert!(report.lines().lines().next().is_some_and(|line| line.ends_with("; changed: formatter")), "{}", report.lines());
 }
 
 // An exec bit: the formatter is a #!/bin/sh script made by support's script.

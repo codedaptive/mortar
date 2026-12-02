@@ -1,26 +1,27 @@
-//! skill_path: spec 07 item 5's table, global under HOME and local under the project.
+//! skill_path: spec 07 item 4's table, global under HOME and local under the project.
 
 use std::path::{Path, PathBuf};
 
 use super::{skill_path, SkillLocation, HARNESSES};
 
-const HOME: &str = "/home/ana";
-const PROJECT: &str = "/work/repo";
-
-fn path_for(index: usize, location: SkillLocation) -> PathBuf {
-    skill_path(&HARNESSES[index], location, Path::new(HOME), Path::new(PROJECT))
+fn under(base: &str, parts: &[&str]) -> PathBuf {
+    parts.iter().fold(PathBuf::from(base), |path, part| path.join(part))
 }
 
 #[test]
-fn global_paths_are_under_home() {
-    assert_eq!(path_for(0, SkillLocation::Global), PathBuf::from("/home/ana/.claude/skills/mortar/SKILL.md"));
-    assert_eq!(path_for(1, SkillLocation::Global), PathBuf::from("/home/ana/.agents/skills/mortar/SKILL.md"));
-    assert_eq!(path_for(2, SkillLocation::Global), PathBuf::from("/home/ana/.cursor/skills/mortar/SKILL.md"));
-}
-
-#[test]
-fn local_paths_are_under_the_project() {
-    assert_eq!(path_for(0, SkillLocation::Local), PathBuf::from("/work/repo/.claude/skills/mortar/SKILL.md"));
-    assert_eq!(path_for(1, SkillLocation::Local), PathBuf::from("/work/repo/.agents/skills/mortar/SKILL.md"));
-    assert_eq!(path_for(2, SkillLocation::Local), PathBuf::from("/work/repo/.cursor/skills/mortar/SKILL.md"));
+fn skill_path_is_under_home_or_the_project() {
+    let (home, project) = ("/home/ana", "/work/repo");
+    let rows = [
+        (0, SkillLocation::Global, under(home, &[".claude", "skills", "ccwuji", "SKILL.md"])),
+        (1, SkillLocation::Global, under(home, &[".agents", "skills", "ccwuji", "SKILL.md"])),
+        (2, SkillLocation::Global, under(home, &[".cursor", "skills", "ccwuji", "SKILL.md"])),
+        (0, SkillLocation::Local, under(project, &[".claude", "skills", "ccwuji", "SKILL.md"])),
+        (1, SkillLocation::Local, under(project, &[".agents", "skills", "ccwuji", "SKILL.md"])),
+        (2, SkillLocation::Local, under(project, &[".cursor", "skills", "ccwuji", "SKILL.md"])),
+    ];
+    for (index, location, expected) in rows {
+        let got = skill_path(&HARNESSES[index], location, Path::new(home), Path::new(project));
+        assert_eq!(got, expected, "harness {index}, {location:?}");
+        assert_eq!(got.to_str(), expected.to_str(), "harness {index}, {location:?}: separators");
+    }
 }

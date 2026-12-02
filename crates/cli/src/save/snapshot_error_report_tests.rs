@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use gitio::{GitError, Oid};
-use oplog::{ChangeIdError, MortarTrailerError, OpPhase, OpRecord, OpResult, OplogError};
+use oplog::{ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use super::snapshot_error_report;
@@ -102,13 +102,13 @@ fn a_path_that_is_not_utf8_is_refused_naming_the_file() {
 
 #[test]
 fn a_moved_snapshot_ref_is_busy_and_nothing_moved() {
-    let stale = OpResult::Stale { refname: "refs/mortar/snap/core/fix-1".to_string(), actual: Some(oid()) };
+    let stale = OpResult::Stale { refname: "refs/wuji/snap/core/fix-1".to_string(), actual: Some(oid()) };
     assert_eq!(
         snapshot_error_report(&SnapshotError::RefMoved(record(Some(stale)))),
         report(
             ExitCode::Busy,
             "busy",
-            &["the snapshot ref refs/mortar/snap/core/fix-1 moved while snapshot ran; nothing moved"],
+            &["the snapshot ref refs/wuji/snap/core/fix-1 moved while snapshot ran; nothing moved"],
             None,
             "repeat the same command later",
         )
@@ -192,8 +192,8 @@ fn an_index_not_set_is_a_failure_naming_the_commit() {
 
 #[test]
 fn a_trailers_error_is_a_failure_in_the_clis_words() {
-    let error = SnapshotError::Trailers(MortarTrailerError::Git(git_error()));
-    assert_eq!(snapshot_error_report(&error), failed("HEAD's Mortar trailers could not be read"));
+    let error = SnapshotError::Trailers(WujiTrailerError::Git(git_error()));
+    assert_eq!(snapshot_error_report(&error), failed("HEAD's Wuji trailers could not be read"));
 }
 
 #[test]
@@ -213,7 +213,7 @@ fn a_bad_sentence_is_a_failure_naming_its_reason() {
 fn a_head_without_a_change_id_is_a_failure_naming_the_commit() {
     assert_eq!(
         snapshot_error_report(&SnapshotError::ChangeIdMissing { head: oid() }),
-        failed("HEAD 0123456789abcdef0123456789abcdef01234567 carries no Mortar-Change-Id")
+        failed(&format!("HEAD 0123456789abcdef0123456789abcdef01234567 carries no {WUJI_CHANGE_ID_KEY}"))
     );
 }
 
@@ -231,7 +231,7 @@ fn no_arm_prints_an_inner_errors_display() {
     let errors = [
         SnapshotError::Git(git_error()),
         SnapshotError::IndexNotSet { commit: oid(), error: git_error() },
-        SnapshotError::Trailers(MortarTrailerError::Git(git_error())),
+        SnapshotError::Trailers(WujiTrailerError::Git(git_error())),
         SnapshotError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() }),
         SnapshotError::ChangeId(ChangeIdError::Malformed { text: "abc".to_string(), reason: "too short".to_string() }),
         SnapshotError::FileSize { path: PathBuf::from("data/loop"), error: std::io::Error::other("io text 7731") },

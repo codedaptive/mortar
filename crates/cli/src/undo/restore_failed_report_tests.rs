@@ -1,5 +1,5 @@
 //! restore_failed_report: restore_join_state refused after the oplog undo moved the ref; every error is a
-//! refusal naming both ops, then why, with mr undo next to finish the restore.
+//! refusal naming both ops, then why, with ccwuji undo next to finish the restore.
 //! Unit tests: restore_failed_report builds its why lines by calling undo::restore_why, which is pure on these
 //! errors, directly. Git failing, a_git_failure_is_a_refusal_too, runs gitio's GitError Display, exported, pure and
 //! below cli.
@@ -13,7 +13,7 @@ use gitio::{GitError, Oid};
 use super::restore_failed_report;
 use crate::report::{ExitCode, OutValue, Report};
 
-const STATE: &str = "/w/.git/mortar-join.json";
+const STATE: &str = "/w/.git/wuji-join.json";
 const FIRST: &str = "op op-7 was undone by op op-12; the paused join was not put back";
 
 fn refused(why: &[&str]) -> Report {
@@ -25,7 +25,7 @@ fn refused(why: &[&str]) -> Report {
         outcome: "refused".to_string(),
         lines,
         owner: None,
-        next: "mr undo".to_string(),
+        next: "ccwuji undo".to_string(),
         fields: vec![
             ("undone_op".to_string(), OutValue::Text("op-7".to_string())),
             ("undo_op".to_string(), OutValue::Text("op-12".to_string())),
@@ -56,28 +56,28 @@ fn another_paused_join_is_refused() {
     let error = JoinRunError::StatePresent { state: PathBuf::from(STATE) };
     assert_eq!(
         failed(error),
-        refused(&["/w/.git/mortar-join.json holds another paused join, which undo never overwrites"])
+        refused(&["/w/.git/wuji-join.json holds another paused join, which undo never overwrites"])
     );
 }
 
 #[test]
-fn a_state_file_mortar_did_not_write_is_refused_and_kept() {
+fn a_state_file_wuji_did_not_write_is_refused_and_kept() {
     let error = JoinRunError::StateCorrupt { path: PathBuf::from(STATE), reason: "no commit".to_string() };
     assert_eq!(
         failed(error),
-        refused(&["/w/.git/mortar-join.json is not a paused-join file mortar wrote: no commit", "the file is kept"])
+        refused(&["/w/.git/wuji-join.json is not a paused-join file Wuji wrote: no commit", "the file is kept"])
     );
 }
 
 #[test]
 fn disk_errors_are_refusals_too() {
     let read = JoinRunError::StateRead { path: PathBuf::from(STATE), source: io::Error::other("boom") };
-    assert_eq!(failed(read), refused(&["/w/.git/mortar-join.json could not be read: boom"]));
+    assert_eq!(failed(read), refused(&["/w/.git/wuji-join.json could not be read: boom"]));
     let write = JoinRunError::StateWrite {
         path: PathBuf::from(STATE),
         source: io::Error::new(io::ErrorKind::NotFound, "gone"),
     };
-    assert_eq!(failed(write), refused(&["/w/.git/mortar-join.json could not be written: gone"]));
+    assert_eq!(failed(write), refused(&["/w/.git/wuji-join.json could not be written: gone"]));
 }
 
 #[test]

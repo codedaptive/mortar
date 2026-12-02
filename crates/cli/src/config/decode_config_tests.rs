@@ -1,8 +1,9 @@
-//! decode_config: the inverse of encode_config over many configs, and one refusal per rule, by key.
+//! decode_config: the inverse of encode_config over many configs, a config without the two optional keys, and one
+//! refusal per rule, by key.
 
 use std::collections::BTreeMap;
 
-use super::{decode_config, encode_config, Config, ConfigError, FormatterConfig, ZoneConfig};
+use super::{decode_config, encode_config, Config, ConfigError, EvidenceRule, FormatterConfig, ZoneConfig};
 
 fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| s.to_string()).collect()
@@ -48,6 +49,8 @@ fn configs() -> Vec<Config> {
         cap_bytes: 0,
         floor_bytes: 0,
         formatter: None,
+        evidence: None,
+        save_refuse: None,
     };
     let mut full = base.clone();
     full.origin_branch = "trunk/ü \"q\"".to_string();
@@ -58,10 +61,18 @@ fn configs() -> Vec<Config> {
     full.cap_bytes = u64::MAX;
     full.floor_bytes = 5368709120;
     full.formatter = Some(FormatterConfig { command: strings(&["fmt"]), timeout_seconds: 0 });
+    full.evidence = Some(EvidenceRule { land: strings(&["approval"]), publish: strings(&["ccjin-proven", "x"]) });
+    full.save_refuse = Some(strings(&["**/.env", "a b"]));
     let mut other = base.clone();
     other.remote = "up\\stream".to_string();
     other.formatter = Some(FormatterConfig { command: strings(&["a", "-b", "c d"]), timeout_seconds: 600 });
-    vec![base, full, other]
+    other.evidence = Some(EvidenceRule { land: Vec::new(), publish: Vec::new() });
+    other.save_refuse = Some(Vec::new());
+    let mut rule_only = base.clone();
+    rule_only.evidence = Some(EvidenceRule { land: Vec::new(), publish: strings(&["ccjin-proven"]) });
+    let mut patterns_only = base.clone();
+    patterns_only.save_refuse = Some(strings(&["*.key"]));
+    vec![base, full, other, rule_only, patterns_only]
 }
 
 #[test]
@@ -91,8 +102,22 @@ fn keys_in_any_order_with_whitespace() {
             cap_bytes: 2,
             floor_bytes: 1,
             formatter: Some(FormatterConfig { command: strings(&["f"]), timeout_seconds: 3 }),
+            evidence: None,
+            save_refuse: None,
         })
     );
+}
+
+#[test]
+fn a_config_without_evidence_or_save_refuse_has_neither() {
+    let config = decode_config(&with("", "")).map_err(|e| e.reason);
+    assert_eq!(config.as_ref().map(|c| (c.evidence.clone(), c.save_refuse.clone())), Ok((None, None)));
+}
+
+#[test]
+fn save_refuse_refusals() {
+    assert_eq!(reason(&with("formatter", r#"null,"save_refuse":null"#)), "save_refuse is not an array of strings");
+    assert_eq!(reason(&with("formatter", r#"null,"save_refuse":[1]"#)), "save_refuse item 0 is not a string");
 }
 
 #[test]

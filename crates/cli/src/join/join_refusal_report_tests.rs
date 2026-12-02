@@ -47,7 +47,7 @@ fn a_protected_zone_move_is_the_zone_coordinators() {
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "refused");
     assert_eq!(report.owner.as_deref(), Some("the zone's coordinator"));
-    assert_eq!(report.next, "ask the zone's coordinator why refs/heads/zone/core moved, then mr join");
+    assert_eq!(report.next, "ask the zone's coordinator why refs/heads/zone/core moved, then ccwuji join");
     assert!(report.fields.is_empty());
     assert_eq!(report.lines.len(), 1);
     // Pins the line up to the ancestor clause; the tail after it is oplog's wording and is not pinned.
@@ -70,7 +70,7 @@ fn a_missing_zone_is_the_zone_coordinators() {
         refused(
             "zone ref refs/heads/zone/core does not exist; join does not create it: make the zone folder first",
             "the zone's coordinator",
-            "have the zone made, then mr join",
+            "have the zone made, then ccwuji join",
         )
     );
 }
@@ -89,7 +89,7 @@ fn missing_zone_puts_the_preceding_move_first() {
                 "zone ref refs/heads/zone/core does not exist; join does not create it: make the zone folder first".to_string(),
             ],
             owner: Some("the zone's coordinator".to_string()),
-            next: "have the zone made, then mr join".to_string(), fields: Vec::new(),
+            next: "have the zone made, then ccwuji join".to_string(), fields: Vec::new(),
         }
     );
 }
@@ -97,7 +97,7 @@ fn missing_zone_puts_the_preceding_move_first() {
 #[test]
 fn state_write_failure_puts_the_preceding_move_first() {
     let error = JoinRunError::StateWrite {
-        path: PathBuf::from("/r/.git/mortar-join.json.tmp"),
+        path: PathBuf::from("/r/.git/wuji-join.json.tmp"),
         source: Error::new(ErrorKind::PermissionDenied, "denied"),
     };
     assert_eq!(
@@ -106,7 +106,7 @@ fn state_write_failure_puts_the_preceding_move_first() {
             verb: "join".to_string(), exit: ExitCode::Failure, outcome: "failed".to_string(),
             lines: vec![
                 "the snapshot ref moved as the work was saved first".to_string(),
-                "/r/.git/mortar-join.json.tmp: denied; mortar-join.json was not written and join moved no ref; check \
+                "/r/.git/wuji-join.json.tmp: denied; wuji-join.json was not written and join moved no ref; check \
                  that folder and its permissions, then run the command again".to_string(),
             ],
             owner: None, next: "repeat the same command".to_string(), fields: Vec::new(),
@@ -121,7 +121,7 @@ fn a_missing_request_is_this_requests() {
         refused(
             "request ref refs/heads/req/core/fix-1 does not exist; nothing to join",
             "this request",
-            "make the request folder again, then mr join",
+            "make the request folder again, then ccwuji join",
         )
     );
 }
@@ -148,16 +148,16 @@ fn a_state_path_is_renamed() {
     assert_eq!(
         join_refusal_report(&JoinRunError::StatePath(PathBuf::from("src/bad-name")), None),
         refused(
-            "conflicted path src/bad-name is not UTF-8, so mortar-join.json cannot record it; join moved no ref",
+            "conflicted path src/bad-name is not UTF-8, so wuji-join.json cannot record it; join moved no ref",
             "this request",
-            "rename that file to a UTF-8 name, then mr join",
+            "rename that file to a UTF-8 name, then ccwuji join",
         )
     );
 }
 
 #[test]
 fn commits_replay_cannot_take_are_rewritten() {
-    const NEXT: &str = "rewrite the request's commits as one-parent commits with author dates, then mr join";
+    const NEXT: &str = "rewrite the request's commits as one-parent commits with author dates, then ccwuji join";
     assert_eq!(
         join_refusal_report(&replay(JoinError::MergeCommit(oid())), None),
         refused(
@@ -199,7 +199,7 @@ fn other_replay_errors_are_failures() {
 #[test]
 fn a_state_write_error_is_a_failure_naming_it() {
     let error = JoinRunError::StateWrite {
-        path: PathBuf::from("/r/.git/mortar-join.json.tmp"),
+        path: PathBuf::from("/r/.git/wuji-join.json.tmp"),
         source: Error::new(ErrorKind::PermissionDenied, "denied"),
     };
     assert_eq!(
@@ -209,7 +209,7 @@ fn a_state_write_error_is_a_failure_naming_it() {
             exit: ExitCode::Failure,
             outcome: "failed".to_string(),
             lines: vec![
-                "/r/.git/mortar-join.json.tmp: denied; mortar-join.json was not written and join moved no ref; check \
+                "/r/.git/wuji-join.json.tmp: denied; wuji-join.json was not written and join moved no ref; check \
                  that folder and its permissions, then run the command again"
                     .to_string(),
             ],

@@ -16,7 +16,7 @@ fn hook(name: &str) -> String {
 
 /// The refusal line for one foreign hook.
 fn foreign(name: &str) -> String {
-    format!("{} is a hook Mortar did not write; Mortar never overwrites one", hook(name))
+    format!("{} is a hook Wuji did not write; Wuji never overwrites one", hook(name))
 }
 
 fn text(value: &str) -> OutValue {
@@ -51,7 +51,7 @@ fn a_foreign_reference_transaction_is_refused_naming_its_path() {
             lines: vec![foreign("reference-transaction")],
             owner: Some("the repository's own hooks".to_string()),
             next: format!(
-                "move {} aside or fold it into your own hook by hand, then mr guard install --actor <name>",
+                "move {} aside or fold it into your own hook by hand, then ccwuji guard install --actor <name>",
                 hook("reference-transaction")
             ),
             fields: vec![
@@ -83,8 +83,8 @@ fn both_hooks_foreign_name_both_and_the_next_names_reference_transaction() {
 }
 
 #[test]
-fn a_foreign_pre_push_beside_a_mortar_reference_transaction_is_refused() {
-    let report = guard_state_report(&state(Some(config_refs()), HookState::Mortar, HookState::Foreign), &config_refs());
+fn a_foreign_pre_push_beside_a_wuji_reference_transaction_is_refused() {
+    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Foreign), &config_refs());
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(
         report.lines,
@@ -94,7 +94,7 @@ fn a_foreign_pre_push_beside_a_mortar_reference_transaction_is_refused() {
 
 #[test]
 fn in_place_is_installed_naming_the_hooks_folder_and_branches() {
-    let report = guard_state_report(&state(Some(config_refs()), HookState::Mortar, HookState::Mortar), &config_refs());
+    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Wuji), &config_refs());
     assert_eq!(report.exit, ExitCode::Done);
     assert_eq!(report.outcome, "installed");
     assert_eq!(
@@ -105,7 +105,7 @@ fn in_place_is_installed_naming_the_hooks_folder_and_branches() {
         ]
     );
     assert_eq!(report.owner, None);
-    assert_eq!(report.next, "nothing to do: git now refuses moves of integration and main that Mortar did not make");
+    assert_eq!(report.next, "nothing to do: git now refuses moves of integration and main that Wuji did not make");
     assert_eq!(report.fields[3], ("origin_branch".to_string(), text("main")));
 }
 
@@ -118,13 +118,13 @@ fn an_untouched_repository_names_both_hooks_and_guard_json_missing() {
             exit: ExitCode::Done,
             outcome: "not-installed".to_string(),
             lines: vec![
-                "the guard is not installed in /r/.git/hooks as the Mortar config asks".to_string(),
+                "the guard is not installed in /r/.git/hooks as the Wuji config asks".to_string(),
                 "the reference-transaction hook is missing from /r/.git/hooks".to_string(),
                 "the pre-push hook is missing from /r/.git/hooks".to_string(),
                 "there is no guard.json, so the guard has no branches to check".to_string(),
             ],
             owner: None,
-            next: "mr guard install --actor <name>".to_string(),
+            next: "ccwuji guard install --actor <name>".to_string(),
             fields: vec![
                 ("hooks_dir".to_string(), text("/r/.git/hooks")),
                 ("reference_transaction".to_string(), text("missing")),
@@ -139,12 +139,12 @@ fn an_untouched_repository_names_both_hooks_and_guard_json_missing() {
 
 #[test]
 fn one_missing_hook_is_named_alone() {
-    let report = guard_state_report(&state(Some(config_refs()), HookState::Mortar, HookState::Missing), &config_refs());
+    let report = guard_state_report(&state(Some(config_refs()), HookState::Wuji, HookState::Missing), &config_refs());
     assert_eq!(report.outcome, "not-installed");
     assert_eq!(
         report.lines,
         vec![
-            "the guard is not installed in /r/.git/hooks as the Mortar config asks".to_string(),
+            "the guard is not installed in /r/.git/hooks as the Wuji config asks".to_string(),
             "the pre-push hook is missing from /r/.git/hooks".to_string(),
         ]
     );
@@ -154,7 +154,7 @@ fn one_missing_hook_is_named_alone() {
 fn a_guard_json_for_other_branches_names_both_sets() {
     let written = refs("main", "integration", "origin");
     let report = guard_state_report(
-        &state(Some(written), HookState::Mortar, HookState::Mortar),
+        &state(Some(written), HookState::Wuji, HookState::Wuji),
         &refs("release", "develop", "upstream"),
     );
     assert_eq!(report.exit, ExitCode::Done);
@@ -162,12 +162,12 @@ fn a_guard_json_for_other_branches_names_both_sets() {
     assert_eq!(
         report.lines,
         vec![
-            "the guard is not installed in /r/.git/hooks as the Mortar config asks".to_string(),
-            "guard.json guards refs/heads/integration and refs/heads/main and pushes to origin, but the Mortar config \
+            "the guard is not installed in /r/.git/hooks as the Wuji config asks".to_string(),
+            "guard.json guards refs/heads/integration and refs/heads/main and pushes to origin, but the Wuji config \
              names refs/heads/develop and refs/heads/release and pushes to upstream"
                 .to_string(),
         ]
     );
-    assert_eq!(report.next, "mr guard install --actor <name>");
+    assert_eq!(report.next, "ccwuji guard install --actor <name>");
     assert_eq!(report.fields[3], ("origin_branch".to_string(), text("main")));
 }

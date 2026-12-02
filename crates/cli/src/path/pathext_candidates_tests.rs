@@ -7,18 +7,18 @@ use super::pathext_candidates;
 
 #[test]
 fn pathext_candidates_follow_the_spec_rule() {
-    let default = vec!["mr.COM", "mr.EXE", "mr.BAT", "mr.CMD"];
+    let default = vec!["ccwuji.COM", "ccwuji.EXE", "ccwuji.BAT", "ccwuji.CMD"];
     let rows: Vec<(&str, Option<&str>, Vec<&str>)> = vec![
-        ("mr", None, default.clone()),
-        ("mr", Some(""), default.clone()),
-        ("mr", Some(";;"), default.clone()),
-        ("mr", Some(".EXE;.CMD"), vec!["mr.EXE", "mr.CMD"]),
-        ("mr", Some(".exe;;.Cmd"), vec!["mr.exe", "mr.Cmd"]),
-        ("mr.exe", Some(".COM;.EXE"), vec!["mr.exe"]),
-        ("mr.EXE", None, vec!["mr.EXE"]),
-        ("mr.Bat", None, vec!["mr.Bat"]),
-        ("mr.txt", Some(".EXE"), vec!["mr.txt.EXE"]),
-        ("mr.cmd", Some(".EXE"), vec!["mr.cmd.EXE"]),
+        ("ccwuji", None, default.clone()),
+        ("ccwuji", Some(""), default.clone()),
+        ("ccwuji", Some(";;"), default.clone()),
+        ("ccwuji", Some(".EXE;.CMD"), vec!["ccwuji.EXE", "ccwuji.CMD"]),
+        ("ccwuji", Some(".exe;;.Cmd"), vec!["ccwuji.exe", "ccwuji.Cmd"]),
+        ("ccwuji.exe", Some(".COM;.EXE"), vec!["ccwuji.exe"]),
+        ("ccwuji.EXE", None, vec!["ccwuji.EXE"]),
+        ("ccwuji.Bat", None, vec!["ccwuji.Bat"]),
+        ("ccwuji.txt", Some(".EXE"), vec!["ccwuji.txt.EXE"]),
+        ("ccwuji.cmd", Some(".EXE"), vec!["ccwuji.cmd.EXE"]),
     ];
     for (name, pathext, expected) in rows {
         assert_eq!(

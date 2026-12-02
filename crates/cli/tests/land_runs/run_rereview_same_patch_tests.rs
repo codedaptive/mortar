@@ -1,7 +1,7 @@
 //! Rereview reports same-patch squashes and leaves the review decision to the caller.
-//! Drives the mortar binary against throwaway repositories.
+//! Drives the ccwuji binary against throwaway repositories.
 
-use super::run_rereview_tests::{commit_on, mortar, repo, squash_in_setup};
+use super::run_rereview_tests::{ccwuji, commit_on, repo, squash_in_setup};
 use crate::json::check;
 
 #[test]
@@ -14,7 +14,7 @@ fn a_remake_on_a_moved_origin_with_the_same_change_is_same_patch() {
     assert_eq!(new.change_id, reviewed.change_id);
     assert_ne!(new.commit, reviewed.commit);
 
-    let output = mortar(&root, &["--actor", "accept", "--json", "rereview", reviewed.commit.as_str(), new.commit.as_str()]);
+    let output = ccwuji(&root, &["--actor", "accept", "--json", "rereview", reviewed.commit.as_str(), new.commit.as_str()]);
     let report = check(output, "rereview", 0, "same-patch");
     assert!(report.flag("same_patch"));
     assert_eq!(report.text("reviewed"), reviewed.commit.as_str());
@@ -36,7 +36,7 @@ fn identical_commits_are_same_patch() {
     let reviewed = squash_in_setup(&root, "a");
     let id = reviewed.commit.as_str();
 
-    let output = mortar(&root, &["--actor", "accept", "--json", "rereview", id, id]);
+    let output = ccwuji(&root, &["--actor", "accept", "--json", "rereview", id, id]);
     let report = check(output, "rereview", 0, "same-patch");
     assert!(report.flag("same_patch"));
     assert_eq!(report.text("reviewed"), id);

@@ -4,7 +4,7 @@
 use super::{LockNeed, VerbKind};
 
 /// `usage` is the verb's whole usage line, shown as the next step of its usage error. `needs_config`: the
-/// verb refuses without `<common>/mortar/config.json`.
+/// verb refuses without `<common>/wuji/config.json`.
 #[derive(Debug, PartialEq, Eq)]
 pub struct VerbSpec {
     pub name: &'static str,

@@ -1,4 +1,4 @@
-//! run_withdraw: `mr withdraw <zone>`, a configured zone's squash withdrawn before it lands, its squash ref deleted
+//! run_withdraw: `ccwuji withdraw <zone>`, a configured zone's squash withdrawn before it lands, its squash ref deleted
 //! under the land lock. --key names the lock holder only, never passed to the op log: land's withdraw draws its own
 //! op key per attempt, and a repeat answers Absent.
 //! No sibling test: it takes a real lock and runs git, the op log and land; parse_withdraw_args_tests,

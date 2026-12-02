@@ -1,4 +1,4 @@
-//! The report of an `mr publish` that land's publish_with_push answered, with `pushed` on every answer (land's: true
+//! The report of a `ccwuji publish` that land's publish_with_push answered, with `pushed` on every answer (land's: true
 //! only when this publish's push intent closed done, so the published commit is on the remote by this publish's push
 //! or an earlier one of this landing's).
 
@@ -12,19 +12,19 @@ use crate::report::{ExitCode, OutValue, Report};
 
 const VERB: &str = "publish";
 
-/// `pushed` is land's PublishOutcome's; `push` is false for `mr publish --no-push`. Every answer carries the field
+/// `pushed` is land's PublishOutcome's; `push` is false for `ccwuji publish --no-push`. Every answer carries the field
 /// pushed (a boolean).
 /// `zones` are the published batch's zones in landing order, read before land removed the state (empty when it was
 /// already gone).
 /// - Published: exit 0 "published", the landing state and the squash refs removed (removed_line); field origin. When
 ///   pushed, its line says the remote's and the local origin branch are at `origin`; otherwise it names only the local
-///   origin branch and says this publish pushed nothing to the remote. Next names `mr after-publish` for each zone
+///   origin branch and says this publish pushed nothing to the remote. Next names `ccwuji after-publish` for each zone
 ///   (after_publish_next).
 /// - OriginMoved: exit 3 "origin-moved", nothing published; the local origin branch and integration are on `found`,
 ///   the squash kept, and `folder` (the integration folder moved onto `found`, if any) is named. Push on: someone
 ///   else moved the remote's origin branch to `found`, owned by whoever pushed it. Push off: someone else moved the
 ///   local origin branch to `found`, nothing was fetched, owned by whoever moved it. Next lands the squash again onto
-///   `found` with `mr land <commit>`, then publishes with the same setting. Fields found, integration (also
+///   `found` with `ccwuji land <commit>`, then publishes with the same setting. Fields found, integration (also
 ///   `found`) and folder (its path, or null).
 /// - NothingToPublish: exit 0 "nothing-to-publish", no landing waiting.
 pub fn publish_report(
@@ -85,12 +85,12 @@ fn removed_line(zones: &[String]) -> String {
     }
 }
 
-/// Published's next: `mr after-publish` for each zone in landing order; with no zones read, the general form.
+/// Published's next: `ccwuji after-publish` for each zone in landing order; with no zones read, the general form.
 fn after_publish_next(zones: &[String]) -> String {
     if zones.is_empty() {
-        return "mr after-publish <zone> --actor <name> for each zone this landing published".to_string();
+        return "ccwuji after-publish <zone> --actor <name> for each zone this landing published".to_string();
     }
-    zones.iter().map(|zone| format!("mr after-publish {zone} --actor <name>")).collect::<Vec<_>>().join(", then ")
+    zones.iter().map(|zone| format!("ccwuji after-publish {zone} --actor <name>")).collect::<Vec<_>>().join(", then ")
 }
 
 /// OriginMoved's report without the pushed field: push on names the remote's origin branch, push off the local one.
@@ -101,7 +101,7 @@ fn origin_moved(found: &Oid, push: bool, refs: &LandRefs, folder: Option<&Path>)
         (
             format!("someone else moved {remote}'s {origin_branch} to {found}; nothing was published"),
             format!("whoever pushed {found} to {remote}"),
-            "mr publish --actor <name>",
+            "ccwuji publish --actor <name>",
         )
     } else {
         (
@@ -110,7 +110,7 @@ fn origin_moved(found: &Oid, push: bool, refs: &LandRefs, folder: Option<&Path>)
                  fetched"
             ),
             format!("whoever moved the local {origin_branch} to {found}"),
-            "mr publish --no-push --actor <name>",
+            "ccwuji publish --no-push --actor <name>",
         )
     };
     Report {
@@ -123,7 +123,7 @@ fn origin_moved(found: &Oid, push: bool, refs: &LandRefs, folder: Option<&Path>)
             integration_folder_line(folder, found),
         ],
         owner: Some(owner),
-        next: format!("land the change's squash again onto {found}: mr land <commit> --actor <name>, then {repeat}"),
+        next: format!("land the change's squash again onto {found}: ccwuji land <commit> --actor <name>, then {repeat}"),
         fields: vec![
             ("found".to_string(), OutValue::Text(found.to_string())),
             ("integration".to_string(), OutValue::Text(found.to_string())),

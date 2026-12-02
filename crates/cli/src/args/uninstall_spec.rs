@@ -1,4 +1,4 @@
-//! The verb table's entry for `mr uninstall`.
+//! The verb table's entry for `ccwuji uninstall`.
 //! A bare const; verbs_setup_tests covers it.
 
 use super::{LockNeed, VerbKind, VerbSpec};
@@ -8,5 +8,5 @@ pub const UNINSTALL_SPEC: VerbSpec = VerbSpec {
     kind: VerbKind::Setup,
     lock: LockNeed::NoLock,
     needs_config: false,
-    usage: "mr uninstall [--json]",
+    usage: "ccwuji uninstall [--json]",
 };

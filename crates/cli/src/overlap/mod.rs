@@ -1,4 +1,4 @@
-//! `mr overlap <zone>`: its words, its reports, the git reads its answer replaces, and its runner.
+//! `ccwuji overlap <zone>`: its words, its reports, the git reads its answer replaces, and its runner.
 
 mod overlap_error_report;
 mod overlap_queries;

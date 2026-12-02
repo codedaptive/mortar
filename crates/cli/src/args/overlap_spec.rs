@@ -1,4 +1,4 @@
-//! The verb table's entry for `mr overlap`.
+//! The verb table's entry for `ccwuji overlap`.
 //! A bare const; verbs_tests covers it.
 
 use super::{LockNeed, VerbKind, VerbSpec};
@@ -8,5 +8,5 @@ pub const OVERLAP_SPEC: VerbSpec = VerbSpec {
     kind: VerbKind::Harness,
     lock: LockNeed::NoLock,
     needs_config: true,
-    usage: "mr overlap <zone> --actor <name> [--json]",
+    usage: "ccwuji overlap <zone> --actor <name> [--json]",
 };

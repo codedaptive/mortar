@@ -11,7 +11,7 @@ use crate::report::{ExitCode, OutValue, Report};
 const COMMIT: &str = "1111111111111111111111111111111111111111";
 const CHANGE: &str = "kkkkllllmmmmnnnnooooppppqqqqrrrr";
 const NEW_SQUASH: &str =
-    "mr squash core --actor <name> makes a new squash, with a new change ID, when the zone is ready for review";
+    "ccwuji squash core --actor <name> makes a new squash, with a new change ID, when the zone is ready for review";
 
 fn done(outcome: &str, lines: &[&str], next: &str, withdrawn: OutValue, change_id: OutValue) -> Report {
     Report {
@@ -44,7 +44,7 @@ fn each_answer_is_its_report() {
                 &[
                     "withdrew zone core's squash: commit 1111111111111111111111111111111111111111 (change \
                      kkkkllllmmmmnnnnooooppppqqqqrrrr)",
-                    "refs/mortar/squash/core is deleted; no other ref moved",
+                    "refs/wuji/squash/core is deleted; no other ref moved",
                 ],
                 NEW_SQUASH,
                 OutValue::Text(COMMIT.to_string()),
@@ -58,7 +58,7 @@ fn each_answer_is_its_report() {
                 "withdrawn",
                 &[
                     "withdrew zone core's squash: commit 1111111111111111111111111111111111111111 (no change ID)",
-                    "refs/mortar/squash/core is deleted; no other ref moved",
+                    "refs/wuji/squash/core is deleted; no other ref moved",
                 ],
                 NEW_SQUASH,
                 OutValue::Text(COMMIT.to_string()),
@@ -70,7 +70,7 @@ fn each_answer_is_its_report() {
             WithdrawAnswer::Absent,
             done(
                 "nothing-to-withdraw",
-                &["zone core has no squash at refs/mortar/squash/core; nothing was written"],
+                &["zone core has no squash at refs/wuji/squash/core; nothing was written"],
                 "nothing to do",
                 OutValue::Null,
                 OutValue::Null,

@@ -1,4 +1,4 @@
-//! The user's switch for the "[mr] tokens saved" line.
+//! The user's switch for the "[ccwuji] tokens saved" line.
 
 use oplog::{parse_json, JsonValue};
 

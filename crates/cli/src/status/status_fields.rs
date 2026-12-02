@@ -1,4 +1,4 @@
-//! status_fields: the --json members of `mr status`, in a fixed order.
+//! status_fields: the --json members of `ccwuji status`, in a fixed order.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

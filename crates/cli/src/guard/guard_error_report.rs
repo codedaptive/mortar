@@ -1,4 +1,5 @@
-//! The report of an `mr guard` that land's guard_install or guard_status stopped, in the cli's own words: land's
+//! The report of a guard step that land's guard_install, guard_status or rewrite_old_guard_hooks stopped, in the
+//! cli's own words (the rename's hook step is reported under the verb that runs it, shell/hook_step_report): land's
 //! and gitio's Display texts are never printed.
 //! The Git case is an integration test to write (not written here): it needs git itself to fail to name
 //! the hooks folder or common dir, and checks the cli's words are printed, not gitio's.
@@ -12,11 +13,11 @@ const VERB: &str = "guard";
 const IO_REPEAT: &str = "what was already written is the guard's own and harmless; a repeat writes only what is \
                          missing or different";
 
-/// - ForeignHook { path }: exit 3 Refused, outcome "foreign-hook", lines "<path> is a hook Mortar did not write;
-///   Mortar never overwrites one" and "nothing was written", owner "the repository's own hooks", next moving `path`
-///   aside, then `mr guard install --actor <name>` (foreign_hook_report). Fields: none.
+/// - ForeignHook { path }: exit 3 Refused, outcome "foreign-hook", lines "<path> is a hook Wuji did not write;
+///   Wuji never overwrites one" and "nothing was written", owner "the repository's own hooks", next moving `path`
+///   aside, then `ccwuji guard install --actor <name>` (foreign_hook_report). Fields: none.
 /// - BadConfig { path, why }: exit 2 Usage (a configuration problem), outcome "bad-config", line "<path> is not a
-///   Mortar guard config: <why>", owner "the Mortar guard", next `mr guard install --actor <name>` (install
+///   Wuji guard config: <why>", owner "the Wuji guard", next `ccwuji guard install --actor <name>` (install
 ///   rewrites a guard.json whose bytes differ from the config's). Fields: none.
 /// - Io { path, error }: failure_report (exit 5, "failed", next "repeat the same command"), lines "reading or writing
 ///   <path> failed: <error>" and then that what was written is harmless and a repeat writes only what is missing
@@ -33,9 +34,9 @@ pub fn guard_error_report(error: &GuardError) -> Report {
             verb: VERB.to_string(),
             exit: ExitCode::Usage,
             outcome: "bad-config".to_string(),
-            lines: vec![format!("{} is not a Mortar guard config: {why}", path.display())],
-            owner: Some("the Mortar guard".to_string()),
-            next: "mr guard install --actor <name>".to_string(),
+            lines: vec![format!("{} is not a Wuji guard config: {why}", path.display())],
+            owner: Some("the Wuji guard".to_string()),
+            next: "ccwuji guard install --actor <name>".to_string(),
             fields: Vec::new(),
         },
         GuardError::Io { path, error } => {

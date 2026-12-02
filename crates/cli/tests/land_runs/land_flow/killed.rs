@@ -42,7 +42,7 @@ fn killed_verb_is_finished_once_by_the_plain_repeat(verb: &str) {
     let outcome = match verb { "land" => "landed", "back-out" => "nothing-to-back-out", "publish" => "nothing-to-publish", _ => unreachable!() };
     let r = s.run(verb, word, 0, outcome); s.assert_finished(&r, &old, &tip);
     s.assert_clean_at(&tip, if verb == "land" { b"zone work\n" } else if verb == "back-out" { b"base\n" } else { b"remote work\n" });
-    assert!(!s.f.common.join("mortar/locks/land.lock").exists());
+    assert!(!s.f.common.join("wuji/locks/land.lock").exists());
     assert_eq!(s.f.records().iter().filter(|r| r.kind == kind && r.phase == OpPhase::Done).count(), 1);
     let before = s.observe(); s.run(verb, word, 0, outcome); assert_eq!(s.observe(), before);
 }

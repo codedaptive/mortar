@@ -1,4 +1,4 @@
-//! `mr bisect`'s words: two commits and --timeout before `--`, the test command after it.
+//! `ccwuji bisect`'s words: two commits and --timeout before `--`, the test command after it.
 
 use std::ffi::OsString;
 use std::path::PathBuf;

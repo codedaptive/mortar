@@ -1,7 +1,7 @@
-//! Step 0, the shell: proves the world, the `mr` runner and the kill path work, with `mr init` and `mr log`.
-//! The log is empty after the two inits because init records no op: it writes config.json only and moves no ref
-//! (crates/cli/src/init/run_init.rs writes only the config). Steps 3 and 4 check real records
-//! (the op log, after the kills and for the agent's actor).
+//! Step 0, the shell: proves the world, the `ccwuji` runner and the kill path work, with `ccwuji init` and
+//! `ccwuji log`. The log is empty after the two inits because init records no op: it writes config.json only and moves
+//! no ref (crates/cli/src/init/run_init.rs writes only the config). Steps 3 and 4 check real records (the op log, after
+//! the kills and for the agent's actor).
 
 use std::path::Path;
 
@@ -22,14 +22,14 @@ const UPDATE_REF: &str = "git -C \"$0\" update-ref refs/heads/accept-kill HEAD; 
 
 fn check_shell(world: &World, checks: &mut Checks) {
     check_repositories(world, checks);
-    for (did, outcome) in [("mr init in work", "written"), ("mr init again", "already-done")] {
-        let ran = world.mortar(&world.work, INIT);
+    for (did, outcome) in [("ccwuji init in work", "written"), ("ccwuji init again", "already-done")] {
+        let ran = world.ccwuji(&world.work, INIT);
         let ok = ran.code == Some(0) && ran.stdout.contains(&format!("\"outcome\":\"{outcome}\""));
         checks.check(did, ok, &format!("{}; {}", ran.seen(), ran.stdout.trim()));
     }
-    let log = world.mortar(&world.work, &["log", "--json"]);
+    let log = world.ccwuji(&world.work, &["log", "--json"]);
     let (ok, saw) = empty_log(log.code, &log.stdout);
-    checks.check("mr log --json in work after init", ok, &saw);
+    checks.check("ccwuji log --json in work after init", ok, &saw);
     for (crash, want) in [(Crash::Before, ""), (Crash::After, world.base.as_str())] {
         check_kill(world, checks, crash, want);
     }

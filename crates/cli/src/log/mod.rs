@@ -1,4 +1,4 @@
-//! `mr log`: its filters, the records they keep, their --json encoding, its lines and
+//! `ccwuji log`: its filters, the records they keep, their --json encoding, its lines and
 //! report, and its runner.
 
 mod encoded_records;

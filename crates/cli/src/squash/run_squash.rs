@@ -1,5 +1,5 @@
-//! run_squash: `mr squash <zone> [--message <text>]`, a configured zone's changes squashed onto origin as one commit
-//! at refs/mortar/squash/<zone> under the land lock, its message led by the caller's text when one is given, with
+//! run_squash: `ccwuji squash <zone> [--message <text>]`, a configured zone's changes squashed onto origin as one commit
+//! at refs/wuji/squash/<zone> under the land lock, its message led by the caller's text when one is given, with
 //! the repository's pre-commit and commit-msg hooks run on that commit.
 //! --key names the lock holder only, never passed to the op log: repeat safety comes from land's answers (Same).
 //! No sibling test: it takes a real lock and runs git, the op log and land; parse_squash_args_tests,
@@ -7,7 +7,7 @@
 //! decisions. The integration tests crates/cli/tests/land_runs/run_squash_tests.rs (among them
 //! squash_hook_refusals_leave_squash_ref_unmoved) and run_squash_message_tests.rs cover it through the binary.
 //! Integration tests to write (not written here): the land lock held by a live pid,
-//! exit 4; without a config, exit 2, next mr init; the SquashError Git, Oplog, ChangeId, Trailers, OpFailed and
+//! exit 4; without a config, exit 2, next ccwuji init; the SquashError Git, Oplog, ChangeId, Trailers, OpFailed and
 //! OpRepeated texts when git or the op log fails for real; the acceptance checks of squash.
 
 use std::path::Path;

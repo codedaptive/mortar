@@ -60,7 +60,7 @@ fn plan_gives_its_reason() {
 fn record_gives_its_path_and_the_record_reason() {
     why(
         FolderError::Record { path: path("/w/a/.git"), error: RecordError { reason: "no key kind".to_string() } },
-        &["/w/a/.git: the folder record is not one Mortar writes: no key kind"],
+        &["/w/a/.git: the folder record is not one Wuji writes: no key kind"],
     );
 }
 
@@ -74,7 +74,7 @@ fn io_gives_its_path_and_the_io_text() {
 
 #[test]
 fn below_floor_gives_free_and_floor_and_never_a_sweep_figure() {
-    let sweep = SweepEstimate { bytes: 0, reason: Some("not measured by mr folder".to_string()) };
+    let sweep = SweepEstimate { bytes: 0, reason: Some("not measured by ccwuji folder".to_string()) };
     why(
         FolderError::BelowFloor(BelowFloor { free: 100, floor: 5000, sweep }),
         &["free disk 100 bytes is under the floor of 5000 bytes; nothing was made"],
@@ -101,7 +101,7 @@ fn different_folder_names_the_folder_already_there() {
 fn not_a_folder() {
     why(
         FolderError::NotAFolder { path: path("/w/a"), reason: "a file is there".to_string() },
-        &["/w/a is in the way and is not a Mortar folder: a file is there"],
+        &["/w/a is in the way and is not a Wuji folder: a file is there"],
     );
 }
 
@@ -117,7 +117,7 @@ fn branch_checked_out() {
 fn branch_exists() {
     why(
         FolderError::BranchExists { branch: "req/core/fix-1".to_string() },
-        &["branch req/core/fix-1 already exists at another commit, or Mortar did not make it at this one"],
+        &["branch req/core/fix-1 already exists at another commit, or Wuji did not make it at this one"],
     );
 }
 
@@ -170,7 +170,7 @@ fn orphan_without_snapshot() {
     why(
         FolderError::OrphanWithoutSnapshot { paths: vec![path("/w/tries/try-1")] },
         &[
-            "the attempt folder /w/tries/try-1 has lost its try branch, and Mortar holds no copy of it",
+            "the attempt folder /w/tries/try-1 has lost its try branch, and Wuji holds no copy of it",
             "nothing changed",
         ],
     );
@@ -299,13 +299,13 @@ fn removed_refs_left() {
         FolderError::RemovedRefsLeft {
             path: path("/w/fix"),
             branch: "refs/heads/req/core/fix-1".to_string(),
-            moved: "refs/mortar/snap/core/fix-1".to_string(),
+            moved: "refs/wuji/snap/core/fix-1".to_string(),
             at: Some(oid(C)),
         },
         &[
             "/w/fix was removed",
             &format!(
-                "ref refs/mortar/snap/core/fix-1 moved (now at {C}) before branch refs/heads/req/core/fix-1 and its \
+                "ref refs/wuji/snap/core/fix-1 moved (now at {C}) before branch refs/heads/req/core/fix-1 and its \
                  snapshot ref were deleted; both are left"
             ),
         ],
@@ -335,7 +335,7 @@ fn no_line_holds_a_next_step() {
     ];
     for error in errors {
         for line in folder_error_why(&error) {
-            assert!(!line.contains("next step") && !line.contains("mortar ") && !line.contains("mr "), "{line}");
+            assert!(!line.contains("next step") && !line.contains("ccwuji "), "{line}");
         }
     }
 }

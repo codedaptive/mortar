@@ -1,4 +1,4 @@
-//! The message of an `mr commit-files` commit when the caller gives no --message.
+//! The message of a `ccwuji commit-files` commit when the caller gives no --message.
 //! default_commit_message_tests covers it.
 
 use std::path::PathBuf;

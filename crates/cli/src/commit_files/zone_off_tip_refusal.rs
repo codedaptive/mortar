@@ -1,4 +1,4 @@
-//! The refusal of `mr commit-files` in a zone folder that cannot be shown to stand on its zone branch's tip.
+//! The refusal of `ccwuji commit-files` in a zone folder that cannot be shown to stand on its zone branch's tip.
 //! zone_off_tip_refusal_tests covers it.
 
 use std::path::Path;
@@ -16,7 +16,7 @@ use crate::zone_folder_move::ZoneOld;
 ///   index at no commit the branch has held does not tell it. A staged named path can hide a lag: a folder on an
 ///   older commit with a named path staged can match the tip with that path put on it, and committing onto the tip
 ///   would then overwrite the tip's own change to that path. It refuses with no refresh as the next step, since
-///   bring_zone_folder refuses the same state (NoZoneCommit); a run of mr commit-files stopped after staging its
+///   bring_zone_folder refuses the same state (NoZoneCommit); a run of ccwuji commit-files stopped after staging its
 ///   paths is told apart before this by the runner's pending marker. Next has the caller see with git diff what the
 ///   commit would change on the tip, and unstage the paths when that is only their own change.
 pub fn zone_off_tip_refusal(zone: &str, folder: &Path, tip: &Oid, old: &ZoneOld) -> Option<Report> {
@@ -25,7 +25,7 @@ pub fn zone_off_tip_refusal(zone: &str, folder: &Path, tip: &Oid, old: &ZoneOld)
         ZoneOld::AtTip => return None,
         ZoneOld::From(stands_on) => (
             format!("the zone folder {folder} stands on {stands_on}, not on zone/{zone}'s tip {tip}"),
-            format!("mr folder refresh {folder} --actor <name>, then mr commit-files again"),
+            format!("ccwuji folder refresh {folder} --actor <name>, then ccwuji commit-files again"),
         ),
         ZoneOld::NoMatch => (
             format!(
@@ -34,7 +34,7 @@ pub fn zone_off_tip_refusal(zone: &str, folder: &Path, tip: &Oid, old: &ZoneOld)
             ),
             format!(
                 "git diff zone/{zone} -- <path>... shows what the commit would change on the tip; if that is only \
-                 your change, git restore --staged -- <path>... and run mr commit-files again"
+                 your change, git restore --staged -- <path>... and run ccwuji commit-files again"
             ),
         ),
     };

@@ -25,7 +25,7 @@ pub fn guard_commit(world: &World, checks: &mut Checks, number: u8, branch: &str
     match ready {
         Ok(path) => {
             let commit: &[&str] = &["commit", "-q", "-m", "a commit the guard refuses"];
-            let why = format!("only Mortar moves {refname}");
+            let why = format!("only Wuji moves {refname}");
             guard_refused(world, checks, &did, (&path, commit), &why, &|| local_ref(world, &refname));
         }
         Err(why) => {

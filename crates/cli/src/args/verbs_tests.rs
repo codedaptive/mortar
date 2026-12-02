@@ -55,7 +55,7 @@ fn after_publish_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert!(after_publish.needs_config);
     assert_eq!(
         after_publish.usage,
-        "mr after-publish <zone> [--move <zone>]... --actor <name> [--key <operation key>] [--json]"
+        "ccwuji after-publish <zone> [--move <zone>]... --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -65,7 +65,7 @@ fn snapshot_is_a_harness_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(snapshot.kind, VerbKind::Harness);
     assert_eq!(snapshot.lock, LockNeed::Join);
     assert!(snapshot.needs_config);
-    assert_eq!(snapshot.usage, "mr snapshot --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(snapshot.usage, "ccwuji snapshot --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn overlap_is_a_harness_verb_without_lock_that_needs_the_config() {
     assert_eq!(overlap.kind, VerbKind::Harness);
     assert_eq!(overlap.lock, LockNeed::NoLock);
     assert!(overlap.needs_config);
-    assert_eq!(overlap.usage, "mr overlap <zone> --actor <name> [--json]");
+    assert_eq!(overlap.usage, "ccwuji overlap <zone> --actor <name> [--json]");
 }
 
 #[test]
@@ -83,7 +83,7 @@ fn disk_is_a_harness_verb_without_lock_that_needs_the_config() {
     assert_eq!(disk.kind, VerbKind::Harness);
     assert_eq!(disk.lock, LockNeed::NoLock);
     assert!(disk.needs_config);
-    assert_eq!(disk.usage, "mr disk --actor <name> [--json]");
+    assert_eq!(disk.usage, "ccwuji disk --actor <name> [--json]");
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn sweep_is_a_harness_verb_under_the_folders_lock_that_needs_the_config() {
     assert!(sweep.needs_config);
     assert_eq!(
         sweep.usage,
-        "mr sweep [--idle-days <n>] [--ref <full ref name>]... --actor <name> [--key <operation key>] [--json]"
+        "ccwuji sweep [--idle-days <n>] [--ref <full ref name>]... --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -104,7 +104,7 @@ fn back_out_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(back_out.kind, VerbKind::Harness);
     assert_eq!(back_out.lock, LockNeed::Land);
     assert!(back_out.needs_config);
-    assert_eq!(back_out.usage, "mr back-out --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(back_out.usage, "ccwuji back-out --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn publish_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(publish.kind, VerbKind::Harness);
     assert_eq!(publish.lock, LockNeed::Land);
     assert!(publish.needs_config);
-    assert_eq!(publish.usage, "mr publish [--no-push] --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(publish.usage, "ccwuji publish [--no-push] --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn would_merge_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert!(would_merge.needs_config);
     assert_eq!(
         would_merge.usage,
-        "mr would-merge <commit or change ID> [--with <commit or change ID>]... --actor <name> [--key <operation \
+        "ccwuji would-merge <commit or change ID> [--with <commit or change ID>]... --actor <name> [--key <operation \
          key>] [--json]"
     );
 }
@@ -135,7 +135,7 @@ fn land_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(land.kind, VerbKind::Harness);
     assert_eq!(land.lock, LockNeed::Land);
     assert!(land.needs_config);
-    assert_eq!(land.usage, "mr land <commit> --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(land.usage, "ccwuji land <commit> --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn rereview_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert!(rereview.needs_config);
     assert_eq!(
         rereview.usage,
-        "mr rereview <reviewed commit> <new commit> --actor <name> [--key <operation key>] [--json]"
+        "ccwuji rereview <reviewed commit> <new commit> --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -156,7 +156,7 @@ fn squash_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(squash.kind, VerbKind::Harness);
     assert_eq!(squash.lock, LockNeed::Land);
     assert!(squash.needs_config);
-    assert_eq!(squash.usage, "mr squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(squash.usage, "ccwuji squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -165,7 +165,7 @@ fn withdraw_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(withdraw.kind, VerbKind::Harness);
     assert_eq!(withdraw.lock, LockNeed::Land);
     assert!(withdraw.needs_config);
-    assert_eq!(withdraw.usage, "mr withdraw <zone> --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(withdraw.usage, "ccwuji withdraw <zone> --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -174,7 +174,7 @@ fn guard_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(guard.kind, VerbKind::Harness);
     assert_eq!(guard.lock, LockNeed::Land);
     assert!(guard.needs_config);
-    assert_eq!(guard.usage, "mr guard (install | status) --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(guard.usage, "ccwuji guard (install | status) --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -185,7 +185,7 @@ fn folder_is_a_harness_verb_under_the_join_lock_that_needs_the_config() {
     assert!(folder.needs_config);
     assert_eq!(
         folder.usage,
-        "mr folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths <path>... \
+        "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths <path>... \
          [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone folder path>) \
          --actor <name> [--key <operation key>] [--json]"
     );
@@ -197,7 +197,7 @@ fn guard_hook_is_a_hook_verb_without_lock_or_config() {
     assert_eq!(guard_hook.kind, VerbKind::Hook);
     assert_eq!(guard_hook.lock, LockNeed::NoLock);
     assert!(!guard_hook.needs_config);
-    assert_eq!(guard_hook.usage, "mortar guard-hook (reference-transaction <state> | pre-push <remote> <url>)");
+    assert_eq!(guard_hook.usage, "ccwuji guard-hook (reference-transaction <state> | pre-push <remote> <url>)");
 }
 
 #[test]
@@ -206,7 +206,7 @@ fn init_is_a_harness_verb_without_lock_or_config() {
     assert_eq!(init.kind, VerbKind::Harness);
     assert_eq!(init.lock, LockNeed::NoLock);
     assert!(!init.needs_config);
-    assert!(init.usage.starts_with("mr init --actor <name> --origin <branch> "));
+    assert!(init.usage.starts_with("ccwuji init --actor <name> --origin <branch> "));
     assert!(init.usage.ends_with(" [--replace] [--json]"));
 }
 
@@ -216,7 +216,7 @@ fn join_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(join.kind, VerbKind::Agent);
     assert_eq!(join.lock, LockNeed::Join);
     assert!(join.needs_config);
-    assert_eq!(join.usage, "mr join [--key <operation key>] [--json]");
+    assert_eq!(join.usage, "ccwuji join [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -225,7 +225,7 @@ fn resolve_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(resolve.kind, VerbKind::Agent);
     assert_eq!(resolve.lock, LockNeed::Join);
     assert!(resolve.needs_config);
-    assert_eq!(resolve.usage, "mr resolve [--key <operation key>] [--json]");
+    assert_eq!(resolve.usage, "ccwuji resolve [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -234,7 +234,7 @@ fn save_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(save.kind, VerbKind::Agent);
     assert_eq!(save.lock, LockNeed::Join);
     assert!(save.needs_config);
-    assert!(save.usage.starts_with("mr save \"<sentence>\""));
+    assert!(save.usage.starts_with("ccwuji save \"<sentence>\""));
 }
 
 #[test]
@@ -243,7 +243,7 @@ fn need_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(need.kind, VerbKind::Agent);
     assert_eq!(need.lock, LockNeed::Join);
     assert!(need.needs_config);
-    assert_eq!(need.usage, "mr need <path> [--key <key>] [--json]");
+    assert_eq!(need.usage, "ccwuji need <path> [--key <key>] [--json]");
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn undo_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(undo.kind, VerbKind::Agent);
     assert_eq!(undo.lock, LockNeed::Join);
     assert!(undo.needs_config);
-    assert_eq!(undo.usage, "mr undo [--key <key>] [--json]");
+    assert_eq!(undo.usage, "ccwuji undo [--key <key>] [--json]");
 }
 
 #[test]
@@ -261,7 +261,7 @@ fn status_is_an_agent_verb_without_lock_that_needs_the_config() {
     assert_eq!(status.kind, VerbKind::Agent);
     assert_eq!(status.lock, LockNeed::NoLock);
     assert!(status.needs_config);
-    assert_eq!(status.usage, "mr status [--json]");
+    assert_eq!(status.usage, "ccwuji status [--json]");
 }
 
 #[test]
@@ -270,7 +270,7 @@ fn log_is_a_read_only_verb_without_lock_that_needs_the_config() {
     assert_eq!(log.kind, VerbKind::ReadOnly);
     assert_eq!(log.lock, LockNeed::NoLock);
     assert!(log.needs_config);
-    assert_eq!(log.usage, "mr log [--ref <full ref name>] [--actor <name>] [--key <operation key>] [--json]");
+    assert_eq!(log.usage, "ccwuji log [--ref <full ref name>] [--actor <name>] [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -281,7 +281,7 @@ fn restore_is_a_harness_verb_whose_lock_comes_from_its_refs_that_needs_the_confi
     assert!(restore.needs_config);
     assert_eq!(
         restore.usage,
-        "mr restore <op id> <full ref name>... --actor <name> [--key <operation key>] [--json]"
+        "ccwuji restore <op id> <full ref name>... --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -291,7 +291,7 @@ fn backup_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(backup.kind, VerbKind::Harness);
     assert_eq!(backup.lock, LockNeed::Land);
     assert!(backup.needs_config);
-    assert_eq!(backup.usage, "mr backup --actor <name> [--key <operation key>] [--json]");
+    assert_eq!(backup.usage, "ccwuji backup --actor <name> [--key <operation key>] [--json]");
 }
 
 #[test]
@@ -302,7 +302,7 @@ fn bisect_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert!(bisect.needs_config);
     assert_eq!(
         bisect.usage,
-        "mr bisect <last pass> <failed> --timeout <seconds> --actor <name> [--key <operation key>] [--json] -- \
+        "ccwuji bisect <last pass> <failed> --timeout <seconds> --actor <name> [--key <operation key>] [--json] -- \
          <command>..."
     );
 }
@@ -315,7 +315,7 @@ fn commit_files_is_a_harness_verb_whose_lock_comes_from_its_folder_that_needs_th
     assert!(commit_files.needs_config);
     assert_eq!(
         commit_files.usage,
-        "mr commit-files <path>... [--message <text>] --actor <name> [--key <operation key>] [--json]"
+        "ccwuji commit-files <path>... [--message <text>] --actor <name> [--key <operation key>] [--json]"
     );
 }
 
@@ -327,6 +327,6 @@ fn restore_backup_is_a_harness_verb_under_the_land_lock_that_needs_the_config() 
     assert!(restore_backup.needs_config);
     assert_eq!(
         restore_backup.usage,
-        "mr restore-backup <host> --actor <name> [--key <operation key>] [--json]"
+        "ccwuji restore-backup <host> --actor <name> [--key <operation key>] [--json]"
     );
 }

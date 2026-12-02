@@ -20,12 +20,12 @@ const OTHER: &str = "zzzzyyyyxxxxwwwwvvvvuuuuttttssss";
 const LANDED_LINE: &str = "landed change kkkkllllmmmmnnnnooooppppqqqqrrrr (commit \
                            1111111111111111111111111111111111111111): integration is at \
                            3333333333333333333333333333333333333333";
-const LANDED_NEXT: &str = "run the integration tests on integration, then mr publish --actor <name> when they pass, \
-                           or mr back-out --actor <name> when they fail";
+const LANDED_NEXT: &str = "run the integration tests on integration, then ccwuji publish --actor <name> when they pass, \
+                           or ccwuji back-out --actor <name> when they fail";
 const CONFLICT_LINE: &str = "change kkkkllllmmmmnnnnooooppppqqqqrrrr (commit \
                              1111111111111111111111111111111111111111) conflicts with integration in:";
-const CONFLICT_NEXT: &str = "fix the conflict in the change's zone through a request (mr folder request <zone> \
-                             <request> <path> --paths <path>... --actor <name>), then mr squash <zone> --actor <name>";
+const CONFLICT_NEXT: &str = "fix the conflict in the change's zone through a request (ccwuji folder request <zone> \
+                             <request> <path> --paths <path>... --actor <name>), then ccwuji squash <zone> --actor <name>";
 
 fn squash() -> ::land::Squash {
     ::land::Squash {
@@ -157,8 +157,8 @@ fn conflicted_with_a_batch_in_flight_names_the_unchanged_batch_and_says_it_is_ke
             ],
             owner: Some("the change's zone".to_string()),
             next: format!(
-                "{CONFLICT_NEXT}; the batch is kept: land another zone's squash onto it with mr land <commit> \
-                 --actor <name> (mr would-merge <change id> --actor <name> names a squash's commit)"
+                "{CONFLICT_NEXT}; the batch is kept: land another zone's squash onto it with ccwuji land <commit> \
+                 --actor <name> (ccwuji would-merge <change id> --actor <name> names a squash's commit)"
             ),
             fields: vec![
                 text("change_id", CHANGE),
@@ -185,8 +185,8 @@ fn busy_exits_4_owned_by_the_other_changes_landing() {
                     .to_string()
             ],
             owner: Some("change zzzzyyyyxxxxwwwwvvvvuuuuttttssss's landing".to_string()),
-            next: "finish that landing first (mr publish --actor <name>, or mr back-out --actor <name>), then \
-                   mr land 1111111111111111111111111111111111111111 --actor <name>"
+            next: "finish that landing first (ccwuji publish --actor <name>, or ccwuji back-out --actor <name>), then \
+                   ccwuji land 1111111111111111111111111111111111111111 --actor <name>"
                 .to_string(),
             fields: vec![text("change_id", CHANGE), text("commit", COMMIT), text("busy_with", OTHER)],
         }
@@ -209,8 +209,8 @@ fn zone_in_batch_is_refused_naming_the_member_that_holds_the_zone() {
                 "integration and the batch were not moved".to_string(),
             ],
             owner: Some("change zzzzyyyyxxxxwwwwvvvvuuuuttttssss's landing".to_string()),
-            next: "publish or back out the batch first (mr publish --actor <name>, or mr back-out --actor <name>), \
-                   then mr land 1111111111111111111111111111111111111111 --actor <name>"
+            next: "publish or back out the batch first (ccwuji publish --actor <name>, or ccwuji back-out --actor <name>), \
+                   then ccwuji land 1111111111111111111111111111111111111111 --actor <name>"
                 .to_string(),
             fields: vec![
                 text("change_id", CHANGE),

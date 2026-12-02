@@ -1,4 +1,4 @@
-//! The git read mr would-merge's answer replaces.
+//! The git read ccwuji would-merge's answer replaces.
 
 use gitio::{BaselineQuery, Oid};
 

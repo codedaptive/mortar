@@ -1,4 +1,4 @@
-//! `mr join` answers refused (3), conflict (1), busy (4) and usage (2), plain and JSON, the plain text ending in a
+//! `ccwuji join` answers refused (3), conflict (1), busy (4) and usage (2), plain and JSON, the plain text ending in a
 //! "next: " line; the program help, by `--help` and `help`, lists the exit codes before the tokens saved lines.
 use crate::{json, support::{raw, Fixture, ZONE}};
 use oplog::{KillPidProbe, LockName, LockRecord};

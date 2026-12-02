@@ -1,4 +1,4 @@
-//! run_publish: `mr publish [--no-push]`, the landing on integration put on the local origin branch under the land
+//! run_publish: `ccwuji publish [--no-push]`, the landing on integration put on the local origin branch under the land
 //! lock, pushed to the remote's origin branch first unless --no-push (land publish_with_push; exit 3 when origin
 //! moved, saying land again). With --no-push the remote is never read and nothing is fetched; origin moved means the
 //! local origin branch moved. On OriginMoved the integration folder moves with integration onto the found origin, as
@@ -17,8 +17,8 @@
 //! (exit 4), land_flow/killed.rs the stopped-move finish (a kill after land's op and before the folder move, then a
 //! plain repeat moves the folder from the op's old value to the tip and the report's first line says so) and
 //! land_flow/stopped.rs a staged edit in the integration folder (no move, the verb goes on); land_flow/batch.rs the
-//! next naming `mr after-publish` for each zone of a batch, in landing order.
-//! Integration tests to write (not written here): without a config, exit 2, next mr init (land_flow/landing.rs
+//! next naming `ccwuji after-publish` for each zone of a batch, in landing order.
+//! Integration tests to write (not written here): without a config, exit 2, next ccwuji init (land_flow/landing.rs
 //! covers it for land and would-merge only); the PublishError texts through a real remote (PushRefused by a
 //! remote hook, RemoteMissing, a PushIntent already done).
 
@@ -42,9 +42,9 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "publish";
 /// The same command run again, which a refused integration folder move's next ends with: push on.
-const REPEAT: &str = "mr publish --actor <name>";
+const REPEAT: &str = "ccwuji publish --actor <name>";
 /// The same under --no-push.
-const REPEAT_NO_PUSH: &str = "mr publish --no-push --actor <name>";
+const REPEAT_NO_PUSH: &str = "ccwuji publish --no-push --actor <name>";
 
 /// Words parse_publish_args refuses are publish's usage report, exit 2, before the verb runs git. Then, under the land
 /// lock after recover (locked_act), keyed by --key or op_key("publish", the common dir): first a stopped integration

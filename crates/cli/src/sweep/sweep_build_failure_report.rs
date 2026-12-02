@@ -1,4 +1,4 @@
-//! The report of an `mr sweep` whose refs were deleted and whose build dir sweep then failed. Its lines name
+//! The report of a `ccwuji sweep` whose refs were deleted and whose build dir sweep then failed. Its lines name
 //! the refs deleted: they are gone, so a repeat sweeps only the build dirs.
 
 use folders::FolderError;

@@ -29,7 +29,7 @@ fn paths_in_the_way_after_a_back_out_are_listed_with_the_repeat_in_words() {
         &old,
         &new,
         &block,
-        "mr back-out --actor <name>",
+        "ccwuji back-out --actor <name>",
         RefusedMoveNext::Repeat,
     );
     assert_eq!(
@@ -50,7 +50,7 @@ fn paths_in_the_way_after_a_back_out_are_listed_with_the_repeat_in_words() {
             owner: Some("the integration folder /r/integration".to_string()),
             next: "move each path listed out of the integration folder /r/integration, or put it back to the \
                    folder's index copy, and leave the index as it is; then repeat the same command: \
-                   mr back-out --actor <name>"
+                   ccwuji back-out --actor <name>"
                 .to_string(),
             fields: vec![
                 ("folder".to_string(), OutValue::Text("/r/integration".to_string())),
@@ -75,7 +75,7 @@ fn paths_in_the_way_after_land_say_to_back_out_and_land_again() {
         &old,
         &new,
         &block,
-        "mr land 3333333333333333333333333333333333333333 --actor <name>",
+        "ccwuji land 3333333333333333333333333333333333333333 --actor <name>",
         RefusedMoveNext::BackOutThenLandAgain,
     );
     assert_eq!(
@@ -95,8 +95,8 @@ fn paths_in_the_way_after_land_say_to_back_out_and_land_again() {
             ],
             owner: Some("the integration folder /r/integration".to_string()),
             next: "move each path listed out of the integration folder /r/integration, or put it back to the \
-                   folder's index copy, and leave the index as it is; then back out the batch: mr back-out --actor \
-                   <name>; then land again each squash that stands, in landing order, this one with: mr land \
+                   folder's index copy, and leave the index as it is; then back out the batch: ccwuji back-out --actor \
+                   <name>; then land again each squash that stands, in landing order, this one with: ccwuji land \
                    3333333333333333333333333333333333333333 --actor <name>"
                 .to_string(),
             fields: vec![
@@ -115,15 +115,15 @@ fn paths_in_the_way_after_land_say_to_back_out_and_land_again() {
         &old,
         &new,
         &MoveBlock::Other("its lock could not be taken".to_string()),
-        "mr land 3333333333333333333333333333333333333333 --actor <name>",
+        "ccwuji land 3333333333333333333333333333333333333333 --actor <name>",
         RefusedMoveNext::BackOutThenLandAgain,
     );
     assert_eq!(other.outcome, "folder-not-moved");
     assert_eq!(
         other.next,
         "clear what stops the integration folder /r/integration from moving, leaving its index as it is; then back \
-         out the batch: mr back-out --actor <name>; then land again each squash that stands, in landing order, this \
-         one with: mr land 3333333333333333333333333333333333333333 --actor <name>"
+         out the batch: ccwuji back-out --actor <name>; then land again each squash that stands, in landing order, this \
+         one with: ccwuji land 3333333333333333333333333333333333333333 --actor <name>"
     );
     assert_next_is_words_only(&other);
 }
@@ -142,7 +142,7 @@ fn another_block_at_a_refused_finish_before_land_says_nothing_moved_and_to_repea
         &old,
         &tip,
         &block,
-        "mr land 3333333333333333333333333333333333333333 --actor <name>",
+        "ccwuji land 3333333333333333333333333333333333333333 --actor <name>",
         RefusedMoveNext::Repeat,
     );
     assert_eq!(
@@ -163,7 +163,7 @@ fn another_block_at_a_refused_finish_before_land_says_nothing_moved_and_to_repea
             ],
             owner: Some("the integration folder /r/integration".to_string()),
             next: "clear what stops the integration folder /r/integration from moving, leaving its index as it is; \
-                   then repeat the same command: mr land 3333333333333333333333333333333333333333 --actor <name>"
+                   then repeat the same command: ccwuji land 3333333333333333333333333333333333333333 --actor <name>"
                 .to_string(),
             fields: vec![
                 ("folder".to_string(), OutValue::Text("/r/integration".to_string())),

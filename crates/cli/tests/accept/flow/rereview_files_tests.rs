@@ -4,10 +4,10 @@ fn lines(text: &str) -> Vec<String> {
     text.lines().map(str::to_string).collect()
 }
 
-/// The range-diff `mr rereview` printed in a drive (2026-11-17, git's own layout; ids shortened) for zone a's squash
-/// re-made after r4 edited line 2 of src/a/r1.txt: the message changed and src/a/r1.txt changed. The outer hunk
-/// header `@@ src/a/a.txt` names the section the hunk starts in, and the ` ## src/a/r1.txt (new) ##` line inside
-/// it moves to the edited file.
+/// The range-diff `ccwuji rereview` printed in a drive (2026-11-17, git's own layout; ids shortened) for zone a's
+/// squash re-made after r4 edited line 2 of src/a/r1.txt: the message changed and src/a/r1.txt changed. The outer hunk
+/// header `@@ src/a/a.txt` names the section the hunk starts in, and the ` ## src/a/r1.txt (new) ##` line inside it
+/// moves to the edited file.
 const EDITED: &str = "1:  dfb26d0 ! 1:  b0f9873 a: 2 requests
     @@ Metadata
      Author: Accept Drive <accept@example.invalid>
@@ -20,10 +20,10 @@ const EDITED: &str = "1:  dfb26d0 ! 1:  b0f9873 a: 2 requests
          - r2: r2: second; r2: work saved at join
     +    - r4: r4: work saved at join
 
-         Mortar-Change-Id: smzvspnsovtkzokoynokoqukylpsysnw
-         Mortar-Zone: a
-    -    Mortar-Squash-Of: f982cda9
-    +    Mortar-Squash-Of: d3bece0a
+         Wuji-Change-Id: smzvspnsovtkzokoynokoqukylpsysnw
+         Wuji-Zone: a
+    -    Wuji-Squash-Of: f982cda9
+    +    Wuji-Squash-Of: d3bece0a
 
       ## src/a/a.txt ##
      @@

@@ -2,7 +2,7 @@
 //! save, join or resolve failing in a step that may follow the snapshot ref's move, and the placing of
 //! moved_before's line first in a report's lines, which all three share; and the refusal of a verb whose folder's
 //! HEAD is unborn or detached (head_refusal), with the next the verbs take (repeat_head_refusal): save and an attempt
-//! folder's snapshot in mr folder keep and drop name their own next, and status, undo and mr folder remove in an
+//! folder's snapshot in ccwuji folder keep and drop name their own next, and status, undo and ccwuji folder remove in an
 //! attempt folder whose HEAD is unborn name the try branch (attempt_head_next); and the refusal of a verb whose commit
 //! a pre-commit or commit-msg hook refused: hooked_commit_refusal_report for a Git::commit_with_hooks commit's
 //! HookedCommitRefusal.

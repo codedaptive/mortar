@@ -1,5 +1,5 @@
 //! `Fixture::plain`: the main repository, its base commit and its config, with no zone or request worktree and no
-//! op-log recovery. For tests that run a verb needing no folder (`mr guard install`), so they skip the two worktrees
+//! op-log recovery. For tests that run a verb needing no folder (`ccwuji guard install`), so they skip the two worktrees
 //! `Fixture::new` makes. `request` and `zone` are the main repository, so `command`, `observe` and `write` work there.
 use super::{configure_main, main_repo, Fixture, OwnDir};
 

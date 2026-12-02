@@ -43,10 +43,10 @@ fn files_in_the_way_are_listed_and_the_next_join_finishes() {
                 "the folder could not move; these files stand in the way:".to_string(),
                 "  src/a.rs".to_string(),
                 "  b.txt".to_string(),
-                "the request branch already stands at the new tip; the next mr join, mr resolve, mr save or mr undo finishes the move first".to_string(),
+                "the request branch already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo finishes the move first".to_string(),
             ],
             owner: Some("this request's folder".to_string()),
-            next: "move those files out of the way, then mr join".to_string(),
+            next: "move those files out of the way, then ccwuji join".to_string(),
             fields: Vec::new(),
         }
     );
@@ -69,10 +69,10 @@ fn a_move_refusal_puts_the_preceding_snapshot_move_first() {
                 "rebased: refs/heads/req/core/fix-1 moved".to_string(),
                 "the folder could not move; these files stand in the way:".to_string(),
                 "  src/a.rs".to_string(),
-                "the request branch already stands at the new tip; the next mr join, mr resolve, mr save or mr undo finishes the move first".to_string(),
+                "the request branch already stands at the new tip; the next ccwuji join, ccwuji resolve, ccwuji save or ccwuji undo finishes the move first".to_string(),
             ],
             owner: Some("this request's folder".to_string()),
-            next: "move those files out of the way, then mr join".to_string(),
+            next: "move those files out of the way, then ccwuji join".to_string(),
             fields: Vec::new(),
         }
     );
@@ -97,7 +97,7 @@ fn a_branch_elsewhere_is_put_back() {
                          2222222222222222222222222222222222222222"
                 .to_string()],
             owner: Some("this request's folder".to_string()),
-            next: "put the request branch back where mortar left it, then mr join".to_string(),
+            next: "put the request branch back where Wuji left it, then ccwuji join".to_string(),
             fields: Vec::new(),
         }
     );
@@ -144,7 +144,7 @@ fn a_branch_at_no_commit_says_no_commit() {
                     .to_string(),
             ],
             owner: Some("this request's folder".to_string()),
-            next: "put the request branch back where mortar left it, then mr join".to_string(),
+            next: "put the request branch back where Wuji left it, then ccwuji join".to_string(),
             fields: Vec::new(),
         }
     );
@@ -161,7 +161,7 @@ fn a_folders_variant_is_refused_with_the_cli_line_not_folders_text() {
             outcome: "refused".to_string(),
             lines: vec![
                 "rebased: refs/heads/req/core/fix-1 moved".to_string(),
-                "/w/fix-1 is in the way and is not a Mortar folder: no record".to_string(),
+                "/w/fix-1 is in the way and is not a Wuji folder: no record".to_string(),
             ],
             owner: Some("this request's folder".to_string()),
             next: "choose another path, or move what is at that path out of the way, then repeat".to_string(),

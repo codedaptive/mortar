@@ -1,4 +1,4 @@
-//! Reads the op log records out of a parsed `mr log --json` report.
+//! Reads the op log records out of a parsed `ccwuji log --json` report.
 
 use super::OpLine;
 use crate::json::JsonValue;

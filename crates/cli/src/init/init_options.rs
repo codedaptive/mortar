@@ -1,4 +1,4 @@
-//! What `mr init` was asked to do.
+//! What `ccwuji init` was asked to do.
 //! A bare type; parse_init_args_tests exercises it.
 
 use crate::config::Config;

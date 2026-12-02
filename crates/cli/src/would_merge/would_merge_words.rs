@@ -1,4 +1,4 @@
-//! WouldMergeWords: the words of `mr would-merge` read into the squashes it asks about.
+//! WouldMergeWords: the words of `ccwuji would-merge` read into the squashes it asks about.
 //! No sibling test: a bare type with no behaviour of its own; parse_would_merge_args_tests builds it.
 
 use crate::landing::SquashName;

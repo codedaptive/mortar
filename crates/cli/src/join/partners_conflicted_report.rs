@@ -19,7 +19,7 @@ pub(crate) fn partners_conflicted_report(zone: &str, partner: &str, files: &[Pat
         outcome: "refused".to_string(),
         lines: with_moved_first(moved, lines),
         owner: Some(format!("the coordinators of zones {zone} and {partner}")),
-        next: format!("repeat mr join once zones {zone} and {partner} agree on these files"),
+        next: format!("repeat ccwuji join once zones {zone} and {partner} agree on these files"),
         fields: vec![
             ("partner".to_string(), OutValue::Text(partner.to_string())),
             ("files".to_string(), OutValue::Texts(paths)),

@@ -1,4 +1,4 @@
-//! status, need and handoff through the built mortar and mr binaries, against throwaway repositories with real Git.
+//! status, need and handoff through the built ccwuji binary, against throwaway repositories with real Git.
 //! observe and need_fixture are the observation and need fixtures.
 #[allow(dead_code)]
 #[path = "../common/json.rs"]

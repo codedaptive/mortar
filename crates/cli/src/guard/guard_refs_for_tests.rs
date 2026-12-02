@@ -19,6 +19,8 @@ fn the_configs_branches_and_remote_each_in_their_field() {
         cap_bytes: 1,
         floor_bytes: 0,
         formatter: None,
+        evidence: None,
+        save_refuse: None,
     };
     assert_eq!(
         guard_refs_for(&config),

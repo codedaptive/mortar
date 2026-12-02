@@ -1,4 +1,4 @@
-//! The refs Mortar keeps forward-only, from the config.
+//! The refs Wuji keeps forward-only, from the config.
 
 use oplog::ProtectedRef;
 
@@ -8,6 +8,6 @@ use super::Config;
 pub fn protected_refs(config: &Config) -> Vec<ProtectedRef> {
     vec![ProtectedRef {
         refname: format!("refs/heads/{}", config.origin_branch),
-        by: "mortar config origin_branch".to_string(),
+        by: "Wuji config origin_branch".to_string(),
     }]
 }

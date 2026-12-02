@@ -1,7 +1,7 @@
 //! The report of attempts_saved's snapshot of an attempt folder that failed or was refused. An unborn HEAD there
 //! means the try ref vanished between attempts_of's listing and the snapshot (attempts_of gives a folder only to a
 //! worktree with the try branch checked out), so the folder's HEAD names a branch that no longer exists. The next is
-//! a repeat: mr folder keep and drop run folders' remake_orphans before attempts_saved, and it re-makes the orphan
+//! a repeat: ccwuji folder keep and drop run folders' remake_orphans before attempts_saved, and it re-makes the orphan
 //! attempt from its trysnap ref (one with no trysnap ref is refused there instead). attempt_snapshot_failure_tests
 //! covers it.
 

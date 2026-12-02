@@ -30,12 +30,12 @@ fn all_three_verbs_refuse_a_real_live_land_lock_and_name_its_holder_without_runn
 
 #[test]
 fn all_three_verbs_without_config_stop_before_work_and_point_to_the_built_init_command() {
-    let s = Harness::new(); let config = s.f.common.join("mortar").join("config.json");
+    let s = Harness::new(); let config = s.f.common.join("wuji").join("config.json");
     fs::rename(&config, config.with_extension("saved")).unwrap(); let before = s.observe();
     for verb in ["bisect", "backup", "restore-backup"] {
         let r = s.app(&words(&s, verb), 2, "no-config");
-        assert_eq!(r.strings("lines"), &[format!("there is no Mortar config at {}", config.display()), "nothing ran".into()]);
-        assert_eq!(r.text("next"), "mr init"); assert_eq!(s.observe(), before);
+        assert_eq!(r.strings("lines"), &[format!("there is no Wuji config at {}", config.display()), "nothing ran".into()]);
+        assert_eq!(r.text("next"), "ccwuji init"); assert_eq!(s.observe(), before);
     }
     s.assert_no_probes_left();
 }

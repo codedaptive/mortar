@@ -1,4 +1,4 @@
-//! `mr resolve`: finishes a folder move a kill or a refused move left (a rebase's, a joined partner request's or an
+//! `ccwuji resolve`: finishes a folder move a kill or a refused move left (a rebase's, a joined partner request's or an
 //! undo's), snapshots the folder, resolves the join paused in it, rewrites the folder record to the base the paused
 //! join kept and moves the folder after the rebase that completes it, all under the zone's join lock after recover; in
 //! an attempt folder it runs nothing.
@@ -7,7 +7,7 @@
 //! run_resolve_tests, which covers an attempt folder and an argument, both returning before any lock or git run) cover
 //! its decisions and reports, and finish_pending_move's header lists the cases of a move left pending. The integration
 //! tests crates/cli/tests/resolve_runs/{resolve_first_runs,resolve_finishes,resolve_unusual,resolve_refusals,
-//! resolve_catch_up,resolve_base_tests}.rs cover, with the mortar binary as a child process in a throwaway repository
+//! resolve_catch_up,resolve_base_tests}.rs cover, with the ccwuji binary as a child process in a throwaway repository
 //! and a request folder: no paused join is exit 0 nothing-to-resolve; the first run writes the files and lists
 //! skipped and gitlinks, exit 1; a next run with markers is exit 1 naming files and lines; a next run resolved and clean is Rebased, exit 0,
 //! the folder's files and HEAD at the new tip with the resolved content and edits outside the resolved paths kept;
@@ -18,7 +18,7 @@
 //! a held lock is exit 4; an attempt folder is exit 3 with nothing run;
 //! any argument is exit 2. crates/cli/tests/save_join_runs/partner_join_tests.rs covers a request cut on a merge with a
 //! partner whose join paused on the unchanged zone: the resolve that completes it is Rebased, says the request left
-//! its set's merge with left_partners naming the partner and next "mr join", and the record names the zone tip with
+//! its set's merge with left_partners naming the partner and next "ccwuji join", and the record names the zone tip with
 //! no partners.
 
 use folders::plan::snap_ref;

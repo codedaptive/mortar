@@ -12,7 +12,7 @@
 //! the tip like a folder lagging behind; nothing is lost, since V's content is a commit the zone branch held.
 //! No sibling test: it runs git on a real folder; find_zone_old_tests (the staged-edit loss case as data) and
 //! zone_values_tests cover its decisions.
-//! The integration tests crates/cli/tests/across_kits/after_publish/moves.rs and refusals.rs cover, with the mortar
+//! The integration tests crates/cli/tests/across_kits/after_publish/moves.rs and refusals.rs cover, with the ccwuji
 //! binary:
 //! - the staged-edit loss run: a staged edit at a path the tip changes refuses that folder,
 //!   "matches no commit", the edit kept in its index and files, exit 3;
@@ -24,7 +24,7 @@
 //! - an unstaged edit in the way, and an unmerged index, each refuse that folder with nothing changed;
 //! - no branch op is written for a folder move.
 //!
-//! crates/cli/tests/folder_runs/run_folder_refresh_tests.rs covers it through mr folder refresh: a zone folder
+//! crates/cli/tests/folder_runs/run_folder_refresh_tests.rs covers it through ccwuji folder refresh: a zone folder
 //! brought to the tip after its paths widen, and an unstaged edit in the way and a staged change matching no zone
 //! commit each refusing the folder with the work kept.
 

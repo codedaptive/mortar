@@ -1,4 +1,4 @@
-//! The git read mr rereview's answer replaces.
+//! The git read ccwuji rereview's answer replaces.
 
 use gitio::{BaselineQuery, Oid};
 

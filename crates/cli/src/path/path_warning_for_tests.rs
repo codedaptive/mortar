@@ -1,14 +1,14 @@
-//! path_warning_for: no line when the first `mr` on PATH is this build once both paths are canonical (the same path,
-//! or another one carrying the Mortar marker); the other-mr line, naming that `mr` as PATH gave it, when it is
-//! not or either path will not canonicalize; the no-mr line when there is none; nothing when this binary's path is
-//! unknown. `canonical` is a fake over a map; `has_marker` a fake over a list of canonical paths.
+//! path_warning_for: no line when the first `ccwuji` on PATH is this build once both paths are canonical (the same
+//! path, or another one carrying the Wuji marker); the other-ccwuji line, naming that `ccwuji` as PATH gave it, when
+//! it is not or either path will not canonicalize; the no-ccwuji line when there is none; nothing when this binary's
+//! path is unknown. `canonical` is a fake over a map; `has_marker` a fake over a list of canonical paths.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use super::path_warning_for;
 
-const THIS: &str = "/b/target/debug/mortar";
+const THIS: &str = "/b/target/debug/ccwuji";
 
 fn canonical_from(pairs: &[(&str, &str)]) -> impl Fn(&Path) -> Option<PathBuf> {
     let map: HashMap<PathBuf, PathBuf> =
@@ -32,31 +32,34 @@ fn warning_for(this: Option<&str>, first: Option<&str>, pairs: &[(&str, &str)]) 
 }
 
 #[test]
-fn a_copied_mortar_elsewhere_carrying_the_marker_gives_no_warning() {
-    let pairs = [(THIS, THIS), ("/home/u/.cargo/bin/mr", "/home/u/.cargo/bin/mr")];
-    assert_eq!(warning_with(Some(THIS), Some("/home/u/.cargo/bin/mr"), &pairs, &["/home/u/.cargo/bin/mr"]), None);
+fn a_copied_wuji_elsewhere_carrying_the_marker_gives_no_warning() {
+    let pairs = [(THIS, THIS), ("/home/u/.cargo/bin/ccwuji", "/home/u/.cargo/bin/ccwuji")];
+    let first = "/home/u/.cargo/bin/ccwuji";
+    assert_eq!(warning_with(Some(THIS), Some(first), &pairs, &[first]), None);
 }
 
 #[test]
 fn the_marker_is_asked_of_the_canonical_candidate() {
-    let pairs = [(THIS, THIS), ("/home/u/bin/mr", "/opt/mortar/bin/mortar")];
-    assert_eq!(warning_with(Some(THIS), Some("/home/u/bin/mr"), &pairs, &["/opt/mortar/bin/mortar"]), None);
+    let pairs = [(THIS, THIS), ("/home/u/bin/ccwuji", "/opt/wuji/bin/ccwuji")];
+    assert_eq!(warning_with(Some(THIS), Some("/home/u/bin/ccwuji"), &pairs, &["/opt/wuji/bin/ccwuji"]), None);
     assert_eq!(
-        warning_with(Some(THIS), Some("/home/u/bin/mr"), &pairs, &["/home/u/bin/mr"]),
+        warning_with(Some(THIS), Some("/home/u/bin/ccwuji"), &pairs, &["/home/u/bin/ccwuji"]),
         Some(
-            "the first mr on PATH is /home/u/bin/mr, not this Mortar: run Mortar as mortar (/b/target/debug/mortar)"
+            "the first ccwuji on PATH is /home/u/bin/ccwuji, not Wuji: the guard hooks would run that program; \
+             this binary is /b/target/debug/ccwuji"
                 .to_string()
         )
     );
 }
 
 #[test]
-fn a_myrepos_like_file_beside_mortar_warns() {
-    let pairs = [(THIS, THIS), ("/b/target/debug/mr", "/b/target/debug/mr")];
+fn a_foreign_ccwuji_near_this_build_warns() {
+    let pairs = [(THIS, THIS), ("/b/target/ccwuji", "/b/target/ccwuji")];
     assert_eq!(
-        warning_for(Some(THIS), Some("/b/target/debug/mr"), &pairs),
+        warning_for(Some(THIS), Some("/b/target/ccwuji"), &pairs),
         Some(
-            "the first mr on PATH is /b/target/debug/mr, not this Mortar: run Mortar as mortar (/b/target/debug/mortar)"
+            "the first ccwuji on PATH is /b/target/ccwuji, not Wuji: the guard hooks would run that program; \
+             this binary is /b/target/debug/ccwuji"
                 .to_string()
         )
     );
@@ -64,12 +67,13 @@ fn a_myrepos_like_file_beside_mortar_warns() {
 
 #[test]
 fn has_marker_false_warns() {
-    let pairs = [(THIS, THIS), ("/opt/bin/mr", "/opt/bin/mr")];
+    let pairs = [(THIS, THIS), ("/opt/bin/ccwuji", "/opt/bin/ccwuji")];
     let never = |_: &Path| false;
     assert_eq!(
-        path_warning_for(Some(Path::new(THIS)), Some(Path::new("/opt/bin/mr")), &canonical_from(&pairs), &never),
+        path_warning_for(Some(Path::new(THIS)), Some(Path::new("/opt/bin/ccwuji")), &canonical_from(&pairs), &never),
         Some(
-            "the first mr on PATH is /opt/bin/mr, not this Mortar: run Mortar as mortar (/b/target/debug/mortar)"
+            "the first ccwuji on PATH is /opt/bin/ccwuji, not Wuji: the guard hooks would run that program; \
+             this binary is /b/target/debug/ccwuji"
                 .to_string()
         )
     );
@@ -77,45 +81,48 @@ fn has_marker_false_warns() {
 
 #[test]
 fn equal_canonical_paths_never_ask_has_marker() {
-    let pairs = [(THIS, THIS), ("/opt/bin/mr", THIS)];
+    let pairs = [(THIS, THIS), ("/opt/bin/ccwuji", THIS)];
     let refuse = |path: &Path| -> bool { panic!("has_marker asked of {}", path.display()) };
     assert_eq!(
-        path_warning_for(Some(Path::new(THIS)), Some(Path::new("/opt/bin/mr")), &canonical_from(&pairs), &refuse),
+        path_warning_for(Some(Path::new(THIS)), Some(Path::new("/opt/bin/ccwuji")), &canonical_from(&pairs), &refuse),
         None
     );
 }
 
 #[test]
-fn a_foreign_mr_elsewhere_warns_naming_it() {
-    let pairs = [(THIS, THIS), ("/usr/local/bin/mr", "/usr/local/bin/mr")];
+fn a_foreign_ccwuji_elsewhere_warns_naming_it() {
+    let pairs = [(THIS, THIS), ("/usr/local/bin/ccwuji", "/usr/local/bin/ccwuji")];
     assert_eq!(
-        warning_for(Some(THIS), Some("/usr/local/bin/mr"), &pairs),
+        warning_for(Some(THIS), Some("/usr/local/bin/ccwuji"), &pairs),
         Some(
-            "the first mr on PATH is /usr/local/bin/mr, not this Mortar: run Mortar as mortar (/b/target/debug/mortar)"
+            "the first ccwuji on PATH is /usr/local/bin/ccwuji, not Wuji: the guard hooks would run that program; \
+             this binary is /b/target/debug/ccwuji"
                 .to_string()
         )
     );
 }
 
 #[test]
-fn a_foreign_mr_reached_through_a_link_is_named_as_path_gave_it() {
-    let pairs = [(THIS, THIS), ("/home/u/bin/mr", "/opt/myrepos/mr")];
+fn a_foreign_ccwuji_reached_through_a_link_is_named_as_path_gave_it() {
+    let pairs = [(THIS, THIS), ("/home/u/bin/ccwuji", "/opt/other/tool")];
     assert_eq!(
-        warning_for(Some(THIS), Some("/home/u/bin/mr"), &pairs),
+        warning_for(Some(THIS), Some("/home/u/bin/ccwuji"), &pairs),
         Some(
-            "the first mr on PATH is /home/u/bin/mr, not this Mortar: run Mortar as mortar (/b/target/debug/mortar)"
+            "the first ccwuji on PATH is /home/u/bin/ccwuji, not Wuji: the guard hooks would run that program; \
+             this binary is /b/target/debug/ccwuji"
                 .to_string()
         )
     );
 }
 
 #[test]
-fn an_mr_that_will_not_canonicalize_warns() {
+fn a_ccwuji_that_will_not_canonicalize_warns() {
     let pairs = [(THIS, THIS)];
     assert_eq!(
-        warning_for(Some(THIS), Some("/b/target/debug/mr"), &pairs),
+        warning_for(Some(THIS), Some("/b/target/ccwuji"), &pairs),
         Some(
-            "the first mr on PATH is /b/target/debug/mr, not this Mortar: run Mortar as mortar (/b/target/debug/mortar)"
+            "the first ccwuji on PATH is /b/target/ccwuji, not Wuji: the guard hooks would run that program; \
+             this binary is /b/target/debug/ccwuji"
                 .to_string()
         )
     );
@@ -123,34 +130,35 @@ fn an_mr_that_will_not_canonicalize_warns() {
 
 #[test]
 fn this_binary_that_will_not_canonicalize_warns() {
-    let pairs = [("/b/target/debug/mr", "/b/target/debug/mr")];
+    let pairs = [("/b/target/ccwuji", "/b/target/ccwuji")];
     assert_eq!(
-        warning_for(Some(THIS), Some("/b/target/debug/mr"), &pairs),
+        warning_for(Some(THIS), Some("/b/target/ccwuji"), &pairs),
         Some(
-            "the first mr on PATH is /b/target/debug/mr, not this Mortar: run Mortar as mortar (/b/target/debug/mortar)"
+            "the first ccwuji on PATH is /b/target/ccwuji, not Wuji: the guard hooks would run that program; \
+             this binary is /b/target/debug/ccwuji"
                 .to_string()
         )
     );
 }
 
 #[test]
-fn no_mr_on_path_gives_the_no_mr_line() {
+fn no_ccwuji_on_path_gives_the_no_ccwuji_line() {
     let pairs = [(THIS, THIS)];
     assert_eq!(
         warning_for(Some(THIS), None, &pairs),
-        Some("no mr is on PATH: run Mortar as mortar (/b/target/debug/mortar)".to_string())
+        Some("no ccwuji is on PATH: the guard hooks would find none; this binary is /b/target/debug/ccwuji".to_string())
     );
 }
 
 #[test]
 fn no_path_for_this_binary_gives_no_warning() {
-    let pairs = [("/usr/local/bin/mr", "/usr/local/bin/mr")];
-    assert_eq!(warning_for(None, Some("/usr/local/bin/mr"), &pairs), None);
+    let pairs = [("/usr/local/bin/ccwuji", "/usr/local/bin/ccwuji")];
+    assert_eq!(warning_for(None, Some("/usr/local/bin/ccwuji"), &pairs), None);
     assert_eq!(warning_for(None, None, &pairs), None);
 }
 
 #[test]
-fn a_symlinked_mr_whose_canonical_path_is_this_binary_gives_no_warning() {
-    let pairs = [(THIS, THIS), ("/usr/local/bin/mr", THIS)];
-    assert_eq!(warning_for(Some(THIS), Some("/usr/local/bin/mr"), &pairs), None);
+fn a_symlinked_ccwuji_whose_canonical_path_is_this_binary_gives_no_warning() {
+    let pairs = [(THIS, THIS), ("/usr/local/bin/ccwuji", THIS)];
+    assert_eq!(warning_for(Some(THIS), Some("/usr/local/bin/ccwuji"), &pairs), None);
 }

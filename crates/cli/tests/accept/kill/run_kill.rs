@@ -3,7 +3,7 @@
 
 use super::{kill_join_after, kill_join_before, kill_land, kill_not_run, kill_publish, kill_setup, squash_ready};
 use crate::report::Checks;
-use crate::stage::harness_mr;
+use crate::stage::harness_ccwuji;
 use crate::world::{Crash, World};
 
 /// The set-up (kill_setup), then the cases in order, each followed by the consistency items: 1 a join killed
@@ -27,8 +27,8 @@ pub fn run_kill(world: &World, checks: &mut Checks) {
     if !kill_land(world, checks, &state, 2, &first, Crash::Before) {
         return kill_not_run(checks, 3, "case 3's first landing did not land");
     }
-    let publish = harness_mr(world, &["publish"]);
-    if !checks.check("set-up: mr publish --actor accept (the first landing)", publish.is(0, "published"), &publish.saw) {
+    let publish = harness_ccwuji(world, &["publish"]);
+    if !checks.check("set-up: ccwuji publish --actor accept (the first landing)", publish.is(0, "published"), &publish.saw) {
         return kill_not_run(checks, 3, "the first landing was not published, so integration is not free");
     }
     let second = match squash_ready(world, checks, "b") {

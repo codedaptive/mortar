@@ -1,4 +1,4 @@
-//! status_report: the report of `mr status`, assembled from its parts; attempt_status_report builds on it for
+//! status_report: the report of `ccwuji status`, assembled from its parts; attempt_status_report builds on it for
 //! an attempt folder.
 //! status_report_tests covers a clean folder and one with every part as the whole Report, calling status_lines,
 //! status_fields, status_next and status_outcome inside, and renders both forms, which runs oplog's exported, pure

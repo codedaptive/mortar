@@ -1,6 +1,6 @@
-//! run_disk: `mr disk`, what each Mortar folder, the object store and the refs cost on disk, what each folder holds
-//! (its unsaved counts and whether its request has joined, or why that is unknown) and what a plain mr sweep frees.
-//! Takes no lock and moves no ref: the joined read builds the tree of each request and attempt folder, as `mr status`
+//! run_disk: `ccwuji disk`, what each Wuji folder, the object store and the refs cost on disk, what each folder holds
+//! (its unsaved counts and whether its request has joined, or why that is unknown) and what a plain ccwuji sweep frees.
+//! Takes no lock and moves no ref: the joined read builds the tree of each request and attempt folder, as `ccwuji status`
 //! does, and writes those blobs and trees into the repository's object store; the ones no ref reaches, git's gc prunes in time.
 //! No sibling test: it runs git and reads the file system through folders' disk; config_zones_tests,
 //! no_zones_report_tests, folders_error_report_tests and disk_report_tests cover its decisions. The integration tests
@@ -29,7 +29,7 @@ use crate::upkeep::{config_zones, folders_error_report, no_zones_report};
 
 const VERB: &str = "disk";
 
-/// The idle days handed to folders' disk. A plain `mr sweep` (no --idle-days) clears no build dir, and no
+/// The idle days handed to folders' disk. A plain `ccwuji sweep` (no --idle-days) clears no build dir, and no
 /// document sets a default, so disk's sweep figure counts no build dir: u64::MAX days is never reached (only a folder
 /// with no files at all counts as idle, and its build bytes are 0), and the figure is what that plain sweep frees,
 /// the refs part. The build bytes are shown per folder instead.

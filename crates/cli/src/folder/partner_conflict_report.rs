@@ -1,4 +1,4 @@
-//! The refusal of an `mr folder request --with` whose merge of the zone's tip with a partner zone's tip conflicts.
+//! The refusal of a `ccwuji folder request --with` whose merge of the zone's tip with a partner zone's tip conflicts.
 
 use std::path::PathBuf;
 

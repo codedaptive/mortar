@@ -1,7 +1,7 @@
-//! snapshot_error_report: the report of an `mr snapshot` that did not happen, one arm per SnapshotError, in the
+//! snapshot_error_report: the report of a `ccwuji snapshot` that did not happen, one arm per SnapshotError, in the
 //! cli's own words: no arm prints an inner git, op log, trailer, change ID or io error's Display.
 
-use oplog::OpResult;
+use oplog::{OpResult, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 use crate::report::{failure_report, repeat_head_refusal, ExitCode, Report};
@@ -70,11 +70,11 @@ pub fn snapshot_error_report(error: &SnapshotError) -> Report {
         SnapshotError::IndexNotSet { commit, .. } => {
             failure_report(VERB, &format!("commit {commit} was written but the folder's index was not set"))
         }
-        SnapshotError::Trailers(_) => failure_report(VERB, "HEAD's Mortar trailers could not be read"),
+        SnapshotError::Trailers(_) => failure_report(VERB, "HEAD's Wuji trailers could not be read"),
         SnapshotError::ChangeId(_) => failure_report(VERB, "a new change ID could not be drawn"),
         SnapshotError::BadSentence { reason } => failure_report(VERB, &format!("the sentence was refused: {reason}")),
         SnapshotError::ChangeIdMissing { head } => {
-            failure_report(VERB, &format!("HEAD {head} carries no Mortar-Change-Id"))
+            failure_report(VERB, &format!("HEAD {head} carries no {WUJI_CHANGE_ID_KEY}"))
         }
         SnapshotError::BranchMoved(_) => failure_report(VERB, "the folder's branch moved while snapshot ran"),
     }

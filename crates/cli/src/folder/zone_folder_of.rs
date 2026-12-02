@@ -1,4 +1,4 @@
-//! zone_folder_of: the path of a zone's zone folder, found from the worktrees' folder records; `mr folder request`
+//! zone_folder_of: the path of a zone's zone folder, found from the worktrees' folder records; `ccwuji folder request`
 //! shares the build dirs from it. It holds the rule that picks the zone folder: the first worktree in git's order,
 //! bare and prunable ones skipped, whose folder record is a Zone record of the zone; a worktree whose git dir or
 //! record cannot be read is passed over.

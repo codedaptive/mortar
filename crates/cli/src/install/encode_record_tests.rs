@@ -28,16 +28,14 @@ fn no_items_is_an_empty_array_and_a_newline() {
 #[test]
 fn each_kind_has_its_keys_in_order() {
     let items = [
-        RecordItem::File { path: PathBuf::from("/h/.local/bin/mortar"), hash: "0123456789abcdef".to_string() },
-        RecordItem::Link { path: PathBuf::from("/h/.local/bin/mr"), target: PathBuf::from("/h/.local/bin/mortar") },
+        RecordItem::File { path: PathBuf::from("/h/.local/bin/ccwuji"), hash: "0123456789abcdef".to_string() },
         RecordItem::Dir { path: PathBuf::from("/h/.local/bin") },
     ];
     assert_eq!(
         encode_record(&items),
         Ok(concat!(
             "{\"items\":[",
-            "{\"kind\":\"file\",\"path\":\"/h/.local/bin/mortar\",\"hash\":\"0123456789abcdef\"},",
-            "{\"kind\":\"link\",\"path\":\"/h/.local/bin/mr\",\"target\":\"/h/.local/bin/mortar\"},",
+            "{\"kind\":\"file\",\"path\":\"/h/.local/bin/ccwuji\",\"hash\":\"0123456789abcdef\"},",
             "{\"kind\":\"dir\",\"path\":\"/h/.local/bin\"}",
             "]}\n"
         )
@@ -56,7 +54,7 @@ fn a_path_that_is_not_utf8_is_returned_as_the_error() {
     let bad = non_unicode_path();
     let items = [
         RecordItem::Dir { path: PathBuf::from("/h/fine") },
-        RecordItem::Link { path: PathBuf::from("/h/mr"), target: bad.clone() },
+        RecordItem::File { path: bad.clone(), hash: "0123456789abcdef".to_string() },
     ];
     assert_eq!(encode_record(&items), Err(bad));
 }

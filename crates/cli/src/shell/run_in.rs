@@ -1,13 +1,13 @@
-//! The body of run: one parsed command line taken to its report, with the version and folder reads given.
-//! Unit tests: shell/run_in_tests, with both reads faked. The integration tests that cover the whole line
-//! through the mortar binary: crates/cli/tests/log_restore_runs/run_git_floor_tests.rs, and the cases listed in
-//! shell/run.rs that are still to write.
+//! The body of run: one parsed command line taken to its report, with the version read, the rename's move and the
+//! folder read given. Unit tests: shell/run_in_tests, with all three faked. The integration tests that cover the
+//! whole line through the ccwuji binary: crates/cli/tests/log_restore_runs/run_git_floor_tests.rs,
+//! crates/cli/tests/rename_runs (the rename's move), and the cases listed in shell/run.rs that are still to write.
 
 use std::path::Path;
 
 use gitio::Git;
 
-use super::{floor_command, git_floor, load_config, ShellContext, ShellIo};
+use super::{floor_command, git_floor, left_old_lines, load_config, moves_store, ShellContext, ShellIo};
 use crate::after_publish::run_after_publish;
 use crate::args::{parse_args, usage_report, ParsedArgs, VerbKind};
 use crate::back_out::run_back_out;
@@ -43,18 +43,35 @@ use crate::would_merge::run_would_merge;
 /// The report of `argv` (without the program name) run in `cwd`, and whether to render it as JSON. The line is
 /// parsed (a line parse_args cannot read, a folder or guard line naming none of its sub-verbs included, is its usage
 /// report, before the floor); then git_floor calls `io.read_version` once (for every verb but the exempt ones) and
-/// stops with its report, its next step naming floor_command's command, before anything else runs. Agent verbs read
-/// their folder next through `io.read_folder`, and no other kind reads one (a setup verb, install or uninstall, reads
-/// no folder or config); every verb then gets its actor (a read-only or setup verb acts as nobody, ""); verbs that
-/// need the config load it and the protected list. The verb runs with the context built.
+/// stops with its report, its next step naming floor_command's command, before anything else runs. Then, for a verb
+/// that reads the store (moves_store), `io.move_old_state` runs the rename's move once, before any folder or config
+/// read (they read the new names); its refusal is the report and no verb runs, and the old files it left are named
+/// in the lines after the verb's own, whatever the verb reports. Agent verbs read their folder next through
+/// `io.read_folder`, and no other kind reads one (a setup verb, install or uninstall, reads no folder or config);
+/// every verb then gets its actor (a read-only or setup verb acts as nobody, ""); verbs that need the config load it
+/// and the protected list. The verb runs with the context built.
 pub(crate) fn run_in(argv: &[String], cwd: &Path, io: &ShellIo) -> (Report, bool) {
     match parse_args(argv) {
         Err(error) => (usage_report(&error), error.json),
         Ok(args) => {
-            let json = args.json;
-            let report = git_floor(args.verb.name, &floor_command(&args), io.read_version)
-                .and_then(|()| shell_context(args, cwd, io.read_folder))
-                .map_or_else(|refusal| refusal, |context| dispatch(&context, cwd));
+            let (json, verb) = (args.json, args.verb);
+            let report = git_floor(verb.name, &floor_command(&args), io.read_version)
+                .and_then(|()| {
+                    if moves_store(verb.kind) {
+                        (io.move_old_state)(verb.name, cwd)
+                    } else {
+                        Ok(Vec::new())
+                    }
+                })
+                .map_or_else(
+                    |refusal| refusal,
+                    |left_old| {
+                        let mut report = shell_context(args, cwd, io.read_folder)
+                            .map_or_else(|refusal| refusal, |context| dispatch(&context, cwd));
+                        report.lines.extend(left_old_lines(&left_old));
+                        report
+                    },
+                );
             (report, json)
         }
     }

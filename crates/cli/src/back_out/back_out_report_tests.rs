@@ -58,7 +58,7 @@ fn backed_out_of_one_keeps_the_single_change_text() {
                     folder_line.to_string(),
                 ],
                 owner: None,
-                next: "fix the change in its zone, then mr squash <zone> --actor <name>".to_string(),
+                next: "fix the change in its zone, then ccwuji squash <zone> --actor <name>".to_string(),
                 fields: vec![
                     text("change_id", CHANGE),
                     texts("backed_out", &[CHANGE]),
@@ -89,9 +89,9 @@ fn backed_out_of_two_names_both_in_landing_order() {
                 "moved the integration folder /work/int to 3333333333333333333333333333333333333333".to_string(),
             ],
             owner: None,
-            next: "land again the squashes that stand, in the same order: mr would-merge <change id> --actor <name> \
-                   names each one's commit, then mr land <commit> --actor <name>; or fix a change in its zone, then \
-                   mr squash <zone> --actor <name>"
+            next: "land again the squashes that stand, in the same order: ccwuji would-merge <change id> --actor <name> \
+                   names each one's commit, then ccwuji land <commit> --actor <name>; or fix a change in its zone, then \
+                   ccwuji squash <zone> --actor <name>"
                 .to_string(),
             fields: vec![
                 text("change_id", NEWER),

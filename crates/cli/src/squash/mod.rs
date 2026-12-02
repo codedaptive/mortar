@@ -1,4 +1,4 @@
-//! `mr squash`: its words, its report in the cli's own words, and its runner.
+//! `ccwuji squash`: its words, its report in the cli's own words, and its runner.
 
 mod parse_squash_args;
 mod run_squash;

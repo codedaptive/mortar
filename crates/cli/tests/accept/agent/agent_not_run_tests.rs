@@ -11,14 +11,14 @@ fn the_conflict_line_and_all_four_checks_fail_with_the_reason() {
     assert_eq!(
         lines[0],
         fail(
-            "the conflict: the drive's mr join in rc came before the agent's mr join, and the agent ran mr resolve",
+            "the conflict: the drive's ccwuji join in rc came before the agent's ccwuji join, and the agent ran ccwuji resolve",
             "not run: the set-up failed",
         )
     );
     assert_eq!(
         lines[4],
         fail(
-            "4. every mr or mortar call of the agent's in mr.log names one of the six verbs, or asks for help or the version",
+            "4. every ccwuji call of the agent's in ccwuji.log names one of the six verbs, or asks for help or the version",
             "not run: the set-up failed",
         )
     );

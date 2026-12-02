@@ -1,4 +1,4 @@
-//! A small JSON reader for what the drive reads from `mr ... --json`.
+//! A small JSON reader for what the drive reads from `ccwuji ... --json`.
 
 mod json_error;
 mod json_value;

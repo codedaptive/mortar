@@ -1,4 +1,4 @@
-//! The pid a Mortar lock file records.
+//! The pid a Wuji lock file records.
 
 /// The number on the file's `pid=<n>` line (oplog writes four `name=value` lines: pid, host, key, since); None when
 /// there is no such line or its value is not a pid.

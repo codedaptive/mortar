@@ -1,4 +1,4 @@
-//! run_after_publish: `mr after-publish <zone> [--move <zone>]...`, every named zone moved onto the origin a
+//! run_after_publish: `ccwuji after-publish <zone> [--move <zone>]...`, every named zone moved onto the origin a
 //! publish left by land's after_publish under the land lock, then each named zone's folder brought to its zone
 //! branch's tip. --key names the lock holder only, never passed to the op log.
 //! After land's Ok answer (Moved, Current or Conflicted), each named zone's folder is brought to its tip from gitio
@@ -9,7 +9,7 @@
 //! zone_folder_move's find_zone_old_tests, zone_values_tests and zone_folder_lines_tests, zone_move_lines_tests,
 //! after_publish_report_tests and after_publish_error_report_tests cover its decisions.
 //! The integration tests crates/cli/tests/across_kits/after_publish/{moves,refusals,requests,guards}.rs cover, with
-//! the mortar binary: zone b's folder made before r3 joined ends with r3's change; a folder several joins behind
+//! the ccwuji binary: zone b's folder made before r3 joined ends with r3's change; a folder several joins behind
 //! brought to the tip from the commit it stands on; Current and Conflicted zones' folders brought to the tip; a folder left on a pre-replay tip by a refused
 //! repeat found through the op log; no folder; already at the tip; an unstaged edit in the way and an unmerged index
 //! each refuse that folder, the others still moved, exit 3, and clearing it as the next says then repeating

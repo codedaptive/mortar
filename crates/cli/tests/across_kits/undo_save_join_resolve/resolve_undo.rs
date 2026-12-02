@@ -40,7 +40,7 @@ impl Resolved {
     fn assert_report(&self, r: &Report) -> String {
         let op = assert_one_undo(&self.w, &self.target.record, &self.new, &self.old);
         assert_eq!(r.text("undone_op"), self.target.record.op_id); assert_eq!(r.text("undo_op"), op.op_id);
-        assert_eq!(r.text("next"), "mr resolve"); assert_eq!(r.text("paused_commit"), self.old.as_str());
+        assert_eq!(r.text("next"), "ccwuji resolve"); assert_eq!(r.text("paused_commit"), self.old.as_str());
         assert_eq!(r.strings("conflicted"), &["src/file"]); self.assert_restored(); op.op_id
     }
     fn assert_restored(&self) {
@@ -59,7 +59,7 @@ fn bases(w: &World, zone: &Oid) -> [(String, String); 2] {
     let base = |oid: &Oid| format!("{{\"base\":\"{oid}\",\"partners\":[]}}");
     [("base_before".into(), base(&w.s.f.base)), ("base_after".into(), base(zone))]
 }
-fn state(w: &World) -> PathBuf { w.s.f.local().git_dir(&w.s.f.request).unwrap().join("mortar-join.json") }
+fn state(w: &World) -> PathBuf { w.s.f.local().git_dir(&w.s.f.request).unwrap().join("wuji-join.json") }
 fn index_bytes(w: &World) -> Vec<u8> { fs::read(w.s.f.local().git_dir(&w.s.f.request).unwrap().join("index")).unwrap() }
 fn resolve_records(w: &World) -> Vec<ValuedRecord> {
     oplog::read_valued_log(&w.s.f.common).unwrap().records.into_iter()
@@ -72,7 +72,7 @@ fn binary_resolve_undo_restores_exact_pause_status_has_no_stall_repeat_is_inert_
     let undo = s.undo(); assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
     let before = observe(&s.w); let index = index_bytes(&s.w);
     let status = ours(&s.w, &["status"], 0, "paused");
-    assert_eq!(status.text("next"), "mr resolve"); assert_eq!(status.text("paused_commit"), s.old.as_str());
+    assert_eq!(status.text("next"), "ccwuji resolve"); assert_eq!(status.text("paused_commit"), s.old.as_str());
     assert_eq!(status.strings("paused_files"), &["src/file"]);
     assert!(status.is_null("stalled_from") && status.is_null("stalled_to"));
     assert_eq!(observe(&s.w), before); assert_eq!(index_bytes(&s.w), index); s.assert_restored();
@@ -101,7 +101,7 @@ fn binary_undo_precheck_keeps_another_real_paused_join_before_snapshot_ref_or_in
     let paused = fs::read(state(&s.w)).unwrap(); let before = observe(&s.w); let index = index_bytes(&s.w);
     let r = ours(&s.w, &["undo"], 3, "refused");
     assert_eq!(r.strings("lines"), &[format!("{} holds another paused join, which undo never overwrites", state(&s.w).display()), "nothing was changed".into()]);
-    assert_eq!(r.text("next"), "mr status");
+    assert_eq!(r.text("next"), "ccwuji status");
     assert_eq!(observe(&s.w), before); assert_eq!(index_bytes(&s.w), index);
     assert_eq!(fs::read(state(&s.w)).unwrap(), paused); assert_eq!(s.w.s.f.head(), s.new);
     assert!(done(&s.w, "undo").is_empty());
@@ -113,9 +113,9 @@ fn binary_undo_precheck_keeps_corrupt_state_and_refuses_before_snapshot_or_any_u
     let before = observe(&s.w); let index = index_bytes(&s.w);
     let r = ours(&s.w, &["undo"], 3, "refused");
     assert_eq!(r.strings("lines").len(), 3);
-    assert!(r.strings("lines")[0].starts_with(&format!("{} is not a paused-join file mortar wrote: ", state(&s.w).display())));
+    assert!(r.strings("lines")[0].starts_with(&format!("{} is not a paused-join file Wuji wrote: ", state(&s.w).display())));
     assert_eq!(&r.strings("lines")[1..], &["the file is kept", "nothing was changed"]);
-    assert_eq!(r.text("next"), "mend or remove that file by hand, then mr undo");
+    assert_eq!(r.text("next"), "mend or remove that file by hand, then ccwuji undo");
     assert_eq!(observe(&s.w), before); assert_eq!(index_bytes(&s.w), index);
     assert_eq!(fs::read(state(&s.w)).unwrap(), BAD); assert_eq!(s.w.s.f.head(), s.new);
     assert!(done(&s.w, "undo").is_empty());
@@ -138,8 +138,8 @@ fn binary_undo_refuses_a_real_resolve_record_in_the_legacy_format_without_record
     assert_eq!(resolve_records(&s.w)[0].values, vec![("folder_tree".into(), s.folder_tree.to_string()), before, after]);
     let before = observe(&s.w); let index = index_bytes(&s.w);
     let r = ours(&s.w, &["undo"], 3, "refused");
-    assert_eq!(r.strings("lines"), &[format!("op {} resolved a join before mortar recorded the paused join, so undo cannot put it back", s.target.record.op_id), "nothing was changed".into()]);
-    assert_eq!(r.text("next"), "change the files, mr save, then mr join");
+    assert_eq!(r.strings("lines"), &[format!("op {} resolved a join before Wuji recorded the paused join, so undo cannot put it back", s.target.record.op_id), "nothing was changed".into()]);
+    assert_eq!(r.text("next"), "change the files, ccwuji save, then ccwuji join");
     assert_eq!(observe(&s.w), before); assert_eq!(index_bytes(&s.w), index);
     assert!(!state(&s.w).exists()); assert_eq!(s.w.s.f.head(), s.new); assert!(done(&s.w, "undo").is_empty());
 }
@@ -199,9 +199,9 @@ exec "$real_git" "$@"
     let undo = assert_one_undo(&s.w, &s.target.record, &s.new, &s.old);
     assert_eq!(r.text("undone_op"), s.target.record.op_id); assert_eq!(r.text("undo_op"), undo.op_id);
     assert_eq!(r.strings("lines")[0], format!("op {} was undone by op {}; the paused join was not put back", s.target.record.op_id, undo.op_id));
-    assert!(r.strings("lines")[1].starts_with(&format!("{} is not a paused-join file mortar wrote: ", state(&s.w).display())));
+    assert!(r.strings("lines")[1].starts_with(&format!("{} is not a paused-join file Wuji wrote: ", state(&s.w).display())));
     assert_eq!(r.strings("lines")[2], "the file is kept"); assert_eq!(r.strings("lines").len(), 3);
-    assert_eq!(r.text("next"), "mr undo"); assert_eq!(s.w.s.f.head(), s.old);
+    assert_eq!(r.text("next"), "ccwuji undo"); assert_eq!(s.w.s.f.head(), s.old);
     assert_eq!(fs::read(state(&s.w)).unwrap(), BAD); assert_eq!(index_bytes(&s.w), index);
     assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files);
     // This file was deliberately created by this test's shim, not by Join; removing it clears the injected cause.
@@ -249,6 +249,6 @@ fn save_after_a_resolve_undo_keeps_every_file_instead_of_finishing_a_plain_rebas
 #[test]
 fn join_after_a_resolve_undo_keeps_every_file_instead_of_finishing_a_plain_rebase_undo_move() {
     let s = Resolved::new(); s.undo(); let files = s.w.folder_state(&s.w.s.f.request).1;
-    let r = ours(&s.w, &["join"], 1, "conflicted"); assert_eq!(r.text("next"), "mr resolve");
+    let r = ours(&s.w, &["join"], 1, "conflicted"); assert_eq!(r.text("next"), "ccwuji resolve");
     assert_eq!(s.w.folder_state(&s.w.s.f.request).1, files); assert_eq!(done(&s.w, "undo").len(), 1);
 }

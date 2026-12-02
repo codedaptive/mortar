@@ -1,9 +1,9 @@
 //! Step 5, disk: the refusal of a copy that is a registered team repository, the plan read from the copy's HEAD
-//! (the all-packages zone, the one-kit zone and each one's debug build), the zones Mortar makes in the copy and the
+//! (the all-packages zone, the one-kit zone and each one's debug build), the zones Wuji makes in the copy and the
 //! folders it makes from them under the scratch, the five numbers and their check lines, and each zone's further
 //! numbers on log lines; run_disk is the body.
 
-mod actor_mr;
+mod actor_ccwuji;
 mod build_command;
 mod build_number_lines;
 mod byte_text;
@@ -64,7 +64,7 @@ mod reply_number_tests;
 #[cfg(test)]
 mod teams_folder_tests;
 
-pub use actor_mr::actor_mr;
+pub use actor_ccwuji::actor_ccwuji;
 pub use build_command::BuildCommand;
 pub use build_number_lines::build_number_lines;
 pub use byte_text::byte_text;

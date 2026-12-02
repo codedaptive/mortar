@@ -3,14 +3,14 @@
 use super::{build_number_lines, byte_text, millis_text, ZoneNumbers};
 use crate::report::Checks;
 
-const ZONE: &str = "the mr folder zone folder (its files, apparent bytes, .git and target left out)";
-const REQUEST: &str = "the mr folder request folder (its files, apparent bytes, .git and target left out)";
-const STORE: &str = "mr disk's object store, counted once";
-const SNAPSHOT: &str = "mr snapshot's wall time in the request folder after a small edit";
+const ZONE: &str = "the ccwuji folder zone folder (its files, apparent bytes, .git and target left out)";
+const REQUEST: &str = "the ccwuji folder request folder (its files, apparent bytes, .git and target left out)";
+const STORE: &str = "ccwuji disk's object store, counted once";
+const SNAPSHOT: &str = "ccwuji snapshot's wall time in the request folder after a small edit";
 
 /// Log lines, never checks, so they never change the step's verdict. No kit measured: one line saying why. Else,
-/// labelled with the kit's folder: the zone folder's and the request folder's bytes, build_number_lines, then mr
-/// disk's store and mr snapshot's wall time, each its value or `not taken: <why>`.
+/// labelled with the kit's folder: the zone folder's and the request folder's bytes, build_number_lines, then ccwuji
+/// disk's store and ccwuji snapshot's wall time, each its value or `not taken: <why>`.
 pub fn kit_number_lines(kit: &Result<(String, ZoneNumbers), String>, checks: &mut Checks) {
     let (kit_dir, numbers) = match kit {
         Ok(measured) => measured,

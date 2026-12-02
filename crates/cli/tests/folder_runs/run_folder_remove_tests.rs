@@ -1,6 +1,6 @@
-//! `mortar folder remove`: a joined, saved request folder removed with its branch and snapshot ref; unsaved work,
+//! `ccwuji folder remove`: a joined, saved request folder removed with its branch and snapshot ref; unsaved work,
 //! remaining attempts, a zone folder and an attempt folder with an unborn HEAD each refused with nothing removed.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a file the snapshot cap refuses counts as unsaved: exit 3, the cli's facts naming the file and the cap
 //!   (cli with snapshot's folder_saved_state);
@@ -21,7 +21,11 @@ use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
 const REQUEST: &str = "refs/heads/req/core/task";
-const SNAP: &str = "refs/mortar/snap/core/task";
+
+/// The request's snapshot ref, named by folders' own builder.
+fn snap() -> String {
+    folders::plan::snap_ref("core", "task").unwrap()
+}
 
 struct Fixture {
     repo: TestRepo,
@@ -36,7 +40,7 @@ struct Fixture {
 
 impl Fixture {
     /// zone/core at a commit holding Cargo.toml, src/a/a.txt and src/b/b.txt; request folder core/task on src/a and
-    /// Cargo.toml, saved by `mortar save` with nothing changed, so its branch is still the zone's tip (joined).
+    /// Cargo.toml, saved by `ccwuji save` with nothing changed, so its branch is still the zone's tip (joined).
     fn new() -> Self {
         let repo = TestRepo::new().unwrap();
         let tmp = OwnDir::new();
@@ -64,11 +68,11 @@ impl Fixture {
         assert!(saved.status.success(), "fixture save: {}", text(&saved));
         let request_tip = git.read_ref(REQUEST).unwrap().unwrap();
         assert_eq!(request_tip, base, "a save with nothing changed keeps the request at the zone's tip");
-        let snap = git.read_ref(SNAP).unwrap().unwrap();
+        let snap = git.read_ref(&snap()).unwrap().unwrap();
         Self { repo, tmp, git, common, request, request_tip, snap }
     }
 
-    /// `mortar --actor harness --json folder remove <path>`, run in the repository's main checkout.
+    /// `ccwuji --actor harness --json folder remove <path>`, run in the repository's main checkout.
     fn remove(&self, path: &Path) -> Output {
         command(&self.repo.path, &self.tmp.0, &self.repo.path)
             .args(["--actor", ACTOR, "--json", "folder", "remove", path.to_str().unwrap()]).output().unwrap()
@@ -78,7 +82,7 @@ impl Fixture {
     fn assert_request_untouched(&self, out: &str) {
         assert!(self.request.join("src/a/a.txt").exists(), "{out}");
         assert_eq!(self.git.read_ref(REQUEST).unwrap(), Some(self.request_tip.clone()), "{out}");
-        assert_eq!(self.git.read_ref(SNAP).unwrap(), Some(self.snap.clone()), "{out}");
+        assert_eq!(self.git.read_ref(&snap()).unwrap(), Some(self.snap.clone()), "{out}");
     }
 }
 
@@ -94,9 +98,9 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
 }
 
 fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-remove-test").stdin(Stdio::null());
     command
 }
@@ -116,8 +120,7 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
@@ -141,7 +144,7 @@ fn a_joined_saved_request_folder_is_removed_with_its_branch_and_snapshot_ref() {
     assert!(!fx.request.exists(), "{out}");
     assert_eq!(fx.git.worktree_list().unwrap().len(), 1, "only the main checkout is left: {out}");
     assert_eq!(fx.git.read_ref(REQUEST).unwrap(), None, "{out}");
-    assert_eq!(fx.git.read_ref(SNAP).unwrap(), None, "{out}");
+    assert_eq!(fx.git.read_ref(&snap()).unwrap(), None, "{out}");
     let all = ops(&fx.common);
     let logged = &all[before..];
     assert!(logged.iter().any(|r| r.kind == "folder-remove"), "no folder-remove op: {logged:?}\n{out}");
@@ -181,8 +184,8 @@ fn a_request_folder_with_attempts_left_is_refused_naming_keep_and_drop() {
     assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
-    assert!(next.contains("mr folder keep"), "{out}");
-    assert!(next.contains("mr folder drop"), "{out}");
+    assert!(next.contains("ccwuji folder keep"), "{out}");
+    assert!(next.contains("ccwuji folder drop"), "{out}");
     assert_harness_next(&next);
     fx.assert_request_untouched(&out);
     assert!(tries.join("try-1").exists(), "{out}");

@@ -18,10 +18,11 @@ fn the_block_is_the_heading_the_six_codes_and_which_code_wins() {
             "  4  busy: a lock is held or a ref moved mid-run; repeat it later, or first take the step the report names",
             "  5  failed: git or the disk failed; the report names the next step",
             "Each run answers one code, from the first check that stops it: the command line is read first (2), then git's",
-            "version, the folder, the actor and the config (2, 3 or 5); then the verb checks its own arguments (2) and what",
-            "it acts on (3 or 5; a config or guard.json it cannot read is 2) before it takes any lock (4); the work itself",
-            "ends in any code but 2, except mr guard status, which reads guard.json under its lock, and guard-hook, which",
-            "reads git's common dir and guard.json before its own words.",
+            "version, the move of a store kept under the old names (3, 4 or 5), the folder, the actor and the config (2, 3",
+            "or 5); then the verb checks its own arguments (2) and what it acts on (3 or 5; a config or guard.json it cannot",
+            "read is 2) before it takes any lock (4); the work itself ends in any code but 2, except ccwuji guard status,",
+            "which reads guard.json under its lock, and guard-hook, which reads git's common dir and guard.json before its",
+            "own words.",
         ]
     );
 }

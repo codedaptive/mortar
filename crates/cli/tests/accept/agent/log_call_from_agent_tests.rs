@@ -1,7 +1,7 @@
 use super::LogCall;
 
 fn call(parent: &str) -> LogCall {
-    LogCall { pid: 2, ppid: 1, parent: parent.to_string(), args: vec!["mr".to_string(), "status".to_string()] }
+    LogCall { pid: 2, ppid: 1, parent: parent.to_string(), args: vec!["ccwuji".to_string(), "status".to_string()] }
 }
 
 #[test]

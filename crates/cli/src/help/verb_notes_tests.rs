@@ -33,7 +33,7 @@ fn publish_note_names_no_push_and_when_pushed_is_true() {
 fn commit_files_notes_name_each_folders_branch_and_lock_then_the_message() {
     let notes = verb_notes("commit-files");
     assert_eq!(notes.len(), 2, "{notes:?}");
-    for token in ["zone/<zone>", "join-<zone>", "integration", "under land", "request or attempt folder", "mr save"] {
+    for token in ["zone/<zone>", "join-<zone>", "integration", "under land", "request or attempt folder", "ccwuji save"] {
         assert!(notes[0].contains(token), "{token}: {}", notes[0]);
     }
     for token in ["same", "git restore --staged"] {

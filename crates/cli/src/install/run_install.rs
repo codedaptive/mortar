@@ -1,11 +1,11 @@
-//! run_install: `mr install`: reads its arguments and the process's environment, then install_in.
+//! run_install: `ccwuji install`: reads its arguments and the process's environment, then install_in.
 //! In order: `--key` given is a usage report (install records no op, so a key would be ignored); then arguments
-//! parse_install_args cannot read are a usage report; then on Windows a refusal, since install has no Windows form
-//! yet (SPEC-cli 07); then HOME unset or empty is a refusal. Only then does it read PATH, the project (its one git
+//! parse_install_args cannot read are a usage report; then the home folder (home_dir: HOME, or USERPROFILE on
+//! Windows, per SPEC-platforms) unset or empty is a refusal. Only then does it read PATH, the project (its one git
 //! call), this binary's path and the terminal, and hand them to install_in.
 //! No sibling test: it reads the process's environment and stdin. Its cases are integration tests through the binary
-//! to write (not written here): `mr install -y` with HOME a temporary folder, `--key` and `--mode mcp` exit 2, the
-//! picker on a terminal.
+//! to write (not written here): `ccwuji install -y` with the home folder a temporary folder, `--key` and `--mode mcp`
+//! exit 2, the picker on a terminal.
 
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -13,14 +13,14 @@ use std::path::{Path, PathBuf};
 use gitio::Git;
 
 use crate::args::{usage_report, UsageError};
+use crate::home::home_dir;
 use crate::report::Report;
 use crate::shell::ShellContext;
 
-use super::{home_unset_refusal, install_in, parse_install_args, windows_refusal, InstallEnv, PACKAGE_PREFIXES};
+use super::{home_unset_refusal, install_in, parse_install_args, InstallEnv, PACKAGE_PREFIXES};
 
-/// Install's report, or a usage report (exit 2), the Windows refusal or the HOME refusal (exit 3) before install_in,
-/// reading nothing on Windows. The project is the git toplevel holding `cwd`, else `cwd`. The picker's question
-/// goes to stderr and its answer is one line of stdin (end of input: no answer).
+/// Install's report, or a usage report (exit 2) or the home folder refusal (exit 3) before install_in. The project
+/// is the git toplevel holding `cwd`, else `cwd`. The picker's question goes to stderr and its answer is one line of stdin (end of input: no answer).
 pub fn run_install(context: &ShellContext, cwd: &Path) -> Report {
     let usage = |reason: String| {
         usage_report(&UsageError { verb: Some("install".to_string()), reason, json: context.args.json })
@@ -32,11 +32,8 @@ pub fn run_install(context: &ShellContext, cwd: &Path) -> Report {
         Ok(options) => options,
         Err(reason) => return usage(reason),
     };
-    if let Some(report) = windows_refusal("install", "the person installing Mortar", cfg!(windows)) {
-        return report;
-    }
-    let Some(home) = std::env::var_os("HOME").filter(|home| !home.is_empty()) else {
-        return home_unset_refusal("install", "the person installing Mortar");
+    let Some(home) = home_dir() else {
+        return home_unset_refusal("install", "the person installing Wuji");
     };
     let env = InstallEnv {
         home: PathBuf::from(home),

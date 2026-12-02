@@ -1,6 +1,6 @@
-//! Why an `mr folder` was refused, as facts read from the error's fields. folders' own Display text is never
+//! Why a `ccwuji folder` was refused, as facts read from the error's fields. folders' own Display text is never
 //! used: it carries next steps that are not cli commands, and BelowFloor's would print what a sweep frees,
-//! which mr folder does not measure.
+//! which ccwuji folder does not measure.
 
 use std::path::PathBuf;
 
@@ -20,7 +20,7 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
         }
         FolderError::Plan(plan) => vec![format!("folder plan: {}", plan.reason)],
         FolderError::Record { path, error } => {
-            vec![format!("{}: the folder record is not one Mortar writes: {}", path.display(), error.reason)]
+            vec![format!("{}: the folder record is not one Wuji writes: {}", path.display(), error.reason)]
         }
         FolderError::Io { path, source } => vec![format!("{}: {source}", path.display())],
         FolderError::BelowFloor(below) => vec![format!(
@@ -31,13 +31,13 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
             vec![format!("{} is already {}, not the folder asked for", path.display(), folder_kind_text(existing))]
         }
         FolderError::NotAFolder { path, reason } => {
-            vec![format!("{} is in the way and is not a Mortar folder: {reason}", path.display())]
+            vec![format!("{} is in the way and is not a Wuji folder: {reason}", path.display())]
         }
         FolderError::BranchCheckedOut { branch, path } => {
             vec![format!("branch {branch} is checked out in the folder at {}", path.display())]
         }
         FolderError::BranchExists { branch } => {
-            vec![format!("branch {branch} already exists at another commit, or Mortar did not make it at this one")]
+            vec![format!("branch {branch} already exists at another commit, or Wuji did not make it at this one")]
         }
         FolderError::ZoneBranchMissing { branch } => vec![format!("zone branch {branch} does not exist")],
         FolderError::RequestBranchMissing { branch } => vec![format!("request branch {branch} does not exist")],
@@ -55,7 +55,7 @@ pub fn folder_error_why(error: &FolderError) -> Vec<String> {
         FolderError::OrphanWithoutSnapshot { paths } => each(
             paths,
             "the attempt folder",
-            "has lost its try branch, and Mortar holds no copy of it",
+            "has lost its try branch, and Wuji holds no copy of it",
             "nothing changed",
         ),
         FolderError::RequestMovedOn { branch, attempt } => vec![

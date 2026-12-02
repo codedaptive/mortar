@@ -1,4 +1,4 @@
-//! The verb table's entry for `mr snapshot`.
+//! The verb table's entry for `ccwuji snapshot`.
 //! A bare const; verbs_tests covers it.
 
 use super::{LockNeed, VerbKind, VerbSpec};
@@ -8,5 +8,5 @@ pub const SNAPSHOT_SPEC: VerbSpec = VerbSpec {
     kind: VerbKind::Harness,
     lock: LockNeed::Join,
     needs_config: true,
-    usage: "mr snapshot --actor <name> [--key <operation key>] [--json]",
+    usage: "ccwuji snapshot --actor <name> [--key <operation key>] [--json]",
 };

@@ -7,7 +7,7 @@ use crate::args::{usage_report, UsageError, VerbKind, VerbSpec};
 use crate::report::{ExitCode, Report};
 
 /// Agent verbs act as "<zone>/<request>" from the folder record and refuse --actor (usage, exit 2). A zone
-/// folder is refused (exit 3) naming its kind and zone; no record is refused (exit 3) as not a Mortar
+/// folder is refused (exit 3) naming its kind and zone; no record is refused (exit 3) as not a Wuji
 /// folder; both say to run the verb in a request folder. Harness verbs act as --actor, which they require (usage,
 /// exit 2). Hook verbs, run by git, act as "git" and refuse --actor (usage, exit 2). Read-only verbs act as nobody
 /// (""): their --actor is a filter the verb reads, not who it acts as. Setup verbs (install, uninstall;
@@ -26,7 +26,7 @@ pub fn actor_for(verb: &VerbSpec, record: Option<&FolderRecord>, flag: Option<&s
                 verb.name,
                 format!("this is a zone folder (zone {zone}): agent verbs run in a request folder"),
             )),
-            None => Err(not_a_request_folder(verb.name, "this directory is not in a Mortar folder".to_string())),
+            None => Err(not_a_request_folder(verb.name, "this directory is not in a Wuji folder".to_string())),
         },
         (VerbKind::Harness, Some(actor)) if !actor.is_empty() => Ok(actor.to_string()),
         (VerbKind::Harness, _) => Err(usage("--actor <name> is required")),
@@ -43,8 +43,8 @@ fn not_a_request_folder(verb: &str, why: String) -> Report {
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
         lines: vec![why, "nothing ran".to_string()],
-        owner: Some("the harness that makes Mortar folders".to_string()),
-        next: format!("run mr {verb} inside a request folder Mortar made"),
+        owner: Some("the harness that makes Wuji folders".to_string()),
+        next: format!("run ccwuji {verb} inside a request folder Wuji made"),
         fields: Vec::new(),
     }
 }

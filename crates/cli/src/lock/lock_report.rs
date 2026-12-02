@@ -1,5 +1,5 @@
 //! The report of a verb whose lock could not be taken (busy is exit 4).
-//! Shell API: locked_act, folder_error_report, move_refusal_report and need_error_report call it.
+//! Shell API: locked_act, folder_error_report, move_refusal_report, need_error_report and rename_error_report call it.
 
 use oplog::{LockError, LockRecord};
 
@@ -34,7 +34,7 @@ pub fn lock_report(verb: &str, error: &LockError) -> Report {
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
             lines: vec![format!("the zone {zone:?} cannot name a lock file; nothing ran")],
-            owner: Some("the zones in the Mortar config".to_string()),
+            owner: Some("the zones in the Wuji config".to_string()),
             next: "name zones with letters, digits, '-', '_' and '.', not starting with '.'".to_string(),
             fields: Vec::new(),
         },

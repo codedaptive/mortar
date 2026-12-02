@@ -7,7 +7,7 @@ use std::path::Path;
 /// The length of every entry under `path` that is not a directory, walked with symlink_metadata so a link counts
 /// its own length and its target is never read; the top-level entries named in `leave_out` are skipped. With
 /// [".git", "target"] it is the files measure the folders crate's measure_folder takes, so the numbers compare with
-/// `mr disk`'s per-folder lines; with [".git"] it counts a folder's build output too.
+/// `ccwuji disk`'s per-folder lines; with [".git"] it counts a folder's build output too.
 pub fn tree_bytes(path: &Path, leave_out: &[&str]) -> io::Result<u64> {
     let mut bytes: u64 = 0;
     let mut dirs = vec![(path.to_path_buf(), true)];

@@ -23,7 +23,7 @@ fn commit_files_hook_refusals_leave_zone_unmoved() {
             assert_eq!(report.text("hook"), hook); assert_eq!(report.number("code"), 7);
             let output = std::panic::catch_unwind(|| report.text("output")).expect("missing or non-text output field");
             assert!(output.contains("hook-out-token") && output.contains("hook-err-token"), "{hook}: {output}");
-            assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then mr commit-files again")));
+            assert!(report.text("next").contains(&format!("fix what the {hook} hook reports, then ccwuji commit-files again")));
             assert_eq!(f.git.read_ref(ZONE).unwrap(), before); assert!(!f.lock_path().exists());
             assert!(raw(&zone_git, &["diff", "--cached", "--name-only"]).is_empty(), "{hook}: refused index");
         });
@@ -107,7 +107,7 @@ fn commit_files_zone_off_tip_is_refused_with_refresh_next() {
     let tip = f.git.read_ref(ZONE).unwrap().unwrap();
     assert_ne!(tip, f.base);
     let r = commit_files(&f, &f.zone, 3, "refused");
-    assert!(r.text("next").contains("mr folder refresh"));
+    assert!(r.text("next").contains("ccwuji folder refresh"));
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(tip));
 }
 
@@ -116,7 +116,7 @@ fn commit_files_request_is_refused_with_save_next_and_no_refs_moved() {
     let f = Fixture::new();
     let before = raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
     let r = commit_files(&f, &f.request, 3, "refused");
-    assert!(r.text("next").contains("mr save"));
+    assert!(r.text("next").contains("ccwuji save"));
     assert_eq!(raw(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), before);
 }
 
@@ -126,7 +126,7 @@ fn commit_files_zone_repeat_after_a_stopped_run_commits_once() {
     let old = f.git.read_ref(ZONE).unwrap().unwrap();
     let zone_git = Git::new(f.zone.clone());
     let git_dir = String::from_utf8(raw(&zone_git, &["rev-parse", "--git-dir"])).unwrap();
-    let marker = f.zone.join(git_dir.trim_end()).join("mortar-commit-files-pending");
+    let marker = f.zone.join(git_dir.trim_end()).join("wuji-commit-files-pending");
     write(&f.zone, "src/file", b"stopped edit\n");
     raw(&zone_git, &["add", "src/file"]);
     fs::write(&marker, format!("{old}\nsrc/file\n")).unwrap();
@@ -154,7 +154,7 @@ fn commit_files_zone_repeat_after_a_stopped_run_and_a_revert_names_staged_paths_
     let tip = f.git.read_ref(ZONE).unwrap().unwrap();
     let zone_git = Git::new(f.zone.clone());
     let git_dir = String::from_utf8(raw(&zone_git, &["rev-parse", "--git-dir"])).unwrap();
-    let marker = f.zone.join(git_dir.trim_end()).join("mortar-commit-files-pending");
+    let marker = f.zone.join(git_dir.trim_end()).join("wuji-commit-files-pending");
     write(&f.zone, "src/file", b"stopped edit\n");
     raw(&zone_git, &["add", "src/file"]);
     fs::write(&marker, format!("{tip}\nsrc/file\n")).unwrap();
@@ -178,7 +178,7 @@ fn commit_files_zone_repeat_after_a_stopped_run_and_a_revert_names_staged_paths_
     assert!(!String::from_utf8_lossy(&output.stdout).contains("\"staged\":"));
     let r = check(output, "commit-files", 0, "same");
     assert!(!r.flag("moved"));
-    assert_eq!(r.text("next"), "mr squash core --actor <name> carries it in the zone's next squash");
+    assert_eq!(r.text("next"), "ccwuji squash core --actor <name> carries it in the zone's next squash");
     assert!(!marker.exists());
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(tip));
 }
@@ -198,5 +198,5 @@ fn commit_files_zone_lagging_with_a_staged_named_path_is_refused() {
         .output().unwrap(), "commit-files", 3, "refused");
     assert_eq!(f.git.read_ref(ZONE).unwrap(), Some(tip.clone()));
     assert_eq!(f.blob(&tip, "src/file"), b"joined edit\n");
-    assert!(!r.text("next").contains("mr folder refresh"), "{}", r.text("next"));
+    assert!(!r.text("next").contains("ccwuji folder refresh"), "{}", r.text("next"));
 }

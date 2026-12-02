@@ -1,4 +1,4 @@
-//! The report of `mr disk`: each folder's bytes and what it holds, the store once, the refs by namespace and what a
+//! The report of `ccwuji disk`: each folder's bytes and what it holds, the store once, the refs by namespace and what a
 //! plain sweep frees, in the cli's words. folders' SweepEstimate reason is never printed: it is folders' text, not
 //! the cli's.
 
@@ -11,7 +11,7 @@ use crate::report::{ExitCode, OutValue, Report};
 /// Exit 0, outcome "measured". Two lines per folder: its bytes (its path, kind, zone and request, files and build
 /// bytes), then what it holds (holds_line: its unsaved counts and its joined answer: joined, not joined, none for a
 /// zone folder, or unknown with why); then "object store: <n> bytes, counted once", one line of ref counts by
-/// namespace, and the sweep figure as what a mr sweep with no --idle-days frees. `holds` is one per folder, in the
+/// namespace, and the sweep figure as what a ccwuji sweep with no --idle-days frees. `holds` is one per folder, in the
 /// report's order; a folder whose joined answer is unknown is reported like the rest, and the exit stays 0. The next
 /// is a sweep of idle build dirs when any folder has build bytes, else "nothing to do". Fields: folders (paths),
 /// store_bytes, refs ("<namespace> <count>"), sweep_bytes, holds (holds_json, one per folder, in order).
@@ -36,9 +36,9 @@ pub fn disk_report(report: &DiskReport, holds: &[FolderHolds]) -> Report {
     let refs: Vec<String> = report.refs.iter().map(|(namespace, count)| format!("{namespace} {count}")).collect();
     lines.push(format!("object store: {} bytes, counted once", report.store_bytes));
     lines.push(format!("refs by namespace: {}", refs.join(", ")));
-    lines.push(format!("an mr sweep with no --idle-days frees up to {} bytes", report.sweep.bytes));
+    lines.push(format!("a ccwuji sweep with no --idle-days frees up to {} bytes", report.sweep.bytes));
     let next = if report.folders.iter().any(|folder| folder.build_bytes > 0) {
-        "mr sweep --idle-days <n> --actor <name>"
+        "ccwuji sweep --idle-days <n> --actor <name>"
     } else {
         "nothing to do"
     };

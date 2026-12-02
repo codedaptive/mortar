@@ -1,4 +1,4 @@
-//! What `mr init` does with the config already there.
+//! What `ccwuji init` does with the config already there.
 //! A bare type; decide_init_tests and init_report_tests exercise each variant.
 
 /// Write: there is none. AlreadyDone: it holds the same values. Replace: it holds other values and --replace

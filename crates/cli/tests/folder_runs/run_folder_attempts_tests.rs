@@ -1,7 +1,7 @@
-//! `mortar folder attempts <n> <dir>`: attempt folders made from a request folder at <dir>/try-<k>, each on its try
+//! `ccwuji folder attempts <n> <dir>`: attempt folders made from a request folder at <dir>/try-<k>, each on its try
 //! branch at the request's tip; run in a zone folder it is refused, and n = 0 is a usage error. A relative <dir> is
 //! taken from the request folder, not the subfolder it is run in, and one that normalizes inside it is a usage error.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! Tests to write (not written here):
 //! - a folders lock held by a live pid: exit 4 naming the holder's pid, host and since (cli with oplog's locks);
 //! - free disk under the floor at attempt j: exit 3 with the cli's own facts, never folders' BelowFloor Display text,
@@ -21,7 +21,7 @@ use oplog::{KillPidProbe, OpPhase, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
 const ACTOR: &str = "harness";
-const USAGE: &str = "mr folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
+const USAGE: &str = "ccwuji folder (zone <zone> <path> [--start <commit>] | request <zone> <request> <path> --paths \
                      <path>... [--with <zone>]... | remove <path> | attempts <n> <dir> | keep <k> | drop | refresh <zone \
                      folder path>) --actor <name> [--key <operation key>] [--json]";
 const TRY_PREFIX: &str = "refs/heads/try/core/task/";
@@ -68,7 +68,7 @@ impl Fixture {
         Self { repo, tmp: OwnDir::new(), git, common, request, request_tip, dir }
     }
 
-    /// `mortar --actor harness --json folder <words>`, run in `cwd`.
+    /// `ccwuji --actor harness --json folder <words>`, run in `cwd`.
     fn folder(&self, cwd: &Path, words: &[&str]) -> Output {
         command(&self.repo.path, &self.tmp.0, cwd)
             .args(["--actor", ACTOR, "--json", "folder"]).args(words).output().unwrap()
@@ -94,9 +94,9 @@ fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
 }
 
 fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mortar"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", tmp)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
         .env("CODETEAM_SESSION", "folder-attempts-test").stdin(Stdio::null());
     command
 }
@@ -116,14 +116,13 @@ fn member(output: &Output, key: &str) -> String {
 /// A harness verb's next step is never aimed at an agent: it names no agent verb and asks no agent to
 /// run anything.
 fn assert_harness_next(next: &str) {
-    for agent_verb in ["mortar save", "mortar join", "mortar need", "mortar resolve", "mortar status",
-                       "mr save", "mr join", "mr need", "mr resolve", "mr status"] {
+    for agent_verb in ["ccwuji save", "ccwuji join", "ccwuji need", "ccwuji resolve", "ccwuji status"] {
         assert!(!next.contains(agent_verb), "next names an agent verb: {next}");
     }
     assert!(!next.contains("agent run"), "next is aimed at an agent: {next}");
 }
 
-/// Every file under `dir` (its `.git` file left out), relative, sorted.
+/// Every file under `dir` (its `.git` file left out), relative, '/'-separated on every platform, sorted.
 fn files(dir: &Path) -> Vec<String> {
     let mut found = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
@@ -136,7 +135,7 @@ fn files(dir: &Path) -> Vec<String> {
             if path.is_dir() {
                 stack.push(path);
             } else {
-                found.push(path.strip_prefix(dir).unwrap().display().to_string());
+                found.push(path.strip_prefix(dir).unwrap().components().map(|c| c.as_os_str().to_str().unwrap()).collect::<Vec<_>>().join("/"));
             }
         }
     }
@@ -159,7 +158,7 @@ fn attempts_are_made_at_dir_try_k_on_try_branches_at_the_request_tip() {
     let next = member(&made, "next");
     assert_eq!(
         next,
-        "start one agent in each attempt folder; then mr folder keep <k> --actor <name> or mr folder drop \
+        "start one agent in each attempt folder; then ccwuji folder keep <k> --actor <name> or ccwuji folder drop \
          --actor <name> in the request's folder",
         "{out}"
     );
@@ -199,7 +198,7 @@ fn attempts_run_in_a_zone_folder_are_refused_and_make_nothing() {
     assert_eq!(refused.status.code(), Some(3), "{out}");
     assert_eq!(member(&refused, "outcome"), "refused", "{out}");
     let next = member(&refused, "next");
-    assert_eq!(next, "run mr folder attempts <n> <dir> --actor <name> in the request's own folder", "{out}");
+    assert_eq!(next, "run ccwuji folder attempts <n> <dir> --actor <name> in the request's own folder", "{out}");
     assert_harness_next(&next);
     fx.assert_nothing_made(before, &out);
 }

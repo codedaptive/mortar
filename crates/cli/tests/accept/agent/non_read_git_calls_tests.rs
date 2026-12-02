@@ -1,10 +1,16 @@
 use super::non_read_git_calls;
 
 #[test]
-fn writes_from_mortar_processes_are_not_listed() {
-    let log = "10\t9\tmr\tgit\t-C\t/w\tupdate-ref\trefs/heads/zone/a\tabc\n\
-               11\t9\tmortar\tgit\tcommit-tree\tabc\n";
+fn writes_from_wuji_processes_are_not_listed() {
+    let log = "10\t9\tccwuji\tgit\t-C\t/w\tupdate-ref\trefs/heads/zone/a\tabc\n\
+               11\t9\tccwuji\tgit\tcommit-tree\tabc\n";
     assert_eq!(non_read_git_calls(log), Vec::<String>::new());
+}
+
+#[test]
+fn a_write_whose_parent_is_the_old_name_mortar_is_listed() {
+    let log = "12\t9\tmortar\tgit\tupdate-ref\trefs/heads/main\tabc\n";
+    assert_eq!(non_read_git_calls(log), vec!["git update-ref refs/heads/main abc (parent mortar)".to_string()]);
 }
 
 #[test]
@@ -17,7 +23,7 @@ fn reads_from_the_agent_are_not_listed() {
 fn a_write_from_the_agent_is_listed_with_its_parent() {
     let log = "20\t19\tsh\tgit\tstatus\n\
                21\t19\tsh\tgit\tcommit\t--allow-empty\t-m\tx\n\
-               22\t9\tmr\tgit\tcommit-tree\tabc\n\
+               22\t9\tccwuji\tgit\tcommit-tree\tabc\n\
                23\t19\tbash\tgit\tpush\torigin\tmain\n";
     assert_eq!(
         non_read_git_calls(log),

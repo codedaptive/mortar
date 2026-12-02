@@ -32,7 +32,7 @@ pub fn choose_harnesses(
     }
     let names = detected.iter().map(|harness| harness.name).collect::<Vec<_>>().join(", ");
     let prompt =
-        format!("wire mortar's skill into which harnesses? detected: {names}; a comma list, all, or nothing for none: ");
+        format!("wire Wuji's skill into which harnesses? detected: {names}; a comma list, all, or nothing for none: ");
     let none_picked = || Ok((Vec::new(), Some("none picked".to_string())));
     let Some(answer) = ask(&prompt) else {
         return none_picked();
@@ -54,7 +54,7 @@ fn not_detected(harness: &HarnessSpec) -> Report {
             format!("{} is not detected: there is no {} in HOME", harness.name, harness.folder),
             "nothing changed".to_string(),
         ],
-        owner: Some("the person installing Mortar".to_string()),
+        owner: Some("the person installing Wuji".to_string()),
         next: format!("leave {0} out of --target, or install {0} first", harness.name),
         fields: Vec::new(),
     }

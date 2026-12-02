@@ -9,7 +9,7 @@ use super::sweep_report;
 use crate::report::{ExitCode, OutValue, Report};
 
 fn deleted() -> Vec<String> {
-    vec!["refs/mortar/replayed/gone/abc".to_string(), "refs/t3/old".to_string()]
+    vec!["refs/wuji/replayed/gone/abc".to_string(), "refs/t3/old".to_string()]
 }
 
 #[test]
@@ -22,7 +22,7 @@ fn deleted_refs_and_a_build_outcome_are_each_named() {
             exit: ExitCode::Done,
             outcome: "swept".to_string(),
             lines: vec![
-                "deleted refs/mortar/replayed/gone/abc".to_string(),
+                "deleted refs/wuji/replayed/gone/abc".to_string(),
                 "deleted refs/t3/old".to_string(),
                 "removed build dir /w/fix-1/target".to_string(),
                 "freed 2048 bytes of build dirs".to_string(),
@@ -32,7 +32,7 @@ fn deleted_refs_and_a_build_outcome_are_each_named() {
             fields: vec![
                 (
                     "deleted".to_string(),
-                    OutValue::Texts(vec!["refs/mortar/replayed/gone/abc".to_string(), "refs/t3/old".to_string()])
+                    OutValue::Texts(vec!["refs/wuji/replayed/gone/abc".to_string(), "refs/t3/old".to_string()])
                 ),
                 ("removed".to_string(), OutValue::Texts(vec!["/w/fix-1/target".to_string()])),
                 ("freed_bytes".to_string(), OutValue::Number(2048)),
@@ -71,7 +71,7 @@ fn without_idle_days_the_build_dirs_are_not_swept() {
             exit: ExitCode::Done,
             outcome: "swept".to_string(),
             lines: vec![
-                "deleted refs/mortar/replayed/gone/abc".to_string(),
+                "deleted refs/wuji/replayed/gone/abc".to_string(),
                 "deleted refs/t3/old".to_string(),
                 "build dirs not swept: no --idle-days".to_string(),
             ],
@@ -80,7 +80,7 @@ fn without_idle_days_the_build_dirs_are_not_swept() {
             fields: vec![
                 (
                     "deleted".to_string(),
-                    OutValue::Texts(vec!["refs/mortar/replayed/gone/abc".to_string(), "refs/t3/old".to_string()])
+                    OutValue::Texts(vec!["refs/wuji/replayed/gone/abc".to_string(), "refs/t3/old".to_string()])
                 ),
                 ("removed".to_string(), OutValue::Texts(Vec::new())),
                 ("freed_bytes".to_string(), OutValue::Null),

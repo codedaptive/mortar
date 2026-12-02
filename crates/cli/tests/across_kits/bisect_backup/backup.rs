@@ -5,7 +5,7 @@ use crate::{json::Report, support::{raw, write_hook, CHILD_ENV, REQUEST, SNAP, Z
 use gitio::Oid;
 use std::{fs, path::Path, process::Command};
 
-const SQUASH: &str = "refs/mortar/squash/core";
+const SQUASH: &str = "refs/wuji/squash/core";
 fn inventory(s: &Harness) -> Vec<(&'static str, Oid)> {
     let request = s.f.commit(&s.f.base, &[("src/request", b"request work\n")], "request\n");
     let zone = s.f.commit(&s.f.base, &[("src/zone", b"zone work\n")], "zone\n");
@@ -30,7 +30,7 @@ fn backup_round_trips_all_four_namespaces_into_a_fresh_clone_and_second_backup_p
     assert_eq!(r.text("next"), "nothing to do"); assert_eq!(refs(&s), local_before);
     let remote = s.git_at(&s.bare);
     for (name, oid) in &entries {
-        let backup = format!("refs/mortar-backup/{host}/{}", name.strip_prefix("refs/").unwrap());
+        let backup = format!("refs/wuji-backup/{host}/{}", name.strip_prefix("refs/").unwrap());
         assert_eq!(remote.read_ref(&backup).unwrap(), Some(oid.clone()), "remote backup ref {backup}");
     }
     assert_eq!(remote.read_ref("refs/heads/main").unwrap(), Some(s.f.base.clone()));
@@ -69,7 +69,7 @@ fn restore_backup_reports_a_differing_local_ref_without_overwriting_it_and_still
     assert!(r.strings("same").is_empty()); assert!(r.strings("vanished").is_empty());
     let zone = &entries.iter().find(|(name, _)| *name == ZONE).unwrap().1;
     assert!(r.strings("lines").contains(&format!("{ZONE} is at {}, its backup at {zone}: left as it is", s.f.base)));
-    assert_eq!(r.text("next"), format!("each ref left as it is holds another commit than its backup under refs/mortar-backup/{host}/ on the remote; keep it, or move it to the backup's commit by hand"));
+    assert_eq!(r.text("next"), format!("each ref left as it is holds another commit than its backup under refs/wuji-backup/{host}/ on the remote; keep it, or move it to the backup's commit by hand"));
     assert_eq!(git.read_ref(ZONE).unwrap(), Some(s.f.base.clone()));
     for (name, oid) in created { assert_eq!(git.read_ref(name).unwrap(), Some(oid)); }
     assert_eq!(s.remote_refs(), remote_before);
@@ -87,17 +87,17 @@ fn restoring_a_host_with_no_backup_is_an_inert_restored_report_not_a_refusal() {
 #[test]
 fn a_real_remote_hook_refuses_backup_with_cli_words_and_no_remote_or_local_ref_movement() {
     let s = Harness::new(); inventory(&s);
-    write_hook(&s.bare, "pre-receive", b"#!/bin/sh\nwhile read old new ref; do\ncase \"$ref\" in refs/mortar-backup/*) printf 'backup rejected\\n' >\"$(git rev-parse --git-dir)/bisect-backup-hook-ran\"; exit 1;; esac\ndone\n");
+    write_hook(&s.bare, "pre-receive", b"#!/bin/sh\nwhile read old new ref; do\ncase \"$ref\" in refs/wuji-backup/*) printf 'backup rejected\\n' >\"$(git rev-parse --git-dir)/bisect-backup-hook-ran\"; exit 1;; esac\ndone\n");
     let remote_before = s.remote_refs(); let local_before = refs(&s);
     let r = s.app(&["backup"], 3, "refused");
     assert_eq!(r.text("owner"), "the remote origin");
-    assert_eq!(r.text("next"), "clear what the remote origin refuses for refs/mortar-backup/, then repeat the same command");
+    assert_eq!(r.text("next"), "clear what the remote origin refuses for refs/wuji-backup/, then repeat the same command");
     assert_eq!(r.strings("lines").len(), 1);
-    assert!(r.strings("lines")[0].starts_with("the remote origin refused to move refs/mortar-backup/"));
+    assert!(r.strings("lines")[0].starts_with("the remote origin refused to move refs/wuji-backup/"));
     assert!(r.strings("lines")[0].ends_with(": a hook on the remote declined it"));
     assert_eq!(fs::read(s.bare.join("bisect-backup-hook-ran")).unwrap(), b"backup rejected\n");
     assert_eq!(s.remote_refs(), remote_before); assert_eq!(refs(&s), local_before);
-    assert!(!s.f.common.join("mortar/locks/land.lock").exists());
+    assert!(!oplog::lock_path(&s.f.common, &oplog::LockName::Land).unwrap().exists());
 }
 
 /// Failure-only evidence: the CLI's report and the clone's actual remote refs, with the same cleared environment

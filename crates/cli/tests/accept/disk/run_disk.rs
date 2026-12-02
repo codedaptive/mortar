@@ -14,16 +14,15 @@ use crate::world::World;
 
 const COPY_CHECK: &str = "the copy is one the drive may write (not a registered team repository or a worktree of one)";
 
-/// The refusal first (writable_copy): a copy the drive may not write, or one it cannot tell, is that one failed
-/// line and nothing more: no mr run, nothing written, nothing measured. Otherwise the plan from HEAD's tree on a log
+/// The refusal first (writable_copy): a copy the drive may not write, or one it cannot tell, is that one failed line
+/// and nothing more: no ccwuji run, nothing written, nothing measured. Otherwise the plan from HEAD's tree on a log
 /// line, then disk_init's check line for the all-packages zone alone. A plan not read, or an init line that did not
-/// hold, ends the step there with every number not taken, saying why: the five check lines, the all-packages
-/// zone's build line and the one-kit zone's line. One run name, `accept-disk-<unix seconds>-<pid>`, is the
-/// all-packages zone and its request, and `<run>-kit` the one-kit zone and its request, so no run needs a branch an
-/// earlier run's folder still holds (its worktree entry outlives its removed scratch). When the init line held: the
-/// all-packages zone through measure_zone on check lines, its five number lines and its build's log lines; then
-/// measure_kit and the kit's number lines; then a log line naming what stays in the copy, which gets no plain-git
-/// write.
+/// hold, ends the step there with every number not taken, saying why: the five check lines, the all-packages zone's
+/// build line and the one-kit zone's line. One run name, `accept-disk-<unix seconds>-<pid>`, is the all-packages zone
+/// and its request, and `<run>-kit` the one-kit zone and its request, so no run needs a branch an earlier run's folder
+/// still holds (its worktree entry outlives its removed scratch). When the init line held: the all-packages zone
+/// through measure_zone on check lines, its five number lines and its build's log lines; then measure_kit and the kit's
+/// number lines; then a log line naming what stays in the copy, which gets no plain-git write.
 pub fn run_disk(world: &World, checks: &mut Checks) {
     let copy = match writable_copy(world) {
         Ok((copy, read)) => {
@@ -48,8 +47,8 @@ pub fn run_disk(world: &World, checks: &mut Checks) {
     let run = format!("accept-disk-{seconds}-{}", std::process::id());
     let label = format!("the all-packages zone ({})", plan.zone.zone_dir);
     if !disk_init(world, checks, &copy, &plan, &run, None) {
-        let numbers = not_taken(Ok(plan.bytes), "the mr init and mr folder lines did not all hold");
-        return not_measured(checks, &numbers, &label, "the mr init line did not hold");
+        let numbers = not_taken(Ok(plan.bytes), "the ccwuji init and ccwuji folder lines did not all hold");
+        return not_measured(checks, &numbers, &label, "the ccwuji init line did not hold");
     }
     let head = git_out(world, &copy, &["rev-parse", "HEAD"]);
     let at = (copy.as_path(), head.as_str());
@@ -66,7 +65,7 @@ pub fn run_disk(world: &World, checks: &mut Checks) {
     let kit = measure_kit(world, checks, at, &plan, &run);
     kit_number_lines(&kit, checks);
     checks.log(&format!(
-        "left in the copy: the mortar config and, of what this run made, the branches zone/{run}, req/{run}/{run}, \
+        "left in the copy: the Wuji config and, of what this run made, the branches zone/{run}, req/{run}/{run}, \
          zone/{run}-kit and req/{run}-kit/{run}-kit, the snapshot refs, and the worktree entries (prunable once the \
          scratch is removed)"
     ));
@@ -84,7 +83,7 @@ fn measure_kit(
 ) -> Result<(String, ZoneNumbers), String> {
     let kit = plan.kit.as_ref().map_err(Clone::clone)?;
     if !disk_init(world, checks, at.0, plan, run, Some(&kit.zone_dir)) {
-        return Err("the mr init line registering the kit zone did not hold".to_string());
+        return Err("the ccwuji init line registering the kit zone did not hold".to_string());
     }
     let label = format!("the one-kit zone ({})", kit.zone_dir);
     let kit_run = format!("{run}-kit");

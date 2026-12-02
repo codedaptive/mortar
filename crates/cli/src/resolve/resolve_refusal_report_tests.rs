@@ -15,7 +15,7 @@ use crate::report::{ExitCode, Report};
 
 const ONE: &str = "1111111111111111111111111111111111111111";
 const TWO: &str = "2222222222222222222222222222222222222222";
-const STATE: &str = "/r/.git/worktrees/fix-1/mortar-join.json";
+const STATE: &str = "/r/.git/worktrees/fix-1/wuji-join.json";
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -43,7 +43,7 @@ fn no_paused_join_is_nothing_to_resolve() {
             outcome: "nothing-to-resolve".to_string(),
             lines: vec!["no join is paused in this folder; nothing to resolve".to_string()],
             owner: None,
-            next: "mr join".to_string(),
+            next: "ccwuji join".to_string(),
             fields: Vec::new(),
         }
     );
@@ -65,7 +65,7 @@ fn no_paused_join_names_the_preceding_move() {
                 "no join is paused in this folder; nothing to resolve".to_string(),
             ],
             owner: None,
-            next: "mr join".to_string(),
+            next: "ccwuji join".to_string(),
             fields: Vec::new(),
         }
     );
@@ -89,7 +89,7 @@ fn markers_left_name_each_file_and_its_lines() {
                 "  b.txt (lines 1)".to_string(),
             ],
             owner: None,
-            next: "fix the files, then mr resolve".to_string(),
+            next: "fix the files, then ccwuji resolve".to_string(),
             fields: Vec::new(),
         }
     );
@@ -110,7 +110,7 @@ fn markers_left_name_the_preceding_move() {
                 "  src/a.rs (lines 3, 7, 12)".to_string(),
                 "  b.txt (lines 1)".to_string(),
             ],
-            owner: None, next: "fix the files, then mr resolve".to_string(), fields: Vec::new(),
+            owner: None, next: "fix the files, then ccwuji resolve".to_string(), fields: Vec::new(),
         }
     );
 }
@@ -126,13 +126,13 @@ fn conflicted_folder_puts_the_preceding_move_first() {
     assert_eq!(
         report.lines[1],
         "conflicted path src/dir names a folder; join moved no ref. A conflicted path \
-         must be a file or removed: make it one, then run `mr resolve` again",
+         must be a file or removed: make it one, then run `ccwuji resolve` again",
     );
     assert_eq!(report.verb, "resolve");
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "refused");
     assert_eq!(report.owner.as_deref(), Some("this request"));
-    assert_eq!(report.next, "put a file at that path, then mr resolve");
+    assert_eq!(report.next, "put a file at that path, then ccwuji resolve");
     assert!(report.fields.is_empty());
 }
 
@@ -148,7 +148,7 @@ fn missing_request_fallback_puts_the_preceding_move_first_once() {
                 "the snapshot ref moved as the work was saved first",
                 "request ref refs/heads/req/core/fix-1 does not exist; nothing to join",
             ],
-            "make the request folder again, then mr join",
+            "make the request folder again, then ccwuji join",
         )
     );
 }
@@ -166,10 +166,10 @@ fn a_stale_state_puts_the_request_back() {
         refused(
             &["request ref refs/heads/req/core/fix-1 is at 2222222222222222222222222222222222222222, not at \
                1111111111111111111111111111111111111111 where the paused join left it, so \
-               /r/.git/worktrees/fix-1/mortar-join.json no longer describes the request; the state file was kept and \
-               join moved no ref. To start over: remove /r/.git/worktrees/fix-1/mortar-join.json, then run `mr \
+               /r/.git/worktrees/fix-1/wuji-join.json no longer describes the request; the state file was kept and \
+               join moved no ref. To start over: remove /r/.git/worktrees/fix-1/wuji-join.json, then run `ccwuji \
                join` to replay the request afresh"],
-            "put refs/heads/req/core/fix-1 back at 1111111111111111111111111111111111111111, then mr resolve",
+            "put refs/heads/req/core/fix-1 back at 1111111111111111111111111111111111111111, then ccwuji resolve",
         )
     );
 }
@@ -180,8 +180,8 @@ fn a_conflicted_path_that_is_a_folder_needs_a_file() {
         resolve_refusal_report(&JoinRunError::ConflictedPathIsFolder { path: PathBuf::from("src/dir") }, None),
         refused(
             &["conflicted path src/dir names a folder; join moved no ref. A conflicted path \
-               must be a file or removed: make it one, then run `mr resolve` again"],
-            "put a file at that path, then mr resolve",
+               must be a file or removed: make it one, then run `ccwuji resolve` again"],
+            "put a file at that path, then ccwuji resolve",
         )
     );
 }
@@ -193,13 +193,13 @@ fn a_refused_conflicted_path_names_its_next_step_by_whether_it_has_a_path() {
             "with path",
             Some(PathBuf::from("src/x.rs")),
             "conflicted path src/x.rs was refused: bad mode; join moved no ref",
-            "put a file at that path, then mr resolve",
+            "put a file at that path, then ccwuji resolve",
         ),
         (
             "without path",
             None,
             "the conflicted paths were refused: bad mode; join moved no ref",
-            "fix what the reason says, then mr resolve",
+            "fix what the reason says, then ccwuji resolve",
         ),
     ] {
         let error = JoinRunError::ConflictedPathRefused { path, reason: "bad mode".to_string() };
@@ -218,10 +218,10 @@ fn a_corrupt_state_is_kept_and_mended_by_hand() {
         resolve_refusal_report(&error, None),
         refused(
             &[
-                "/r/.git/worktrees/fix-1/mortar-join.json is not a state join wrote: no commit field; join moved no ref",
+                "/r/.git/worktrees/fix-1/wuji-join.json is not a state join wrote: no commit field; join moved no ref",
                 "the file is kept",
             ],
-            "mend or remove that file by hand, then mr join",
+            "mend or remove that file by hand, then ccwuji join",
         )
     );
 }
@@ -232,7 +232,7 @@ fn a_missing_request_is_joins_refusal_under_resolve() {
         resolve_refusal_report(&JoinRunError::RequestMissing("refs/heads/req/core/fix-1".to_string()), None),
         refused(
             &["request ref refs/heads/req/core/fix-1 does not exist; nothing to join"],
-            "make the request folder again, then mr join",
+            "make the request folder again, then ccwuji join",
         )
     );
 }
@@ -247,7 +247,7 @@ fn an_unreadable_state_is_joins_failure_under_resolve() {
             exit: ExitCode::Failure,
             outcome: "failed".to_string(),
             lines: vec![
-                "/r/.git/worktrees/fix-1/mortar-join.json: denied; the join state could not be read and join moved \
+                "/r/.git/worktrees/fix-1/wuji-join.json: denied; the join state could not be read and join moved \
                  no ref"
                     .to_string(),
             ],

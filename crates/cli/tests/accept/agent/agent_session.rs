@@ -12,7 +12,7 @@ use crate::world::{world_env, Ran, World};
 /// `sh -c <command>` in `cwd` (the agent's request folder), AGENT_BRIEF on stdin, stdout and stderr both written
 /// to `transcript` as they come; reaped before this returns, with no timer. Its environment is the drive's own,
 /// so an agent tool finds its login and settings under the drive's HOME; over it the world's (world_env, its HOME
-/// left out), then `env` (the agent's PATH and what the wrappers read); ACCEPT_DRIVE removed, so the wrappers log
+/// and USERPROFILE left out), then `env` (the agent's PATH and what the wrappers read); ACCEPT_DRIVE removed, so the wrappers log
 /// its calls as the agent's. The Ran shows how it ended and holds no output (that is in the transcript); an agent
 /// that could not start, or a transcript that could not be made, shows why.
 pub fn agent_session(world: &World, cwd: &Path, env: &[(OsString, OsString)], command: &OsStr, transcript: &Path) -> Ran {
@@ -45,7 +45,7 @@ fn session(
         .arg("-c")
         .arg(command)
         .current_dir(cwd)
-        .envs(world_env(&world.root, world.tmp.path(), &world.path).into_iter().filter(|(key, _)| key != "HOME"))
+        .envs(world_env(&world.root, world.tmp.path(), &world.path).into_iter().filter(|(key, _)| key != "HOME" && key != "USERPROFILE"))
         .envs(env.iter().cloned())
         .env_remove("ACCEPT_DRIVE")
         .stdin(Stdio::piped())

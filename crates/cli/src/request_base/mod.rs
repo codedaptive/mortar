@@ -1,8 +1,8 @@
 //! What a request folder stands on: its record's base and partners read for a verb, the conversions between the
 //! folders crate's RecordedBase and the join crate's RequestBase, the base a join op recorded before and after the
 //! join, the partners' renderings as a report line and as JSON objects, and where a request forks (its recorded base
-//! when cut with partners, else its merge base with the zone), for mr folder request, mr join, mr resolve, mr undo,
-//! mr status, mr overlap and mr after-publish.
+//! when cut with partners, else its merge base with the zone), for ccwuji folder request, ccwuji join, ccwuji resolve, ccwuji undo,
+//! ccwuji status, ccwuji overlap and ccwuji after-publish.
 
 mod fork_point;
 mod op_base;

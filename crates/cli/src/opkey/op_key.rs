@@ -1,14 +1,14 @@
 //! The op key a verb passes to the op log and the lock.
 //! save's and undo's keys go to the lock holder only; so do snapshot's, sweep's, guard's and the landing
 //! verbs' keys, since their calls draw their own op keys.
-//! Shell API: `mr folder` (run_folder's runners), `mr join` and `mr resolve` (through request_run_for),
-//! `mr save` and `mr undo` (through save_run_for), `mr need` (run_need), `mr guard`
-//! (run_guard_install, run_guard_status), `mr squash` (run_squash), `mr withdraw` (run_withdraw),
-//! `mr rereview` (run_rereview), `mr commit-files` (run_commit_files_zone, run_commit_files_integration),
-//! `mr back-out` (run_back_out), `mr publish` (run_publish),
-//! `mr would-merge` (run_would_merge), `mr bisect` (run_bisect), `mr backup` (run_backup),
-//! `mr restore-backup` (run_restore_backup), `mr land` (run_land), `mr after-publish`
-//! (run_after_publish), `mr snapshot` (run_snapshot) and `mr sweep` (run_sweep) call it, and so will each
+//! Shell API: `ccwuji folder` (run_folder's runners), `ccwuji join` and `ccwuji resolve` (through request_run_for),
+//! `ccwuji save` and `ccwuji undo` (through save_run_for), `ccwuji need` (run_need), `ccwuji guard`
+//! (run_guard_install, run_guard_status), `ccwuji squash` (run_squash), `ccwuji withdraw` (run_withdraw),
+//! `ccwuji rereview` (run_rereview), `ccwuji commit-files` (run_commit_files_zone, run_commit_files_integration),
+//! `ccwuji back-out` (run_back_out), `ccwuji publish` (run_publish),
+//! `ccwuji would-merge` (run_would_merge), `ccwuji bisect` (run_bisect), `ccwuji backup` (run_backup),
+//! `ccwuji restore-backup` (run_restore_backup), `ccwuji land` (run_land), `ccwuji after-publish`
+//! (run_after_publish), `ccwuji snapshot` (run_snapshot) and `ccwuji sweep` (run_sweep) call it, and so will each
 //! later verb that moves a ref.
 
 use std::path::Path;

@@ -1,4 +1,4 @@
-//! `mr bisect`: its words, its report and land's refusals in the cli's own words, and its runner.
+//! `ccwuji bisect`: its words, its report and land's refusals in the cli's own words, and its runner.
 
 mod bisect_args;
 mod bisect_error_report;

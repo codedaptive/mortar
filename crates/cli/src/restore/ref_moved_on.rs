@@ -1,4 +1,4 @@
-//! ref_moved_on: whether a repeated `mr restore` leaves a folder alone because its ref has moved on since the
+//! ref_moved_on: whether a repeated `ccwuji restore` leaves a folder alone because its ref has moved on since the
 //! done record it repeats.
 //! Its unit tests are ref_moved_on_tests; the integration test crates/cli/tests/log_restore_runs/run_restore_repeat_tests.rs covers it end to end
 //! (a repeat after a later restore leaves the folder and its ref).

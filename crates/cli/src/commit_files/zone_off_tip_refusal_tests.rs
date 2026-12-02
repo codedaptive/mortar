@@ -41,7 +41,7 @@ fn only_a_folder_at_the_tip_is_let_through() {
             refused(
                 "the zone folder /w/core stands on 2222222222222222222222222222222222222222, not on zone/core's tip \
                  1111111111111111111111111111111111111111",
-                "mr folder refresh /w/core --actor <name>, then mr commit-files again",
+                "ccwuji folder refresh /w/core --actor <name>, then ccwuji commit-files again",
             ),
         ),
         (
@@ -50,7 +50,7 @@ fn only_a_folder_at_the_tip_is_let_through() {
                 "the zone folder /w/core's index holds staged changes at no commit zone/core has held, so the commit \
                  it stands on cannot be told",
                 "git diff zone/core -- <path>... shows what the commit would change on the tip; if that is only \
-                 your change, git restore --staged -- <path>... and run mr commit-files again",
+                 your change, git restore --staged -- <path>... and run ccwuji commit-files again",
             ),
         ),
     ] {

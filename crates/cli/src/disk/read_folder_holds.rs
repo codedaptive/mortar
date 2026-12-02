@@ -1,4 +1,4 @@
-//! read_folder_holds: what one folder `mr disk` lists holds: its unsaved counts and whether its request has joined.
+//! read_folder_holds: what one folder `ccwuji disk` lists holds: its unsaved counts and whether its request has joined.
 //! No unit test: it runs git; joined_from_reads_tests covers the joined rule and joined_unknown_reason_tests the
 //! reason of an unknown answer, and the integration tests
 //! crates/cli/tests/across_kits/snapshot_overlap_disk_sweep/disk.rs (disk_holds_dirty_request_counts_without_moving_refs,
@@ -19,7 +19,7 @@ const VERB: &str = "disk";
 /// The folder's unsaved counts (folders::folder_unsaved; its Err is folders_error_report for disk, the one Err) and
 /// its joined answer: ZoneFolder for a zone folder; for a request or attempt folder, Joined or NotJoined by
 /// joined_from_reads over read_branch_reads, run with a `Git` on the folder itself, `settings` and `actor`, as
-/// `mr status` reads it, or Unknown with joined_unknown_reason of the report when that read fails.
+/// `ccwuji status` reads it, or Unknown with joined_unknown_reason of the report when that read fails.
 pub fn read_folder_holds(
     git: &Git,
     folder: &FolderDisk,

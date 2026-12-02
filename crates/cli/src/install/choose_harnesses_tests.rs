@@ -11,7 +11,7 @@ const NO_TERMINAL: &str =
     "no terminal for the picker: name harnesses with --target <list>, or take every detected one with -y";
 
 fn options(targets: Option<Vec<&'static HarnessSpec>>, yes: bool) -> InstallOptions {
-    InstallOptions { no_place: false, short_name: false, targets, yes, location: SkillLocation::Global }
+    InstallOptions { no_place: false, targets, yes, location: SkillLocation::Global }
 }
 
 /// Runs choose_harnesses with a fake `ask` answering `answer`; also returns every prompt it was asked.
@@ -49,7 +49,7 @@ fn a_target_not_detected_is_refused_before_the_empty_detection_and_y() {
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "refused");
     assert_eq!(report.lines, vec!["cursor is not detected: there is no .cursor in HOME", "nothing changed"]);
-    assert_eq!(report.owner.as_deref(), Some("the person installing Mortar"));
+    assert_eq!(report.owner.as_deref(), Some("the person installing Wuji"));
     assert_eq!(report.next, "leave cursor out of --target, or install cursor first");
     assert!(prompts.is_empty());
 }
@@ -89,7 +89,7 @@ fn the_picker_asks_once_with_the_detected_names() {
     assert_eq!(note(&chosen), None);
     assert_eq!(
         prompts,
-        vec!["wire mortar's skill into which harnesses? detected: claude, codex; a comma list, all, or nothing for none: "]
+        vec!["wire Wuji's skill into which harnesses? detected: claude, codex; a comma list, all, or nothing for none: "]
     );
 }
 

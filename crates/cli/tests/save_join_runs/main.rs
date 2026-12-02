@@ -1,4 +1,4 @@
-//! save, join, recovery and process handling through the built mortar and mr binaries, against throwaway
+//! save, join, recovery and process handling through the built ccwuji binary, against throwaway
 //! repositories with real Git.
 #[allow(dead_code)]
 #[path = "../common/json.rs"]

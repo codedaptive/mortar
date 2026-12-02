@@ -1,4 +1,4 @@
-//! `mr commit-files`: its words, its default message, the op that moves a zone branch, the pending marker of a zone
+//! `ccwuji commit-files`: its words, its default message, the op that moves a zone branch, the pending marker of a zone
 //! folder's run, its reports and refusals in the cli's own words, and its runners for a zone folder and the
 //! integration folder.
 

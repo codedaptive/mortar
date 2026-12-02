@@ -1,4 +1,4 @@
-//! The report of an `mr would-merge <squash> --with <squash>...` that land's would_merge_with answered.
+//! The report of a `ccwuji would-merge <squash> --with <squash>...` that land's would_merge_with answered.
 
 use std::path::PathBuf;
 
@@ -40,7 +40,7 @@ fn clean_report(squash: &Squash, with: &[Squash], fields: Vec<(String, OutValue)
     }));
     lines.push(NOTHING_REACHED.to_string());
     let lands: Vec<String> =
-        std::iter::once(squash).chain(with).map(|step| format!("mr land {} --actor <name>", step.commit)).collect();
+        std::iter::once(squash).chain(with).map(|step| format!("ccwuji land {} --actor <name>", step.commit)).collect();
     Report {
         verb: VERB.to_string(),
         exit: ExitCode::Done,

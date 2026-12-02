@@ -1,11 +1,11 @@
-//! first_on_path: the program a shell would run for a bare name, found the way the shell looks it up (`mr
-//! guard install` asks which `mr` comes first), over path_entries' reading of PATH. The current directory is
+//! first_on_path: the program a shell would run for a bare name, found the way the shell looks it up (`ccwuji
+//! guard install` asks which `ccwuji` comes first), over path_entries' reading of PATH. The current directory is
 //! passed in, so tests never change the process's shared one. On unix the name is tried as given and must carry an
 //! execute bit; on Windows it is tried with PATHEXT's extensions (pathext_candidates) and any regular file counts.
 //! No sibling test: its job is reading files. path_entries_tests cover the reading of PATH (unset, empty,
 //! empty and relative entries), pathext_candidates_tests the Windows names. Its unix real-file cases (order, execute
 //! bits, symlinks, directories, missing dirs, the cwd for empty entries) are covered by the integration tests
-//! crates/cli/tests/guard_runs/guard_path.rs through `mr guard install`.
+//! crates/cli/tests/guard_runs/guard_path.rs through `ccwuji guard install`.
 
 use std::ffi::OsStr;
 use std::fs;

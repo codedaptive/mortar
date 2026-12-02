@@ -13,6 +13,7 @@ fn git_config_is_cut_off_and_home_is_the_root() {
     assert_eq!(value(&env, "GIT_CONFIG_GLOBAL").as_deref(), Some("/dev/null"));
     assert_eq!(value(&env, "GIT_CONFIG_NOSYSTEM").as_deref(), Some("1"));
     assert_eq!(value(&env, "HOME").as_deref(), Some("/scratch/root"));
+    assert_eq!(value(&env, "USERPROFILE").as_deref(), Some("/scratch/root"));
     assert_eq!(value(&env, "TMPDIR").as_deref(), Some("/scratch/tmp"));
     assert_eq!(value(&env, "PATH").as_deref(), Some("/usr/bin:/bin"));
 }
@@ -25,7 +26,7 @@ fn only_the_listed_variables_are_set() {
     assert_eq!(
         keys,
         [
-            "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_TERMINAL_PROMPT", "HOME", "LC_ALL", "PATH", "TMPDIR",
+            "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_TERMINAL_PROMPT", "HOME", "LC_ALL", "PATH", "TMPDIR", "USERPROFILE",
         ]
     );
 }

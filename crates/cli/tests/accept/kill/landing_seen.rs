@@ -1,4 +1,4 @@
-//! The landing in flight as `<common>/mortar/landing.json` holds it. Data only: read_landing makes it, and
+//! The landing in flight as `<common>/wuji/landing.json` holds it. Data only: read_landing makes it, and
 //! read_landing_tests.rs covers how.
 
 /// The squash being landed (change ID, zone, commit), the origin tip when the landing started, and the commit the

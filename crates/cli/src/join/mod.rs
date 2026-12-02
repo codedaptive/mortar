@@ -1,4 +1,4 @@
-//! `mr join`: the pending folder move detector (a rebase's, a joined partner request's or an undo's), the base its
+//! `ccwuji join`: the pending folder move detector (a rebase's, a joined partner request's or an undo's), the base its
 //! folder record must hold and its finish, the folder record's rewrite, the run's setup, the save's inputs, the
 //! reports and their parts, and the runner.
 

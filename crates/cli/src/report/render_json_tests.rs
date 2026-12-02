@@ -10,7 +10,7 @@ fn report(exit: ExitCode, outcome: &str) -> Report {
         outcome: outcome.to_string(),
         lines: vec!["one".to_string(), "two \"q\"".to_string()],
         owner: None,
-        next: "mr init".to_string(),
+        next: "ccwuji init".to_string(),
         fields: Vec::new(),
     }
 }
@@ -19,7 +19,7 @@ fn report(exit: ExitCode, outcome: &str) -> Report {
 fn done_report_with_null_owner() {
     assert_eq!(
         render_json(&report(ExitCode::Done, "written")),
-        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"written\",\"exit\":0,\"next\":\"mr init\",\
+        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"written\",\"exit\":0,\"next\":\"ccwuji init\",\
          \"lines\":[\"one\",\"two \\\"q\\\"\"],\"owner\":null}\n"
     );
 }
@@ -31,7 +31,7 @@ fn refusal_shows_owner_and_is_not_ok() {
     refused.owner = Some("the existing config".to_string());
     assert_eq!(
         render_json(&refused),
-        "{\"verb\":\"init\",\"ok\":false,\"outcome\":\"refused\",\"exit\":3,\"next\":\"mr init\",\
+        "{\"verb\":\"init\",\"ok\":false,\"outcome\":\"refused\",\"exit\":3,\"next\":\"ccwuji init\",\
          \"lines\":[],\"owner\":\"the existing config\"}\n"
     );
 }
@@ -74,7 +74,7 @@ fn fields_follow_owner_in_order_with_each_value_kind() {
     ];
     assert_eq!(
         render_json(&busy),
-        "{\"verb\":\"\",\"ok\":false,\"outcome\":\"busy\",\"exit\":4,\"next\":\"mr init\",\"lines\":[],\
+        "{\"verb\":\"\",\"ok\":false,\"outcome\":\"busy\",\"exit\":4,\"next\":\"ccwuji init\",\"lines\":[],\
          \"owner\":null,\"holder_host\":\"h\\n1\",\"holder_pid\":42,\"stale\":false,\"fresh\":true,\
          \"key\":null,\"paths\":[\"a\",\"b\"],\"step\":{\"number\":2,\"commit\":\"c\\\"1\"}}\n"
     );
@@ -90,14 +90,14 @@ fn a_raw_field_writes_its_values_as_they_are() {
     ];
     assert_eq!(
         render_json(&listed),
-        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"listed\",\"exit\":0,\"next\":\"mr init\",\"lines\":[],\
+        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"listed\",\"exit\":0,\"next\":\"ccwuji init\",\"lines\":[],\
          \"owner\":null,\"records\":[{\"op_id\":\"a\"},[1,null]],\"none\":[]}\n"
     );
 }
 
 #[test]
 fn a_saved_field_is_the_savings_object_with_the_body_chars() {
-    // Plain body "one\n" + "two \"q\"\n" + "next: mr init\n" is 4 + 8 + 14 = 26 chars.
+    // Plain body "one\n" + "two \"q\"\n" + "next: ccwuji init\n" is 4 + 8 + 18 = 30 chars.
     let mut done = report(ExitCode::Done, "clean");
     let savings = Savings { baseline: "git status --short over this folder".to_string(), baseline_chars: 400 };
     done.fields = vec![
@@ -106,8 +106,8 @@ fn a_saved_field_is_the_savings_object_with_the_body_chars() {
     ];
     assert_eq!(
         render_json(&done),
-        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"clean\",\"exit\":0,\"next\":\"mr init\",\
+        "{\"verb\":\"init\",\"ok\":true,\"outcome\":\"clean\",\"exit\":0,\"next\":\"ccwuji init\",\
          \"lines\":[\"one\",\"two \\\"q\\\"\"],\"owner\":null,\"zone\":\"z\",\"savings\":{\"baseline\":\
-         \"git status --short over this folder\",\"baselineChars\":400,\"outputChars\":26}}\n"
+         \"git status --short over this folder\",\"baselineChars\":400,\"outputChars\":30}}\n"
     );
 }

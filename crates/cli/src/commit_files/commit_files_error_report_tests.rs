@@ -12,8 +12,8 @@ use crate::report::{ExitCode, Report};
 
 const A: &str = "1111111111111111111111111111111111111111";
 const B: &str = "2222222222222222222222222222222222222222";
-const OFF_TIP_NEXT: &str = "repeat the landing verb that last moved integration (mr land, mr back-out or mr publish \
-                            finish a stopped integration folder move), then mr commit-files again";
+const OFF_TIP_NEXT: &str = "repeat the landing verb that last moved integration (ccwuji land, ccwuji back-out or ccwuji publish \
+                            finish a stopped integration folder move), then ccwuji commit-files again";
 
 fn oid(hex: &str) -> Oid {
     Oid::parse(hex).unwrap()
@@ -43,7 +43,7 @@ fn each_error_is_reported_in_the_clis_words() {
             CommitFilesError::NotLanding,
             refused(
                 "no landing is in flight on integ: nothing has landed since the last publish",
-                "mr land <commit> --actor <name> lands a squash; then commit-files adds to that landing",
+                "ccwuji land <commit> --actor <name> lands a squash; then commit-files adds to that landing",
             ),
         ),
         (
@@ -51,7 +51,7 @@ fn each_error_is_reported_in_the_clis_words() {
             refused(
                 "the landing state names 1111111111111111111111111111111111111111, but integration is at \
                  2222222222222222222222222222222222222222",
-                "find the op that moved it with mr log --ref refs/heads/integ, then mr restore <op id> \
+                "find the op that moved it with ccwuji log --ref refs/heads/integ, then ccwuji restore <op id> \
                  refs/heads/integ --actor <name>",
             ),
         ),

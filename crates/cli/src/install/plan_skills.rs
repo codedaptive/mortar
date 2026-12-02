@@ -1,6 +1,6 @@
 //! plan_skills: Install's decision about each chosen harness's skill file.
 //! Pure: it decides from the facts install read. The chosen harnesses are taken in the order of `facts.skills`; the
-//! first file that is not Mortar's skill refuses the whole plan, and the wiring-skipped line comes last.
+//! first file that is not Wuji's skill refuses the whole plan, and the wiring-skipped line comes last.
 
 use std::path::Path;
 
@@ -31,22 +31,23 @@ pub fn plan_skills(
         if action != "unchanged" {
             steps.push(InstallStep::WriteSkill { path: path.clone(), text: text.to_string() });
         }
-        items.push(InstallItem { action: action.to_string(), path: path.clone(), note: harness.name.to_string() });
+        let note = harness.name.to_string();
+        items.push(InstallItem { action: action.to_string(), path: path.clone(), to: None, note });
     }
     if let Some(note) = wiring_note {
-        items.push(InstallItem { action: "wiring skipped".to_string(), path: Default::default(), note });
+        items.push(InstallItem { action: "wiring skipped".to_string(), path: Default::default(), to: None, note });
     }
     Ok((steps, items))
 }
 
-/// The refusal of a file at a skill path that is not Mortar's skill.
+/// The refusal of a file at a skill path that is not Wuji's skill.
 fn foreign(path: &Path, harness: &HarnessSpec) -> Report {
     let path = path.display();
     Report {
         verb: "install".to_string(),
         exit: ExitCode::Refused,
         outcome: "refused".to_string(),
-        lines: vec![format!("{path} is not Mortar's skill file"), "nothing changed".to_string()],
+        lines: vec![format!("{path} is not Wuji's skill file"), "nothing changed".to_string()],
         owner: Some(format!("whoever wrote {path}")),
         next: format!("move {path} aside, or leave {} out of --target", harness.name),
         fields: Vec::new(),

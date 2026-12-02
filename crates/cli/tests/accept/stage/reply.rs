@@ -1,4 +1,4 @@
-//! What one `mr ... --json` run said. Data only: read_reply makes it, and read_reply_tests.rs, reply_text_tests.rs,
+//! What one `ccwuji ... --json` run said. Data only: read_reply makes it, and read_reply_tests.rs, reply_text_tests.rs,
 //! reply_texts_tests.rs and reply_is_tests.rs cover how it is made and read.
 
 use crate::json::JsonValue;

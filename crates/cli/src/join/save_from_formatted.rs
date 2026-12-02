@@ -1,9 +1,9 @@
 //! save_from_formatted: the one snapshot and save of a folder, with the formatter when one is given and the folder's
-//! pre-commit and commit-msg hooks run on the save's commit, shared by mr join and mr save (save calls it only when a
+//! pre-commit and commit-msg hooks run on the save's commit, shared by ccwuji join and ccwuji save (save calls it only when a
 //! formatter is configured).
 //! No unit test: it runs git, the formatter and the hooks and appends to the op log, and its own decisions (HEAD with
 //! no commit is UnbornHead; a hook's refusal is HookRefused; the flag of whether the formatter's snapshot moved the
-//! ref) are covered by the integration tests in crates/cli/tests/save_join_runs, with the mortar binary as a child
+//! ref) are covered by the integration tests in crates/cli/tests/save_join_runs, with the ccwuji binary as a child
 //! process in a throwaway repository:
 //! - a formatter that commits on the request branch, then join saves on that tip and fast-forwards the zone:
 //!   joins.rs::join_saves_on_branch_moved_by_formatter_then_fast_forwards_zone;

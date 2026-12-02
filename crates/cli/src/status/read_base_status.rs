@@ -1,7 +1,7 @@
 //! read_base_status: a request folder's recorded base and partners, and which partners moved since.
 //! No unit test: it runs git and reads the folder record; partner_moved_tests covers the decision and
 //! with_base_status_tests the report. The integration tests
-//! crates/cli/tests/status_need_runs/status_partners_tests.rs cover it through `mr status --json` in a request folder
+//! crates/cli/tests/status_need_runs/status_partners_tests.rs cover it through `ccwuji status --json` in a request folder
 //! cut with and without `--with`, before and after a partner zone moves.
 
 use folders::plan::zone_branch;

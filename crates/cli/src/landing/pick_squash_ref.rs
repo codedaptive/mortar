@@ -1,4 +1,4 @@
-//! pick_squash_ref: the squash ref under refs/mortar/squash/ that carries a change ID, from refs already read.
+//! pick_squash_ref: the squash ref under refs/wuji/squash/ that carries a change ID, from refs already read.
 
 use gitio::Oid;
 use oplog::ChangeId;

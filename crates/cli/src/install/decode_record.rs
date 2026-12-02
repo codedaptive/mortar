@@ -41,7 +41,6 @@ fn decode_item(index: usize, item: &JsonValue) -> Result<RecordItem, String> {
     let kind = field("kind")?;
     let keys: &[&str] = match kind {
         "file" => &["kind", "path", "hash"],
-        "link" => &["kind", "path", "target"],
         "dir" => &["kind", "path"],
         other => return Err(format!("item {index} has an unknown kind \"{other}\"")),
     };
@@ -49,10 +48,9 @@ fn decode_item(index: usize, item: &JsonValue) -> Result<RecordItem, String> {
         return Err(format!("item {index} has an unexpected key \"{extra}\""));
     }
     let path = PathBuf::from(field("path")?);
-    // `kind` is one of the three here: the match above returned for any other.
+    // `kind` is one of the two here: the match above returned for any other.
     Ok(match kind {
         "file" => RecordItem::File { path, hash: field("hash")?.to_string() },
-        "link" => RecordItem::Link { path, target: PathBuf::from(field("target")?) },
         _ => RecordItem::Dir { path },
     })
 }

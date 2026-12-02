@@ -8,7 +8,7 @@ use super::later_op_refusal;
 use crate::report::{ExitCode, Report};
 
 const REQ: &str = "refs/heads/req/a/r1";
-const SNAP: &str = "refs/mortar/snap/a/r1";
+const SNAP: &str = "refs/wuji/snap/a/r1";
 
 fn oid(c: char) -> Oid {
     Oid::parse(&c.to_string().repeat(40)).expect("a valid oid")

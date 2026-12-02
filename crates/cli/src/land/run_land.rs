@@ -1,4 +1,4 @@
-//! run_land: `mr land <commit>`, a reviewed squash landed on integration under the land lock as a member of the
+//! run_land: `ccwuji land <commit>`, a reviewed squash landed on integration under the land lock as a member of the
 //! landing batch (land land_batch), and the integration folder moved with integration. --key names the lock holder
 //! only, never passed to the op log; repeat safety comes from land's answers (a repeat of a landed squash answers
 //! Landed) and from the stopped-move finish: before land's call, finish_stopped_move moves an integration folder a
@@ -7,7 +7,7 @@
 //! member, integration's tip before this call) to the tip. The folder's HEAD is never the measure: it is the branch's
 //! tip once land moves the ref. A repeat re-runs that move: a no-op naming the folder at the tip when it is there, and
 //! a move, or its refusal with the paths, when a refused move left it behind. A refused move after the landing has
-//! next clear what blocks the folder (the listed paths, or the cause the refusal names), then mr back-out, then mr
+//! next clear what blocks the folder (the listed paths, or the cause the refusal names), then ccwuji back-out, then ccwuji
 //! land again for each squash that stands: another zone may append to the batch before a repeat, and a repeat cannot
 //! finish the move then.
 //! No sibling test: it takes a real lock and runs git, the op log and land; parse_land_args_tests,
@@ -16,7 +16,7 @@
 //! fast-forward and by merge commit, with and without an integration folder (the folder moved from integration's tip
 //! before the landing to the one after it), conflicted (exit 1 with the files and integration unmoved), another
 //! zone's squash landing in the batch, a repeat after Landed answering landed with no further op, a change ID
-//! word (exit 2), the land lock held by a live pid (exit 4) and without a config (exit 2, next mr init); batch.rs two
+//! word (exit 2), the land lock held by a live pid (exit 4) and without a config (exit 2, next ccwuji init); batch.rs two
 //! zones landing as one batch in order, the second member's edit merged into the integration folder beside the
 //! first's, a repeat of the first member reporting the batch's tip and the folder line naming the folder at the tip
 //! with no further op, a batch of one's repeat keeping its two text lines with no further op, a second squash of a
@@ -86,7 +86,7 @@ pub fn run_land(context: &ShellContext, cwd: &Path) -> Report {
     };
     let refs = guard_refs_for(config);
     let key = op_key(args.key.as_deref(), VERB, &common, &[]);
-    let repeat = format!("mr land {commit} --actor <name>");
+    let repeat = format!("ccwuji land {commit} --actor <name>");
     locked_act(&git, &common, &LockName::Land, &key, &KillPidProbe, VERB, || {
         let finished = finish_stopped_move(&git, &common, VERB, &refs.integration_branch, &context.actor, &repeat)?;
         land(&git, &common, &refs, commit, &context.actor, &repeat)

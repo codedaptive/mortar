@@ -50,7 +50,7 @@ fn an_extra_ref_refused_names_the_ref_to_drop_from_the_same_command() {
         refused(
             "sweep",
             &["extra ref refs/heads/main is protected"],
-            "mr sweep with the same words without --ref refs/heads/main, with --actor <name>",
+            "ccwuji sweep with the same words without --ref refs/heads/main, with --actor <name>",
         )
     );
 }
@@ -63,18 +63,18 @@ fn an_extra_ref_refused_names_the_verb_it_came_from() {
     };
     assert_eq!(
         folders_error_report("disk", &error).next,
-        "mr disk with the same words without --ref refs/t3/x, with --actor <name>"
+        "ccwuji disk with the same words without --ref refs/t3/x, with --actor <name>"
     );
 }
 
 #[test]
 fn a_ref_moved_is_refused_and_repeated() {
-    let error = FolderError::RefMoved { refname: "refs/mortar/replayed/core/x".to_string(), at: None };
+    let error = FolderError::RefMoved { refname: "refs/wuji/replayed/core/x".to_string(), at: None };
     assert_eq!(
         folders_error_report("sweep", &error),
         refused(
             "sweep",
-            &["ref refs/mortar/replayed/core/x moved while it was being deleted; it is now at no commit; nothing was \
+            &["ref refs/wuji/replayed/core/x moved while it was being deleted; it is now at no commit; nothing was \
                deleted"],
             "repeat the same command",
         )
@@ -97,7 +97,7 @@ fn io_is_a_failure_with_its_path_and_folder_refusals_next() {
 }
 
 #[test]
-fn a_record_mortar_does_not_write_is_refused_with_its_reason() {
+fn a_record_wuji_does_not_write_is_refused_with_its_reason() {
     let error = FolderError::Record {
         path: PathBuf::from("/w/a/.git"),
         error: RecordError { reason: "no key kind".to_string() },
@@ -106,8 +106,8 @@ fn a_record_mortar_does_not_write_is_refused_with_its_reason() {
         folders_error_report("disk", &error),
         refused(
             "disk",
-            &["/w/a/.git: the folder record is not one Mortar writes: no key kind"],
-            "make the folder again at another path with mr folder zone <zone> <path> --actor <name> or mr \
+            &["/w/a/.git: the folder record is not one Wuji writes: no key kind"],
+            "make the folder again at another path with ccwuji folder zone <zone> <path> --actor <name> or ccwuji \
              folder request <zone> <request> <path> --paths <path>... --actor <name>",
         )
     );
@@ -121,7 +121,7 @@ fn a_missing_zone_branch_is_refused_with_folder_refusals_next() {
         refused(
             "sweep",
             &["zone branch zone/core does not exist"],
-            "mr folder zone <zone> <path> --start <commit> --actor <name>, then repeat",
+            "ccwuji folder zone <zone> <path> --start <commit> --actor <name>, then repeat",
         )
     );
 }
@@ -130,7 +130,7 @@ fn a_missing_zone_branch_is_refused_with_folder_refusals_next() {
 fn git_is_a_failure_in_the_clis_words() {
     assert_eq!(
         folders_error_report("sweep", &FolderError::Git(git_error())),
-        failed("sweep", "mr sweep: a git run failed")
+        failed("sweep", "ccwuji sweep: a git run failed")
     );
 }
 
@@ -147,7 +147,7 @@ fn git_never_prints_gitios_text() {
 fn oplog_is_a_failure_in_the_clis_words() {
     let error = FolderError::Oplog(OplogError::Malformed { line: None, reason: "no op_id".to_string() });
     let report = folders_error_report("disk", &error);
-    assert_eq!(report, failed("disk", "mr disk: the op log could not be read or written"));
+    assert_eq!(report, failed("disk", "ccwuji disk: the op log could not be read or written"));
     assert!(!format!("{report:?}").contains("malformed op data"), "{report:?}");
 }
 
@@ -156,14 +156,14 @@ fn disk_probe_is_a_failure_naming_the_path_and_reason() {
     let error = FolderError::DiskProbe { path: PathBuf::from("/w"), reason: "df failed".to_string() };
     assert_eq!(
         folders_error_report("disk", &error),
-        failed("disk", "mr disk: the free disk at /w could not be read: df failed")
+        failed("disk", "ccwuji disk: the free disk at /w could not be read: df failed")
     );
 }
 
 #[test]
 fn a_held_lock_is_busy_as_lock_report_words_it() {
     let error = FolderError::Lock(LockError::Held {
-        path: PathBuf::from("/r/.git/mortar/locks/folders.lock"),
+        path: PathBuf::from("/r/.git/wuji/locks/folders.lock"),
         holder: LockRecord {
             pid: 4242,
             host: "build-7".to_string(),
@@ -178,7 +178,7 @@ fn a_held_lock_is_busy_as_lock_report_words_it() {
             verb: "sweep".to_string(),
             exit: ExitCode::Busy,
             outcome: "busy".to_string(),
-            lines: vec!["the lock /r/.git/mortar/locks/folders.lock is held by pid 4242 on build-7 for op sweep-a1b2 \
+            lines: vec!["the lock /r/.git/wuji/locks/folders.lock is held by pid 4242 on build-7 for op sweep-a1b2 \
                          since 1763100000 (unix seconds); nothing ran"
                 .to_string()],
             owner: Some("pid 4242 on build-7".to_string()),

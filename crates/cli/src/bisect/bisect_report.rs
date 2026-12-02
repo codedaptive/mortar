@@ -1,4 +1,4 @@
-//! The report of an `mr bisect` that land's bisect answered.
+//! The report of a `ccwuji bisect` that land's bisect answered.
 
 use gitio::Oid;
 use land::{BisectAnswer, BisectNotFound, BisectReport, Culprit};
@@ -11,7 +11,7 @@ const VERB: &str = "bisect";
 /// Every probe, in the order it ran, is a "probe <probe_line>" line after the answer's lines and an entry of the
 /// "probes" field.
 /// - Culprit: exit 0 "culprit", naming the first failing landing and what its squash trailers carry; next fixes the
-///   break through a request in the culprit's zone (a placeholder zone when no Mortar-Zone trailer names it), then
+///   break through a request in the culprit's zone (a placeholder zone when no Wuji-Zone trailer names it), then
 ///   squashes that zone. Fields commit, change_id and zone (Null when absent), probes.
 /// - NotFound: exit 3 "not-found", owned by the test command: FailedPasses asks to check that the command fails at
 ///   `failed`; LastPassFails asks for an earlier passing commit. Fields last_pass, failed, probes.
@@ -50,7 +50,7 @@ pub fn bisect_report(report: &BisectReport, last_pass: &Oid, failed: &Oid) -> Re
                          or before it"
                     ),
                     format!(
-                        "repeat with an earlier passing commit: mr bisect <last pass> {failed} --timeout \
+                        "repeat with an earlier passing commit: ccwuji bisect <last pass> {failed} --timeout \
                          <seconds> --actor <name> -- <command>..."
                     ),
                 ),
@@ -78,11 +78,11 @@ pub fn bisect_report(report: &BisectReport, last_pass: &Oid, failed: &Oid) -> Re
 fn culprit_next(culprit: &Culprit) -> String {
     match &culprit.zone {
         Some(zone) => format!(
-            "fix the break in zone {zone} through a request (mr folder request {zone} <request> <path> --paths \
-             <path>... --actor <name>), then mr squash {zone} --actor <name>"
+            "fix the break in zone {zone} through a request (ccwuji folder request {zone} <request> <path> --paths \
+             <path>... --actor <name>), then ccwuji squash {zone} --actor <name>"
         ),
-        None => "fix the break in the zone that owns it through a request (mr folder request <zone> <request> \
-                 <path> --paths <path>... --actor <name>), then mr squash <zone> --actor <name>"
+        None => "fix the break in the zone that owns it through a request (ccwuji folder request <zone> <request> \
+                 <path> --paths <path>... --actor <name>), then ccwuji squash <zone> --actor <name>"
             .to_string(),
     }
 }

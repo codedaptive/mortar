@@ -1,4 +1,4 @@
-//! guard_sub_verb: which of guard's sub-verbs a `mr guard` line names. parse_args reads it before the line goes
+//! guard_sub_verb: which of guard's sub-verbs a `ccwuji guard` line names. parse_args reads it before the line goes
 //! further, so a missing or unknown sub-verb is a usage error before the git floor (SPEC-cli 01, Folder context);
 //! parse_guard_args reads it again and refuses any word after it.
 

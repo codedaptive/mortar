@@ -1,7 +1,7 @@
-//! folders_on_refs: the Mortar folders an `mr restore` would move, found by walking the repository's worktrees.
+//! folders_on_refs: the Wuji folders a `ccwuji restore` would move, found by walking the repository's worktrees.
 //! No unit test: it runs git and reads folder records; restore_refusal_tests and restore_report_tests
 //! cover what is decided from what it finds, and run_restore_tests restore's usage refusals, before any lock.
-//! The integration tests are to cover, with the mortar binary as a child process in a throwaway repository (tests
+//! The integration tests are to cover, with the ccwuji binary as a child process in a throwaway repository (tests
 //! running real git set GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1):
 //! - a request folder on req/<z>/<r> is moved to the restored tip;
 //! - a zone folder on zone/<z> is listed and not moved.
@@ -12,7 +12,7 @@ use gitio::Git;
 use super::FolderOnRef;
 
 /// Every worktree but bare and prunable ones whose branch (a full name; a detached worktree has none) is one of
-/// `refs` is read for its folder record; a worktree with no record is not a Mortar folder and is skipped. Worktrees
+/// `refs` is read for its folder record; a worktree with no record is not a Wuji folder and is skipped. Worktrees
 /// on other refs are not read. In git's order. A git run or a record that cannot be read is Err with the reason.
 pub fn folders_on_refs(git: &Git, refs: &[String]) -> Result<Vec<FolderOnRef>, String> {
     let mut found = Vec::new();

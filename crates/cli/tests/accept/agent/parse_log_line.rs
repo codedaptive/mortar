@@ -1,4 +1,4 @@
-//! Reads one line of mr.log or git.log.
+//! Reads one line of ccwuji.log or git.log.
 
 use super::LogCall;
 

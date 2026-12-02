@@ -1,4 +1,4 @@
-//! The report of an `mr join` that ran to an answer.
+//! The report of a `ccwuji join` that ran to an answer.
 
 use ::join::BaseJoinAnswer;
 

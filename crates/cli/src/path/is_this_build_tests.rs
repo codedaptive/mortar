@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use super::is_this_build;
 
-const THIS: &str = "/b/target/debug/mortar";
+const THIS: &str = "/b/target/debug/ccwuji";
 
 fn canonical_from(pairs: &[(&str, &str)]) -> impl Fn(&Path) -> Option<PathBuf> {
     let map: HashMap<PathBuf, PathBuf> =
@@ -26,8 +26,8 @@ fn refuse(path: &Path) -> bool {
 
 #[test]
 fn equal_canonical_paths_are_this_build_without_asking_the_marker() {
-    let pairs = [(THIS, THIS), ("/usr/local/bin/mr", THIS)];
-    assert!(is_this_build(Path::new("/usr/local/bin/mr"), Path::new(THIS), &canonical_from(&pairs), &refuse));
+    let pairs = [(THIS, THIS), ("/usr/local/bin/ccwuji", THIS)];
+    assert!(is_this_build(Path::new("/usr/local/bin/ccwuji"), Path::new(THIS), &canonical_from(&pairs), &refuse));
 }
 
 #[test]
@@ -38,38 +38,39 @@ fn the_same_path_given_twice_is_this_build_without_asking_the_marker() {
 
 #[test]
 fn a_different_path_carrying_the_marker_is_this_build() {
-    let pairs = [(THIS, THIS), ("/home/u/.cargo/bin/mr", "/home/u/.cargo/bin/mr")];
-    let marked = marked_by(&["/home/u/.cargo/bin/mr"]);
-    assert!(is_this_build(Path::new("/home/u/.cargo/bin/mr"), Path::new(THIS), &canonical_from(&pairs), &marked));
+    let pairs = [(THIS, THIS), ("/home/u/.cargo/bin/ccwuji", "/home/u/.cargo/bin/ccwuji")];
+    let marked = marked_by(&["/home/u/.cargo/bin/ccwuji"]);
+    assert!(is_this_build(Path::new("/home/u/.cargo/bin/ccwuji"), Path::new(THIS), &canonical_from(&pairs), &marked));
 }
 
 #[test]
 fn the_marker_is_asked_of_the_canonical_candidate() {
-    let pairs = [(THIS, THIS), ("/home/u/bin/mr", "/opt/mortar/bin/mortar")];
+    let pairs = [(THIS, THIS), ("/home/u/bin/ccwuji", "/opt/wuji/bin/ccwuji")];
     let canonical = canonical_from(&pairs);
-    let candidate = Path::new("/home/u/bin/mr");
-    assert!(is_this_build(candidate, Path::new(THIS), &canonical, &marked_by(&["/opt/mortar/bin/mortar"])));
-    assert!(!is_this_build(candidate, Path::new(THIS), &canonical, &marked_by(&["/home/u/bin/mr"])));
+    let candidate = Path::new("/home/u/bin/ccwuji");
+    assert!(is_this_build(candidate, Path::new(THIS), &canonical, &marked_by(&["/opt/wuji/bin/ccwuji"])));
+    assert!(!is_this_build(candidate, Path::new(THIS), &canonical, &marked_by(&["/home/u/bin/ccwuji"])));
 }
 
 #[test]
 fn a_different_path_without_the_marker_is_not_this_build() {
-    let pairs = [(THIS, THIS), ("/usr/local/bin/mr", "/usr/local/bin/mr")];
-    assert!(!is_this_build(Path::new("/usr/local/bin/mr"), Path::new(THIS), &canonical_from(&pairs), &marked_by(&[])));
+    let pairs = [(THIS, THIS), ("/usr/local/bin/ccwuji", "/usr/local/bin/ccwuji")];
+    let candidate = Path::new("/usr/local/bin/ccwuji");
+    assert!(!is_this_build(candidate, Path::new(THIS), &canonical_from(&pairs), &marked_by(&[])));
 }
 
 #[test]
 fn a_candidate_that_will_not_canonicalize_is_not_this_build() {
     let pairs = [(THIS, THIS)];
-    let marked = marked_by(&["/b/target/debug/mr"]);
-    assert!(!is_this_build(Path::new("/b/target/debug/mr"), Path::new(THIS), &canonical_from(&pairs), &marked));
+    let marked = marked_by(&["/b/target/ccwuji"]);
+    assert!(!is_this_build(Path::new("/b/target/ccwuji"), Path::new(THIS), &canonical_from(&pairs), &marked));
 }
 
 #[test]
 fn this_binary_that_will_not_canonicalize_is_not_this_build() {
-    let pairs = [("/b/target/debug/mr", "/b/target/debug/mr")];
-    let marked = marked_by(&["/b/target/debug/mr"]);
-    assert!(!is_this_build(Path::new("/b/target/debug/mr"), Path::new(THIS), &canonical_from(&pairs), &marked));
+    let pairs = [("/b/target/ccwuji", "/b/target/ccwuji")];
+    let marked = marked_by(&["/b/target/ccwuji"]);
+    assert!(!is_this_build(Path::new("/b/target/ccwuji"), Path::new(THIS), &canonical_from(&pairs), &marked));
 }
 
 #[test]

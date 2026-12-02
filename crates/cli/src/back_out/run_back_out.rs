@@ -1,4 +1,4 @@
-//! run_back_out: `mr back-out`, integration moved back to where the landing batch found it (every member of the
+//! run_back_out: `ccwuji back-out`, integration moved back to where the landing batch found it (every member of the
 //! batch goes) and the integration folder moved back with it, under the land lock (land's back_out_batch, then the
 //! integration folder moved back).
 //! --key names the lock holder only, never passed to the op log; repeat safety comes from
@@ -16,7 +16,7 @@
 //! repeat moves the folder and the report's first line says so) and land_flow/stopped.rs an owner's edit to a path
 //! the move changes refusing back-out's own folder move (folder-not-moved, the index left as it is), and a staged
 //! edit left alone while land and publish go on.
-//! Integration tests to write (not written here): without a config, exit 2, next mr init (land_flow/landing.rs
+//! Integration tests to write (not written here): without a config, exit 2, next ccwuji init (land_flow/landing.rs
 //! covers it for land and would-merge only); the LandError texts that need git, the op log or the landing
 //! state to fail for real; a back-out after a failed integration test of a landed squash.
 
@@ -40,7 +40,7 @@ use crate::shell::ShellContext;
 
 const VERB: &str = "back-out";
 /// The same command run again, which a refused integration folder move's next ends with.
-const REPEAT: &str = "mr back-out --actor <name>";
+const REPEAT: &str = "ccwuji back-out --actor <name>";
 
 /// Any argument is back-out's usage report, before the verb runs git. Then, under the land lock after recover
 /// (locked_act), keyed by --key or op_key("back-out", the common dir): first a stopped integration folder move is

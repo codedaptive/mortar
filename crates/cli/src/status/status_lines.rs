@@ -1,4 +1,4 @@
-//! status_lines: the plain lines of `mr status`, in a fixed order.
+//! status_lines: the plain lines of `ccwuji status`, in a fixed order.
 
 use std::path::PathBuf;
 

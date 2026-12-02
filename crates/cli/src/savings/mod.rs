@@ -1,7 +1,7 @@
 //! savings: the tokens an answer saves against the git read it replaces: the Savings value a verb hands in, its
-//! plain "[mr] tokens saved" line and its --json object, the answer's own character count, adding and removing the
+//! plain "[ccwuji] tokens saved" line and its --json object, the answer's own character count, adding and removing the
 //! value on a report, adding it with its baseline counted from git reads, each verb's baseline in words, and the
-//! lines `mr help` adds about it.
+//! lines `ccwuji help` adds about it.
 
 mod answer_chars;
 mod report_savings;

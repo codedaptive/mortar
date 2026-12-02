@@ -113,7 +113,7 @@ impl Landing {
     /// The remote and folder elements are read only when the bare repository and the folder exist.
     pub fn observe(&self) -> Vec<Vec<u8>> {
         let mut state = vec![raw(&self.f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]),
-            self.f.log().unwrap_or_default(), fs::read(self.f.common.join("mortar/landing.json")).unwrap_or_default()];
+            self.f.log().unwrap_or_default(), fs::read(self.f.common.join("wuji/landing.json")).unwrap_or_default()];
         if self.bare.exists() { state.push(raw(&Git::new(self.bare.clone()), &["for-each-ref", "--format=%(refname) %(objectname)"])); }
         if self.folder.exists() { state.extend([self.index(), self.bytes()]); }
         state

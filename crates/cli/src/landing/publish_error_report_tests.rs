@@ -53,7 +53,7 @@ fn push_refused_report(why: &str) -> Report {
             "the remote's refs/heads/main is still at the landing's starting origin",
         ],
         "the remote upstream",
-        "clear what the remote refused, then mr publish --actor <name>",
+        "clear what the remote refused, then ccwuji publish --actor <name>",
     )
 }
 
@@ -81,7 +81,7 @@ fn a_land_error_names_the_configured_integration_branch() {
             &["integration is at 2222222222222222222222222222222222222222, at neither origin nor the landed commit \
                1111111111111111111111111111111111111111"],
             "refs/heads/integ",
-            "find the op that moved it with mr log --ref refs/heads/integ, then mr restore <op id> \
+            "find the op that moved it with ccwuji log --ref refs/heads/integ, then ccwuji restore <op id> \
              refs/heads/integ --actor <name>",
         )
     );
@@ -89,9 +89,9 @@ fn a_land_error_names_the_configured_integration_branch() {
 
 #[test]
 fn a_state_error_is_the_landing_states_report_as_publish() {
-    let path = PathBuf::from("/r/.git/mortar/landing.json");
+    let path = PathBuf::from("/r/.git/wuji/landing.json");
     let error = PublishError::State(LandingStateError::Remove { path, source: std::io::Error::other("busy") });
-    assert_eq!(publish_error_report(&error, &refs()), failed("removing /r/.git/mortar/landing.json failed"));
+    assert_eq!(publish_error_report(&error, &refs()), failed("removing /r/.git/wuji/landing.json failed"));
 }
 
 #[test]
@@ -136,7 +136,7 @@ fn a_missing_remote_branch_is_refused_naming_remote_and_branch() {
         refused(
             &["upstream has no refs/heads/main to publish onto; nothing was pushed"],
             "the remote upstream",
-            "create refs/heads/main on upstream, then mr publish --actor <name>",
+            "create refs/heads/main on upstream, then ccwuji publish --actor <name>",
         )
     );
 }
@@ -147,12 +147,12 @@ fn a_push_intent_names_its_op_id_and_says_open_or_already_done() {
         &["the push intent op-3 for this move is still open: a publish stopped between its steps, so nothing was \
            pushed or changed"],
         "the op log",
-        "mr publish --actor <name>: a plain publish reads the remote and closes the intent",
+        "ccwuji publish --actor <name>: a plain publish reads the remote and closes the intent",
     );
     let done = refused(
         &["the push intent op-3 for this move was already done when publish opened it, so nothing was pushed"],
         "the op log",
-        "check upstream's main, then mr publish --actor <name>",
+        "check upstream's main, then ccwuji publish --actor <name>",
     );
     for (phase, expected) in [(OpPhase::Intent, open), (OpPhase::Done, done)] {
         let error = PublishError::PushIntent { op_id: "op-3".to_string(), phase };

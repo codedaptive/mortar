@@ -1,10 +1,11 @@
-//! Whether `mr init` writes, has nothing to do, replaces or refuses.
+//! Whether `ccwuji init` writes, has nothing to do, replaces or refuses.
 
 use super::InitDecision;
 use crate::config::Config;
 
 /// No `existing` config: Write. Equal to `wanted`: AlreadyDone, with or without `replace`. Different: Replace
-/// with `replace`, else Refused, each naming the keys that differ in the config's key order.
+/// with `replace`, else Refused, each naming the keys that differ in the config's key order; an unset
+/// evidence or save_refuse differs from a set one, even an empty one.
 pub fn decide_init(existing: Option<&Config>, wanted: &Config, replace: bool) -> InitDecision {
     let Some(old) = existing else {
         return InitDecision::Write;
@@ -19,6 +20,8 @@ pub fn decide_init(existing: Option<&Config>, wanted: &Config, replace: bool) ->
         ("cap_bytes", old.cap_bytes != wanted.cap_bytes),
         ("floor_bytes", old.floor_bytes != wanted.floor_bytes),
         ("formatter", old.formatter != wanted.formatter),
+        ("evidence", old.evidence != wanted.evidence),
+        ("save_refuse", old.save_refuse != wanted.save_refuse),
     ]
     .into_iter()
     .filter(|(_, differs)| *differs)

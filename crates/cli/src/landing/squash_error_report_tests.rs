@@ -2,7 +2,9 @@
 
 use gitio::{GitError, Oid};
 use land::SquashError;
-use oplog::{ChangeIdError, MortarTrailerError, OpPhase, OpRecord, OpResult, OplogError};
+use oplog::{
+    ChangeIdError, OpPhase, OpRecord, OpResult, OplogError, WujiTrailerError, WUJI_CHANGE_ID_KEY, WUJI_SQUASH_OF_KEY,
+};
 
 use super::squash_error_report;
 use crate::report::{ExitCode, Report};
@@ -17,7 +19,7 @@ fn oid(hex: &str) -> Oid {
 fn record(phase: OpPhase) -> OpRecord {
     OpRecord {
         op_id: "op-7".to_string(),
-        key: "land-squash:refs/mortar/squash/a:op-7".to_string(),
+        key: "land-squash:refs/wuji/squash/a:op-7".to_string(),
         kind: "land-squash".to_string(),
         actor: "42@host".to_string(),
         reason: "r".to_string(),
@@ -69,10 +71,10 @@ fn oplog_is_a_failure_in_the_clis_words() {
 
 #[test]
 fn trailers_is_a_failure_in_the_clis_words() {
-    let error = SquashError::Trailers(MortarTrailerError::Git(GitError::refusal(Vec::new(), "trailer text")));
+    let error = SquashError::Trailers(WujiTrailerError::Git(GitError::refusal(Vec::new(), "trailer text")));
     assert_eq!(
         squash_error_report("squash", &error),
-        failed("the Mortar trailers of a squash or zone commit could not be read")
+        failed("the Wuji trailers of a squash or zone commit could not be read")
     );
 }
 
@@ -82,10 +84,12 @@ fn a_bad_change_id_is_refused_with_the_next_step_in_words() {
     assert_eq!(
         squash_error_report("squash", &error),
         refused(
-            "a zone commit carries a malformed Mortar-Change-Id, or no new change ID could be drawn",
+            &format!("a zone commit carries a malformed {WUJI_CHANGE_ID_KEY}, or no new change ID could be drawn"),
             "the zone branch's commits",
-            "read the zone's Mortar-Change-Id trailers with git log, mend the malformed one through a request, then \
-             repeat the same command",
+            &format!(
+                "read the zone's {WUJI_CHANGE_ID_KEY} trailers with git log, mend the malformed one through a request, \
+                 then repeat the same command"
+            ),
         )
     );
 }
@@ -150,7 +154,7 @@ fn a_repeated_op_is_refused_naming_its_key() {
     assert_eq!(
         squash_error_report("squash", &error),
         refused(
-            "op key land-squash:refs/mortar/squash/a:op-7 is already done in the op log, so nothing moved",
+            "op key land-squash:refs/wuji/squash/a:op-7 is already done in the op log, so nothing moved",
             "the op log",
             "repeat the same command",
         )
@@ -159,14 +163,16 @@ fn a_repeated_op_is_refused_naming_its_key() {
 
 #[test]
 fn a_missing_trailer_is_refused_naming_the_commit_and_trailer() {
-    let error = SquashError::TrailerMissing { commit: oid(A), trailer: "Mortar-Change-Id".to_string() };
+    let error = SquashError::TrailerMissing { commit: oid(A), trailer: WUJI_CHANGE_ID_KEY.to_string() };
     assert_eq!(
         squash_error_report("squash", &error),
         refused(
-            "commit 1111111111111111111111111111111111111111 carries no Mortar-Change-Id trailer, so it is not a \
-             squash Mortar wrote",
+            &format!(
+                "commit 1111111111111111111111111111111111111111 carries no {WUJI_CHANGE_ID_KEY} trailer, so it is \
+                 not a squash Wuji wrote"
+            ),
             "the commit 1111111111111111111111111111111111111111",
-            "name the commit at refs/mortar/squash/<zone>, or make the squash again: mr squash <zone> --actor \
+            "name the commit at refs/wuji/squash/<zone>, or make the squash again: ccwuji squash <zone> --actor \
              <name>",
         )
     );
@@ -176,16 +182,18 @@ fn a_missing_trailer_is_refused_naming_the_commit_and_trailer() {
 fn a_malformed_trailer_is_refused_quoting_its_value() {
     let error = SquashError::TrailerMalformed {
         commit: oid(B),
-        trailer: "Mortar-Squash-Of".to_string(),
+        trailer: WUJI_SQUASH_OF_KEY.to_string(),
         value: "not an id".to_string(),
     };
     assert_eq!(
         squash_error_report("squash", &error),
         refused(
-            "commit 2222222222222222222222222222222222222222's Mortar-Squash-Of trailer holds \"not an id\", which is \
-             not a change ID or a commit id",
+            &format!(
+                "commit 2222222222222222222222222222222222222222's {WUJI_SQUASH_OF_KEY} trailer holds \"not an id\", \
+                 which is not a change ID or a commit id"
+            ),
             "the commit 2222222222222222222222222222222222222222",
-            "make the squash again: mr squash <zone> --actor <name>",
+            "make the squash again: ccwuji squash <zone> --actor <name>",
         )
     );
 }
@@ -200,7 +208,7 @@ fn malformed_request_lines_are_refused_naming_the_commit() {
              them: one \"- <request>: ...\" line each in the paragraph before the trailers, as many as a \"<zone>: \
              <n> requests\" subject counts",
             "the commit 1111111111111111111111111111111111111111",
-            "make the squash again: mr squash <zone> --actor <name>",
+            "make the squash again: ccwuji squash <zone> --actor <name>",
         )
     );
 }

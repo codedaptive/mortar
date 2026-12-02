@@ -1,4 +1,4 @@
-//! The report of an `mr folder refresh` that set the zone folder's paths and brought it to its zone branch's tip
+//! The report of a `ccwuji folder refresh` that set the zone folder's paths and brought it to its zone branch's tip
 //! (zone_folder_move's bring_zone_folder).
 
 use std::path::Path;
@@ -33,7 +33,7 @@ pub fn refresh_report(
         ZoneFolderOutcome::AtTip { .. } if !paths_changed => (ExitCode::Done, "already-refreshed"),
         ZoneFolderOutcome::AtTip { .. } | ZoneFolderOutcome::Moved { .. } => (ExitCode::Done, "refreshed"),
     };
-    let repeat = format!("repeat the same command: mr folder refresh {shown} --actor <name>");
+    let repeat = format!("repeat the same command: ccwuji folder refresh {shown} --actor <name>");
     let next = match (folder_part(outcome), exit) {
         (Some(part), _) => format!("{}; then {repeat}", FOLDER_PARTS[part]),
         (None, ExitCode::Done) => "nothing to do".to_string(),

@@ -1,4 +1,4 @@
-//! The report of an `mr rereview` that land answered: its re-review diff and whether the patch is the same.
+//! The report of a `ccwuji rereview` that land answered: its re-review diff and whether the patch is the same.
 
 use gitio::Oid;
 

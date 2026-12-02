@@ -1,4 +1,4 @@
-//! Reads the text of `<common>/mortar/landing.json`: one JSON object with the string members change_id, zone,
+//! Reads the text of `<common>/wuji/landing.json`: one JSON object with the string members change_id, zone,
 //! squash, origin_at_start and integration (crates/land/src/landing/encode_landing_state.rs).
 
 use super::LandingSeen;

@@ -15,7 +15,7 @@ fn refused(first: &str) -> Option<Report> {
         outcome: "refused".to_string(),
         lines: vec![first.to_string(), "nothing was written and no ref moved".to_string()],
         owner: None,
-        next: "mr save \"<sentence>\" saves a request or attempt folder's work, and mr join takes it to the zone"
+        next: "ccwuji save \"<sentence>\" saves a request or attempt folder's work, and ccwuji join takes it to the zone"
             .to_string(),
         fields: Vec::new(),
     })

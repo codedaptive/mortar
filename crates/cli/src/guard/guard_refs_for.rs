@@ -1,4 +1,4 @@
-//! The branches and remote the guard is to protect, as the Mortar config names them.
+//! The branches and remote the guard is to protect, as the Wuji config names them.
 
 use land::LandRefs;
 

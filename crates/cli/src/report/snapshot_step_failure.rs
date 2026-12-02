@@ -1,4 +1,4 @@
-//! snapshot_step_failure: the report of mr save, join or resolve failing in a snapshot or save step, any of which may
+//! snapshot_step_failure: the report of ccwuji save, join or resolve failing in a snapshot or save step, any of which may
 //! follow an earlier step's move of the snapshot ref, or refused for a folder HEAD the verb cannot start from. It
 //! sits in report/, the lowest level covering save, join and resolve.
 

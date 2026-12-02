@@ -1,6 +1,6 @@
 //! attempt_head_next: the next of a verb refused in an attempt folder whose HEAD is unborn. The request's branch
 //! is not the attempt's, so repeat_head_refusal's next would send the agent to the wrong branch; status
-//! (status/saved_state_report.rs), undo (undo/reverse_and_step.rs) and mr folder remove
+//! (status/saved_state_report.rs), undo (undo/reverse_and_step.rs) and ccwuji folder remove
 //! (folder/run_folder_remove.rs) take this next instead, and it is the one source of its wording.
 
 use snapshot::SnapshotError;

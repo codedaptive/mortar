@@ -1,5 +1,5 @@
 //! failed_undo_report: an undo op that found its ref moved is refused naming the op undone and the ref, moved
-//! outside mortar; a failed record without a stale ref is a failure naming the undo op.
+//! outside Wuji; a failed record without a stale ref is a failure naming the undo op.
 
 use gitio::Oid;
 use oplog::{OpPhase, OpRecord, OpResult, RefMove};
@@ -28,7 +28,7 @@ fn failed(result: Option<OpResult>) -> OpRecord {
 }
 
 #[test]
-fn a_stale_ref_is_refused_naming_the_op_undone_and_the_ref_moved_outside_mortar() {
+fn a_stale_ref_is_refused_naming_the_op_undone_and_the_ref_moved_outside_wuji() {
     let stale = Some(OpResult::Stale { refname: REQ.to_string(), actual: Some(oid('d')) });
     assert_eq!(
         failed_undo_report("op-7", &failed(stale)),
@@ -37,7 +37,7 @@ fn a_stale_ref_is_refused_naming_the_op_undone_and_the_ref_moved_outside_mortar(
             exit: ExitCode::Refused,
             outcome: "refused".to_string(),
             lines: vec![
-                "op op-7 cannot be undone: refs/heads/req/a/r1 moved since, outside mortar".to_string(),
+                "op op-7 cannot be undone: refs/heads/req/a/r1 moved since, outside Wuji".to_string(),
                 "nothing was undone; the snapshot taken first is kept".to_string(),
             ],
             owner: None,

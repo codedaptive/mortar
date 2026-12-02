@@ -1,4 +1,4 @@
-//! Joins the `mr land` binary command with Land, Folders, Gitio and Oplog; shell refusals use real locks/config.
+//! Joins the `ccwuji land` binary command with Land, Folders, Gitio and Oplog; shell refusals use real locks/config.
 use super::fixture::Landing;
 use crate::support::raw;
 use oplog::{KillPidProbe, LockName, LockRecord};
@@ -58,7 +58,7 @@ fn another_zone_lands_in_the_batch_and_a_change_id_is_usage_not_a_landing() {
     let before = s.observe();
     let r = s.run("land", Some(s.squash.change_id.as_str()), 2, "usage");
     let id = s.squash.change_id.as_str();
-    assert_eq!(r.strings("lines")[0], format!("\"{id}\" is a change ID; land takes the squash's commit id only (find it with mr would-merge {id} --actor <name>)"));
+    assert_eq!(r.strings("lines")[0], format!("\"{id}\" is a change ID; land takes the squash's commit id only (find it with ccwuji would-merge {id} --actor <name>)"));
     assert_eq!(s.observe(), before);
 }
 
@@ -87,11 +87,11 @@ fn live_land_lock_prevents_all_five_verbs_and_identifies_its_real_holder() {
 fn without_config_the_new_verbs_point_to_init_without_mutating_the_repository() {
     let s = Landing::without_remote(true);
     // Move this fixture's config aside; no production or team's configuration is touched.
-    let config = s.f.common.join("mortar/config.json");
+    let config = s.f.common.join("wuji/config.json");
     std::fs::rename(&config, config.with_extension("saved")).unwrap();
     let before = s.observe();
     for verb in ["land", "would-merge"] {
         let r = s.run(verb, Some(s.squash.commit.as_str()), 2, "no-config");
-        assert!(r.text("next").contains("mr init")); assert_eq!(s.observe(), before);
+        assert!(r.text("next").contains("ccwuji init")); assert_eq!(s.observe(), before);
     }
 }

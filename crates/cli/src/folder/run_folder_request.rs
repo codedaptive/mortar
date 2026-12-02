@@ -1,4 +1,4 @@
-//! run_folder_request: `mr folder request <zone> <request> <path> --paths <path>... [--with <zone>]...`, a request's
+//! run_folder_request: `ccwuji folder request <zone> <request> <path> --paths <path>... [--with <zone>]...`, a request's
 //! folder made from its zone's branch, or with partners from a merge of the zone's tip with each partner zone's tip,
 //! holding only its paths and the root files, with the config's build dirs shared into it from the zone folder.
 //! No sibling test: it takes a real lock and runs git, the op log, join and folders; request_folder_paths_tests,
@@ -114,7 +114,7 @@ pub fn run_folder_request(
 /// dir unreadable, the record unreadable or no record is failure_report naming the folder.
 fn recorded_partners(git: &Git, path: &Path) -> Result<Vec<RequestPartner>, Report> {
     let folder = path.display();
-    let unread = |why: String| failure_report(VERB, &format!("mr folder request: the record of {folder}: {why}"));
+    let unread = |why: String| failure_report(VERB, &format!("ccwuji folder request: the record of {folder}: {why}"));
     let git_dir = git.git_dir(path).map_err(|error| unread(error.to_string()))?;
     let recorded = read_recorded_base(&git_dir).map_err(|error| unread(error.to_string()))?;
     recorded.map(|recorded| recorded.partners).ok_or_else(|| unread("no record".to_string()))

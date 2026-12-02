@@ -17,10 +17,10 @@ fn a_report_gives_its_outcome_next_and_lines() {
 
 #[test]
 fn a_run_that_did_not_exit_0_shows_the_first_line() {
-    let stdout = r#"{"verb":"join","outcome":"conflicted","exit":1,"next":"mr resolve","lines":["conflicted: commit c","  src/a/a.txt"]}"#;
+    let stdout = r#"{"verb":"join","outcome":"conflicted","exit":1,"next":"ccwuji resolve","lines":["conflicted: commit c","  src/a/a.txt"]}"#;
     let reply = read_reply(&ran(Some(1), stdout));
     assert_eq!(reply.saw, "exit 1; outcome conflicted; conflicted: commit c");
-    assert_eq!(reply.next, "mr resolve");
+    assert_eq!(reply.next, "ccwuji resolve");
 }
 
 #[test]
@@ -31,7 +31,7 @@ fn a_failing_report_with_no_lines_shows_the_outcome_only() {
 
 #[test]
 fn stdout_that_is_not_json_gives_an_empty_reply_naming_the_error() {
-    let reply = read_reply(&ran(Some(2), "usage: mr join\n"));
+    let reply = read_reply(&ran(Some(2), "usage: ccwuji join\n"));
     assert_eq!(reply.outcome, "");
     assert_eq!(reply.next, "");
     assert!(reply.lines.is_empty());

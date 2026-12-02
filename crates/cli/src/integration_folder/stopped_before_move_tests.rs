@@ -10,7 +10,7 @@ fn a_failed_read_before_the_move_is_led_by_the_done_line_and_ends_with_the_repea
         (
             "landed change C: integration is at T",
             failure_report("land", "the op log could not be read"),
-            "mr land X --actor <name>",
+            "ccwuji land X --actor <name>",
             Report {
                 verb: "land".to_string(),
                 exit: ExitCode::Refused,
@@ -21,14 +21,14 @@ fn a_failed_read_before_the_move_is_led_by_the_done_line_and_ends_with_the_repea
                     "land stopped here".to_string(),
                 ],
                 owner: None,
-                next: "repeat the same command: mr land X --actor <name>".to_string(),
+                next: "repeat the same command: ccwuji land X --actor <name>".to_string(),
                 fields: Vec::new(),
             },
         ),
         (
             "backed out change C",
             failure_report("back-out", "git could not read refs/heads/integration"),
-            "mr back-out --actor <name>",
+            "ccwuji back-out --actor <name>",
             Report {
                 verb: "back-out".to_string(),
                 exit: ExitCode::Refused,
@@ -39,7 +39,7 @@ fn a_failed_read_before_the_move_is_led_by_the_done_line_and_ends_with_the_repea
                     "back-out stopped here".to_string(),
                 ],
                 owner: None,
-                next: "repeat the same command: mr back-out --actor <name>".to_string(),
+                next: "repeat the same command: ccwuji back-out --actor <name>".to_string(),
                 fields: Vec::new(),
             },
         ),

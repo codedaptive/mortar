@@ -25,7 +25,7 @@ pub fn bisect_error_report(error: &BisectError) -> Report {
             )],
             "the commits named",
             format!(
-                "name a failed commit on {origin_branch}'s first-parent line: mr bisect <last pass> <failed> \
+                "name a failed commit on {origin_branch}'s first-parent line: ccwuji bisect <last pass> <failed> \
                  --timeout <seconds> --actor <name> -- <command>..."
             ),
         ),
@@ -37,7 +37,7 @@ pub fn bisect_error_report(error: &BisectError) -> Report {
             )],
             "the commits named",
             format!(
-                "name a last passing commit on {failed}'s first-parent line: mr bisect <last pass> {failed} \
+                "name a last passing commit on {failed}'s first-parent line: ccwuji bisect <last pass> {failed} \
                  --timeout <seconds> --actor <name> -- <command>..."
             ),
         ),
@@ -57,7 +57,7 @@ pub fn bisect_error_report(error: &BisectError) -> Report {
                  or two)"
             )],
             &format!("the commit {commit}"),
-            format!("inspect commit {commit} by hand: Mortar did not land it, so it names no squash"),
+            format!("inspect commit {commit} by hand: Wuji did not land it, so it names no squash"),
         ),
         BisectError::Culprit(CulpritError::Trailers(_)) => {
             failure_report(VERB, "the first failing landing's squash trailers could not be read")

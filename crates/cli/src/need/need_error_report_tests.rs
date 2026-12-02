@@ -26,7 +26,7 @@ fn a_plan_refusal_is_refused_with_the_plan_reason() {
     let error = FolderError::Plan(PlanError { reason: "sparse path \"../x\" has a bad component".to_string() });
     assert_eq!(
         need_error_report(&error),
-        refused("sparse path \"../x\" has a bad component", "mr need <a path inside the repository>"),
+        refused("sparse path \"../x\" has a bad component", "ccwuji need <a path inside the repository>"),
     );
 }
 
@@ -34,13 +34,13 @@ fn a_plan_refusal_is_refused_with_the_plan_reason() {
 fn a_folder_without_a_record_is_refused_naming_the_folder_and_why() {
     let error = FolderError::NotAFolder {
         path: PathBuf::from("/work/red-one"),
-        reason: "a worktree with no Mortar folder record".to_string(),
+        reason: "a worktree with no Wuji folder record".to_string(),
     };
     assert_eq!(
         need_error_report(&error),
         refused(
-            "/work/red-one is not a Mortar folder: a worktree with no Mortar folder record",
-            "make the request folder again, then mr need",
+            "/work/red-one is not a Wuji folder: a worktree with no Wuji folder record",
+            "make the request folder again, then ccwuji need",
         ),
     );
 }

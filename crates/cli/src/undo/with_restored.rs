@@ -1,4 +1,4 @@
-//! with_restored: an `mr undo` report of a resolve step with the paused join that restore_join_state put back.
+//! with_restored: a `ccwuji undo` report of a resolve step with the paused join that restore_join_state put back.
 
 use ::join::RestoredJoin;
 

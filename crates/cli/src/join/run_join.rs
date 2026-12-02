@@ -1,4 +1,4 @@
-//! `mr join`: finishes a folder move a kill or a refused move left (a rebase's, a joined partner request's or an
+//! `ccwuji join`: finishes a folder move a kill or a refused move left (a rebase's, a joined partner request's or an
 //! undo's), saves the folder's work, joins the request to its zone on the base its folder record names, rewrites that
 //! record when the join replayed the request onto a zone tip, and moves the folder after a rebase or a joined partner
 //! request, all under the zone's join lock after recover; in an attempt folder it runs nothing.
@@ -7,13 +7,13 @@
 //! partners_conflicted_report_tests and move_refusal_report_tests) and in src (snapshot_settings_for_tests,
 //! join_save_subject_tests) cover its decisions and reports, and finish_pending_move's header lists the cases of a
 //! move left pending. The integration tests crates/cli/tests/save_join_runs/{joins,recovery,processes}.rs and
-//! resolve_runs/resolve_refusals.rs cover, with the mortar binary as a child process in a throwaway repository and a
+//! resolve_runs/resolve_refusals.rs cover, with the ccwuji binary as a child process in a throwaway repository and a
 //! request folder: a request ahead of an unmoved zone fast-forwards it, exit 0 "joined", next "wait for the zone's
 //! tests", and a repeat answers joined with nothing moved; unsaved edits are saved first as "<request>: work saved at
 //! join" on the request branch and joined; a zone moved under the request rebases it, exit 0 "rebased", the folder's
-//! files and HEAD at the new tip, next "mr join"; a conflicting zone change is exit 1 listing the files, the join
+//! files and HEAD at the new tip, next "ccwuji join"; a conflicting zone change is exit 1 listing the files, the join
 //! itself moving no ref (the save and snapshot before it may have moved the request branch and the snapshot ref, and
-//! the line names them), next "mr resolve"; a pre-commit or commit-msg hook refusing the save is exit 3 refused with
+//! the line names them), next "ccwuji resolve"; a pre-commit or commit-msg hook refusing the save is exit 3 refused with
 //! the hook's output, nothing saved or joined and neither the request nor the zone moved
 //! (joins.rs::join_hook_refusals_leave_request_and_zone_unmoved); a local edit in the way of the folder move is exit 3
 //! listing the paths, and once moved aside the next join finishes the move; a missing zone branch is exit 3 owned by the zone's

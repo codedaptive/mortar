@@ -1,4 +1,4 @@
-//! `mr withdraw`: its words, its report in the cli's own words, and its runner.
+//! `ccwuji withdraw`: its words, its report in the cli's own words, and its runner.
 
 mod parse_withdraw_args;
 mod run_withdraw;

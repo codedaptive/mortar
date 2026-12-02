@@ -30,7 +30,7 @@ pub fn request_run_for<'a>(context: &'a ShellContext, verb: &str) -> Result<Requ
         return Err(refusal);
     }
     let (Some(folder), Some(config)) = (&context.folder, &context.config) else {
-        let what = format!("{verb} runs with its folder and the Mortar config, and the shell gave it neither");
+        let what = format!("{verb} runs with its folder and the Wuji config, and the shell gave it neither");
         return Err(failure_report(verb, &what));
     };
     let Some(request) = folder.record.request.as_deref() else {

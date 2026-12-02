@@ -1,4 +1,4 @@
-//! The words of `mr commit-files` after its globals, read into the paths it commits and the caller's message.
+//! The words of `ccwuji commit-files` after its globals, read into the paths it commits and the caller's message.
 //! parse_commit_files_args_tests covers it.
 
 use std::path::PathBuf;

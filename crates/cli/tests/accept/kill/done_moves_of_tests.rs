@@ -21,7 +21,7 @@ fn counts_done_moves_of_the_ref_from_the_killed_ops_intent_on() {
         op("k", "failed", "refs/heads/zone/a"),
         op("n", "intent", "refs/heads/zone/a"),
         op("n", "done", "refs/heads/zone/a"),
-        op("s", "done", "refs/mortar/snap/a/r1"),
+        op("s", "done", "refs/wuji/snap/a/r1"),
     ];
     assert_eq!(ids(done_moves_of(&log, "refs/heads/zone/a", "k")), vec!["n"]);
 }

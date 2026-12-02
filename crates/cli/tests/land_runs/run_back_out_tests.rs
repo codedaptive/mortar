@@ -1,11 +1,11 @@
-//! `mortar back-out`: after a fast-forward landing, integration goes back to main's tip, the integration worktree's
+//! `ccwuji back-out`: after a fast-forward landing, integration goes back to main's tip, the integration worktree's
 //! files follow it and the squash ref stays; a repeat, and a repository where nothing landed, have nothing to back
 //! out; an extra word is a usage error (exit 2) with back-out's usage line as next and integration unmoved.
-//! Drives the mortar binary against real git and the crates below cli; the cli lane owns it.
+//! Drives the ccwuji binary against real git and the crates below cli; the cli lane owns it.
 //! The squash and the landing are made in setup through land::squash_with_commit_hooks and land::land_batch under the land lock.
 //! Tests to write (not written here):
 //! - the land lock held by a live pid: exit 4 (cli with oplog's locks);
-//! - without a config: exit 2, next mortar init (the shell's load_config);
+//! - without a config: exit 2, next ccwuji init (the shell's load_config);
 //! - each LandError variant's text that needs git or the op log to fail;
 //! - acceptance step 1's checks 7, 9, 11 and 12 through these verbs on two zones;
 //! - back-out with --key: the key names the lock holder only.
@@ -22,8 +22,8 @@ use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use testkit::{raw_git, RawGitOpts, TestRepo};
 
-const USAGE: &str = "mr back-out --actor <name> [--key <operation key>] [--json]";
-const SQUASH_A: &str = "refs/mortar/squash/a";
+const USAGE: &str = "ccwuji back-out --actor <name> [--key <operation key>] [--json]";
+const SQUASH_A: &str = "refs/wuji/squash/a";
 const X: &str = "x1\nx2\nx3\n";
 const X_ZONE: &str = "zone edit of x1\nx2\nx3\n";
 
@@ -94,16 +94,16 @@ fn squash_and_land(root: &Path) -> Squash {
     }).unwrap()
 }
 
-/// `mortar <args>` run in `root`, git's config isolated.
-fn mortar(root: &Path, args: &[&str]) -> Output {
+/// `ccwuji <args>` run in `root`, git's config isolated.
+fn ccwuji(root: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();
-    Command::new(env!("CARGO_BIN_EXE_mortar")).current_dir(root).env_clear().envs(CHILD_ENV)
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("TMPDIR", &tmp.0)
+    Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
         .env("CODETEAM_SESSION", "back-out-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
 
 fn back_out(root: &Path) -> Output {
-    mortar(root, &["--actor", "accept", "--json", "back-out"])
+    ccwuji(root, &["--actor", "accept", "--json", "back-out"])
 }
 
 #[test]
@@ -149,7 +149,7 @@ fn back_out_with_nothing_landed_and_no_worktree_has_nothing_to_back_out() {
 fn back_out_with_an_extra_word_is_usage_and_leaves_integration() {
     let (_repo, root) = repo();
     let squash = squash_and_land(&root);
-    let report = check(mortar(&root, &["--actor", "accept", "--json", "back-out", "now"]), "back-out", 2, "usage");
+    let report = check(ccwuji(&root, &["--actor", "accept", "--json", "back-out", "now"]), "back-out", 2, "usage");
     assert_eq!(report.text("next"), USAGE);
     assert_eq!(tip(&root, "refs/heads/integration"), squash.commit.as_str());
 }

@@ -4,7 +4,7 @@
 use super::{exit_code_help_lines, HELP_GROUPS};
 use crate::savings::savings_help_lines;
 
-const PROGRAM_USAGE: &str = "mr <verb> [args] [--json] [--key <operation key>] [--actor <name>]";
+const PROGRAM_USAGE: &str = "ccwuji <verb> [args] [--json] [--key <operation key>] [--actor <name>]";
 
 /// The usage line; then per group an empty line, its heading, and one row per term: two spaces, the term padded
 /// to the longest term of all groups, two spaces, the line. Entries that share a term (install and uninstall,

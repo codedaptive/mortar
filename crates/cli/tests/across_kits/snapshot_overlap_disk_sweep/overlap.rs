@@ -14,7 +14,7 @@ fn overlap_savings_counts_each_open_request_range() {
         saved(&w, path, "Save overlap patch");
     }
     let mut b = 0;
-    for (branch, snapshot) in [(REQUEST, SNAP), ("refs/heads/req/core/peer", "refs/mortar/snap/core/peer")] {
+    for (branch, snapshot) in [(REQUEST, SNAP), ("refs/heads/req/core/peer", folders::plan::snap_ref("core", "peer").unwrap().as_str())] {
         let branch_tip = ref_at(&w, branch).unwrap();
         let tip = ref_at(&w, snapshot).unwrap_or(branch_tip);
         let base = raw(&w.s.f.git, &["merge-base", tip.as_str(), ZONE]);
@@ -30,14 +30,14 @@ fn overlap_savings_counts_each_open_request_range() {
     let output = w.s.f.command(&w.s.f.git.repo, &["--actor", "savings", "overlap", "core"]).output().unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let text = std::str::from_utf8(&output.stdout).unwrap();
-    assert!(text.starts_with("[mr] tokens saved ≈ "), "{text}");
+    assert!(text.starts_with("[ccwuji] tokens saved ≈ "), "{text}");
     let (line, body) = text.split_once("\n\n").unwrap();
-    assert!(line.contains("git log -p of each request's range"), "{line}");
+    assert!(line.ends_with("), estimate") && !line.contains("git log -p"), "{line}");
     assert!(b > body.chars().count());
     let output = w.s.f.command(&w.s.f.git.repo, &["--json", "--actor", "savings", "overlap", "core"]).output().unwrap();
     let json = std::str::from_utf8(&output.stdout).unwrap();
     assert!(json.ends_with(&format!("\"savings\":{{\"baseline\":\"git log -p of each request's range\",\"baselineChars\":{b},\"outputChars\":{}}}}}\n", body.chars().count())), "{json}");
-    let log = fs::read_to_string(w.s.f.root.join(".local/state/mortar/savings.jsonl")).unwrap();
+    let log = fs::read_to_string(w.s.f.root.join(".local/state/ccwuji/savings.jsonl")).unwrap();
     assert_eq!(log.lines().count(), 2);
     for line in log.lines() { assert!(line.contains(&format!("\"verb\":\"overlap\",\"output_tokens\":{},\"baseline_tokens\":{}", (body.chars().count()+2)/4, (b+2)/4)), "{line}"); }
 }

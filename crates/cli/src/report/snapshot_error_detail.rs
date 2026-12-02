@@ -2,7 +2,7 @@
 //! first line of its report, or the second after the line for what earlier steps moved.
 //! It sits beside snapshot_step_failure, its one caller.
 
-use oplog::{OpRecord, OpResult};
+use oplog::{OpRecord, OpResult, WUJI_CHANGE_ID_KEY};
 use snapshot::SnapshotError;
 
 /// What the failed step left, scoped to that step: a no-movement or no-commit claim speaks for the failed snapshot or
@@ -19,7 +19,7 @@ pub(crate) fn snapshot_error_detail(error: &SnapshotError) -> String {
         SnapshotError::Trailers(inner) => inner.to_string(),
         SnapshotError::ChangeId(inner) => inner.to_string(),
         SnapshotError::ChangeIdMissing { head } => {
-            format!("HEAD {head} is this request's and zone's but carries no Mortar-Change-Id")
+            format!("HEAD {head} is this request's and zone's but carries no {WUJI_CHANGE_ID_KEY}")
         }
         SnapshotError::RefMoved(record) => {
             format!("the snapshot ref {}; this snapshot moved nothing", stale_text(record))

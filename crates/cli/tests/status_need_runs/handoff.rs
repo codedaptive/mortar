@@ -3,15 +3,15 @@
 use crate::{observe::*, support::*};
 use gitio::IndexTreeError;
 use testkit::raw_git;
-// A signal: only the test that SIGKILLs mortar at testkit's #!/bin/sh git shim uses these.
+// A signal: only the test that SIGKILLs ccwuji at testkit's #!/bin/sh git shim uses these.
 #[cfg(unix)]
 use {oplog::{KillPidProbe, OpPhase, PidProbe}, std::{fs, os::unix::process::ExitStatusExt}, testkit::KillPoint};
 
-// A signal: mortar is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
+// A signal: ccwuji is SIGKILLed at testkit's #!/bin/sh git shim and the test reads the signal.
 #[cfg(unix)]
 #[test]
 fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the_folder() {
-    // actual mortar join -> Join/Oplog Done -> Testkit kill/reap gate -> mortar status -> Gitio copied index.
+    // actual ccwuji join -> Join/Oplog Done -> Testkit kill/reap gate -> ccwuji status -> Gitio copied index.
     let f = Fixture::new(); let old = f.save_topic(); let zone = f.advance_zone(false);
     // Join may refresh stat-cache bytes; the killed movement must retain the old semantic index/tree.
     // Status's stricter RAW-index invariance is captured separately by status(), AFTER the kill.
@@ -20,7 +20,7 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     let dir = f.common.join("status-kill-git"); fs::create_dir(&dir).unwrap();
     // Killed at the first git call, of any verb, once the join-rebase Done line is in the op log (the fixture's save
     // logs none): after the request ref moved, before the folder record's rewrite and the folder move. The gate reaps
-    // the actual mortar child before releasing the shim.
+    // the actual ccwuji child before releasing the shim.
     testkit::write_git_path_first_call_kill_shim(&dir, &oplog::oplog_path(&f.common),
         r#""kind":"join-rebase".*"phase":"done""#, KillPoint::Before).unwrap();
     let mut command = f.command(&f.request, &["--json", "join"]);
@@ -41,7 +41,7 @@ fn status_reads_a_reaped_join_killed_after_done_without_recovering_or_moving_the
     assert_eq!(rebase[0].op_id, rebase[1].op_id);
     let report = status(&f, "stalled");
     assert_eq!(report.text("stalled_from"), old.as_str()); assert_eq!(report.text("stalled_to"), new.as_str());
-    assert_eq!(report.text("next"), "mr join"); assert_eq!(fs::read(f.lock_path()).unwrap(), holder, "status ran no recover");
+    assert_eq!(report.text("next"), "ccwuji join"); assert_eq!(fs::read(f.lock_path()).unwrap(), holder, "status ran no recover");
     f.report(&["--json", "join"], "join", 0, "joined");
     assert_eq!(f.head(), new); assert!(!f.lock_path().exists());
     assert_eq!(fs::read(f.request.join("src/upstream")).unwrap(), b"upstream work\n");
@@ -70,5 +70,5 @@ fn status_unmerged_real_index_is_conflicted_not_a_stalled_move() {
     let report = status(&f, "unsaved");
     assert_eq!(report.strings("conflicted"), &["src/file"]);
     assert!(report.is_null("stalled_from")); assert!(report.is_null("stalled_to"));
-    assert_eq!(report.text("next"), "mr save \"<sentence>\"");
+    assert_eq!(report.text("next"), "ccwuji save \"<sentence>\"");
 }

@@ -8,7 +8,7 @@ use super::{drive_passed, Block, Line, Verdict};
 /// continues indented by 8 spaces, under the first line's text. Last comes `Result: PASS` or `Result: FAIL`, as
 /// drive_passed decides.
 pub fn format_report(commit: &str, blocks: &[Block]) -> String {
-    let mut text = format!("mortar acceptance report\n{commit}\n\n");
+    let mut text = format!("Wuji acceptance report\n{commit}\n\n");
     for block in blocks {
         let verdict = match &block.verdict {
             Verdict::Pass => "PASS".to_string(),

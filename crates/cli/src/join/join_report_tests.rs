@@ -112,7 +112,7 @@ fn rebased_is_done_and_joins_again() {
                 "the unit tests must run again".to_string(),
             ],
             owner: None,
-            next: "mr join".to_string(),
+            next: "ccwuji join".to_string(),
             fields: fields(vec![text("from", FROM), text("to", TO)]),
         }
     );
@@ -123,7 +123,7 @@ fn conflicted_is_exit_1_listing_the_files() {
     let answer = JoinAnswer::Conflicted {
         commit: oid(FROM),
         files: vec![PathBuf::from("src/a.rs"), PathBuf::from("docs/b.md")],
-        state: PathBuf::from("/r/.git/worktrees/fix-1/mortar-join.json"),
+        state: PathBuf::from("/r/.git/worktrees/fix-1/wuji-join.json"),
     };
     assert_eq!(
         join_report(&outcome(answer)),
@@ -138,15 +138,15 @@ fn conflicted_is_exit_1_listing_the_files() {
                     .to_string(),
                 "  src/a.rs".to_string(),
                 "  docs/b.md".to_string(),
-                "mr resolve writes both sides into these files with markers; fix them, then run mr resolve again"
+                "ccwuji resolve writes both sides into these files with markers; fix them, then run ccwuji resolve again"
                     .to_string(),
             ],
             owner: None,
-            next: "mr resolve".to_string(),
+            next: "ccwuji resolve".to_string(),
             fields: fields(vec![
                 text("commit", FROM),
                 ("files".to_string(), OutValue::Texts(vec!["src/a.rs".to_string(), "docs/b.md".to_string()])),
-                text("state", "/r/.git/worktrees/fix-1/mortar-join.json"),
+                text("state", "/r/.git/worktrees/fix-1/wuji-join.json"),
             ]),
         }
     );
@@ -156,7 +156,7 @@ fn conflicted_is_exit_1_listing_the_files() {
 fn conflicted_names_both_refs_moved_by_save_first() {
     let answer = JoinAnswer::Conflicted {
         commit: oid(FROM), files: vec![PathBuf::from("src/a.rs")],
-        state: PathBuf::from("/r/.git/worktrees/fix-1/mortar-join.json"),
+        state: PathBuf::from("/r/.git/worktrees/fix-1/wuji-join.json"),
     };
     let mut result = outcome(answer);
     result.save.written = true;
@@ -167,9 +167,9 @@ fn conflicted_names_both_refs_moved_by_save_first() {
             "work saved at join as 4444444444444444444444444444444444444444".to_string(),
             "conflicted: commit 1111111111111111111111111111111111111111 did not apply; refs/heads/req/core/fix-1 and the snapshot ref moved as the work was saved first; no other ref moved and the folder stays at the request tip".to_string(),
             "  src/a.rs".to_string(),
-            "mr resolve writes both sides into these files with markers; fix them, then run mr resolve again".to_string(),
+            "ccwuji resolve writes both sides into these files with markers; fix them, then run ccwuji resolve again".to_string(),
         ],
-        owner: None, next: "mr resolve".to_string(),
+        owner: None, next: "ccwuji resolve".to_string(),
         fields: vec![
             ("request_ref".to_string(), OutValue::Text("refs/heads/req/core/fix-1".to_string())),
             ("finished_move_from".to_string(), OutValue::Null), ("finished_move_to".to_string(), OutValue::Null),
@@ -178,7 +178,7 @@ fn conflicted_names_both_refs_moved_by_save_first() {
             ("refused".to_string(), OutValue::Texts(vec![])),
             ("commit".to_string(), OutValue::Text("1111111111111111111111111111111111111111".to_string())),
             ("files".to_string(), OutValue::Texts(vec!["src/a.rs".to_string()])),
-            ("state".to_string(), OutValue::Text("/r/.git/worktrees/fix-1/mortar-join.json".to_string())),
+            ("state".to_string(), OutValue::Text("/r/.git/worktrees/fix-1/wuji-join.json".to_string())),
         ],
     });
 }

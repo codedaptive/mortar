@@ -4,22 +4,19 @@
 use std::path::PathBuf;
 
 use super::{
-    plan_skills, BinaryAt, InstallFacts, InstallItem, InstallStep, LinkAt, RecordItem, SkillAt, HARNESSES,
+    plan_skills, BinaryAt, InstallFacts, InstallItem, InstallStep, RecordItem, SkillAt, HARNESSES,
 };
 use crate::report::ExitCode;
 
-const CLAUDE: &str = "/h/.claude/skills/mortar/SKILL.md";
-const CURSOR: &str = "/h/.cursor/skills/mortar/SKILL.md";
+const CLAUDE: &str = "/h/.claude/skills/ccwuji/SKILL.md";
+const CURSOR: &str = "/h/.cursor/skills/ccwuji/SKILL.md";
 
 fn facts(claude: SkillAt, cursor: SkillAt) -> InstallFacts {
     InstallFacts {
         this: None,
         this_hash: None,
         binary_at: BinaryAt::Absent,
-        link_at: LinkAt::Absent,
-        first_mr: None,
-        first_mortar: None,
-        first_mr_at: None,
+        first_ccwuji: None,
         bin_at: None,
         exe_dir: None,
         detected: vec![&HARNESSES[0], &HARNESSES[2]],
@@ -29,7 +26,7 @@ fn facts(claude: SkillAt, cursor: SkillAt) -> InstallFacts {
 }
 
 fn item(action: &str, path: &str, note: &str) -> InstallItem {
-    InstallItem { action: action.to_string(), path: PathBuf::from(path), note: note.to_string() }
+    InstallItem { action: action.to_string(), path: PathBuf::from(path), to: None, note: note.to_string() }
 }
 
 fn write(path: &str) -> InstallStep {
@@ -80,7 +77,7 @@ fn a_file_the_record_does_not_list_is_refused() {
     let report = plan_skills(&facts, &[&HARNESSES[0], &HARNESSES[2]], "foobar", None).unwrap_err();
     assert_eq!(report.exit, ExitCode::Refused);
     assert_eq!(report.outcome, "refused");
-    assert_eq!(report.lines, [format!("{CURSOR} is not Mortar's skill file"), "nothing changed".to_string()]);
+    assert_eq!(report.lines, [format!("{CURSOR} is not Wuji's skill file"), "nothing changed".to_string()]);
     assert_eq!(report.owner, Some(format!("whoever wrote {CURSOR}")));
     assert_eq!(report.next, format!("move {CURSOR} aside, or leave cursor out of --target"));
 }

@@ -1,15 +1,19 @@
-//! Refusals and the foreign short-name clash exception.
+//! Refusals that leave nothing written.
 
 use std::fs;
 
-use super::support::{assert_report, deny_writes, executable, options, snapshot, Tree};
+use super::super::install_paths_for;
+// Unix only: Windows does not enforce a read-only folder
+#[cfg(unix)]
+use super::support::deny_writes;
+use super::support::{assert_report, executable, options, snapshot, Tree};
 
 #[test]
 fn a_file_where_the_state_folder_goes_is_refused_before_any_write() {
     let tree = Tree::new();
     fs::create_dir(tree.env.home.join(".claude")).unwrap();
     fs::create_dir(tree.env.home.join(".local")).unwrap();
-    let state = tree.env.home.join(".local/state");
+    let state = tree.env.home.join(".local").join("state");
     fs::write(&state, b"not a directory").unwrap();
     let before = snapshot(&tree.env.home);
     let mut opts = options();
@@ -20,6 +24,8 @@ fn a_file_where_the_state_folder_goes_is_refused_before_any_write() {
     assert_eq!(snapshot(&tree.env.home), before);
 }
 
+// Unix only: Windows does not enforce a read-only folder
+#[cfg(unix)]
 #[test]
 fn a_state_folder_that_cannot_be_made_places_nothing() {
     let tree = Tree::new();
@@ -32,7 +38,7 @@ fn a_state_folder_that_cannot_be_made_places_nothing() {
     opts.yes = true;
     let report = tree.install(&opts);
     assert_report(&report, 5, "failed");
-    let state_dir = state.join("mortar");
+    let state_dir = state.join("ccwuji");
     assert!(
         report.lines.iter().any(|line| line.contains("cannot make") && line.contains(state_dir.to_str().unwrap())),
         "{report:?}"
@@ -41,32 +47,25 @@ fn a_state_folder_that_cannot_be_made_places_nothing() {
     assert!(!tree.env.home.join(".local/bin").exists());
 }
 
+// Unix only: Windows does not enforce a read-only folder
+#[cfg(unix)]
 #[test]
-fn foreign_short_name_on_path_is_left_when_link_skipped() {
+fn failed_placement_leaves_no_record_or_state_folders() {
     let tree = Tree::new();
-    let foreign = tree.env.home.join(".local/bin/mr");
-    executable(&foreign, b"foreign mr");
-    let report = tree.install(&options());
-    assert_report(&report, 0, "installed");
-    assert_eq!(fs::read(&foreign).unwrap(), b"foreign mr");
-    assert!(report.lines.iter().any(|line| line.contains(foreign.to_str().unwrap())));
-}
-
-#[test]
-fn forcing_link_over_foreign_short_name_refuses_without_writes() {
-    let tree = Tree::new();
-    executable(&tree.env.home.join(".local/bin/mr"), b"foreign mr");
+    let bin = tree.env.home.join(".local/bin");
+    fs::create_dir_all(&bin).unwrap();
+    let _restore = deny_writes(bin);
     let before = snapshot(&tree.env.home);
-    let mut opts = options();
-    opts.short_name = true;
-    assert_report(&tree.install(&opts), 3, "refused");
+    assert_report(&tree.install(&options()), 5, "failed");
+    assert!(!tree.env.home.join(".local/state/ccwuji/install.json").exists());
+    assert!(!tree.env.home.join(".local/state").exists());
     assert_eq!(snapshot(&tree.env.home), before);
 }
 
 #[test]
 fn foreign_binary_refuses_without_writes() {
     let tree = Tree::new();
-    executable(&tree.env.home.join(".local/bin/mortar"), b"foreign mortar");
+    executable(&install_paths_for(&tree.env.home).ccwuji, b"foreign ccwuji");
     let before = snapshot(&tree.env.home);
     assert_report(&tree.install(&options()), 3, "refused");
     assert_eq!(snapshot(&tree.env.home), before);
@@ -75,7 +74,7 @@ fn foreign_binary_refuses_without_writes() {
 #[test]
 fn foreign_skill_refuses_without_writes() {
     let tree = Tree::new();
-    let skill = tree.env.home.join(".claude/skills/mortar/SKILL.md");
+    let skill = tree.env.home.join(".claude/skills/ccwuji/SKILL.md");
     fs::create_dir_all(skill.parent().unwrap()).unwrap();
     fs::write(&skill, b"someone else's skill").unwrap();
     let before = snapshot(&tree.env.home);

@@ -1,4 +1,4 @@
-//! mr save and mr snapshot: save's runner, the sentence it takes, the run it reads before its lock,
+//! ccwuji save and ccwuji snapshot: save's runner, the sentence it takes, the run it reads before its lock,
 //! the snapshot target a folder saves to (shared by both verbs), the report of a save, of a save
 //! that did not happen and of one that failed in a step that may follow its snapshot ref's move; snapshot's runner,
 //! the report of a snapshot, of a snapshot that did not happen and of one run in a zone folder.

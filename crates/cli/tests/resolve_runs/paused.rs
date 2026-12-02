@@ -30,7 +30,7 @@ impl Paused {
         let report = f.report(&["--json", "join"], "join", 1, "conflicted");
         assert_eq!(report.text("commit"), bad.as_str());
         assert_eq!(report.strings("files"), files.iter().map(|p| p.to_str().unwrap().to_string()).collect::<Vec<_>>());
-        let state = f.local().git_dir(&f.request).unwrap().join("mortar-join.json");
+        let state = f.local().git_dir(&f.request).unwrap().join("wuji-join.json");
         assert_eq!(report.text("state"), state.to_str().unwrap()); assert!(state.is_file());
         let this = Self { f, old, zone, #[cfg(unix)] bad: bad.clone(), state, #[cfg(unix)] tree };
         this.assert_unmoved(); this

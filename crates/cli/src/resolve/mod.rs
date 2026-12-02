@@ -1,4 +1,4 @@
-//! `mr resolve`: what one run did, its reports, its refusals and the runner.
+//! `ccwuji resolve`: what one run did, its reports, its refusals and the runner.
 
 mod left_set_report;
 mod resolve_move_refusal_report;
