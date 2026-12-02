@@ -58,7 +58,7 @@ fn set_zone_paths_replaces_the_paths_clears_needed_sets_the_cone_and_a_repeat_ch
     ];
     for row in rows {
         let (f, path) = zone_folder(row.made);
-        assert_eq!(need(&f.git, &path, "needed", &KillPidProbe).unwrap().needed_paths, ["needed"], "{}", row.case);
+        assert_eq!(need(&f.git, &path, "needed", "test-actor", &KillPidProbe).unwrap().needed_paths, ["needed"], "{}", row.case);
         let expected = FolderRecord {
             kind: FolderKind::Zone, zone: "red".into(), request: None, base: f.head.clone(),
             work_order_paths: paths(row.recorded), needed_paths: vec![], parent: None,
