@@ -8,5 +8,9 @@ publish.workspace = true
 gitio = { path = "../gitio" }
 oplog = { path = "../oplog" }
 
+# The Windows job object that bounds a timed run (SPEC-platforms "On Windows" 3): Windows' own API.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp"] }
+
 [dev-dependencies]
 testkit = { path = "../testkit" }

@@ -22,6 +22,9 @@ mod formatter_timeout;
 // Unix only: /bin/sh wrappers with a background child, FIFOs (mkfifo), process groups and a git shim script.
 #[cfg(unix)]
 mod formatter_group;
+// Windows only: Unix lacks job objects; formatter_group and formatter_timeout cover its process groups.
+#[cfg(windows)]
+mod formatter_job;
 // Unix only: scripts written with testkit's write_git_shim (cfg(unix)), a signal (`kill -TERM`), process groups,
 // formatter_group's FIFO fixture and /bin/sh as the program for the missing-cwd case.
 #[cfg(unix)]

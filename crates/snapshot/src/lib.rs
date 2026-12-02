@@ -22,6 +22,7 @@ mod decide_formatter_result;
 mod decide_formatter_wait;
 mod decide_group_kill;
 mod decide_group_run_end;
+mod decide_job_end;
 mod decide_snapshot;
 mod default_size_cap;
 mod empty_tree;
@@ -43,6 +44,15 @@ mod group_kill_target;
 mod group_run_end;
 mod hooked_refusal_text;
 mod hooked_save_commit;
+// The job object is a Windows-only kernel object (Unix bounds a run with a process group instead).
+#[cfg(windows)]
+mod job;
+#[cfg(windows)]
+mod job_drop;
+#[cfg(windows)]
+mod job_start;
+#[cfg(windows)]
+mod job_terminate;
 mod keeps_save_trailers;
 mod kept_bytes;
 mod kill_process_group;
@@ -54,6 +64,9 @@ mod previous_snapshot;
 mod read_capped;
 mod read_previous_snapshot;
 mod refused_file;
+// Resumes a process started suspended, which only the Windows job form does (ToolHelp, OpenThread: Windows APIs).
+#[cfg(windows)]
+mod resume_threads;
 mod run_formatter;
 mod run_formatter_child;
 mod run_in_group;
@@ -146,6 +159,8 @@ mod decide_formatter_wait_tests;
 mod decide_group_kill_tests;
 #[cfg(test)]
 mod decide_group_run_end_tests;
+#[cfg(test)]
+mod decide_job_end_tests;
 #[cfg(test)]
 mod decide_snapshot_tests;
 #[cfg(test)]

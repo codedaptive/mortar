@@ -1,7 +1,8 @@
 //! LeaderState: where a formatter's process group leader is, as run_formatter_child last saw it. A declaration only;
-//! decide_group_kill_tests exercises it.
+//! decide_group_kill_tests and decide_job_end_tests exercise it.
 
-/// What decide_group_kill reads to tell whether the leader's group id is still reserved for its group.
+/// What decide_group_kill and decide_job_end read: whether the leader's group id is still reserved for its group
+/// (Unix), and whether the leader is still running. On Windows try_wait reaps, so ExitedUnreaped does not occur.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum LeaderState {
     /// No exit seen.

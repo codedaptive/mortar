@@ -1,6 +1,7 @@
-//! run_in_group: run one command (on Unix as the leader of its own process group), and say how it ended.
+//! run_in_group: run one command (on Unix as the leader of its own process group, on Windows in a job object of its
+//! own), and say how it ended.
 //! No unit test: it is process I/O and holds no decision of its own; decide_group_run_end, decide_formatter_wait,
-//! decide_group_kill and decide_formatter_end have their tests.
+//! decide_group_kill, decide_job_end and decide_formatter_end have their tests.
 //! The integration tests in tests/snapshot cover it through snapshot_folder_formatted, in a throwaway repository:
 //! - a missing program is SpawnFailed with the OS's error text ("No such file or directory" on Unix, ending
 //!   "(os error 2)" on Windows), snapshot written:
@@ -23,6 +24,9 @@
 //! - on Linux and macOS, a background child told to write a file after the formatter exits never writes it: the file
 //!   on disk and in the snapshot tree keep their earlier contents:
 //!   formatter_group.rs::background_write_released_after_leader_exit_cannot_enter_snapshot_tree.
+//!
+//! On Windows, tests/snapshot/formatter_job.rs::formatter_timeout_ends_its_child_in_the_job calls it directly: a
+//! PowerShell formatter that starts a child and blocks is TimedOut with its limit, and the child's pid is gone.
 
 use crate::decide_group_run_end::decide_group_run_end;
 use crate::group_run_end::GroupRunEnd;
@@ -33,9 +37,10 @@ use std::time::Duration;
 
 /// Runs the command `program` then `args` in `folder` (its current directory), with no shell, stdin and stdout null,
 /// stderr piped and drained, and the environment inherited. On Unix it leads its own process group, and the group is
-/// killed and the command reaped at its end or its `limit` as run_formatter_child's header says; on
-/// other systems there is no group, and the limit kills the command only. It never returns an error: every io error
-/// is SpawnFailed. Its caller is run_formatter; it is public so that land's bisect can call it.
+/// killed and the command reaped at its end or its `limit` as run_formatter_child's header says; on Windows it runs in
+/// a kill-on-close job object of its own, which every process it starts joins, and the whole job is ended once the
+/// command is seen exited or at its limit, as that header says too. It never returns an error: every io error is
+/// SpawnFailed. Its caller is run_formatter; it is public so that land's bisect can call it.
 pub fn run_in_group(program: &Path, args: &[OsString], folder: &Path, limit: Duration) -> GroupRunEnd {
     decide_group_run_end(run_formatter_child(program, args, folder, limit))
 }
