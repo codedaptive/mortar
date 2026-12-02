@@ -372,6 +372,8 @@ trailers::pick_wuji_trailers_tests::repeated_change_id_takes_the_last
 trailers::pick_wuji_trailers_tests::repeated_request_takes_the_last
 trailers::pick_wuji_trailers_tests::repeated_zone_takes_the_last
 trailers::pick_wuji_trailers_tests::upper_case_keys_match
+trailers::squash_of_pair_tests::writes_wuji_spelling_and_round_trips
+trailers::squash_of_value_tests::new_spelling_wins_else_old
 trailers::trailer_value_tests::new_spelling_wins_else_old
 trailers::wuji_trailer_error_display_tests::change_id_is_the_refusal_text
 trailers::wuji_trailer_error_display_tests::git_says_trailers_failed_with_gits_text
