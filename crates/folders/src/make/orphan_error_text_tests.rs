@@ -19,7 +19,7 @@ fn orphan_without_snapshot_names_every_folder_and_removal_by_hand() {
     let paths = [PathBuf::from("/wt/try-1"), PathBuf::from("/wt/try-2")];
     assert_eq!(
         orphan_error_text(&paths, true),
-        "attempt folders /wt/try-1, /wt/try-2 have lost their try branch and have no snapshot, so Mortar holds no \
+        "attempt folders /wt/try-1, /wt/try-2 have lost their try branch and have no snapshot, so Wuji holds no \
          copy of them; nothing changed; next step: copy out anything wanted, then remove each folder by hand"
     );
 }

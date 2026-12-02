@@ -39,7 +39,7 @@ pub fn need(git: &Git, folder: &Path, path: &str, pids: &dyn PidProbe) -> Result
     with_folders_lock(git, &common, &format!("folders:need:{}", git_dir.display()), pids, || {
         let (existing, partners) = read_record_and_partners(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
             path: folder.to_path_buf(),
-            reason: "a worktree with no Mortar folder record".to_string(),
+            reason: "a worktree with no Wuji folder record".to_string(),
         })?;
         let record = match add_needed(&existing, &clean) {
             Some(new) => {

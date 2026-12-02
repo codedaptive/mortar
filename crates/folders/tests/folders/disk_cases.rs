@@ -5,7 +5,7 @@ use folders::{disk, make_request_folder, make_zone_folder, sweep_build};
 use std::{fs::{self, File, FileTimes}, path::Path, time::{Duration, UNIX_EPOCH}};
 
 #[test]
-fn disk_lists_only_live_mortar_folders_measures_literal_bytes_and_mtimes_and_counts_shared_store_once() {
+fn disk_lists_only_live_wuji_folders_measures_literal_bytes_and_mtimes_and_counts_shared_store_once() {
     // Unix only: a symlink (Windows makes one only in Developer Mode or as admin).
     #[cfg(unix)]
     use std::os::unix::fs::symlink;
@@ -30,13 +30,13 @@ fn disk_lists_only_live_mortar_folders_measures_literal_bytes_and_mtimes_and_cou
     stamp_tree(&m.folder, 1_000_000_000);
     stamp(&zone.join("local"), 2_000_000_000);
     stamp(&zone.join("target/build"), 2_100_000_000);
-    for name in ["refs/mortar/snap/red/closed", SNAP, "refs/tags/v1"] { run(&m.f.git, &["update-ref", name, m.f.head.as_str()]); }
+    for name in ["refs/wuji/snap/red/closed", SNAP, "refs/tags/v1"] { run(&m.f.git, &["update-ref", name, m.f.head.as_str()]); }
     fs::write(m.f.common.join("objects/integration-accounting"), b"thirteen-byte").unwrap();
     let before_log = log(&m.f); let before_refs = refs(&m.f.git);
     let report = disk(&m.f.git, 1, &[], &[], &[]).unwrap();
     let mut names = report.folders.iter().map(|f| f.path.clone()).collect::<Vec<_>>(); names.sort();
     let mut expected = vec![m.folder.clone(), zone.clone()]; expected.sort();
-    assert_eq!(names, expected, "neither main checkout nor prunable worktree is a Mortar folder");
+    assert_eq!(names, expected, "neither main checkout nor prunable worktree is a Wuji folder");
     let z = report.folders.iter().find(|f| f.path == zone).unwrap();
     // Root fixture files: Cargo.toml18 + README10 + kit/zone/file5 + conflict5 =38.
     // Added data3 + nested target5 + nested .git4 =12, plus on Unix the symlink's own 17 ("../external-large").
@@ -49,7 +49,7 @@ fn disk_lists_only_live_mortar_folders_measures_literal_bytes_and_mtimes_and_cou
     assert_eq!(req.record.kind, folders::record::FolderKind::Request); assert_eq!(req.record.zone, "red");
     assert_eq!(req.record.request.as_deref(), Some("one")); assert_eq!(req.record.base, m.f.head);
     assert_eq!(report.store_bytes, before_store + 13, "adding linked folders must not multiply shared object bytes");
-    assert_eq!(report.refs, vec![("refs/heads".into(), 1), ("refs/heads/req".into(), 2), ("refs/heads/zone".into(), 1), ("refs/mortar/snap".into(), 2), ("refs/tags".into(), 1)]);
+    assert_eq!(report.refs, vec![("refs/heads".into(), 1), ("refs/heads/req".into(), 2), ("refs/heads/zone".into(), 1), ("refs/tags".into(), 1), ("refs/wuji/snap".into(), 2)]);
     assert_eq!(report.sweep.bytes, 0, "old request has no target; future-touched zone is not idle");
     assert_eq!(refs(&m.f.git), before_refs); assert_eq!(log(&m.f), before_log);
     // Unix only: a symlink (Windows makes one only in Developer Mode or as admin).

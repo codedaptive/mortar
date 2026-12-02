@@ -57,7 +57,7 @@ fn repeated_need_finishes_interruption_after_record_write_before_sparse_add() {
     let output = shim_child("need::interrupted_need_child", &f.common.join("shim-interrupt-need"), br#"if [ "$(git_word 1 "$@")" = sparse-checkout ] && [ "$(git_word 2 "$@")" = add ]; then exit 75; fi
 exec "$real_git" "$@"
 "#)
-        .env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_FOLDER", &path)
+        .env("WUJI_TEST_REPO", &f.repo.path).env("WUJI_TEST_FOLDER", &path)
         .output().unwrap();
     assert_child_passed(&output);
     assert!(!path.join("needed").exists());
@@ -66,12 +66,12 @@ exec "$real_git" "$@"
     assert_eq!(record.needed_paths, ["needed"]);
     let bytes = fs::read(record_path(&git_dir)).unwrap();
     let log_before = fs::read(oplog_path(&f.common)).unwrap();
-    assert!(!f.common.join("mortar/locks/folders.lock").exists());
+    assert!(!f.common.join("wuji/locks/folders.lock").exists());
     assert_eq!(need(&f.git, &path, "needed", &KillPidProbe).unwrap(), record);
     assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
     assert_eq!(fs::read(record_path(&git_dir)).unwrap(), bytes);
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log_before);
-    assert!(!git_dir.join("mortar-folder.json.tmp").exists());
+    assert!(!git_dir.join("wuji-folder.json.tmp").exists());
 }
 
 // Unix only: a git shim script (testkit's #!/bin/sh `git` with an exec bit, first on PATH).
@@ -81,7 +81,7 @@ exec "$real_git" "$@"
 fn interrupted_need_child() {
     use std::path::PathBuf;
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
-    let result = need(&Git::new(path("MORTAR_TEST_REPO")), &path("MORTAR_TEST_FOLDER"), "needed", &KillPidProbe);
+    let result = need(&Git::new(path("WUJI_TEST_REPO")), &path("WUJI_TEST_FOLDER"), "needed", &KillPidProbe);
     assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
 }
 
@@ -104,5 +104,5 @@ fn need_refuses_plain_worktree_and_invalid_path_without_adopting_or_changing_rec
     assert!(matches!(need(&f.git, &path, "../outside", &KillPidProbe), Err(FolderError::Plan(_))));
     assert_eq!(fs::read(&record_file).unwrap(), before_record);
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), before_log);
-    assert!(!f.common.join("mortar/locks/folders.lock").exists());
+    assert!(!f.common.join("wuji/locks/folders.lock").exists());
 }

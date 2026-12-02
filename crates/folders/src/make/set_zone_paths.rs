@@ -33,7 +33,7 @@ use crate::record::FolderRecord;
 /// same paths finishes it: the record is left unchanged and the cone set again, which is safe to repeat.
 ///
 /// A path the new list drops leaves the cone, but git keeps modified or untracked files under it: the folder
-/// keeps them on disk, and Mortar deletes nothing.
+/// keeps them on disk, and Wuji deletes nothing.
 ///
 /// The caller runs oplog::recover first, as apply requires: with_folders_lock may apply a takeover op or
 /// guard-removal ops.
@@ -49,7 +49,7 @@ pub fn set_zone_paths(
     with_folders_lock(git, &common, &format!("folders:zone-paths:{}", git_dir.display()), pids, || {
         let existing = read_folder_record(&git_dir)?.ok_or_else(|| FolderError::NotAFolder {
             path: folder.to_path_buf(),
-            reason: "a worktree with no Mortar folder record".to_string(),
+            reason: "a worktree with no Wuji folder record".to_string(),
         })?;
         let record = zone_paths_record(folder, &existing, &cone)?;
         if skip_refill(&git.status_paths(folder).map_err(FolderError::Git)?) {

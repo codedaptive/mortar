@@ -21,7 +21,7 @@ use crate::record::{FolderRecord, RecordError};
 pub enum FolderError {
     /// A zone, partner zone or request name, a sparse path, or an attempt count of 0, the plan refused.
     Plan(PlanError),
-    /// The folder record at `path` is not one mortar writes.
+    /// The folder record at `path` is not one Wuji writes.
     Record { path: PathBuf, error: RecordError },
     /// A git run failed.
     Git(GitError),
@@ -38,11 +38,11 @@ pub enum FolderError {
     /// (a no-partner call at the zone tip on a folder whose record holds no partners refills as
     /// make_request_folder does).
     DifferentFolder { path: PathBuf, existing: FolderRecord },
-    /// `path` is in the way and is not a folder mortar made.
+    /// `path` is in the way and is not a folder Wuji made.
     NotAFolder { path: PathBuf, reason: String },
     /// The folder's branch is checked out in the worktree at `path`.
     BranchCheckedOut { branch: String, path: PathBuf },
-    /// The folder's branch already exists at another commit, or was not made by mortar at this one, so it
+    /// The folder's branch already exists at another commit, or was not made by Wuji at this one, so it
     /// could not be made; or make_request_folder_on was asked for another base than the folder at its path records
     /// (a no-partner call at the zone tip on a folder whose record holds no partners refills as make_request_folder
     /// does).
@@ -63,7 +63,7 @@ pub enum FolderError {
     /// was touched; next step: remake_orphans, which the caller runs.
     OrphanAttempt { paths: Vec<PathBuf> },
     /// remake_orphans refused: the orphan attempt folders at `paths` have no trysnap ref, or its commit has no
-    /// parent, so Mortar holds no copy of them; nothing changed; next step: copy out anything wanted, then remove
+    /// parent, so Wuji holds no copy of them; nothing changed; next step: copy out anything wanted, then remove
     /// each folder by hand.
     OrphanWithoutSnapshot { paths: Vec<PathBuf> },
     /// keep refused: request branch `branch` has commits the kept attempt's branch `attempt` does not hold, so
@@ -124,7 +124,7 @@ pub enum FolderError {
         at: Option<Oid>,
     },
     /// sweep_refs refused the caller's extra ref `refname` for `reason` (a phrase that follows the name): it is
-    /// under refs/heads/, refs/mortar/ or refs/remotes/, or protected; nothing was swept.
+    /// under refs/heads/, refs/wuji/ or refs/remotes/, or protected; nothing was swept.
     ExtraRefRefused { refname: String, reason: String },
     /// A file system call on `path` failed.
     Io {

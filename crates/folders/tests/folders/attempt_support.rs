@@ -12,7 +12,7 @@ use testkit::RawGitOpts;
 pub const REQ_REF: &str = "refs/heads/req/red/one";
 
 pub fn try_ref(k: u32) -> String { format!("refs/heads/try/red/one/{k}") }
-pub fn trysnap_ref(k: u32) -> String { format!("refs/mortar/trysnap/red/one/{k}") }
+pub fn trysnap_ref(k: u32) -> String { format!("refs/wuji/trysnap/red/one/{k}") }
 
 /// The author and committer of every trysnap commit trysnap writes; its own name and date, so a commit that takes it
 /// over as author and committer is told apart from one the fixture's identity made.

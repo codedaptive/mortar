@@ -64,7 +64,7 @@ fn assert_remade_op(a: &Attempts, start: usize, k: u32, tip: &Oid) {
 #[test]
 fn an_orphan_with_a_trysnap_is_remade_at_a_new_commit_with_its_tree_and_its_parents_trailers_files_untouched_in_one_op() {
     let a = Attempts::with(1);
-    let message = format!("attempt work\n\nMortar-Change-Id: {CHANGE_ID}\nMortar-Request: one\nMortar-Zone: red");
+    let message = format!("attempt work\n\nWuji-Change-Id: {CHANGE_ID}\nWuji-Request: one\nWuji-Zone: red");
     let parent = commit_with(&a, 1, &message);
     let snap = a.trysnap(1, true);
     a.orphan(1);
@@ -78,7 +78,7 @@ fn an_orphan_with_a_trysnap_is_remade_at_a_new_commit_with_its_tree_and_its_pare
     assert_eq!(tree_of(&a, &remade), tree);
     assert_eq!(show(&a, &remade, "%P"), parent.to_string());
     assert_eq!(show(&a, &remade, "%B"), format!(
-        "one: attempt 1 re-made from its snapshot\n\nMortar-Change-Id: {CHANGE_ID}\nMortar-Request: one\nMortar-Zone: red"
+        "one: attempt 1 re-made from its snapshot\n\nWuji-Change-Id: {CHANGE_ID}\nWuji-Request: one\nWuji-Zone: red"
     ));
     let who = "Snapshot Saver|saver@example.invalid|1700000000 +0000";
     assert_eq!(show(&a, &remade, "%an|%ae|%ad|%cn|%ce|%cd"), format!("{who}|{who}"));
@@ -93,7 +93,7 @@ fn an_orphan_with_a_trysnap_is_remade_at_a_new_commit_with_its_tree_and_its_pare
 fn a_parent_without_this_requests_trailers_gives_the_remade_commit_none() {
     let a = Attempts::with(2);
     commit_with(&a, 1, "attempt work");
-    commit_with(&a, 2, &format!("attempt work\n\nMortar-Change-Id: {CHANGE_ID}\nMortar-Request: two\nMortar-Zone: red"));
+    commit_with(&a, 2, &format!("attempt work\n\nWuji-Change-Id: {CHANGE_ID}\nWuji-Request: two\nWuji-Zone: red"));
     a.trysnap(1, true);
     a.trysnap(2, false);
     a.orphan(1);

@@ -30,12 +30,12 @@ fn record(phase: OpPhase, result: Option<OpResult>) -> OpRecord {
 #[test]
 fn stale_with_a_value_names_the_ref_and_where_it_is() {
     let stale = OpResult::Stale {
-        refname: "refs/mortar/snap/folders/r1".to_string(),
+        refname: "refs/wuji/snap/folders/r1".to_string(),
         actual: Some(Oid::parse("2222222222222222222222222222222222222222").unwrap()),
     };
     match ref_moved_from(&record(OpPhase::Failed, Some(stale))) {
         Some(FolderError::RefMoved { refname, at }) => {
-            assert_eq!(refname, "refs/mortar/snap/folders/r1");
+            assert_eq!(refname, "refs/wuji/snap/folders/r1");
             assert_eq!(at, Some(Oid::parse("2222222222222222222222222222222222222222").unwrap()));
         }
         other => panic!("expected RefMoved, got {other:?}"),

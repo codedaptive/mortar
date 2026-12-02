@@ -5,7 +5,7 @@
 //! data; attempts_refusal's header names the tests of the attempts check. A kill between worktree_remove and the op
 //! leaves the branch, contained in its zone, with no folder; no work is lost, and sweep_refs deletes it and its
 //! snapshot ref. tests/folders/removal.rs covers, in a throwaway repository: a joined, saved request
-//! folder is removed with its branch and snapshot ref deleted by one folder-remove op in mortar/oplog.jsonl; a repeat
+//! folder is removed with its branch and snapshot ref deleted by one folder-remove op in wuji/oplog.jsonl; a repeat
 //! after that op was logged and the branch was made again at the same tip deletes it again; a branch not joined is
 //! NotJoined, with nothing changed; a zone folder is ZoneFolder; a detached HEAD, an unborn branch and a worktree with
 //! no record each refuse with NotAFolder; a missing zone branch is ZoneBranchMissing; an untracked file in the folder
@@ -65,7 +65,7 @@ pub fn remove(
     };
     let git_dir = git.git_dir(folder).map_err(FolderError::Git)?;
     let Some(record) = read_folder_record(&git_dir)? else {
-        return Err(not_a_folder("a worktree with no Mortar folder record".to_string()));
+        return Err(not_a_folder("a worktree with no Wuji folder record".to_string()));
     };
     let request = match (record.kind, &record.request) {
         (FolderKind::Attempt(k), _) => {

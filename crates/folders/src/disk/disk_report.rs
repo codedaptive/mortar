@@ -5,7 +5,7 @@ use crate::plan::SweepEstimate;
 
 use super::FolderDisk;
 
-/// Each Mortar folder; `store_bytes`, the shared object store, counted once; `refs`, the count of refs in each
+/// Each Wuji folder; `store_bytes`, the shared object store, counted once; `refs`, the count of refs in each
 /// namespace (refs_by_namespace); and `sweep`, what sweep_build and sweep_refs would free, an upper bound.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiskReport {

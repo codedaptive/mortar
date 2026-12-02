@@ -62,7 +62,7 @@ impl MoveFixture {
         read_files(&self.folder, &self.folder, &mut files);
         files.sort();
         Observed { refs: self.refs(), entries: run(&self.local, &["ls-files", "--stage", "-z"]), files,
-            record: fs::read(self.git_dir.join("mortar-folder.json")).unwrap(), log: self.log() }
+            record: fs::read(self.git_dir.join("wuji-folder.json")).unwrap(), log: self.log() }
     }
 }
 

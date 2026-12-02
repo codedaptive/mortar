@@ -23,7 +23,7 @@
 use std::path::PathBuf;
 
 use gitio::{Git, Oid, Person};
-use oplog::{read_mortar_trailers, write_mortar_trailers};
+use oplog::{read_wuji_trailers, write_wuji_trailers};
 
 use super::{orphan_attempts, remade_message, remade_trailers, remake_plan, Remake, Snap};
 use crate::make::{git_cone, make_branch, read_folder_record, refill_cone, FolderError};
@@ -34,7 +34,7 @@ use crate::plan::{attempt_branch, request_branch, TRYSNAP_REF_PREFIX};
 /// must make a request branch (Plan). No orphans: Ok(empty), nothing changed, which is also what a repeat after a
 /// completed call finds. Each orphan k's snapshot T is the commit its trysnap ref `<zone>/<request>/<k>` names; an
 /// orphan with no such ref, or whose T has no parent, is OrphanWithoutSnapshot for all of them before anything is
-/// touched (remake_plan); so is an orphan whose folder has no Mortar folder record (NotAFolder naming it), and a
+/// touched (remake_plan); so is an orphan whose folder has no Wuji folder record (NotAFolder naming it), and a
 /// record whose cone is unusable (Plan, refill_cone). Each cone is the record's without its top-level files, read
 /// from the snapshot's tree since HEAD is unborn (git_cone). Every folder, whatever its cone, is checked, also
 /// before anything is touched, with a read-only sparse_list: a folder that is not sparse in cone mode is Git, so remake
@@ -98,7 +98,7 @@ pub fn remake_orphans(git: &Git, zone: &str, request: &str, actor: &str) -> Resu
 fn folder_cone(git: &Git, remake: &Remake) -> Result<Vec<String>, FolderError> {
     let folder = &remake.folder;
     let record = read_folder_record(&git.git_dir(folder).map_err(FolderError::Git)?)?.ok_or_else(|| {
-        FolderError::NotAFolder { path: folder.to_path_buf(), reason: "a worktree with no Mortar folder record".into() }
+        FolderError::NotAFolder { path: folder.to_path_buf(), reason: "a worktree with no Wuji folder record".into() }
     })?;
     git.sparse_list(folder).map_err(FolderError::Git)?;
     git_cone(git, folder, &remake.tree, &refill_cone(&record)?)
@@ -114,9 +114,9 @@ fn remade_commit(
     author: Option<&Person>,
 ) -> Result<Oid, FolderError> {
     let parent = git.commit_info(&remake.parent).map_err(FolderError::Git)?;
-    let trailers = remade_trailers(zone, request, read_mortar_trailers(git, &parent.message).ok().as_ref());
+    let trailers = remade_trailers(zone, request, read_wuji_trailers(git, &parent.message).ok().as_ref());
     let message =
-        write_mortar_trailers(git, &remade_message(request, remake.k), &trailers).map_err(FolderError::Git)?;
+        write_wuji_trailers(git, &remade_message(request, remake.k), &trailers).map_err(FolderError::Git)?;
     git.commit_tree(
         &remake.tree,
         std::slice::from_ref(&remake.parent),

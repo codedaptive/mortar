@@ -19,18 +19,18 @@ fn repeats_finish_real_interrupted_zone_and_request_fill_without_new_branch_ops(
         let path = f.repo.path.join("folder");
         let marker = f.common.join("fill-interrupted");
         let output = shim_child("repeat::interrupted_fill_child", &f.common.join("shim-interrupt-fill"), br#"if [ "$(git_word 1 "$@")" = sparse-checkout ] && [ "$(git_word 2 "$@")" = set ]; then
-  test -s "$MORTAR_TEST_FOLDER_LOCK"
-  directory=$("$real_git" -C "$MORTAR_TEST_FOLDER" rev-parse --absolute-git-dir)
-  test -s "$directory/mortar-folder.json"
-  printf 'record-before-fill\n' >"$MORTAR_TEST_FILL_MARKER"
+  test -s "$WUJI_TEST_FOLDER_LOCK"
+  directory=$("$real_git" -C "$WUJI_TEST_FOLDER" rev-parse --absolute-git-dir)
+  test -s "$directory/wuji-folder.json"
+  printf 'record-before-fill\n' >"$WUJI_TEST_FILL_MARKER"
   exit 75
 fi
 exec "$real_git" "$@"
 "#)
-            .env("MORTAR_TEST_FOLDER_LOCK", f.common.join("mortar/locks/folders.lock"))
-            .env("MORTAR_TEST_FILL_MARKER", &marker)
-            .env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_FOLDER", &path)
-            .env("MORTAR_TEST_HEAD", f.head.as_str()).env("MORTAR_TEST_REQUEST", if request { "1" } else { "0" })
+            .env("WUJI_TEST_FOLDER_LOCK", f.common.join("wuji/locks/folders.lock"))
+            .env("WUJI_TEST_FILL_MARKER", &marker)
+            .env("WUJI_TEST_REPO", &f.repo.path).env("WUJI_TEST_FOLDER", &path)
+            .env("WUJI_TEST_HEAD", f.head.as_str()).env("WUJI_TEST_REQUEST", if request { "1" } else { "0" })
             .output().unwrap();
         assert_child_passed(&output);
         let paths = ["kit/zone".into()];
@@ -39,7 +39,7 @@ exec "$real_git" "$@"
         let before_record = read_folder_record(&git_dir).unwrap().unwrap();
         let record_bytes = fs::read(record_path(&git_dir)).unwrap();
         assert!(!path.join("kit/zone/file").exists());
-        assert!(!f.common.join("mortar/locks/folders.lock").exists());
+        assert!(!f.common.join("wuji/locks/folders.lock").exists());
         let before_log = fs::read(oplog_path(&f.common)).unwrap();
         assert_eq!(oplog::read_op_log(&f.common).unwrap().records.len(), 2);
         let s = setup(&f.git, &path);
@@ -70,11 +70,11 @@ fn interrupted_fill_child() {
     use gitio::Oid;
     use std::path::PathBuf;
     let path = |name| PathBuf::from(std::env::var_os(name).unwrap());
-    let git = Git::new(path("MORTAR_TEST_REPO"));
-    let head = Oid::parse(&std::env::var("MORTAR_TEST_HEAD").unwrap()).unwrap();
-    let s = setup(&git, &path("MORTAR_TEST_FOLDER"));
+    let git = Git::new(path("WUJI_TEST_REPO"));
+    let head = Oid::parse(&std::env::var("WUJI_TEST_HEAD").unwrap()).unwrap();
+    let s = setup(&git, &path("WUJI_TEST_FOLDER"));
     let paths = ["kit/zone".into()];
-    let result = if std::env::var("MORTAR_TEST_REQUEST").unwrap() == "1" { make_request_folder(&s, "red", "one", &paths) }
+    let result = if std::env::var("WUJI_TEST_REQUEST").unwrap() == "1" { make_request_folder(&s, "red", "one", &paths) }
         else { make_zone_folder(&s, "red", &paths, Some(&head)) };
     assert!(matches!(result, Err(FolderError::Git(_))), "{result:?}");
 }
@@ -108,7 +108,7 @@ fn different_record_refuses_naming_existing_folder_without_replacing_record_or_w
         assert_eq!(fs::read(path.join("kit/zone/file")).unwrap(), b"do not replace\n");
         assert_eq!(f.git.read_ref("refs/heads/req/red/two").unwrap(), None);
         assert_eq!(f.git.worktree_list().unwrap().len(), 2);
-        assert!(!f.common.join("mortar/locks/folders.lock").exists());
+        assert!(!f.common.join("wuji/locks/folders.lock").exists());
     }
 }
 
@@ -144,6 +144,6 @@ fn same_record_repeat_during_conflicted_rebase_preserves_unmerged_index_and_work
     assert!(git_dir.join("rebase-merge").exists());
     assert_eq!(read_folder_record(&git_dir).unwrap(), Some(record.clone()));
     assert_eq!(fs::read(oplog_path(&f.common)).unwrap(), log_before);
-    assert!(!f.common.join("mortar/locks/folders.lock").exists());
+    assert!(!f.common.join("wuji/locks/folders.lock").exists());
     assert_eq!(result.unwrap(), record, "same record is returned without refusal");
 }

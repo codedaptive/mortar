@@ -9,7 +9,7 @@ use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 use std::process::Command;
 pub const ACTOR: &str = "folders-maintenance-integration-caller";
 pub const BRANCH: &str = "refs/heads/req/red/one";
-pub const SNAP: &str = "refs/mortar/snap/red/one";
+pub const SNAP: &str = "refs/wuji/snap/red/one";
 
 pub struct Removal { pub f: Fixture, pub folder: PathBuf, pub local: Git, pub git_dir: PathBuf }
 impl Removal {
@@ -74,7 +74,7 @@ pub struct Observed { refs: BTreeMap<String, String>, index: Vec<u8>, files: Vec
 pub fn observe(m: &Removal) -> Observed {
     let mut files = Vec::new(); walk(&m.folder, &m.folder, &mut files); files.sort();
     Observed { refs: refs(&m.f.git), index: run(&m.local, &["ls-files", "--stage", "-z"]), files,
-        record: fs::read(m.git_dir.join("mortar-folder.json")).ok(), log: log(&m.f) }
+        record: fs::read(m.git_dir.join("wuji-folder.json")).ok(), log: log(&m.f) }
 }
 fn walk(root: &Path, dir: &Path, out: &mut Vec<(PathBuf, Option<Vec<u8>>)>) {
     for item in fs::read_dir(dir).unwrap() {
@@ -95,28 +95,28 @@ pub fn instrument(f: &Fixture, action: &str, name: &str, new: &Oid, entry: &str)
     let marker = f.common.join(format!("maintenance-{action}.after-remove"));
     let verbs = f.common.join(format!("maintenance-{action}.verbs"));
     let mut child = shim_child(entry, &f.common.join(format!("maintenance-{action}")), br#"verb=$(git_word 1 "$@")
-printf '%s\n' "$verb" >> "$MORTAR_TEST_VERBS"
-if [ "$MORTAR_TEST_ACTION" = git-error ] && [ -f "$MORTAR_TEST_AFTER_REMOVE" ] && [ "$verb" = rev-parse ] && has_arg --git-common-dir "$@"; then
+printf '%s\n' "$verb" >> "$WUJI_TEST_VERBS"
+if [ "$WUJI_TEST_ACTION" = git-error ] && [ -f "$WUJI_TEST_AFTER_REMOVE" ] && [ "$verb" = rev-parse ] && has_arg --git-common-dir "$@"; then
   printf 'fixture common-dir error\n' >&2; exit 67
 fi
-if [ "$MORTAR_TEST_ACTION" = sweep-race ] && [ "$verb" = update-ref ] && has_arg --stdin "$@" && [ ! -f "$MORTAR_TEST_AFTER_REMOVE" ]; then
-  "$real_git" -C "$MORTAR_TEST_REPO" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW"
-  printf 'raced\n' > "$MORTAR_TEST_AFTER_REMOVE"
+if [ "$WUJI_TEST_ACTION" = sweep-race ] && [ "$verb" = update-ref ] && has_arg --stdin "$@" && [ ! -f "$WUJI_TEST_AFTER_REMOVE" ]; then
+  "$real_git" -C "$WUJI_TEST_REPO" update-ref "$WUJI_TEST_REF" "$WUJI_TEST_NEW"
+  printf 'raced\n' > "$WUJI_TEST_AFTER_REMOVE"
 fi
 if [ "$verb" = worktree ] && [ "$(git_word 2 "$@")" = remove ]; then
   "$real_git" "$@"
-  printf 'removed\n' > "$MORTAR_TEST_AFTER_REMOVE"
-  case "$MORTAR_TEST_ACTION" in
-    move-ref) "$real_git" -C "$MORTAR_TEST_REPO" update-ref "$MORTAR_TEST_REF" "$MORTAR_TEST_NEW";;
-    oplog-error) printf 'not-json\n' >> "$MORTAR_TEST_OPLOG";;
+  printf 'removed\n' > "$WUJI_TEST_AFTER_REMOVE"
+  case "$WUJI_TEST_ACTION" in
+    move-ref) "$real_git" -C "$WUJI_TEST_REPO" update-ref "$WUJI_TEST_REF" "$WUJI_TEST_NEW";;
+    oplog-error) printf 'not-json\n' >> "$WUJI_TEST_OPLOG";;
   esac
   exit 0
 fi
 exec "$real_git" "$@"
 "#);
-    child.env("MORTAR_TEST_ACTION", action).env("MORTAR_TEST_REF", name).env("MORTAR_TEST_NEW", new.as_str())
-        .env("MORTAR_TEST_OPLOG", oplog::oplog_path(&f.common)).env("MORTAR_TEST_AFTER_REMOVE", &marker)
-        .env("MORTAR_TEST_VERBS", &verbs).env("MORTAR_TEST_REPO", &f.repo.path).env("MORTAR_TEST_COMMON", &f.common);
+    child.env("WUJI_TEST_ACTION", action).env("WUJI_TEST_REF", name).env("WUJI_TEST_NEW", new.as_str())
+        .env("WUJI_TEST_OPLOG", oplog::oplog_path(&f.common)).env("WUJI_TEST_AFTER_REMOVE", &marker)
+        .env("WUJI_TEST_VERBS", &verbs).env("WUJI_TEST_REPO", &f.repo.path).env("WUJI_TEST_COMMON", &f.common);
     (child, marker, verbs)
 }
 
@@ -129,4 +129,4 @@ pub fn given(name: &str) -> String {
 /// In an `instrument` child: the fixture's repository, through the shim on PATH, and its common dir.
 // Unix only: a git shim script (an exec bit); its only callers are gated with it.
 #[cfg(unix)]
-pub fn worker_git() -> (Git, PathBuf) { (Git::new(given("MORTAR_TEST_REPO")), given("MORTAR_TEST_COMMON").into()) }
+pub fn worker_git() -> (Git, PathBuf) { (Git::new(given("WUJI_TEST_REPO")), given("WUJI_TEST_COMMON").into()) }

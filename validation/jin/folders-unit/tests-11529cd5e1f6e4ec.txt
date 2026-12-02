@@ -266,7 +266,7 @@ plan::read_df_available_tests::refuses_overflow
 plan::request_branch_tests::names_req_zone_request
 plan::request_branch_tests::refuses_a_bad_request
 plan::request_branch_tests::refuses_a_bad_zone
-plan::snap_ref_tests::names_refs_mortar_snap_zone_request
+plan::snap_ref_tests::names_refs_wuji_snap_zone_request
 plan::snap_ref_tests::refuses_a_bad_request
 plan::snap_ref_tests::refuses_a_bad_zone
 plan::sparse_paths_tests::a_refusal_in_the_needed_list_names_its_path
@@ -322,7 +322,7 @@ record::parse_record_json_tests::whitespace_around_every_token
 record::record_error_display_tests::empty_reason_keeps_the_prefix
 record::record_error_display_tests::has_no_source
 record::record_error_display_tests::text_is_folder_record_and_the_reason
-record::record_path_tests::record_is_mortar_folder_json_in_the_git_dir
+record::record_path_tests::record_is_wuji_folder_json_in_the_git_dir
 record::record_path_tests::relative_git_dir_stays_relative
 remove::remove_op_tests::deletes_the_branch_alone_with_no_snapshot_ref
 remove::remove_op_tests::deletes_the_branch_then_the_snapshot_ref
@@ -368,11 +368,11 @@ sweep::closed_snap_refs_tests::an_odd_shaped_trysnap_ref_is_ignored
 sweep::closed_snap_refs_tests::an_open_request_is_kept
 sweep::closed_snap_refs_tests::input_order_is_kept
 sweep::extra_ref_verdict_tests::a_branch_is_refused
-sweep::extra_ref_verdict_tests::a_mortar_ref_is_refused
 sweep::extra_ref_verdict_tests::a_prefix_needs_its_slash
 sweep::extra_ref_verdict_tests::a_present_ref_is_accepted_with_its_id
 sweep::extra_ref_verdict_tests::a_protected_ref_is_refused_naming_its_protector
 sweep::extra_ref_verdict_tests::a_remote_ref_is_refused
+sweep::extra_ref_verdict_tests::a_wuji_ref_is_refused
 sweep::extra_ref_verdict_tests::an_absent_branch_is_refused_not_skipped
 sweep::extra_ref_verdict_tests::an_absent_ref_is_skipped
 sweep::idle_folders_tests::a_huge_day_count_saturates_instead_of_overflowing

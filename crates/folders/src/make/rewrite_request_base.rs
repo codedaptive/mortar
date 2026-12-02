@@ -28,7 +28,7 @@ pub fn rewrite_request_base(git: &Git, folder: &Path, base: &RecordedBase) -> Re
     let Some((existing, _)) = read_record_and_partners(&git_dir)? else {
         return Err(FolderError::NotAFolder {
             path: folder.to_path_buf(),
-            reason: "a worktree with no Mortar folder record".to_string(),
+            reason: "a worktree with no Wuji folder record".to_string(),
         });
     };
     match existing.kind {

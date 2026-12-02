@@ -9,7 +9,7 @@ pub(crate) fn orphan_error_text(paths: &[PathBuf], no_snapshot: bool) -> String 
     let folders = paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ");
     if no_snapshot {
         return format!(
-            "attempt folders {folders} have lost their try branch and have no snapshot, so Mortar holds no copy of \
+            "attempt folders {folders} have lost their try branch and have no snapshot, so Wuji holds no copy of \
              them; nothing changed; next step: copy out anything wanted, then remove each folder by hand"
         );
     }

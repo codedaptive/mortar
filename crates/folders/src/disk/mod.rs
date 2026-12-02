@@ -8,12 +8,12 @@ mod folder_measure;
 mod folder_unsaved;
 mod measure_folder;
 mod measure_tree;
-mod mortar_folders;
 mod ref_sweep_bytes;
 mod refs_by_namespace;
 mod sweep_figure;
 mod tree_size;
 mod unsaved_counts;
+mod wuji_folders;
 
 #[cfg(test)]
 mod count_unsaved_tests;
@@ -31,8 +31,8 @@ pub(crate) use count_unsaved::count_unsaved;
 pub(crate) use folder_measure::FolderMeasure;
 pub(crate) use measure_folder::measure_folder;
 pub(crate) use measure_tree::measure_tree;
-pub(crate) use mortar_folders::mortar_folders;
 pub(crate) use ref_sweep_bytes::ref_sweep_bytes;
 pub(crate) use refs_by_namespace::refs_by_namespace;
 pub(crate) use sweep_figure::sweep_figure;
 pub(crate) use tree_size::TreeSize;
+pub(crate) use wuji_folders::wuji_folders;

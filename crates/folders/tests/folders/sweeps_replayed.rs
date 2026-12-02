@@ -1,5 +1,5 @@
 //! sweep_refs and disk's sweep figure take the replay-record refs
-//! (refs/mortar/replayed/<zone>/<source>) of zones not in the caller's zone list, and keep a listed zone's; real git
+//! (refs/wuji/replayed/<zone>/<source>) of zones not in the caller's zone list, and keep a listed zone's; real git
 //! and the real op log in a throwaway repository.
 use super::maintenance_support::*;
 use crate::support::run;
@@ -12,11 +12,11 @@ fn sweep_deletes_unlisted_zones_replayed_refs_in_one_op_keeps_listed_and_disk_co
     let (s, t, u) = (child(&m.f, "source s"), child(&m.f, "source t"), child(&m.f, "source u"));
     let zones = vec!["red".to_string(), "team/land".to_string()];
     run(&m.f.git, &["update-ref", "refs/heads/integration", m.f.head.as_str()]);
-    let kept = [format!("refs/mortar/replayed/red/{}", s.as_str()), format!("refs/mortar/replayed/team/land/{}", u.as_str())];
+    let kept = [format!("refs/wuji/replayed/red/{}", s.as_str()), format!("refs/wuji/replayed/team/land/{}", u.as_str())];
     // list_refs sorts by refname: blue/<s> and blue/<t> by their ids, then team/<u>.
-    let mut blue = [format!("refs/mortar/replayed/blue/{}", s.as_str()), format!("refs/mortar/replayed/blue/{}", t.as_str())];
+    let mut blue = [format!("refs/wuji/replayed/blue/{}", s.as_str()), format!("refs/wuji/replayed/blue/{}", t.as_str())];
     blue.sort();
-    let stale = [blue[0].clone(), blue[1].clone(), format!("refs/mortar/replayed/team/{}", u.as_str())];
+    let stale = [blue[0].clone(), blue[1].clone(), format!("refs/wuji/replayed/team/{}", u.as_str())];
     for name in stale.iter().chain(&kept) { run(&m.f.git, &["update-ref", name, m.f.head.as_str()]); }
     let main = String::from_utf8(run(&m.f.git, &["symbolic-ref", "HEAD"])).unwrap().trim_end().to_string();
     let mut expected = refs(&m.f.git);
@@ -39,8 +39,8 @@ fn sweep_deletes_unlisted_zones_replayed_refs_in_one_op_keeps_listed_and_disk_co
 fn a_zone_dropped_from_the_list_loses_its_replayed_refs_in_the_next_sweeps_own_op() {
     let m = Removal::new();
     let s = child(&m.f, "source s");
-    let red = format!("refs/mortar/replayed/red/{}", s.as_str());
-    let land = format!("refs/mortar/replayed/team/land/{}", s.as_str());
+    let red = format!("refs/wuji/replayed/red/{}", s.as_str());
+    let land = format!("refs/wuji/replayed/team/land/{}", s.as_str());
     for name in [&red, &land] { run(&m.f.git, &["update-ref", name, m.f.head.as_str()]); }
     let both = vec!["red".to_string(), "team/land".to_string()];
     assert_eq!(sweep(&m.f, &m.f.git, &both, &[], &[]).unwrap(), Vec::<String>::new());
