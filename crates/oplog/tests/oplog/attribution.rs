@@ -162,6 +162,6 @@ fn push_attribution_worker() {
     let remote = worker_path("WUJI_TEST_REMOTE");
     let git = Git::new(worker_path("WUJI_TEST_REPO"));
     let pushed = PushRef { refname: "refs/wuji/pushed".into(), new: git.read_ref("refs/wuji/a").unwrap(), lease: PushLease::Unleased };
-    assert_eq!(git.push_labelled(remote.to_str().unwrap(), &[pushed], Some(&op_label("local-push-op"))).unwrap(),
+    assert_eq!(git.push_labelled(remote.to_str().unwrap(), &[pushed], Some(&op_label("local-push-op")), false).unwrap(),
         vec![PushOutcome::Pushed]);
 }
