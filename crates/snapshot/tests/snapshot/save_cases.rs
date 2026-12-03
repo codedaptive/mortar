@@ -19,7 +19,7 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     let zone_head = seed_head(&f, &format!("zone tip\n\nWuji-Change-Id: {zone_id}\nWuji-Request: zone-root\nWuji-Zone: snapshot-zone\n"));
     write(&f.repo.path, "root.txt", b"first saved change\n");
     write(&f.repo.path, "added.txt", b"new saved file\n");
-    let first = save(&f.repo.path, &f.target, "Save the first change", &[], DEFAULT_SIZE_CAP).unwrap();
+    let first = save(&f.repo.path, &f.target, "Save the first change", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(first.written);
     assert!(first.refused.is_empty());
     let id = first.change_id.clone().unwrap();
@@ -47,7 +47,7 @@ fn save_on_zone_tip_draws_a_new_id_leaves_status_clean_and_next_save_reuses_the_
     assert_eq!(first_log.records[3].actor, f.target.actor);
     assert_eq!(first_log.records[3].moves[0].new, first.commit);
     write(&f.repo.path, "root.txt", b"second saved change\n");
-    let second = save(&f.repo.path, &f.target, "Save the second change", &[], DEFAULT_SIZE_CAP).unwrap();
+    let second = save(&f.repo.path, &f.target, "Save the second change", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(second.written);
     assert_eq!(second.change_id, Some(id.clone()));
     let info = f.git.commit_info(&second.commit).unwrap();
@@ -65,7 +65,7 @@ fn unchanged_save_keeps_index_at_heads_tree_and_entries_and_repeat_writes_no_his
     let f = Fixture::new(&[]);
     let head_tree = run(&f.git, &["rev-parse", "HEAD^{tree}"]);
     let head_entries = run(&f.git, &["ls-tree", "-r", "--format=%(objectmode) %(objectname) 0\t%(path)", "HEAD"]);
-    let first = save(&f.repo.path, &f.target, "Nothing new", &[], DEFAULT_SIZE_CAP).unwrap();
+    let first = save(&f.repo.path, &f.target, "Nothing new", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(!first.written);
     assert_eq!(first.commit, f.head);
     assert!(first.change_id.is_none());
@@ -78,7 +78,7 @@ fn unchanged_save_keeps_index_at_heads_tree_and_entries_and_repeat_writes_no_his
     assert!(records.iter().all(|record| record.kind == "snapshot"));
     let log = fs::read(oplog_path(&f.common)).unwrap();
     let commits = commit_ids(&f);
-    let again = save(&f.repo.path, &f.target, "Still nothing", &[], DEFAULT_SIZE_CAP).unwrap();
+    let again = save(&f.repo.path, &f.target, "Still nothing", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(!again.written);
     assert_eq!(again.commit, f.head);
     assert!(again.change_id.is_none());
@@ -98,7 +98,7 @@ fn this_requests_head_without_change_id_refuses_after_snapshot_without_saving_a_
     write(&f.repo.path, "root.txt", b"work preserved in snapshot\n");
     let before = commit_ids(&f);
     let index = fs::read(f.common.join("index")).unwrap();
-    match save(&f.repo.path, &f.target, "Must not invent an id", &[], DEFAULT_SIZE_CAP).unwrap_err() {
+    match save(&f.repo.path, &f.target, "Must not invent an id", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
         SaveError::Snapshot(SnapshotError::ChangeIdMissing { head: actual }) => assert_eq!(actual, head),
         other => panic!("expected ChangeIdMissing, got {other:?}"),
     }
@@ -114,7 +114,7 @@ fn malformed_change_id_in_real_head_trailers_is_typed_and_preserves_branch_index
     write(&f.repo.path, "root.txt", b"malformed-head work stays\n");
     let before = commit_ids(&f);
     let index = fs::read(f.common.join("index")).unwrap();
-    match save(&f.repo.path, &f.target, "Must refuse malformed id", &[], DEFAULT_SIZE_CAP).unwrap_err() {
+    match save(&f.repo.path, &f.target, "Must refuse malformed id", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
         SaveError::Snapshot(SnapshotError::Trailers(WujiTrailerError::ChangeId(ChangeIdError::Malformed { text, reason }))) => {
             assert_eq!(text, "not-an-id");
             assert!(!reason.is_empty());
@@ -134,7 +134,7 @@ fn detached_and_unborn_heads_are_named_before_any_snapshot_commit_ref_or_op_is_w
         let before = commit_ids(&f);
         let index = fs::read(f.common.join("index")).unwrap();
         let refs = run(&f.git, &["for-each-ref", "--format=%(refname) %(objectname)"]);
-        let error = save(&f.repo.path, &f.target, "No branch", &[], DEFAULT_SIZE_CAP).unwrap_err();
+        let error = save(&f.repo.path, &f.target, "No branch", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err();
         match (detached, error) {
             (true, SaveError::Snapshot(SnapshotError::DetachedHead { folder }))
             | (false, SaveError::Snapshot(SnapshotError::UnbornHead { folder })) => assert_eq!(folder, f.repo.path),
@@ -156,7 +156,7 @@ fn blank_and_multiline_sentences_refuse_before_snapshot_or_any_history_write() {
     let before = commit_ids(&f);
     let index = fs::read(f.common.join("index")).unwrap();
     for sentence in ["", " \t", "\n", "subject\nbody", "subject\rbody"] {
-        match save(&f.repo.path, &f.target, sentence, &[], DEFAULT_SIZE_CAP).unwrap_err() {
+        match save(&f.repo.path, &f.target, sentence, &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
             SaveError::Snapshot(SnapshotError::BadSentence { reason }) => assert!(!reason.is_empty()),
             other => panic!("expected BadSentence for {sentence:?}, got {other:?}"),
         }
@@ -178,7 +178,7 @@ fn real_index_lock_produces_index_not_set_after_logged_branch_move_without_touch
     let index = fs::read(f.common.join("index")).unwrap();
     let lock = f.common.join("index.lock");
     fs::write(&lock, b"owned integration lock\n").unwrap();
-    let saved = match save(&f.repo.path, &f.target, "Save before index failure", &[], DEFAULT_SIZE_CAP).unwrap_err() {
+    let saved = match save(&f.repo.path, &f.target, "Save before index failure", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap_err() {
         SaveError::Snapshot(SnapshotError::IndexNotSet { commit, error }) => {
             assert!(error.code.is_some_and(|code| code != 0));
             assert!(error.stderr.contains("index.lock"), "{error:?}");
@@ -213,7 +213,7 @@ fn hooks_refusing_pre_commit_stops_save_with_its_output_and_leaves_branch_index_
     write(&f.repo.path, "root.txt", b"refused by pre-commit\n");
     hook_script(&f, "pre-commit", b"printf 'out-text\\n'\nprintf 'err-text\\n' >&2\nexit 3\n");
     let before = HookState::read(&f);
-    let refusal = hook_refusal(save(&f.repo.path, &f.target, "Refused save", &[], DEFAULT_SIZE_CAP));
+    let refusal = hook_refusal(save(&f.repo.path, &f.target, "Refused save", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()));
     assert_eq!(refusal, HookedCommitRefusal { hook: "pre-commit", code: 3, output: "out-text\nerr-text\n".into() });
     assert_refusal_kept_only_its_snapshot(&f, before, b"refused by pre-commit\n");
     assert_eq!(fs::read(f.repo.path.join("root.txt")).unwrap(), b"refused by pre-commit\n");
@@ -228,7 +228,7 @@ fn hooks_refusing_commit_msg_stops_save_and_leaves_branch_index_and_commits_but_
     write(&f.repo.path, "root.txt", b"refused by commit-msg\n");
     hook_script(&f, "commit-msg", b"exit 1\n");
     let before = HookState::read(&f);
-    let refusal = hook_refusal(save(&f.repo.path, &f.target, "Refused message", &[], DEFAULT_SIZE_CAP));
+    let refusal = hook_refusal(save(&f.repo.path, &f.target, "Refused message", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()));
     assert_eq!((refusal.hook, refusal.code), ("commit-msg", 1));
     assert_refusal_kept_only_its_snapshot(&f, before, b"refused by commit-msg\n");
 }
@@ -241,7 +241,7 @@ fn hooks_commit_msg_rewrite_of_the_subject_is_the_saved_commits_message() {
     let f = Fixture::new(&[]);
     write(&f.repo.path, "root.txt", b"rewritten subject\n");
     hook_script(&f, "commit-msg", b"{ printf 'hooked subject\\n'; tail -n +2 \"$1\"; } > \"$1.new\"\nmv \"$1.new\" \"$1\"\n");
-    let saved = save(&f.repo.path, &f.target, "Built subject", &[], DEFAULT_SIZE_CAP).unwrap();
+    let saved = save(&f.repo.path, &f.target, "Built subject", &[], DEFAULT_SIZE_CAP, &snapshot::SaveRule::default()).unwrap();
     assert!(saved.written);
     let id = saved.change_id.unwrap();
     let message = f.git.commit_info(&saved.commit).unwrap().message;

@@ -1,5 +1,5 @@
 use crate::saved_with_snapshot_from::saved_with_snapshot_from;
-use crate::{RefusedFile, SaveOutcome, SavedWithSnapshot, SnapshotOutcome};
+use crate::{RefusedFile, SaveOutcome, SavedChange, SavedPath, SavedWithSnapshot, SnapshotOutcome};
 use gitio::Oid;
 use oplog::ChangeId;
 use std::path::PathBuf;
@@ -31,7 +31,13 @@ fn snap() -> SnapshotOutcome {
 #[test]
 fn written_save_carries_its_commit_and_change_id() {
     assert_eq!(
-        saved_with_snapshot_from(snap(), oid(WRITTEN), true, Some(ChangeId::parse(CHANGE_ID).unwrap())),
+        saved_with_snapshot_from(
+            snap(),
+            oid(WRITTEN),
+            true,
+            Some(ChangeId::parse(CHANGE_ID).unwrap()),
+            vec![SavedPath { path: PathBuf::from("src/lib.rs"), change: SavedChange::Modified }],
+        ),
         SavedWithSnapshot {
             outcome: SaveOutcome {
                 commit: oid("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
@@ -43,6 +49,7 @@ fn written_save_carries_its_commit_and_change_id() {
                     size: 9_000_000,
                     cap: 5_242_880
                 }],
+                saved: vec![SavedPath { path: PathBuf::from("src/lib.rs"), change: SavedChange::Modified }],
             },
         }
     );
@@ -52,7 +59,7 @@ fn written_save_carries_its_commit_and_change_id() {
 fn an_empty_refused_list_passes_through_empty() {
     let snap = SnapshotOutcome { refused: vec![], ..snap() };
     assert_eq!(
-        saved_with_snapshot_from(snap, oid(HEAD), false, None),
+        saved_with_snapshot_from(snap, oid(HEAD), false, None, vec![]),
         SavedWithSnapshot {
             outcome: SaveOutcome {
                 commit: oid("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
@@ -60,6 +67,7 @@ fn an_empty_refused_list_passes_through_empty() {
                 written: false,
                 change_id: None,
                 refused: vec![],
+                saved: vec![],
             },
         }
     );

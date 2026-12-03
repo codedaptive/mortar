@@ -1,8 +1,10 @@
 //! snapshot: saves a folder's tree to a hidden snapshot ref under refs/wuji/, saves a folder's work as a commit on
-//! its branch, and commits named paths of a folder onto a parent commit without moving any ref.
+//! its branch after checking its changed paths against the caller's save rule, and commits named paths of a folder
+//! onto a parent commit without moving any ref.
 //! The crate's bridge file: module declarations and re-exports only, one line per public symbol, so it grows past
 //! the 150-line ceiling by design; it is not split.
 
+mod at_or_under;
 mod candidate_size;
 mod cap_candidate;
 mod cap_candidates;
@@ -64,6 +66,9 @@ mod previous_snapshot;
 mod read_capped;
 mod read_previous_snapshot;
 mod refused_file;
+mod refused_path;
+mod refused_paths;
+mod refusing_pattern;
 // Resumes a process started suspended, which only the Windows job form does (ToolHelp, OpenThread: Windows APIs).
 #[cfg(windows)]
 mod resume_threads;
@@ -81,9 +86,14 @@ mod save_head;
 mod save_message;
 mod save_op;
 mod save_outcome;
+mod save_rule;
 mod save_snapshot_onto;
 mod save_trailers;
 mod save_unchanged;
+mod saved_change;
+mod saved_list;
+mod saved_path;
+mod saved_paths;
 mod saved_state_of;
 mod saved_state_type;
 mod saved_with_snapshot;
@@ -106,6 +116,7 @@ mod symlinked_ancestor;
 mod take_snapshot;
 #[cfg(unix)]
 mod waitid_args;
+mod wildmatch;
 
 pub use commit_paths::commit_paths;
 pub use commit_paths_error::CommitPathsError;
@@ -118,11 +129,15 @@ pub use formatter_result::FormatterResult;
 pub use formatter_run::FormatterRun;
 pub use group_run_end::GroupRunEnd;
 pub use refused_file::RefusedFile;
+pub use refused_path::RefusedPath;
 pub use run_in_group::run_in_group;
 pub use save::save;
 pub use save_error::SaveError;
 pub use save_from_snapshot::save_from_snapshot;
 pub use save_outcome::SaveOutcome;
+pub use save_rule::SaveRule;
+pub use saved_change::SavedChange;
+pub use saved_path::SavedPath;
 pub use saved_state_type::SavedState;
 pub use saved_with_snapshot::SavedWithSnapshot;
 pub use sentence_refusal::sentence_refusal;
@@ -133,6 +148,8 @@ pub use snapshot_outcome::SnapshotOutcome;
 pub use snapshot_ref_name::snapshot_ref_name;
 pub use snapshot_target::SnapshotTarget;
 
+#[cfg(test)]
+mod at_or_under_tests;
 #[cfg(test)]
 mod candidate_size_tests;
 #[cfg(test)]
@@ -186,6 +203,10 @@ mod peek_exit_call_tests;
 #[cfg(test)]
 mod read_capped_tests;
 #[cfg(test)]
+mod refused_paths_tests;
+#[cfg(test)]
+mod refusing_pattern_tests;
+#[cfg(test)]
 mod save_change_id_tests;
 #[cfg(test)]
 mod save_error_display_tests;
@@ -204,6 +225,8 @@ mod save_trailers_tests;
 #[cfg(test)]
 mod save_unchanged_tests;
 #[cfg(test)]
+mod saved_list_tests;
+#[cfg(test)]
 mod saved_with_snapshot_from_tests;
 #[cfg(test)]
 mod sentence_refusal_tests;
@@ -221,3 +244,5 @@ mod snapshot_parents_tests;
 mod snapshot_ref_name_tests;
 #[cfg(test)]
 mod snapshot_trailers_tests;
+#[cfg(test)]
+mod wildmatch_tests;

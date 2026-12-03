@@ -11,7 +11,7 @@ fn unchanged_snapshot_leaves_the_branch_at_built_on() {
     let snap_commit = snap.commit.clone();
     write(&f.repo.path, "later.txt", b"added after snapshot\n");
 
-    let saved = save_from_snapshot(&f.repo.path, &f.target, "Save unchanged work", &built_on, snap).unwrap();
+    let saved = save_from_snapshot(&f.repo.path, &f.target, "Save unchanged work", &built_on, snap, &snapshot::SaveRule::default()).unwrap();
     assert!(!saved.outcome.written);
     assert_eq!(saved.outcome.commit, built_on);
     assert!(saved.outcome.change_id.is_none());
@@ -33,7 +33,7 @@ fn moved_branch_refuses_changed_snapshot_and_preserves_foreign_commit_and_files(
     let foreign = f.git.rev_parse("HEAD").unwrap().unwrap();
     assert_ne!(foreign, built_on);
 
-    let error = save_from_snapshot(&f.repo.path, &f.target, "Save captured work", &built_on, snap).unwrap_err();
+    let error = save_from_snapshot(&f.repo.path, &f.target, "Save captured work", &built_on, snap, &snapshot::SaveRule::default()).unwrap_err();
     assert!(matches!(error, SaveError::Snapshot(SnapshotError::BranchMoved(_))), "{error:?}");
     assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(foreign));
     assert_eq!(fs::read(f.repo.path.join("root.txt")).unwrap(), b"our captured work\n");
@@ -54,7 +54,7 @@ fn moved_branch_refuses_unchanged_snapshot_without_resetting_index() {
     let foreign = f.git.commit_tree(&gitio::Oid::parse(tree).unwrap(), std::slice::from_ref(&built_on), "Foreign commit\n", None, None).unwrap();
     run(&f.git, &["update-ref", "refs/heads/main", foreign.as_str(), built_on.as_str()]);
 
-    let error = save_from_snapshot(&f.repo.path, &f.target, "Save unchanged work", &built_on, snap).unwrap_err();
+    let error = save_from_snapshot(&f.repo.path, &f.target, "Save unchanged work", &built_on, snap, &snapshot::SaveRule::default()).unwrap_err();
     assert!(matches!(error, SaveError::Snapshot(SnapshotError::BranchMoved(_))), "{error:?}");
     assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(foreign));
     assert_eq!(run(&f.git, &["write-tree"]), index_before);
