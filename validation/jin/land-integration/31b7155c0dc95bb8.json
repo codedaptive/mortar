@@ -56,16 +56,16 @@
     "level": "integration"
   },
   "code": {
-    "after": "65d569cb295b8e43e53a9cce78d50e65e3d1f2fede0a2be80e9d86dbf5bf1544",
-    "before": "65d569cb295b8e43e53a9cce78d50e65e3d1f2fede0a2be80e9d86dbf5bf1544",
+    "after": "8110c6a36b384c39dd2b19084e97ebd097caf3001733bd9e8ac3d84bd2e09dcf",
+    "before": "8110c6a36b384c39dd2b19084e97ebd097caf3001733bd9e8ac3d84bd2e09dcf",
     "clean": false,
-    "commit": "b3fe9f7c6eed9d7800a482a900f5f67c8b05fffe",
+    "commit": "a0056ff5f50b359ba6e5df12a2bc926418e8814a",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
       ".gitignore": "17df932fede18828af831c78feaae9d40681dd828539e951a092e53142424a26",
-      "Cargo.lock": "917e5d25306df451b37eee83151ce05e8b6c3ae8649e98856960d3249b51f809",
-      "Cargo.toml": "9f1586fbb130ec9adbb4ef3aa978c31ae6494b03a995d36cf5c019bf799bbb64",
+      "Cargo.lock": "46dc5a4e304dde45abf7d2902438fc048ba84abcac748930e4589fcc5ba191c2",
+      "Cargo.toml": "4bda60f1a0e0673e9ff836ddffbb44fa8589c5702798626b0b331ee7063dc1e7",
       "LICENSE": "b38b13f415a39208e8a0f5b30cbf4549ee575c2900d33379c474c4487dbedb68",
       "Makefile": "1f61a839c2c9a4c65f1f895680789b1ca66aeb6df2d1090d7e172ef8ec8adf3b",
       "crates/gitio/Cargo.toml": "6aaf20964173f29995b826bbe9cde92fef054430c4e61683659718d278cdf291",
@@ -1403,7 +1403,7 @@
       "crates/snapshot/src/run_formatter.rs": "d77aa626d1a2af41aca0a13b89e0b665dd24ada394c56b400ce3353a1237ceea",
       "crates/snapshot/src/run_formatter_child.rs": "4dde8a6d13396c729902cfec2deab5d0c776554ba39ac4ecaf4ce0deeca09223",
       "crates/snapshot/src/run_in_group.rs": "0fd5c09ba6763ba183704ef23e7b576b82d7a51b5df84b51bf48c648bdaed164",
-      "crates/snapshot/src/save.rs": "02776c49b5aac1a07e6cf5c295e855ff37f0089e7f9ce87f25e686348c0761cf",
+      "crates/snapshot/src/save.rs": "d61e23a787429b4a537a2a2ff77911a70870c57bbd19f4bc2cfd4d13063fdf41",
       "crates/snapshot/src/save_change_id.rs": "5b312a702a1b70adf13c29b14f45bb0e01b10954996fc1ccba6875b9adff7224",
       "crates/snapshot/src/save_change_id_tests.rs": "792e727b5394824338c7ab7ab662ca60857c651078d823f81c50b92230c3a584",
       "crates/snapshot/src/save_error.rs": "da12d6ef0aea8598bea9f59f92c33e8be86bf0ad11c76ae1e3b22ff13142c291",
@@ -1488,7 +1488,7 @@
       "crates/snapshot/tests/snapshot/save_from_snapshot_cases.rs": "741d861408cf6ae5160b1a457b32e87c2df16c40f2867a40b21c49c41793321e",
       "crates/snapshot/tests/snapshot/save_race.rs": "5898947e38736787ad1e1a60fedca3b7c7d7f88e218a073195cd30e3e60531e9",
       "crates/snapshot/tests/snapshot/save_repair.rs": "f6d23aededb40905efd65a3de8bedf118dde32af633830d9a6bc36d4b6ffb66e",
-      "crates/snapshot/tests/snapshot/save_rule_cases.rs": "d9641ab9464df7c1c7f757fc6cbc10e1b4c956184c9f7a7edbecc0ccd8102fad",
+      "crates/snapshot/tests/snapshot/save_rule_cases.rs": "ebcc76f671fff9a38c08bbd0aef2222b8ea66f318615b51b6ba3e9e4b262c3f6",
       "crates/snapshot/tests/snapshot/saved_state_cases.rs": "9ab7e529db23ccb17e951597222b8bd3122e79b668bcb451acbbcd24bfcbfe48",
       "crates/snapshot/tests/snapshot/sizing_edges.rs": "b21709ad73825f91c896ce90eeb89a17286daa592762e1691211ee49b29a3fcc",
       "crates/snapshot/tests/snapshot/sizing_none.rs": "b1bdfd1edc914358b1c2fbfd0ad23de5138995076e023b563b80f5e16c672430",
@@ -1549,10 +1549,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "acf9796b37e547e9",
+  "id": "31b7155c0dc95bb8",
   "log": {
-    "chars": 6947,
-    "hash": "d965e6ff35d2e246eba1b6913b8efab233b2a11b92bc1becb32dea27ba35a5db"
+    "chars": 6816,
+    "hash": "c4c77ca835b767040135c241ac3fa47b9606b8b6ed8b4a36063b9d262d1cfa4f"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -1562,7 +1562,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "a15463f3339536bee48791cdddbba279f88f6056dd660aa604e4bf843d408bc8",
+  "signature": "578a4bbce2e223db2fb6ad77ee38a47341f2ba260691811b3cfe253a0bbca593",
   "tests": {
     "earlier_list": "bea642c0caf2c9d9",
     "failed": 0,
@@ -1578,11 +1578,11 @@
     ]
   },
   "time": {
-    "build_seconds": 52.91,
-    "cpu_seconds": 12.53,
+    "build_seconds": 23.64,
+    "cpu_seconds": 11.05,
     "load": null,
-    "started_ms": 1796310945524,
-    "wall_seconds": 145.094108291
+    "started_ms": 1796320628350,
+    "wall_seconds": 64.24114325
   },
   "tools": {
     "git": "2.56.0",
