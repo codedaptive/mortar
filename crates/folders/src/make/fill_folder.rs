@@ -10,9 +10,9 @@ use gitio::Git;
 use super::{git_cone, write_folder_record, FolderError};
 use crate::record::{FolderRecord, RequestPartner};
 
-/// Writes `record` with `partners` (write_folder_record) into the git dir of the worktree at `path`, then sets its sparse paths to `cone` without its
-/// top-level files (git_cone; cone mode checks those out anyway), which fills it. An empty result is set as
-/// it is, which leaves the top-level files only. The record keeps `cone` as given. The record goes first, so a fill
+/// Writes `record` with `partners` (write_folder_record) into the git dir of the worktree at `path`, then sets its
+/// sparse paths to git_cone of `cone` (top-level files left out, nested files as their parent folder), which fills
+/// it. An empty result is set as it is, which leaves the top-level files only. The record keeps `cone` as given. The record goes first, so a fill
 /// that is interrupted leaves a folder a repeat recognizes and fills again through refill_folder.
 pub(crate) fn fill_folder(
     git: &Git,

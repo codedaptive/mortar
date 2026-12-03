@@ -195,3 +195,27 @@ fn need_records_reads_missing_and_corrupt_log() {
     assert_eq!(log.unreadable, 1);
     assert_eq!(log.records.iter().map(|r| r.path.as_str()).collect::<Vec<_>>(), ["needed", "other"]);
 }
+
+#[test]
+fn need_on_a_nested_file_adds_its_parent_folder_to_the_cone_and_keeps_the_file_in_the_record() {
+    let f = Fixture::new();
+    run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]);
+    let path = f.repo.path.join("folder");
+    let s = setup(&f.git, &path);
+    make_request_folder(&s, "red", "one", &["kit/zone".into()]).unwrap();
+
+    let record = need(&f.git, &path, "needed/file", "test-actor", &KillPidProbe).unwrap();
+    assert_eq!(record.needed_paths, ["needed/file"]);
+    assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
+    let local = Git::new(&path);
+    assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
+    let log = need_records(&f.git).unwrap();
+    assert_eq!(log.records.len(), 1);
+    assert_eq!(log.records[0].path, "needed/file");
+
+    let record = need(&f.git, &path, "kit/zone/file", "test-actor", &KillPidProbe).unwrap();
+    assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
+    assert_eq!(make_request_folder(&s, "red", "one", &["kit/zone".into()]).unwrap(), record);
+    assert_eq!(run(&local, &["sparse-checkout", "list"]), b"kit/zone\nneeded\n");
+    assert_eq!(fs::read(path.join("needed/file")).unwrap(), b"needed\n");
+}

@@ -21,8 +21,8 @@ use crate::record::FolderRecord;
 /// Under the folders lock, keyed `folders:zone-paths:<git dir>`: reads the folder's record, refusing a worktree
 /// with none as NotAFolder and a record that is not a zone folder's as DifferentFolder; refuses a folder whose
 /// index has unmerged entries as NotSaved; then writes the record with work_order_paths set to the cleaned paths
-/// and needed_paths cleared, unless it already says so, and sets the cone to those paths without the top-level
-/// files (git_cone; cone mode checks those out anyway). Every refusal before the record is written leaves the
+/// and needed_paths cleared, unless it already says so, and sets the cone to git_cone of those paths (top-level
+/// files left out, nested files as their parent folder). Every refusal before the record is written leaves the
 /// record, index and files as they were; a git failure after it leaves the record naming the new paths, and a
 /// repeat with the same paths finishes the cone. Returns the record as it now is.
 ///
