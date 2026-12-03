@@ -25,7 +25,7 @@ pub use fixture_config::FixtureConfig as Config;
 pub use fixture_formatter::FixtureFormatter as FormatterConfig;
 pub use fixture_zone::FixtureZone as ZoneConfig;
 pub use write_fixture_config::write_fixture_config;
-use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
+use folders::{FolderSetup, SweepEstimate, SystemFreeDisk};
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Output, Stdio}, sync::atomic::{AtomicU64, Ordering}};
@@ -134,7 +134,7 @@ fn configure_main(git: &Git) -> Config {
     config
 }
 pub fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
-    FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, disk: &DfFreeDisk, pids: &KillPidProbe, actor: "validation-fixture".into() }
+    FolderSetup { git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None }, disk: &SystemFreeDisk, pids: &KillPidProbe, actor: "validation-fixture".into() }
 }
 /// `git <args>` in `git`'s repository (testkit's raw_git), its stdout; it panics with git's stderr when git fails.
 pub fn raw(git: &Git, args: &[&str]) -> Vec<u8> { raw_git(&git.repo, args, &RawGitOpts::default()).stdout }

@@ -12,7 +12,7 @@ use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
+use folders::{FolderSetup, SweepEstimate, SystemFreeDisk};
 use gitio::{Git, Oid};
 use oplog::KillPidProbe;
 // A signal: only the crash tests, which read the killed restore's op-log phases, use it.
@@ -67,7 +67,7 @@ impl Fixture {
         let paths = vec!["src".to_string()];
         let setup = |path: &Path| FolderSetup {
             git: &git, path: path.into(), floor_bytes: 0,
-            sweep: SweepEstimate { bytes: 0, reason: None }, disk: &DfFreeDisk,
+            sweep: SweepEstimate { bytes: 0, reason: None }, disk: &SystemFreeDisk,
             pids: &KillPidProbe, actor: "fixture".into(),
         };
         oplog::recover(&git, &common).unwrap();
