@@ -1,8 +1,8 @@
 //! Settles one open intent: reads each move's ref, decides by decide_recovery, closes the intent with its
 //! values and appends the record.
-//! No unit test: it runs git and appends to the log; decide_recovery_tests and recovery_close_valued_tests
-//! cover the decision and the closing record. Covered through recover by the crate's integration tests
-//! (tests/oplog/refined_recovery.rs, tests/oplog/crash.rs, tests/oplog/values_recover.rs).
+//! No unit test (it runs git and appends the log). Its parts: decide_recovery_tests,
+//! recovery_close_valued_tests. Whole, through recover: tests/oplog/refined_recovery.rs, crash.rs,
+//! values_recover.rs.
 
 use std::path::Path;
 

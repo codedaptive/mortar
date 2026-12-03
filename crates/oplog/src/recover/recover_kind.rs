@@ -1,8 +1,7 @@
 //! Settles the open intents of one kind, as recover settles any intent, and leaves the rest open.
-//! No unit test: it reads the log, runs git and appends to the log; intents_of_kind_tests covers the filter,
-//! decide_recovery_tests and recovery_close_valued_tests the decisions. Covered by
-//! crates/oplog/tests/oplog/rename_kill.rs (rename_kill_repeat_settles_only_rename_intents: a killed refs op
-//! settled failed, another kind left open).
+//! No unit test (it runs git and reads and appends the log). Its parts: intents_of_kind_tests,
+//! decide_recovery_tests, recovery_close_valued_tests, settled_or_first_error_tests. Whole:
+//! tests/oplog/rename_kill.rs rename_kill_repeat_settles_only_rename_intents.
 
 use std::path::Path;
 

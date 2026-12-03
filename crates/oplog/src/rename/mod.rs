@@ -42,6 +42,8 @@ mod rename_lost_race_tests;
 #[cfg(test)]
 mod rename_ref_moves_tests;
 #[cfg(test)]
+mod rename_refs_kind_tests;
+#[cfg(test)]
 mod rename_refs_op_tests;
 #[cfg(test)]
 mod renamed_ref_name_tests;

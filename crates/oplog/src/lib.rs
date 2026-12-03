@@ -15,8 +15,6 @@ pub use apply::{
     apply, apply_with_values, find_done_record, new_op_id, op_label, open_remote_intent, takeover_op, with_lock,
     ApplyOutcome, HeldLockError, RemoteIntentOutcome, ValuedOutcome, WUJI_OP_ENV,
 };
-/// Removed in rename set 2: the old name of WUJI_OP_ENV.
-pub use apply::MORTAR_OP_ENV;
 pub use change_id::{new_change_id, ChangeId, ChangeIdError};
 pub use history::{history, history_matches, HistoryFilter};
 pub use locks::{
