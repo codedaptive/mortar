@@ -10,7 +10,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   "v0.6.0" }` (ADR 0036). Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the
   contract for each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a)
   carries the operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
-  "`snapshot_tree_excluding`" below). Set ccv050's v0.5.0 is a step on the way to it.
+  "`snapshot_tree_excluding`" below). v0.5.0 is a step on the way to it.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. The one text from git it reads
@@ -100,6 +100,21 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   (`tests/typed/object_bytes.rs`): bytes that are not UTF-8 come back exactly; order and repeats are kept; an
   empty list is empty; an absent id is a GitError. No ZUT: it converts nothing of its own (errors through
   `From<VcsError>`).
+- **`write_blob` and `tree_of_files` write an evidence record's objects** (ADR 0037; for SPEC-land 10's
+  `record_evidence`). Both write objects only: no ref moves, and the folder's own index and files are untouched.
+  - `write_blob(bytes: &[u8]) -> Result<Oid, GitError>` asks q76 `write_blob`. Returns: the id of a blob holding
+    `bytes` exactly as given, with no filter, attribute or line-ending conversion; empty bytes are the empty blob.
+  - `tree_of_files(files: &[(String, Oid)]) -> Result<Oid, GitError>` asks q77 `tree_of_entries`, each pair a
+    plain file (q77's `File` kind) at that path with that blob, folders made from the paths' parts. Returns: the
+    id of the tree holding exactly those files; no files is the empty tree. A path q77 refuses (empty, a NUL, a
+    leading or trailing `/`, an empty, `.` or `..` part, given twice, or also another file's folder) is a GitError
+    naming it, before git runs; a blob the store lacks is a GitError with git's message. It takes plain files only,
+    since an evidence record holds nothing else; a caller that needs another kind asks the designer.
+  - Tests: ZITs (`tests/typed/write_blob.rs`, `tests/typed/tree_of_files.rs`): bytes with a NUL, CR LF and no
+    final line feed read back the same through `object_bytes`; empty bytes give the empty blob; `evidence.json` and
+    an `attachment` under a folder read back through `tree_entry` with their blob ids; no files give the empty
+    tree; a refused path and an absent blob are GitErrors; the folder's index is byte-equal after each. No ZUT:
+    neither converts anything of its own beyond naming q77's `File` kind (errors through `From<VcsError>`).
 - **The version.** `version()` becomes q71 `system_version`, and its `meets_write_floor` is the floor check. cli
   still checks once per run as SPEC-cli 01 says: before any verb that runs git, and exit 3 under 2.46.0.
 - **The two runs outside gitio move in.** folders' `make/attach_head.rs` asks q53 `put_on_branch`, and land's
@@ -154,6 +169,7 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 | merge_tree | 55 `merge_trees` |
 | commit_tree | 54 `commit_tree` |
 | object_bytes | 14 `stored_contents` |
+| write_blob, tree_of_files | 76 `write_blob`, 77 `tree_of_entries` |
 | commit_info, rev_list, first_parent_list | 39 `commit_details`, 40 `commits_between`, 41 `first_parent_line` |
 | merge_base, is_ancestor | 42 `merge_base`, 43 `is_ancestor` |
 | patch_id | 44 `change_identity` |
