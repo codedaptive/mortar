@@ -16,6 +16,7 @@ use gitio::Git;
 
 /// Push on: the same as publish_with_push with push = true, answering Published { origin }, OriginMoved { found }
 /// or NothingToPublish (or RemoteMissing as an error). The origin is never moved backward.
+/// removed when cli switches to the checked entry (WO-land-10 follow-up)
 pub fn publish(git: &Git, refs: &LandRefs, actor: &str) -> Result<PublishAnswer, PublishError> {
     publish_with_push(git, refs, actor, true).map(|outcome| outcome.answer)
 }

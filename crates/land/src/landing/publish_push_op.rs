@@ -13,8 +13,9 @@ use crate::squash::LandRefs;
 use gitio::Oid;
 use oplog::{ChangeId, Op};
 
-/// Kind `publish-push`, exactly one move: `refs/heads/<origin_branch>` from `expected` to `new`, the remote move the
-/// guard's pre-push check allows only when an open intent lists it with the same old and new. Reason as
+/// Kind `publish-push`, one move: `refs/heads/<origin_branch>` from `expected` to `new`, the remote move the guard's
+/// pre-push check allows only when an open intent lists it with the same old and new; push_landing lists the evidence
+/// refs' creations after it. Reason as
 /// integration_op's. The key is `publish-push:<remote>:refs/heads/<origin_branch>:<expected>:<new>`, without the op
 /// id, so a later publish can find an intent left open for this move. Reusing it is safe: oplog's
 /// remote-intent check ignores failed records, so a refused push can be tried again, and once a push of expected to
