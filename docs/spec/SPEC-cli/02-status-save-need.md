@@ -48,7 +48,8 @@ stays refused in an attempt folder (exit 3, S-81(c)): keep carries only the atte
     out (`target`, `node_modules`, `.build`, the config's `build_dirs`) and paths git ignores are never saved at all.
   - A path that fails either check is saved only when named: `ccwuji save "<sentence>" --path <path>`
     (repeatable; a named folder covers what is under it). A named path outside the request's paths is not recorded
-    as needed; `ccwuji need <path>` does that.
+    as needed; `ccwuji need <path>` does that. A `--path` with no value, an empty one or one starting with `-` is a
+    usage error, exit 2, before anything runs.
   - Otherwise: exit 3, nothing committed, the branch unmoved, the work kept in the snapshot ref. One line per path
     refused, with why (`outside the request's paths` or `matches <pattern>`); next: `ccwuji need <path>` when the
     request needs it, `ccwuji save "<sentence>" --path <path>` to save it as it is, or take it out of the folder.

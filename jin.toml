@@ -108,7 +108,7 @@ level  = "zone"
 
 [[check]]
 id     = "cli-zone"
-run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/cli/Cargo.toml --test folder_runs --test guard_runs --test land_runs --test log_restore_runs --test resolve_runs --test save_join_runs --test status_need_runs"
+run    = "env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_AUTHOR_DATE -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u GIT_COMMITTER_DATE cargo test --manifest-path crates/cli/Cargo.toml --test accept --test folder_runs --test guard_runs --test land_runs --test log_restore_runs --test rename_runs --test resolve_runs --test save_join_runs --test status_need_runs"
 runner = "cargo"
 package = "cli"
 covers = "package"

@@ -115,7 +115,11 @@ names in three steps, so it works under `ccwuji` with no step by hand.
   the same lock: after taking `rename` and before listing the old refs, the step settles each open intent of kind
   `rename-refs` as recover settles any intent (WO-oplog-1), and only those. Every other open intent belongs to the
   holder of its own lock (`join-<zone>`, `land`) and is left for that holder's recover, since its op may still be
-  running. A repeat then moves nothing twice. The op's actor is always `ccwuji`: the tool moves
+  running. A repeat then moves nothing twice. An open `rename-refs` intent that recover cannot settle (some of its
+  changing refs at `new` and some not: Mixed) stops the verb, refused (exit 3), since a repeat meets it again: the
+  line names the op as open with its refs neither all moved nor all unmoved; next: ask the operator to settle op
+  `<op id>` on `<its first ref>` (`ccwuji log --ref <that ref>` shows who moved it). Every other error of the step
+  is a failure (exit 5), whose next is to repeat the same command. The op's actor is always `ccwuji`: the tool moves
   these refs and no caller asked, the step runs before the verb's folder and config are read, and a read-only verb
   that runs it has no actor of its own. So an agent's `ccwuji undo` never picks this op.
 - **Who runs what.** oplog gives the folder step and the refs step as two functions; land gives the hook rewrite,
