@@ -1,5 +1,5 @@
 //! What `ccwuji stats` counted, before it is reported.
-//! A bare type; count_need_stats_tests and stats_report_tests exercise it.
+//! Tested by need_stats_tests; count_need_stats_tests and stats_report_tests exercise it.
 
 use super::ZoneCounts;
 

@@ -22,6 +22,8 @@ mod snapshot_target_for;
 mod zone_folder_refusal;
 
 #[cfg(test)]
+mod default_save_refuse_tests;
+#[cfg(test)]
 mod paths_refused_report_tests;
 #[cfg(test)]
 mod save_error_report_tests;
