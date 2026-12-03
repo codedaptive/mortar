@@ -7,7 +7,8 @@
 //! repeated make after need keeps the needed path in the cone. tests/folders/root_files.rs covers a top-level
 //! file: recorded, with no sparse_add; tests/folders/partner_base.rs covers a need keeping the record's partners;
 //! tests/folders/need.rs covers the needs.jsonl lines: one per widening, none for a repeat, and the one line a
-//! repeat appends after a record written with no line.
+//! repeat appends after a record written with no line, and a nested file: its parent folder in the cone, the file
+//! in the record.
 
 use std::path::Path;
 
@@ -23,15 +24,16 @@ use crate::record::FolderRecord;
 /// refused path writes nothing. Under the folders lock, keyed `folders:need:<git dir>`: reads the folder's record
 /// and partners, refusing a worktree with none as NotAFolder; writes the record with `path` added to needed_paths,
 /// and the partners it read, unless the path is already there; appends the widening's line (need_record_for, at
-/// the time now) to `<common>/wuji/needs.jsonl`; then adds `path` to the cone with sparse_add, unless the folder's
-/// tree holds it as a top-level file (git_cone): cone mode already checks those out and git's cone-mode add
-/// refuses them, so the record alone carries it. Returns the record as it now is.
+/// the time now) to `<common>/wuji/needs.jsonl`; then adds `path` to the cone with sparse_add, unless git_cone leaves
+/// nothing: a top-level file is left out (cone mode already checks those out and git's cone-mode add refuses
+/// them, so the record alone carries it); a nested file widens the cone by its parent folder (SPEC-folders, "What
+/// goes to git's cone"). Returns the record as it now is.
 ///
 /// The order is record, then line, then sparse_add, so an interrupted need leaves a record naming the path and
 /// perhaps no line. A repeat need finds the path already needed and leaves the record unchanged without an
 /// error; it appends the line only when needs.jsonl holds none for this zone, request and path (a line that does
-/// not parse is no match), so a widening is logged once; then it runs sparse_add again (for a path that is not a
-/// top-level file), which is safe to repeat. A repeat make refills the folder to the recorded cone, needed paths
+/// not parse is no match), so a widening is logged once; then it runs sparse_add again (unless git_cone leaves
+/// nothing), which is safe to repeat. A repeat make refills the folder to the recorded cone, needed paths
 /// included (unless its index has unmerged entries).
 ///
 /// The caller runs oplog::recover first, as apply requires: with_folders_lock may apply a takeover op or

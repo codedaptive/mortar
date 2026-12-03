@@ -220,6 +220,7 @@ need::need_path_tests::a_sparse_paths_refusal_passes_through
 need::need_path_tests::a_trailing_slash_is_removed
 need::need_record_for_tests::need_record_for_cases
 need::parse_need_log_tests::parse_need_log_cases
+need::requests_made_tests::requests_made_counts_distinct_request_branches_made_in_the_zone
 plan::attempt_branch_tests::names_the_largest_attempt_number
 plan::attempt_branch_tests::names_try_zone_request_k
 plan::attempt_branch_tests::refuses_a_bad_request
@@ -246,8 +247,8 @@ plan::check_name_tests::refuses_lock_or_dot_ending
 plan::check_name_tests::refuses_other_characters
 plan::cone_folders_tests::drops_a_top_level_file
 plan::cone_folders_tests::keeps_a_top_level_folder_gitlink_and_absent_path
-plan::cone_folders_tests::keeps_every_path_holding_a_slash_without_asking
 plan::cone_folders_tests::keeps_the_input_order
+plan::cone_folders_tests::nested_paths_go_as_folders_once_in_the_order_first_met
 plan::cone_folders_tests::only_top_level_files_give_an_empty_list
 plan::cone_folders_tests::the_first_error_is_returned_and_nothing_more_is_asked
 plan::floor_check_tests::above_is_allowed
