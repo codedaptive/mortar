@@ -32,7 +32,8 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
     `volumeAvailableCapacityForImportantUsage`, the resource key `NSURLVolumeAvailableCapacityForImportantUsageKey`
     asked of the folder's URL). It counts what macOS frees when asked (purgeable files, local snapshots), which the
     free blocks alone leave out.
-  - On Linux it is `statvfs`'s blocks available to the caller times its fragment size (`f_bavail * f_frsize`).
+  - On Linux, and every other Unix but macOS (the BSDs among them), it is `statvfs`'s blocks available to the
+    caller times its fragment size (`f_bavail * f_frsize`), asked through `libc`.
   - On Windows it is GetDiskFreeSpaceExW's bytes free to the caller, asked through the `windows-sys` crate (Windows
     only) (SPEC-platforms, ADR 0025).
   - A call that is `unsafe` sits in one file per platform whose header says why, as dir_fd.rs's calls do. A new
