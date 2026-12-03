@@ -23,11 +23,12 @@ pub fn write_fixture_config(root: &Path, config: &Config) -> Result<(), String> 
         for word in &formatter.command { words.extend(["--formatter".into(), word.clone()]); }
         words.extend(["--formatter-timeout".into(), formatter.timeout_seconds.to_string()]);
     }
-    // TMPDIR is a throwaway folder outside `root`, a repository: what the child leaves under TMPDIR would show
-    // there as untracked. It lives until output() has waited for the child.
+    // TMPDIR, TMP and TEMP are a throwaway folder outside `root`, a repository: what the child leaves there would
+    // show in `root` as untracked. It lives until output() has waited for the child.
     let tmp = OwnDir::new();
     let output = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear()
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
+        .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(&words).output()
         .map_err(|error| format!("init fixture: {error}"))?;

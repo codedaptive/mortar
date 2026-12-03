@@ -12,7 +12,7 @@ use super::{world_bin_path, world_env, Scratch, World};
 impl World {
     /// `path` (world_bin_path): cargo's build output folder holding `ccwuji`, then the drive's PATH; it is the PATH
     /// of every git this runs. `tmp`, a
-    /// second fresh scratch folder, is their TMPDIR. In the first, `root`: `work` (`git init -b main`) with
+    /// second fresh scratch folder, is their TMPDIR, TMP and TEMP. In the first, `root`: `work` (`git init -b main`) with
     /// Cargo.toml, src/a/a.txt and src/b/b.txt in one commit; `origin.git`, a bare repository pushed `main` from work
     /// and named `origin` there; `integration` branched from main in work; `other`, a clone of origin. `base` is that
     /// one commit. An error names the git command that failed and its stderr, or why the PATH could not be made.

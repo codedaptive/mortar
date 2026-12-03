@@ -10,9 +10,9 @@ use crate::report::{ExitCode, Report};
 /// folder is refused (exit 3) naming its kind and zone; no record is refused (exit 3) as not a Wuji
 /// folder; both say to run the verb in a request folder. Harness verbs act as --actor, which they require (usage,
 /// exit 2). Hook verbs, run by git, act as "git" and refuse --actor (usage, exit 2). Read-only verbs act as nobody
-/// (""): their --actor is a filter the verb reads, not who it acts as. Setup verbs (install, uninstall;
-/// help never gets here) act as nobody ("") and refuse --actor (usage, exit 2). A usage report's next step is
-/// `verb`'s own usage line.
+/// (""): a --actor the verb takes (log's) is a filter it reads, not who it acts as; run_stats refuses it. Setup
+/// verbs (install, uninstall; help never gets here) act as nobody ("") and refuse --actor (usage, exit 2). A usage
+/// report's next step is `verb`'s own usage line.
 pub fn actor_for(verb: &VerbSpec, record: Option<&FolderRecord>, flag: Option<&str>) -> Result<String, Report> {
     let usage = |reason: &str| Report {
         next: verb.usage.to_string(),

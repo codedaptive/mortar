@@ -10,7 +10,8 @@ pub(super) fn baseline(f: &Fixture) -> usize {
     let read = |args: &[&str]| {
         let out = std::process::Command::new("git").arg("-C").arg(&f.request).args(args)
             .env_clear().envs(CHILD_ENV).env("PATH", std::env::var_os("PATH").unwrap())
-            .env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0).env("CODETEAM_SESSION", "harness")
+            .env("HOME", &f.root).env("USERPROFILE", &f.root).env("TMPDIR", &f.tmp.0)
+            .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0).env("CODETEAM_SESSION", "harness")
             .env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0").env("GIT_OPTIONAL_LOCKS", "0")
             .output().unwrap();
         assert!(out.status.success(), "{out:?}");

@@ -37,6 +37,7 @@ exec "$real_git" "$@"
     let out = Command::new(env!("CARGO_BIN_EXE_ccwuji"))
         .current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path).env("TMPDIR", &f.tmp.0)
+        .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness")
         .env("RACE_REPO", &f.repo.path).env("RACE_REQUEST", request.as_str()).env("RACE_BASE", f.base.as_str())
         .env("RACE_TIP", sideways.as_str()).env("RACE_MARKER", &marker).env("RACE_TARGET", &target)

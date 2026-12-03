@@ -10,7 +10,7 @@ use super::Scratch;
 /// bare remote holding `main`; `other`, a second clone of the remote, for "someone else". All are removed with the
 /// scratch folder. `path` is every child's PATH: cargo's own build output folder, holding the `ccwuji` it built, which
 /// the guard hooks run too, then the drive's own PATH (world_bin_path). `tmp` is every
-/// child's TMPDIR, a throwaway folder of its own outside `root`: what a child leaves there (ccvcslib's
+/// child's TMPDIR, TMP and TEMP, a throwaway folder of its own outside `root`: what a child leaves there (ccvcslib's
 /// `ccvcslib-git-slots-<uid>/`) never shows in the repositories; World::close removes it with the scratch folder.
 pub struct World {
     pub root: PathBuf,

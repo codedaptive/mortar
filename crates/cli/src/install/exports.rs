@@ -3,7 +3,8 @@
 pub(crate) use super::{
     apply_failure::apply_failure, apply_install::apply_install, apply_step::apply_step, binary_at::BinaryAt,
     choose_harnesses::choose_harnesses, content_hash::content_hash, decode_record::decode_record,
-    dir_position::dir_position, encode_record::encode_record, find_harness::find_harness, fresh_temp::fresh_temp,
+    dir_position::dir_position, encode_record::encode_record, file_in_the_way::file_in_the_way,
+    file_in_the_way_refusal::file_in_the_way_refusal, find_harness::find_harness, fresh_temp::fresh_temp,
     harness_spec::HarnessSpec, harnesses::HARNESSES, home_unset_refusal::home_unset_refusal, install_env::InstallEnv,
     install_facts::InstallFacts, install_in::install_in, install_item::InstallItem, install_options::InstallOptions,
     install_paths::InstallPaths, install_paths_for::install_paths_for, install_plan::InstallPlan,

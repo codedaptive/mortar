@@ -18,7 +18,8 @@ use crate::support::CHILD_ENV;
 fn ccwuji(cwd: &Path, args: &[&str]) -> Output {
     let tmp = crate::support::OwnDir::new();
     Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(cwd).env_clear()
-        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("USERPROFILE", cwd).env("TMPDIR", &tmp.0).envs(CHILD_ENV)
+        .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", cwd).env("USERPROFILE", cwd).env("TMPDIR", &tmp.0)
+        .env("TMP", &tmp.0).env("TEMP", &tmp.0).envs(CHILD_ENV)
         .args(args).stdin(Stdio::null()).output().unwrap()
 }
 

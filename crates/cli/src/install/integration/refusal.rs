@@ -21,6 +21,37 @@ fn a_file_where_the_state_folder_goes_is_refused_before_any_write() {
     let report = tree.install(&opts);
     assert_report(&report, 3, "refused");
     assert!(report.lines.iter().any(|line| line.contains(state.to_str().unwrap())), "{report:?}");
+    assert_eq!(report.owner, Some(format!("whoever put {} there", state.display())));
+    assert_eq!(snapshot(&tree.env.home), before);
+}
+
+#[test]
+fn a_file_where_the_binary_folder_goes_is_refused_before_any_write() {
+    let tree = Tree::new();
+    fs::create_dir(tree.env.home.join(".local")).unwrap();
+    let bin = tree.env.home.join(".local").join("bin");
+    fs::write(&bin, b"not a directory").unwrap();
+    let before = snapshot(&tree.env.home);
+    let report = tree.install(&options());
+    assert_report(&report, 3, "refused");
+    assert!(report.lines.iter().any(|line| line.contains(bin.to_str().unwrap())), "{report:?}");
+    assert_eq!(report.owner, Some(format!("whoever put {} there", bin.display())));
+    assert_eq!(snapshot(&tree.env.home), before);
+}
+
+#[test]
+fn a_file_where_a_skill_folder_goes_is_refused_before_any_write() {
+    let tree = Tree::new();
+    fs::create_dir(tree.env.home.join(".claude")).unwrap();
+    let skills = tree.env.home.join(".claude").join("skills");
+    fs::write(&skills, b"not a directory").unwrap();
+    let before = snapshot(&tree.env.home);
+    let mut opts = options();
+    opts.yes = true;
+    let report = tree.install(&opts);
+    assert_report(&report, 3, "refused");
+    assert!(report.lines.iter().any(|line| line.contains(skills.to_str().unwrap())), "{report:?}");
+    assert_eq!(report.owner, Some(format!("whoever put {} there", skills.display())));
     assert_eq!(snapshot(&tree.env.home), before);
 }
 

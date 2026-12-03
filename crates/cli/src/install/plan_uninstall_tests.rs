@@ -5,6 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
+use super::on_install_map_tests::bin;
 use super::{plan_uninstall, InstallItem, ItemState, RecordItem, UninstallPlan};
 
 fn p(path: &str) -> PathBuf {
@@ -23,17 +24,17 @@ fn an_empty_record_plans_nothing() {
 #[test]
 fn a_file_with_the_same_hash_is_removed() {
     let record = [
-        RecordItem::File { path: p("/h/.local/bin/ccwuji"), hash: "aaaa".to_string() },
+        RecordItem::File { path: p(&bin()), hash: "aaaa".to_string() },
         RecordItem::File { path: p("/h/.claude/skills/ccwuji/SKILL.md"), hash: "bbbb".to_string() },
     ];
     let states = [ItemState::File { hash: "aaaa".to_string() }, ItemState::File { hash: "bbbb".to_string() }];
     assert_eq!(
         plan_uninstall(&record, &states, Path::new("/h")),
         UninstallPlan {
-            remove: vec![p("/h/.local/bin/ccwuji"), p("/h/.claude/skills/ccwuji/SKILL.md")],
+            remove: vec![p(&bin()), p("/h/.claude/skills/ccwuji/SKILL.md")],
             dirs: vec![],
             items: vec![
-                item("removed", "/h/.local/bin/ccwuji", ""),
+                item("removed", &bin(), ""),
                 item("removed", "/h/.claude/skills/ccwuji/SKILL.md", ""),
             ],
         }
@@ -44,7 +45,7 @@ fn a_file_with_the_same_hash_is_removed() {
 fn changed_files_are_left_and_named() {
     let record = [
         RecordItem::File { path: p("/h/.claude/skills/ccwuji/SKILL.md"), hash: "aaaa".to_string() },
-        RecordItem::File { path: p("/h/.local/bin/ccwuji"), hash: "aaaa".to_string() },
+        RecordItem::File { path: p(&bin()), hash: "aaaa".to_string() },
         RecordItem::File { path: p("/h/.agents/skills/ccwuji/SKILL.md"), hash: "aaaa".to_string() },
         RecordItem::File { path: p("/h/.cursor/skills/ccwuji/SKILL.md"), hash: "aaaa".to_string() },
     ];
@@ -54,9 +55,10 @@ fn changed_files_are_left_and_named() {
         ItemState::Dir,
         ItemState::Other,
     ];
+    let bin = bin();
     let left = [
         "/h/.claude/skills/ccwuji/SKILL.md",
-        "/h/.local/bin/ccwuji",
+        bin.as_str(),
         "/h/.agents/skills/ccwuji/SKILL.md",
         "/h/.cursor/skills/ccwuji/SKILL.md",
     ]
@@ -70,7 +72,7 @@ fn changed_files_are_left_and_named() {
 #[test]
 fn gone_items_are_named_gone_and_not_removed() {
     let record = [
-        RecordItem::File { path: p("/h/.local/bin/ccwuji"), hash: "aaaa".to_string() },
+        RecordItem::File { path: p(&bin()), hash: "aaaa".to_string() },
         RecordItem::File { path: p("/h/.cursor/skills/ccwuji/SKILL.md"), hash: "bbbb".to_string() },
     ];
     assert_eq!(
@@ -78,7 +80,7 @@ fn gone_items_are_named_gone_and_not_removed() {
         UninstallPlan {
             remove: vec![],
             dirs: vec![],
-            items: vec![item("gone", "/h/.local/bin/ccwuji", ""), item("gone", "/h/.cursor/skills/ccwuji/SKILL.md", "")],
+            items: vec![item("gone", &bin(), ""), item("gone", "/h/.cursor/skills/ccwuji/SKILL.md", "")],
         }
     );
 }
@@ -154,7 +156,7 @@ fn a_folder_that_became_a_file_or_other_is_left_and_named_not_tried() {
 fn a_mixed_record_keeps_record_order_for_items() {
     let record = [
         RecordItem::Dir { path: p("/h/.local/bin") },
-        RecordItem::File { path: p("/h/.local/bin/ccwuji"), hash: "aaaa".to_string() },
+        RecordItem::File { path: p(&bin()), hash: "aaaa".to_string() },
         RecordItem::File { path: p("/h/.agents/skills/ccwuji/SKILL.md"), hash: "bbbb".to_string() },
         RecordItem::File { path: p("/h/.claude/skills/ccwuji/SKILL.md"), hash: "cccc".to_string() },
     ];
@@ -167,10 +169,10 @@ fn a_mixed_record_keeps_record_order_for_items() {
     assert_eq!(
         plan_uninstall(&record, &states, Path::new("/h")),
         UninstallPlan {
-            remove: vec![p("/h/.local/bin/ccwuji")],
+            remove: vec![p(&bin())],
             dirs: vec![p("/h/.local/bin")],
             items: vec![
-                item("removed", "/h/.local/bin/ccwuji", ""),
+                item("removed", &bin(), ""),
                 item("gone", "/h/.agents/skills/ccwuji/SKILL.md", ""),
                 item("left", "/h/.claude/skills/ccwuji/SKILL.md", "changed since install"),
             ],
@@ -219,7 +221,7 @@ fn entries_off_the_map_are_skipped_and_named_whatever_their_state() {
 fn an_off_map_entry_does_not_stop_the_on_map_ones() {
     let record = [
         RecordItem::File { path: p("/h/notes.txt"), hash: "aaaa".to_string() },
-        RecordItem::File { path: p("/h/.local/bin/ccwuji"), hash: "aaaa".to_string() },
+        RecordItem::File { path: p(&bin()), hash: "aaaa".to_string() },
         RecordItem::Dir { path: p("/h/keep") },
         RecordItem::Dir { path: p("/h/.local/bin") },
     ];
@@ -232,11 +234,11 @@ fn an_off_map_entry_does_not_stop_the_on_map_ones() {
     assert_eq!(
         plan_uninstall(&record, &states, Path::new("/h")),
         UninstallPlan {
-            remove: vec![p("/h/.local/bin/ccwuji")],
+            remove: vec![p(&bin())],
             dirs: vec![p("/h/.local/bin")],
             items: vec![
                 item("skipped", "/h/notes.txt", "not a path install places"),
-                item("removed", "/h/.local/bin/ccwuji", ""),
+                item("removed", &bin(), ""),
                 item("skipped", "/h/keep", "not a path install places"),
             ],
         }

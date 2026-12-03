@@ -1,15 +1,12 @@
-//! install_in: `ccwuji install` against a given environment: reads, plans, then writes and records.
-//! Every refusal comes before the first write: an unreadable record, the harness choice (--target, the picker),
-//! the plan's refusals (placement, skills), and a path the record cannot hold (the record's own path
-//! included). A plan with no step writes nothing at all. Otherwise the first write is the record's folder: if it
-//! cannot be made, the folders made for it are removed again and nothing is placed. Then the steps are applied. When
-//! a step failed before any step applied, the folders made for the record are removed again and no record is
-//! written, so the record is unchanged. Otherwise, whenever any folder was made or any step applied, the record is
-//! written last, also after a step failed, so uninstall can still find what was placed. A step's failure then
-//! names each recorded path (apply_failure): a
-//! repeat finishes the install, or `ccwuji uninstall` removes them. Apart from folders the failure path could not
-//! remove (named in its report), anything left unrecorded is only when writing the record itself fails; that
-//! failure lists each such path.
+//! install_in: `ccwuji install` against a given environment. Every refusal comes before the first write: a file
+//! where the record's folder must be (checked first, so every platform refuses alike), an unreadable record, the
+//! harness choice (--target, the picker), the plan's refusals (placement, skills), a file where a step's folder must
+//! be, and a path the record cannot hold (its own included). A plan with no step writes nothing. Else the record's
+//! folder is made (if it cannot be, those made for it are removed, nothing placed), then the steps are applied. If a
+//! step failed before any applied, the made folders are removed again and no record is written. Otherwise, if any
+//! folder was made or step applied, the record is written last, even after a failed step, so uninstall finds it all;
+//! the failure names each recorded path (apply_failure): a repeat finishes, or `ccwuji uninstall` removes them.
+//! Only a failed record write leaves paths unrecorded (it lists them), besides folders a failure left (each named).
 //! No sibling test: it touches the disk; the install integration tests in install/integration/ cover it.
 
 use std::fs;
@@ -20,9 +17,10 @@ use crate::home::HOME_VAR;
 use crate::report::{failure_report, ExitCode, Report};
 
 use super::{
-    apply_failure, apply_install, choose_harnesses, encode_record, install_paths_for, install_report, make_dirs,
-    merge_record, placement_skip, plan_install, random_token, read_install_facts, read_record, step_record,
-    write_record, InstallEnv, InstallFacts, InstallOptions, InstallPaths, InstallPlan, RecordItem,
+    apply_failure, apply_install, choose_harnesses, encode_record, file_in_the_way_refusal, install_paths_for,
+    install_report, make_dirs, merge_record, placement_skip, plan_install, random_token, read_install_facts,
+    read_record, step_record, write_record, InstallEnv, InstallFacts, InstallOptions, InstallPaths, InstallPlan,
+    RecordItem,
 };
 
 /// The report: a refusal (exit 3) or usage report (exit 2) before anything is written, a failure (exit 5) when the
@@ -31,6 +29,11 @@ use super::{
 /// prefix that cannot be canonicalized is taken as given), so a prefix reached through a symlink still counts.
 pub fn install_in(env: &InstallEnv, options: &InstallOptions, ask: &mut dyn FnMut(&str) -> Option<String>) -> Report {
     let paths = install_paths_for(&env.home);
+    // A link to a folder counts as a folder; no io error kind is read, as those differ by platform.
+    let on_disk = |p: &Path| fs::symlink_metadata(p).ok().map(|_| p.is_dir());
+    if let Some(report) = file_in_the_way_refusal(&paths.state_dir, &[], &on_disk) {
+        return report;
+    }
     let old = match read_record(&paths.record) {
         Ok(old) => old.unwrap_or_default(),
         Err(reason) => return refusal(reason, format!("fix or remove {}", paths.record.display())),
@@ -45,6 +48,9 @@ pub fn install_in(env: &InstallEnv, options: &InstallOptions, ask: &mut dyn FnMu
         Ok(plan) => plan,
         Err(report) => return report,
     };
+    if let Some(report) = file_in_the_way_refusal(&paths.state_dir, &plan.steps, &on_disk) {
+        return report;
+    }
     let hash = facts.this_hash.clone().unwrap_or_default();
     let records: Vec<_> = plan.steps.iter().map(|step| step_record(step, &hash)).collect();
     // The record's path holds the state folders' paths too, so it stands for every Dir item install may add for them.

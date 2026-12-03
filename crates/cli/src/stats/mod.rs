@@ -10,6 +10,8 @@ mod zone_counts;
 #[cfg(test)]
 mod count_need_stats_tests;
 #[cfg(test)]
+mod run_stats_tests;
+#[cfg(test)]
 mod stats_report_tests;
 #[cfg(test)]
 mod stats_zone_arg_tests;

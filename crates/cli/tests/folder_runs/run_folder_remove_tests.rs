@@ -29,7 +29,7 @@ fn snap() -> String {
 
 struct Fixture {
     repo: TestRepo,
-    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
     tmp: OwnDir,
     git: Git,
     common: PathBuf,
@@ -101,6 +101,7 @@ fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
+        .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-remove-test").stdin(Stdio::null());
     command
 }

@@ -21,7 +21,7 @@ const REQUEST: &str = "refs/heads/req/core/task";
 
 struct Fixture {
     repo: TestRepo,
-    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
     tmp: OwnDir,
     git: Git,
     common: PathBuf,
@@ -93,6 +93,7 @@ fn command(root: &Path, tmp: &Path, cwd: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     command.current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", tmp)
+        .env("TMP", tmp).env("TEMP", tmp)
         .env("CODETEAM_SESSION", "folder-request-test").stdin(Stdio::null());
     command
 }
@@ -144,14 +145,35 @@ fn assert_build_output(output: &Output, expected: &str) {
     assert!(stdout.ends_with(&format!(",\"build_output\":{expected}}}\n")), "{stdout}");
 }
 
-/// The target dir's outcome and the lines it adds: copied on Windows, which has no copy-on-write clone (SPEC-platforms,
-/// On Windows 1), shared with no line elsewhere.
+/// The target dir's `build_output` object: its outcome, then its why when it has one.
+fn target_json() -> String {
+    match TARGET_OUTCOME {
+        (outcome, None, _) => format!(r#"{{"dir":"target","outcome":"{outcome}"}}"#),
+        (outcome, Some(why), _) => format!(r#"{{"dir":"target","outcome":"{outcome}","why":"{why}"}}"#),
+    }
+}
+
+/// Whether the request folder holds a target dir after the target outcome: shared and copied make one; refused makes
+/// none.
+fn target_made() -> bool {
+    TARGET_OUTCOME.0 != "refused"
+}
+
+/// The target dir's outcome, its why, and the lines it adds (SPEC-folders): shared with no line on macOS; copied on
+/// Windows, which has no copy-on-write clone; refused everywhere else, Linux among them, since clonefile(2) is macOS
+/// only, with nothing copied.
+#[cfg(target_os = "macos")]
+const TARGET_OUTCOME: (&str, Option<&str>, &[&str]) = ("shared", None, &[]);
 #[cfg(windows)]
-const TARGET_OUTCOME: (&str, &[&str]) = ("copied", &[
+const TARGET_OUTCOME: (&str, Option<&str>, &[&str]) = ("copied", None, &[
     "build dir target not shared: copied, since Windows has no copy-on-write clone, so it takes its full size on disk",
 ]);
-#[cfg(not(windows))]
-const TARGET_OUTCOME: (&str, &[&str]) = ("shared", &[]);
+#[cfg(not(any(target_os = "macos", windows)))]
+const TARGET_OUTCOME: (&str, Option<&str>, &[&str]) = (
+    "refused",
+    Some("clonefile(2) is macOS only; nothing copied"),
+    &["build dir target not shared: clonefile(2) is macOS only; nothing copied"],
+);
 
 fn built_target(zone: &Path) {
     fs::create_dir_all(zone.join("target/nested")).unwrap();
@@ -215,12 +237,16 @@ fn request_folder_build_output_shared() {
     built_target(&zone);
     let made = fx.request();
     let report = crate::json::check(made.clone(), "folder", 0, "made");
-    let (outcome, extra) = TARGET_OUTCOME;
-    assert_eq!(report.strings("lines").len(), 3 + extra.len());
-    assert_build_output(&made, &format!(r#"[{{"dir":"target","outcome":"{outcome}"}}]"#));
+    let (_, _, extra) = TARGET_OUTCOME;
+    assert_eq!(&report.strings("lines")[3..], extra);
+    assert_build_output(&made, &format!("[{}]", target_json()));
     let source = zone.join("target");
     let dest = fx.path.join("target");
     assert_eq!(files(&source), ["nested/output", "object"]);
+    if !target_made() {
+        assert!(!dest.exists());
+        return;
+    }
     assert_eq!(files(&dest), files(&source));
     for file in files(&source) {
         assert_eq!(fs::read(dest.join(&file)).unwrap(), fs::read(source.join(&file)).unwrap());
@@ -234,11 +260,12 @@ fn request_folder_build_output_absent() {
     built_target(&zone);
     let made = fx.request();
     let report = crate::json::check(made.clone(), "folder", 0, "made");
-    let (outcome, extra) = TARGET_OUTCOME;
+    let (_, _, extra) = TARGET_OUTCOME;
     let mut expected: Vec<&str> = extra.to_vec();
     expected.push("build dir build not shared: the zone folder has none");
     assert_eq!(&report.strings("lines")[3..], expected);
-    assert_build_output(&made, &format!(r#"[{{"dir":"target","outcome":"{outcome}"}},{{"dir":"build","outcome":"absent"}}]"#));
+    assert_build_output(&made, &format!(r#"[{},{{"dir":"build","outcome":"absent"}}]"#, target_json()));
+    assert_eq!(fx.path.join("target").exists(), target_made());
     assert!(!fx.path.join("build").exists());
 }
 
@@ -249,7 +276,10 @@ fn request_folder_build_output_kept_on_repeat() {
     built_target(&zone);
     let first = fx.request();
     assert_eq!(first.status.code(), Some(0), "{}", text(&first));
-    assert!(fx.path.join("target/object").exists(), "first request did not share target");
+    assert_eq!(fx.path.join("target/object").exists(), target_made(), "{}", text(&first));
+    // Kept is decided before any clone, so a folder that has its own target keeps it on every platform, Linux
+    // included, where the first request made none.
+    fs::create_dir_all(fx.path.join("target")).unwrap();
     fs::write(fx.path.join("target/object"), b"request changes").unwrap();
     let made = fx.request();
     let report = crate::json::check(made.clone(), "folder", 0, "made");

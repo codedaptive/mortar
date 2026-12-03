@@ -168,7 +168,8 @@ impl Legacy {
         c.current_dir(cwd).env_clear().envs(CHILD_ENV)
             .env("PATH", path_with_first(Path::new(env!("CARGO_BIN_EXE_ccwuji")).parent().unwrap()))
             .env("HOME", &self._owned.0).env("USERPROFILE", &self._owned.0)
-            .env("TMPDIR", &self.tmp.0).env("CODETEAM_SESSION", "rename-rit")
+            .env("TMPDIR", &self.tmp.0)
+            .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0).env("CODETEAM_SESSION", "rename-rit")
             .args(words).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         c
     }
