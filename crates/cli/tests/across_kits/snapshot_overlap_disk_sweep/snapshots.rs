@@ -11,7 +11,7 @@ fn sparse_request_snapshot_formats_keeps_omitted_paths_excludes_builds_caps_new_
     assert!(!path.join("sub").exists());
     let mut config = w.s.f.init_args.clone(); config.build_dirs = vec!["target/".into()]; config.cap_bytes = 8;
     config.formatter = Some(crate::support::FormatterConfig {
-        command: vec!["/bin/sh".into(), "-c".into(), "printf 'formatted\\n' > src/file".into()], timeout_seconds: 30,
+        command: vec!["sh".into(), "-c".into(), "printf 'formatted\\n' > src/file".into()], timeout_seconds: 30,
     });
     w.s.f.configure(&config); write(&path, "src/file", b"raw\n"); write(&path, "src/large", b"123456789");
     write(&path, "target/output", b"build stays\n");

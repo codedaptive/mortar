@@ -56,8 +56,14 @@ binary; the decision is a pure function in land.
 - Evidence (10-evidence.md, ADR 0031): a line moving the origin branch, in either hook, to a commit that is not
   an ancestor of its old value is refused unless the rule's `publish` names are recorded for that commit, even
   under WUJI_OP; with no rule in the config it is refused too. A line on a ref under `refs/wuji/evidence/` is
-  allowed only as a creation (old all-zero) under WUJI_OP; every other move of one is refused. guard_decide gets
-  the rule and the evidence names recorded for each new value from its caller, so it stays pure.
+  allowed only as a creation (old all-zero) under WUJI_OP; every other move of one is refused.
+- How: `guard_decide_with_evidence(hook, input, refs, op_moves, rule: Option<&EvidenceRule>, evidence:
+  &[OriginEvidence]) -> GuardVerdict` runs guard_decide first, and a refusal there stands; then it applies the
+  evidence lines above. It stays pure: the caller reads the facts with `read_guard_evidence(git, hook, input,
+  refs) -> Result<Vec<OriginEvidence>, GitError>`, one `OriginEvidence {old, new, backward, names}` per origin line,
+  `backward` being whether `new` is an ancestor of `old` (a failed ancestor read counts as not backward, so the
+  rule applies) and `names` the names of `new`'s readable records. An origin line with no fact of its own is
+  refused (fail closed). The cli's guard-hook calls only these two.
 - Refusal text: why (only Wuji moves <ref>), who owns it (the landing surface), what to do (`ccwuji join`, or
   ask for a landing). Exit non-zero, so git aborts the transaction or the push.
 - So a direct `git update-ref`, `git commit` on those branches, and `git push` to them are each refused, and
