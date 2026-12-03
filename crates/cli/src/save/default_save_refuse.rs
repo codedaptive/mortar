@@ -4,9 +4,9 @@
 
 /// SPEC-cli 02's default list in its order: secrets first, then build output snapshot does not already leave out.
 /// Each pattern here is matched against the whole path from the folder top, and reaches into subfolders only
-/// through a leading `**/` or a trailing `/**` (not .gitignore's reading). The list is read in order, a leading `!`
-/// negates, and the last pattern that matches decides, so the two `!` lines let the example and sample env files
-/// through.
+/// through `**` (a leading `**/`, a `/**/` or a trailing `/**`; not .gitignore's reading). The list is read in
+/// order, a leading `!` negates, and the last pattern that matches decides, so the two `!` lines let the example and
+/// sample env files through.
 pub const DEFAULT_SAVE_REFUSE: [&str; 26] = [
     "**/.env",
     "**/.env.*",

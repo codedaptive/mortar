@@ -1,6 +1,6 @@
 //! save_rule_for: allowed is the record's work-order paths then its needed paths, named is as given, and refuse is
-//! the config's list as given or, unset, SPEC-cli 02's default list (DEFAULT_SAVE_REFUSE) written out here in its
-//! order. Unit tests: FolderRecord and SaveRule are bare types.
+//! the config's list as given or, unset, DEFAULT_SAVE_REFUSE (default_save_refuse_tests checks it against SPEC-cli
+//! 02's list). Unit tests: FolderRecord and SaveRule are bare types.
 
 use std::path::PathBuf;
 
@@ -9,6 +9,7 @@ use gitio::Oid;
 use snapshot::SaveRule;
 
 use super::save_rule_for;
+use super::DEFAULT_SAVE_REFUSE;
 
 fn record(work_order: &[&str], needed: &[&str]) -> FolderRecord {
     FolderRecord {
@@ -30,14 +31,6 @@ fn texts(list: &[&str]) -> Vec<String> {
     list.iter().map(|text| text.to_string()).collect()
 }
 
-/// SPEC-cli 02's default list, in its order.
-const DEFAULTS: [&str; 26] = [
-    "**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "**/*.pem", "**/*.key", "**/*.p12", "**/*.pfx",
-    "**/*.keystore", "**/id_rsa", "**/id_dsa", "**/id_ecdsa", "**/id_ed25519", "**/.netrc", "**/.npmrc", "**/.pypirc",
-    "**/credentials.json", "**/*.o", "**/*.a", "**/*.so", "**/*.dylib", "**/*.dll", "**/*.exe", "**/*.class",
-    "**/*.pyc", "**/__pycache__/**",
-];
-
 #[test]
 fn the_rule_is_the_records_paths_the_named_paths_and_the_refuse_list() {
     let configured = texts(&["**/*.txt", "!keep.txt"]);
@@ -47,7 +40,7 @@ fn the_rule_is_the_records_paths_the_named_paths_and_the_refuse_list() {
             record(&["src", "docs/a.md"], &["sub"]),
             None,
             paths(&["new-root"]),
-            SaveRule { allowed: paths(&["src", "docs/a.md", "sub"]), named: paths(&["new-root"]), refuse: texts(&DEFAULTS) },
+            SaveRule { allowed: paths(&["src", "docs/a.md", "sub"]), named: paths(&["new-root"]), refuse: texts(&DEFAULT_SAVE_REFUSE) },
         ),
         (
             "a configured list replaces the defaults",
