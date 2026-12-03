@@ -1,5 +1,5 @@
 //! Save rules and saved paths through real snapshots, commits and op logs.
-use crate::support::{blob, run, write, Fixture};
+use crate::support::{blob, run, tree_names, write, Fixture};
 use oplog::read_op_log;
 use snapshot::{
     save, save_from_snapshot, snapshot_folder, RefusedPath, SaveError, SaveRule, SavedChange, SavedPath,
@@ -137,4 +137,41 @@ fn refused_snapshot_takes_precedence_over_a_moved_branch() {
         other => panic!("expected PathsRefused before BranchMoved, got {other:?}"),
     }
     assert_eq!(f.git.rev_parse("HEAD").unwrap(), Some(foreign));
+}
+
+#[test]
+fn sparse_folder_refuses_a_new_file_outside_the_cone_and_keeps_it_in_the_snapshot() {
+    let f = Fixture::new(&[("keep/base", b"in cone\n"), ("outside/hidden", b"hidden original\n")]);
+    let folder = f.repo.path.join("sparse-folder");
+    f.git.worktree_add(&folder, &f.head, Some("request-branch")).unwrap();
+    f.git.sparse_set(&folder, &["keep".into()]).unwrap();
+    let git = gitio::Git::new(&folder);
+    assert!(!folder.join("outside").exists());
+    write(&folder, "outside/new", b"outside work\n");
+    let index_path = run(&git, &["rev-parse", "--path-format=absolute", "--git-path", "index"]);
+    let index_path = PathBuf::from(std::str::from_utf8(&index_path).unwrap().trim_end());
+    let index_before = fs::read(&index_path).unwrap();
+    let stage_before = run(&git, &["ls-files", "--stage"]);
+    let records_before = read_op_log(&f.common).unwrap().records.len();
+    let rule = SaveRule { allowed: vec!["keep".into()], ..SaveRule::default() };
+
+    match save(&folder, &f.target, "Refuse outside the cone", &[], DEFAULT_SIZE_CAP, &rule).unwrap_err() {
+        SaveError::PathsRefused { paths } => assert_eq!(paths, vec![
+            RefusedPath { path: "outside/new".into(), why: "outside the request's paths".into() },
+        ]),
+        other => panic!("expected PathsRefused, got {other:?}"),
+    }
+    assert_eq!(git.read_ref("refs/heads/request-branch").unwrap(), Some(f.head.clone()));
+    assert_eq!(git.rev_parse("HEAD").unwrap(), Some(f.head.clone()));
+    assert_eq!(fs::read(&index_path).unwrap(), index_before);
+    assert_eq!(run(&git, &["ls-files", "--stage"]), stage_before);
+    let records = read_op_log(&f.common).unwrap().records;
+    assert_eq!(records.len(), records_before + 2);
+    assert!(records[records_before..].iter().all(|record| record.kind == "snapshot"));
+    let snap = f.git.read_ref(&f.refname).unwrap().unwrap();
+    let tree = f.git.commit_info(&snap).unwrap().tree;
+    assert_eq!(blob(&git, &tree, "outside/new"), b"outside work\n");
+    assert_eq!(tree_names(&git, &tree), ["keep/base", "outside/hidden", "outside/new", "root.txt"]);
+    assert_eq!(fs::read(folder.join("outside/new")).unwrap(), b"outside work\n");
+    assert!(!folder.join("outside/hidden").exists());
 }
