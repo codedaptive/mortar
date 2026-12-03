@@ -4,6 +4,15 @@ use testkit::{raw_git, RawGitOpts};
 use testkit::{path_with_first, write_git_path_shim};
 
 #[test]
+fn resolve_reports_the_unwritable_join_state_temp_path() {
+    let r = Paused::new("none");
+    let temp = r.f.repo.path.join(".git/wuji-join.json.tmp");
+    fs::create_dir(&temp).unwrap();
+    let result = r.resolve(&r.caller_tree());
+    assert!(matches!(&result, Err(JoinRunError::StateWrite { path, .. }) if path == &temp), "{result:?}");
+}
+
+#[test]
 fn real_state_encoding_and_decoding_round_trip_escaped_unicode_and_control_paths_through_resolve() {
     // Port of the extracted codec roundtrip through PUBLIC join writes/resolve reads, for reachable real states.
     let controls: String = (1u32..0x20).map(|c| char::from_u32(c).unwrap()).collect();

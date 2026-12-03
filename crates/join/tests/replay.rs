@@ -288,14 +288,14 @@ impl Fixture {
         }
         oid(&raw_git(&self.repo.path, &["write-tree"], &opts).stdout)
     }
-    /// A commit of `tree` on `parents` by `author`, committed as `Mortar Test <test@example.invalid>` (TestRepo's identity) at a fixed date.
+    /// A commit of `tree` on `parents` by `author`, committed as `Wuji Test <test@example.invalid>` (TestRepo's identity) at a fixed date.
     fn commit(&self, tree: &Oid, parents: &[Oid], message: &str, author: &Person) -> Oid {
         let mut args = vec!["commit-tree", tree.as_str()];
         for parent in parents { args.extend(["-p", parent.as_str()]); }
         let env = [
             ("GIT_AUTHOR_NAME", author.name.as_str()), ("GIT_AUTHOR_EMAIL", author.email.as_str()),
             ("GIT_AUTHOR_DATE", author.date.as_deref().unwrap()),
-            ("GIT_COMMITTER_NAME", "Mortar Test"), ("GIT_COMMITTER_EMAIL", "test@example.invalid"),
+            ("GIT_COMMITTER_NAME", "Wuji Test"), ("GIT_COMMITTER_EMAIL", "test@example.invalid"),
             ("GIT_COMMITTER_DATE", "1700000999 +0000"),
         ];
         let opts = RawGitOpts {
