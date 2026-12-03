@@ -9,8 +9,8 @@ impl Git {
     /// runs: an empty or option-like remote, a ref name not under `refs/` or holding `:`, `*` or `^`, a ref named
     /// twice, and a delete whose lease is not At ("a delete needs At"). A push git refused before sending any ref (a
     /// local pre-push hook, a remote it could not reach) is an error carrying git's stderr and exit code. The same as
-    /// push_labelled with no label.
+    /// push_labelled with no label, not atomic.
     pub fn push(&self, remote: &str, refs: &[PushRef]) -> Result<Vec<PushOutcome>, GitError> {
-        self.push_labelled(remote, refs, None)
+        self.push_labelled(remote, refs, None, false)
     }
 }
