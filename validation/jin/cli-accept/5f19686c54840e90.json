@@ -53,10 +53,10 @@
     "level": "validation"
   },
   "code": {
-    "after": "0640f9cba7000f2976c2767ec73d235ebe8faf57ce8f76dd2b4c34e5fe52fda8",
-    "before": "0640f9cba7000f2976c2767ec73d235ebe8faf57ce8f76dd2b4c34e5fe52fda8",
+    "after": "a9457489b2460506fb2707f8af2384b3bb4509c379d30623668ac73bb98df10d",
+    "before": "a9457489b2460506fb2707f8af2384b3bb4509c379d30623668ac73bb98df10d",
     "clean": true,
-    "commit": "96a2acf091ede289c236aae021e9dbc95f7856be",
+    "commit": "f866600bf113bba7cdd6730d25307e9d0343d92d",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
@@ -2691,7 +2691,7 @@
       "crates/oplog/src/apply/guard_removal_ops.rs": "c874df83914ab0f125e1369fd041e7aa7b80b75d34bcc0eea94aeb196b8ccb7b",
       "crates/oplog/src/apply/guard_removal_ops_tests.rs": "884aa8a5c970c82bb084626cb58ead6b661c03a04929538957b97411335a845e",
       "crates/oplog/src/apply/held_lock_error.rs": "b0683c9f9c885aa7e7a7dfcfa7809fb45d7fa76e0dc42f948d2955ee62ff7152",
-      "crates/oplog/src/apply/mod.rs": "0a6345db37abfd76247abe6b84ba24081f515e64283e2b4e118635a544f6da67",
+      "crates/oplog/src/apply/mod.rs": "7a59cedeaac25068c5c15edf48c3685f70146acedb25031dc56f3afb8e7bc47b",
       "crates/oplog/src/apply/new_op_id.rs": "acbc12a352fdc4472fc57ee12252ec9c64c3088bff1a231a5e8fa6120dfe15ed",
       "crates/oplog/src/apply/op_id_from_parts.rs": "d3b4d53d0a3e20845dbf852eeb789668b04fab1ffe9cc40338dd8f1b1e294571",
       "crates/oplog/src/apply/op_id_from_parts_tests.rs": "3edee79dac664345e1873cc403210aef3796237782c95224d11c040e8617d81c",
@@ -2734,7 +2734,7 @@
       "crates/oplog/src/history/history_matches.rs": "ca5a7894d382c69f9c927d9e74ed9a0aa380fbce1d74c6042b45700feeb5b39e",
       "crates/oplog/src/history/history_matches_tests.rs": "abda58e7fbd9d5e923117bc8d6cbfd5377612040b0a84f99c136ff5ebee30020",
       "crates/oplog/src/history/mod.rs": "c2b0f2077cfd3139f94c207020ec3b4f381c7fd7e43923f3d2cd007fc8270f7d",
-      "crates/oplog/src/lib.rs": "1abce845727965d70cd8b8e93f60446de4265d4cf3cd2a1ded4568e94a46e73c",
+      "crates/oplog/src/lib.rs": "e4b94c76ec1fcb33271ec6387a32c03eedeb4ab9d77648551d959e918eda527e",
       "crates/oplog/src/locks/acquire_lock.rs": "f80f5f73608f96b73d04938d9d324a32eb84e8d77364e68040416933bdf1198b",
       "crates/oplog/src/locks/acquired_lock.rs": "464b23f661932b9dfe2bdba4ac7eef5039a487677ca69093e915daea53fb7e0a",
       "crates/oplog/src/locks/decide_lock_staleness.rs": "a49faf159a5b2d22508efa661edda5c2c5c01956a373d56ec4da7575f83923cc",
@@ -2799,14 +2799,14 @@
       "crates/oplog/src/recover/open_intents_tests.rs": "a4c98a8d116c4f757d79911d7760a37932a2025d1cdc3fcc8aea34d944ced408",
       "crates/oplog/src/recover/open_marked_intents.rs": "af410a0bad6b6efacbcc87088a7249f84494d6171d23ebb6acf31753406b7fcf",
       "crates/oplog/src/recover/recover.rs": "ce49ed58c0ec0ad9b4553dd8d539f80d6faf4d06371c802e2569f3c0bc0fc219",
-      "crates/oplog/src/recover/recover_kind.rs": "b96b213b6b0021766879495dee90f8d869cddcd41d5bd985c9502a01bd3af83d",
+      "crates/oplog/src/recover/recover_kind.rs": "d6b7a4d4db9aea08da6c3716ef338682c2f8a343c7c659ad82e41b2a2557fa59",
       "crates/oplog/src/recover/recoverable_intents.rs": "2a40d8176362b71ce01d3ae706ef28bfae818fb655a159ca4f8ab7f38f47600b",
       "crates/oplog/src/recover/recovery_close.rs": "23009e92918deda76db1ea1b69af6263e448356ff005f7ea79bc80d9f08a7d01",
       "crates/oplog/src/recover/recovery_close_tests.rs": "6c1c798bd8640a060cb13b49d006d0a4746ce82c054d9abe8aeda6863d51cccc",
       "crates/oplog/src/recover/recovery_close_valued.rs": "e040f3ba565335080c16cff1c87cadd9ea1d0c832a63b7df11a05c6fe30f0688",
       "crates/oplog/src/recover/recovery_close_valued_tests.rs": "ec3285c7142003deee8a7dbb24245da1c91dfb69ecde96505a99e60ab0ab2e00",
       "crates/oplog/src/recover/recovery_decision.rs": "7407aa9fa86d81c8d52fdc368c153490dbc81d1a70f7cef924d21f2dc13043c8",
-      "crates/oplog/src/recover/settle_intent.rs": "7e9487f3dddcae1027768c9d143343b6037343f8e323695481c7d68e773cfd35",
+      "crates/oplog/src/recover/settle_intent.rs": "a38ddfa307961b9070fc9aa0ef0af257d685cad102aaa71b587f9bf28671c51f",
       "crates/oplog/src/recover/settled_or_first_error.rs": "cede2d94782bbacd8b7971cfc314980025eb2cabf98c70cf855f71994031225c",
       "crates/oplog/src/recover/settled_or_first_error_tests.rs": "e73ae614220cff13c9f17e7398fa09c9c50a77673b12c5086ac822a32a6c582e",
       "crates/oplog/src/rename/decide_file_action.rs": "79c161587a99a64574899ebc909f19e1503a750af116763033f7e4481e8e7b40",
@@ -2816,7 +2816,7 @@
       "crates/oplog/src/rename/file_action.rs": "c1a3ce4008f6c40e6cbd46120266dddf462e0cde1668cddbec8be1a7e604bea1",
       "crates/oplog/src/rename/folder_action.rs": "a700f78b2065a2f56c9cd0860cabb6e0a7be41a849cc095e8a45f700b742f581",
       "crates/oplog/src/rename/folder_moved.rs": "faa77455f505f4f06d142e6716fb6bd2854995648d1948bd551f042f294ca8bb",
-      "crates/oplog/src/rename/mod.rs": "b1a26059e1731ffad471744d7f0300a32f6b2dda6d51750455a352f007364516",
+      "crates/oplog/src/rename/mod.rs": "7d22301c0d78367261dcdfa6df914dd1da8461edee5596663447393f194706b5",
       "crates/oplog/src/rename/move_old_files.rs": "44f1dfda306e9ab326cdff5c749920484f0e62e5a839632d03fef7416dc885ce",
       "crates/oplog/src/rename/move_old_refs.rs": "c881a030ce91452e4322da9d67d25e641104d23ac18db6f3003eb9bfa4646d7c",
       "crates/oplog/src/rename/move_store_folder.rs": "4c2b06b29fb920729a3048d422b7515f02a57c3dfedee2aab16725ac8283b538",
@@ -2836,7 +2836,8 @@
       "crates/oplog/src/rename/rename_lost_race_tests.rs": "238b2b2e357d34bb905284bbeaad8aaffc0c997b1d1502543ef0bf9305c581ca",
       "crates/oplog/src/rename/rename_ref_moves.rs": "539f9f1688364f8c30ca5048dd654d57638f496b7d27b875f566059091c56ac6",
       "crates/oplog/src/rename/rename_ref_moves_tests.rs": "d34ae56ee3420c092e3bdbe88fb41e520f5720d9127929d26ce6c30f204126db",
-      "crates/oplog/src/rename/rename_refs_kind.rs": "ab9640b4464ed39630ed00a92e253cf6f7962eb9761f9cb22f9af397189eb452",
+      "crates/oplog/src/rename/rename_refs_kind.rs": "93149346b04c43f04b4b6349986ec2cf29dc2308c3735b4e7d688430c757fc10",
+      "crates/oplog/src/rename/rename_refs_kind_tests.rs": "6ea84fce9fb986a874899fff36341f0bfcc3a96f7116977a2521b18974eef57d",
       "crates/oplog/src/rename/rename_refs_op.rs": "d5e7e4d655b2fee869666e9ed738ce4c523cb3538170f9e635a29019c6541952",
       "crates/oplog/src/rename/rename_refs_op_tests.rs": "b105a7a6d212a93b90d63cd5590533ad806c68e8dfb910099cc029288c56bc1a",
       "crates/oplog/src/rename/rename_refs_reason.rs": "de5c5348c9a620a42251e5d15a625b82043062525ef290b27e3ea0aa0225636f",
@@ -3253,10 +3254,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "b388de3c30bcf4cc",
+  "id": "5f19686c54840e90",
   "log": {
-    "chars": 1432,
-    "hash": "81d236e3343372dc233a97ece11bb3051ba11b9632cba706ff722cb1c3a4c665"
+    "chars": 1204,
+    "hash": "9fe0eb072abbc5c188543b7776ff2dc3cd71bf7aada16373d9078554749bf1f5"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -3266,7 +3267,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "31f6b0045d18b650a95c50f0aff223250da36f7105f152a908b7c06b4efd6821",
+  "signature": "b0e63e343c28c7ddc06bca89e12ffa80aa0114e61f34efb22f86c30a04ab0390",
   "tests": {
     "earlier_list": "7a68f2b5d74380ee",
     "failed": 0,
@@ -3277,11 +3278,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 120.56,
-    "cpu_seconds": 6.53,
+    "build_seconds": 85.0,
+    "cpu_seconds": 5.01,
     "load": null,
-    "started_ms": 1796307468184,
-    "wall_seconds": 212.793437416
+    "started_ms": 1796309506519,
+    "wall_seconds": 185.3710485
   },
   "tools": {
     "git": "2.56.0",
