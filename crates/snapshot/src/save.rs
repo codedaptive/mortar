@@ -22,8 +22,9 @@
 //!   tests/snapshot/forms_save.rs;
 //! - the saved list in path byte order, outside paths and refuse patterns refused with nothing written and the
 //!   snapshot kept, named paths passing both checks, a deleted refused pattern saved, an empty `allowed` passing a
-//!   root file, an unchanged save with no saved paths, PathsRefused over a moved branch, and a new file outside a
-//!   sparse folder's cone refused as outside with the snapshot ref holding it: tests/snapshot/save_rule_cases.rs.
+//!   root file, an unchanged save with no saved paths, PathsRefused over a moved branch, a new file outside a
+//!   sparse folder's cone refused as outside with the snapshot ref holding it, and such a file named in `named`
+//!   saved as Added and left on disk as it was: tests/snapshot/save_rule_cases.rs.
 //!
 //! Not yet covered by an integration test: IndexNotSet from an unchanged save, OpRepeated and ChangeId.
 
