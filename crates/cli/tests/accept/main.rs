@@ -1,7 +1,8 @@
 //! The acceptance drive (`make accept`): a black-box drive of the built binary, run as `ccwuji`, through its Done list,
 //! on throwaway repositories only, writing a plain-text report. The acceptance steps are ignored, so no unit, zone or
 //! repo integration run picks them up; `make accept` runs them. The unit tests of the drive's own pure pieces (no
-//! process, file, environment variable, clock or repository) are not ignored, so zone runs pick them up as unit tests.
+//! process, file, environment variable, clock or repository) are not ignored, so the cli-zone check (`--test accept`
+//! in jin.toml) runs them.
 
 mod agent;
 mod disk;

@@ -10,11 +10,15 @@ mod zone_counts;
 #[cfg(test)]
 mod count_need_stats_tests;
 #[cfg(test)]
+mod need_stats_tests;
+#[cfg(test)]
 mod run_stats_tests;
 #[cfg(test)]
 mod stats_report_tests;
 #[cfg(test)]
 mod stats_zone_arg_tests;
+#[cfg(test)]
+mod zone_counts_tests;
 
 pub(crate) use count_need_stats::count_need_stats;
 pub(crate) use need_stats::NeedStats;

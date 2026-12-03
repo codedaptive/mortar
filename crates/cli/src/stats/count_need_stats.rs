@@ -4,19 +4,19 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
-use folders::{NeedLog, NeedRecord};
-use oplog::{OpPhase, OpRecord};
+use folders::{requests_made, NeedLog, NeedRecord};
+use oplog::OpRecord;
 
 use super::{NeedStats, ZoneCounts};
 
 /// How many paths the report lists (SPEC-cli 05: the paths needed most, up to ten).
 const TOP_PATHS: usize = 10;
 
-/// For each zone in `zones`, in that order: its requests (SPEC-cli 05 stats row: each distinct `<zone>/<request>`
-/// whose `refs/heads/req/<zone>/<request>` branch the op log records being created, so a branch made again or a
-/// name reused counts once; the code reads that record as a done "folder-branch" op), its widenings, their gaps, and the distinct requests that needed a path. The total
-/// sums the zones listed; top_paths counts the listed zones' widenings per path, most first, ties by path, at most
-/// ten. Records of other zones are ignored; unreadable is the needs log's.
+/// For each zone in `zones`, in that order: its requests (SPEC-cli 05 stats row: folders' requests_made, the distinct
+/// `refs/heads/req/<zone>/<request>` branches the op log records being created, so a branch made again or a name
+/// reused counts once), its widenings, their gaps, and the distinct requests that needed a path. The total sums the
+/// zones listed; top_paths counts the listed zones' widenings per path, most first, ties by path, at most ten. Records
+/// of other zones are ignored; unreadable is the needs log's.
 pub fn count_need_stats(ops: &[OpRecord], log: &NeedLog, zones: &[String]) -> NeedStats {
     let mut stats = NeedStats { unreadable: count(log.unreadable), ..NeedStats::default() };
     let mut per_path: BTreeMap<&str, u64> = BTreeMap::new();
@@ -45,19 +45,6 @@ pub fn count_need_stats(ops: &[OpRecord], log: &NeedLog, zones: &[String]) -> Ne
     top.truncate(TOP_PATHS);
     stats.top_paths = top;
     stats
-}
-
-fn requests_made(ops: &[OpRecord], zone: &str) -> u64 {
-    let prefix = format!("refs/heads/req/{zone}/");
-    count(
-        ops.iter()
-            .filter(|op| op.phase == OpPhase::Done && op.kind == "folder-branch")
-            .flat_map(|op| op.moves.iter())
-            .filter(|refmove| refmove.old.is_none() && refmove.refname.starts_with(&prefix))
-            .map(|refmove| refmove.refname.as_str())
-            .collect::<BTreeSet<_>>()
-            .len(),
-    )
 }
 
 // A count past u64 cannot happen on a 64-bit or smaller usize; the cap keeps the conversion total without a cast.

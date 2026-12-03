@@ -1,9 +1,12 @@
 //! DEFAULT_SAVE_REFUSE: the save rule's patterns when the config sets no save_refuse (SPEC-cli 02, "What may be
-//! saved"). A bare const; save_rule_for_tests covers it.
+//! saved"). Tested by default_save_refuse_tests (against SPEC-cli 02's list);
+//! save_rule_for_tests reaches it through save_rule_for.
 
-/// SPEC-cli 02's default list in its order, read as .gitignore reads its lines (the last match decides, so the two
-/// `!` lines let the example and sample env files through): secrets first, then build output snapshot does not
-/// already leave out.
+/// SPEC-cli 02's default list in its order: secrets first, then build output snapshot does not already leave out.
+/// Each pattern here is matched against the whole path from the folder top, and reaches into subfolders only
+/// through a leading `**/` or a trailing `/**` (not .gitignore's reading). The list is read in order, a leading `!`
+/// negates, and the last pattern that matches decides, so the two `!` lines let the example and sample env files
+/// through.
 pub const DEFAULT_SAVE_REFUSE: [&str; 26] = [
     "**/.env",
     "**/.env.*",
