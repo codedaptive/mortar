@@ -1,4 +1,4 @@
-use ccvcslib::{VcsError, VcsFailure};
+use ccvcslib::{Stop, VcsError, VcsFailure};
 
 use crate::GitError;
 
@@ -6,6 +6,11 @@ use crate::GitError;
 fn is_unavailable_only_for_the_unavailable_conversion() {
     let cases = [
         ("unavailable", GitError::from(VcsError::Unavailable), true),
+        (
+            "stopped",
+            GitError::from(VcsError::Stopped { stop: Stop::DeadlinePassed, locks_left: Vec::new() }),
+            true,
+        ),
         ("not a working copy", GitError::from(VcsError::NotAWorkingCopy), false),
         (
             "same text with an exit code",

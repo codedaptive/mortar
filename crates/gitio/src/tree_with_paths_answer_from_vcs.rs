@@ -4,7 +4,7 @@
 use crate::{GitError, Oid, TreeWithPathsAnswerError, TreeWithPathsRefusal};
 use ccvcslib::{TreeWithPathsOutcome, VcsError};
 
-/// The starts of the messages ccvcslib v0.4.1 gives, with no exit status, when question 59 cannot use what git
+/// The starts of the messages ccvcslib v0.5.0 gives, with no exit status, when question 59 cannot use what git
 /// answered or refuses an id before git runs: "not a revision id" (check_full_revision_id.rs), "write-tree answered
 /// no tree id" (reply_tree_id.rs), "empty answer" (reply_error.rs, which reply_line.rs asks for an empty
 /// write-tree answer), "ls-tree record" (parse_tree_entry.rs, ls_tree_record_bytes.rs) and "temporary index"
