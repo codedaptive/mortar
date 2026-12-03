@@ -34,7 +34,8 @@ pub fn backup(git: &Git, refs: &LandRefs, actor: &str) -> Result<Backup, BackupE
     let intent = intent_record(&op);
     append_op_record(&common, &intent).map_err(BackupError::Oplog)?;
     let push_refs: Vec<PushRef> = plan.push.iter().map(|(_, push_ref)| push_ref.clone()).collect();
-    match git.push_labelled(&refs.remote, &push_refs, Some(&op_label(&op.op_id))) {
+    // Not atomic: each backup ref is leased on its own, and a refused one is reported while the others still move.
+    match git.push_labelled(&refs.remote, &push_refs, Some(&op_label(&op.op_id)), false) {
         Ok(outcomes) => {
             let done = close_record(&intent, OpPhase::Done, OpResult::Moved, unix_now());
             append_op_record(&common, &done).map_err(BackupError::Oplog)?;

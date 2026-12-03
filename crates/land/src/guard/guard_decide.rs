@@ -3,10 +3,16 @@
 use gitio::Oid;
 use oplog::RefMove;
 
+use super::guard_owner::GUARD_OWNER;
+use super::guarded_push::guarded_push;
+use super::hook_value::HookValue;
+use super::intended::intended;
+use super::is_zero::is_zero;
+use super::read_line::read_line;
+use super::read_value::read_value;
 use super::{GuardHook, GuardVerdict};
 use crate::LandRefs;
 
-const OWNER: &str = "the landing surface: ccwuji land and ccwuji publish";
 const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing";
 
 /// Decides one hook run from its stdin `input`. `op_moves` is the moves of the open intent MORTAR_OP names, None
@@ -24,6 +30,9 @@ const NEXT: &str = "bring your work in with `ccwuji join`, or ask for a landing"
 /// someone working round it). A push by that name is decided without the URLs. A push under another name when the
 /// caller could not read those URLs (`push_urls` None) is refused whole, unread: the guard cannot tell where it
 /// goes, so it fails closed, as it does on input it cannot read.
+///
+/// It does not check evidence; guard_decide_with_evidence does, after it. It is
+/// removed when cli switches to the checked entry (WO-land-10 follow-up).
 pub fn guard_decide(hook: &GuardHook, input: &str, refs: &LandRefs, op_moves: Option<&[RefMove]>) -> GuardVerdict {
     let guarded = [format!("refs/heads/{}", refs.origin_branch), format!("refs/heads/{}", refs.integration_branch)];
     let moves = op_moves.unwrap_or_default();
@@ -35,17 +44,21 @@ pub fn guard_decide(hook: &GuardHook, input: &str, refs: &LandRefs, op_moves: Op
         GuardHook::ReferenceTransaction { state } if state == "prepared" => {
             lines().find_map(|line| transaction_refusal(line, &guarded, moves))
         }
-        GuardHook::PrePush { remote, .. } if *remote == refs.remote => push_lines(),
-        GuardHook::PrePush { url, push_urls: Some(urls), .. } => urls.contains(url).then(push_lines).flatten(),
-        GuardHook::PrePush { url, push_urls: None, .. } => Some(format!(
-            "cannot read {0}'s push URLs, so the guard cannot tell whether the push to {url} is to {0}",
-            refs.remote
-        )),
+        GuardHook::PrePush { remote, url, push_urls } => {
+            match guarded_push(remote, url, push_urls.as_deref(), &refs.remote) {
+                Some(true) => push_lines(),
+                Some(false) => None,
+                None => Some(format!(
+                    "cannot read {0}'s push URLs, so the guard cannot tell whether the push to {url} is to {0}",
+                    refs.remote
+                )),
+            }
+        }
         _ => None,
     };
     match why {
         None => GuardVerdict::Allow,
-        Some(why) => GuardVerdict::Refuse { why, owner: OWNER.to_string(), next: NEXT.to_string() },
+        Some(why) => GuardVerdict::Refuse { why, owner: GUARD_OWNER.to_string(), next: NEXT.to_string() },
     }
 }
 
@@ -62,28 +75,13 @@ fn transaction_refusal(line: &str, guarded: &[String], moves: &[RefMove]) -> Opt
         return None;
     }
     let refused = Some(format!("only Wuji moves {refname}"));
-    let (Value::Oid(old), Value::Oid(new)) = (old, new) else {
+    let (HookValue::Oid(old), HookValue::Oid(new)) = (old, new) else {
         return refused;
     };
     if (old == new && !is_zero(&old)) || intended(moves, refname, old, new) {
         return None;
     }
     refused
-}
-
-/// One side of a reference-transaction line.
-enum Value {
-    Oid(Oid),
-    /// `ref:<target>`; the target is not kept, since no intent can list a symbolic move.
-    Symbolic,
-}
-
-/// An oid, or `ref:` with a non-empty target; anything else is unreadable.
-fn read_value(field: &str) -> Option<Value> {
-    match field.strip_prefix("ref:") {
-        Some(target) => (!target.is_empty()).then_some(Value::Symbolic),
-        None => Oid::parse(field).ok().map(Value::Oid),
-    }
 }
 
 /// A pre-push line, `<local ref> SP <local oid> SP <remote ref> SP <remote oid>`; the remote ref is the one moved,
@@ -100,24 +98,6 @@ fn push_refusal(line: &str, remote: &str, guarded: &[String], moves: &[RefMove])
         return None;
     }
     Some(format!("only Wuji pushes {remote_ref} to {remote}"))
-}
-
-/// Exactly N space-separated, non-empty fields; anything else is unreadable.
-fn read_line<const N: usize>(line: &str) -> Option<[&str; N]> {
-    let fields: [&str; N] = line.split(' ').collect::<Vec<_>>().try_into().ok()?;
-    fields.iter().all(|f| !f.is_empty()).then_some(fields)
-}
-
-/// Whether the intent lists exactly this move. Git writes an all-zero old for a ref that does not exist yet, which
-/// a RefMove says with `old: None`; an all-zero new is a deletion and must match the intent's zero `new`.
-fn intended(moves: &[RefMove], refname: &str, old: Oid, new: Oid) -> bool {
-    let old = (!is_zero(&old)).then_some(old);
-    moves.iter().any(|m| m.refname == refname && m.old == old && m.new == new)
-}
-
-/// Whether git wrote the all-zero oid: no ref on that side.
-fn is_zero(oid: &Oid) -> bool {
-    oid.as_str().bytes().all(|b| b == b'0')
 }
 
 /// A line the guard cannot read is refused: it cannot tell what the line moves, so it fails closed.
