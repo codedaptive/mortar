@@ -197,6 +197,7 @@ rename::rename_error_source_tests::io_lock_and_oplog_expose_their_inner_error
 rename::rename_error_source_tests::the_folder_refusals_have_no_source
 rename::rename_lost_race_tests::only_old_gone_and_new_there_is_a_lost_race
 rename::rename_ref_moves_tests::each_ref_plans_a_create_then_a_delete
+rename::rename_refs_kind_tests::the_refs_step_kind_is_rename_refs
 rename::rename_refs_op_tests::the_op_carries_the_moves_and_a_key_from_the_old_refs
 rename::renamed_ref_name_tests::each_name_maps_to_its_new_name
 secret-04d1b4d497a59f68
