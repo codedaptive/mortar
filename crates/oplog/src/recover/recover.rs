@@ -27,30 +27,15 @@ use std::path::Path;
 
 use gitio::Git;
 
-use super::{decide_recovery, recoverable_intents, recovery_close_valued, settled_or_first_error};
-use crate::store::{
-    append_valued_record, read_marked_log, read_ref_value, unix_now, OpRecord, OplogError, ValuedRecord,
-};
+use super::{recoverable_intents, settle_intent, settled_or_first_error};
+use crate::store::{read_marked_log, OpRecord, OplogError};
 
 /// The closing records appended, in log order; after settling every other intent, the first error met.
 /// Intents marked with a remote are skipped.
 pub fn recover(git: &Git, common: &Path) -> Result<Vec<OpRecord>, OplogError> {
     let results = recoverable_intents(&read_marked_log(common)?.records)
         .iter()
-        .map(|intent| settle(git, common, intent))
+        .map(|intent| settle_intent(git, common, intent))
         .collect();
     settled_or_first_error(results)
-}
-
-/// Reads each move's ref, closes the intent by the decision with its values and appends the record.
-fn settle(git: &Git, common: &Path, intent: &ValuedRecord) -> Result<OpRecord, OplogError> {
-    let refs = intent
-        .record
-        .moves
-        .iter()
-        .map(|m| Ok((m.clone(), read_ref_value(git, &m.refname)?)))
-        .collect::<Result<Vec<_>, OplogError>>()?;
-    let closing = recovery_close_valued(intent, decide_recovery(&refs), unix_now())?;
-    append_valued_record(common, &closing.record, &closing.values)?;
-    Ok(closing.record)
 }

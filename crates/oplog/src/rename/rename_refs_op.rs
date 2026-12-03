@@ -1,6 +1,6 @@
 //! The one op of the refs step, built from its planned moves.
 
-use super::RENAME_REFS_REASON;
+use super::{RENAME_REFS_KIND, RENAME_REFS_REASON};
 use crate::store::{Op, RefMove};
 
 /// Kind `rename-refs`, by `actor`, reason RENAME_REFS_REASON. The key is `rename-refs:` and each deleted ref's
@@ -14,7 +14,7 @@ pub(crate) fn rename_refs_op(moves: Vec<RefMove>, op_id: String, at: u64, actor:
     Op {
         op_id,
         key: format!("rename-refs:{}", olds.join(",")),
-        kind: "rename-refs".to_string(),
+        kind: RENAME_REFS_KIND.to_string(),
         actor: actor.to_string(),
         reason: RENAME_REFS_REASON.to_string(),
         at,

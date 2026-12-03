@@ -1,6 +1,6 @@
-//! The keys of Wuji's four trailers, all four written and read in oplog (Squash-Of through
-//! squash_of_value and squash_of_pair). Consts only:
-//! wuji_trailer_keys_tests asserts the literal text of each.
+//! The keys of Wuji's four trailers. Change-Id, Request and Zone are read and written here; Squash-Of is
+//! read here by squash_of_value, which land calls, and squash_of_pair makes the pair the caller writes.
+//! Consts only: wuji_trailer_keys_tests asserts the literal text of each.
 
 /// The trailer carrying the permanent change ID.
 pub const WUJI_CHANGE_ID_KEY: &str = "Wuji-Change-Id";

@@ -1,6 +1,6 @@
 //! The rename's move: the store's state under its old names moved to the new ones. The folder step moves the store
-//! folder and the old-named files beside the git dirs; the refs step moves the refs under the old prefixes as one
-//! op. cli runs the folder step, then land's hook rewrite, then the refs step.
+//! folder and the old-named files beside the git dirs; the refs step settles its own open intents, then moves the
+//! refs under the old prefixes as one op. cli runs the folder step, then land's hook rewrite, then the refs step.
 //! The code reads every old and new name from its const file (old_store_folder.rs, old_refs.rs and their
 //! siblings); docs may spell the names out.
 
@@ -24,6 +24,7 @@ mod rename_error_display;
 mod rename_error_source;
 mod rename_lost_race;
 mod rename_ref_moves;
+mod rename_refs_kind;
 mod rename_refs_op;
 mod rename_refs_reason;
 mod renamed_ref_name;
@@ -64,6 +65,7 @@ pub(crate) use old_refs::OLD_REFS;
 pub(crate) use old_store_folder::OLD_STORE_FOLDER;
 pub(crate) use rename_lost_race::rename_lost_race;
 pub(crate) use rename_ref_moves::rename_ref_moves;
+pub(crate) use rename_refs_kind::RENAME_REFS_KIND;
 pub(crate) use rename_refs_op::rename_refs_op;
 pub(crate) use rename_refs_reason::RENAME_REFS_REASON;
 pub(crate) use renamed_ref_name::renamed_ref_name;
