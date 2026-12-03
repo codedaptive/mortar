@@ -3,7 +3,7 @@
 //! It holds the crate's one statvfs `unsafe` call: std has no statvfs, so the call goes through libc's FFI binding;
 //! the SAFETY notes say what holds.
 //! No unit test: it only asks a real volume; tests/folders/guards.rs covers it through
-//! DfFreeDisk on every Unix but macOS; block_bytes_tests covers the multiply.
+//! SystemFreeDisk on every Unix but macOS; block_bytes_tests covers the multiply.
 
 use std::ffi::CString;
 use std::io;

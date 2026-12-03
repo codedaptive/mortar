@@ -3,7 +3,7 @@
 //! `unsafe` because it is FFI into CoreFoundation: std has no volume capacity call, and no crate is needed since
 //! the framework ships with macOS, so this file declares the calls itself. It holds all of the crate's
 //! CoreFoundation `unsafe`; each call's SAFETY note says what holds.
-//! No unit test: it only asks a real volume; tests/folders/guards.rs covers it through DfFreeDisk.
+//! No unit test: it only asks a real volume; tests/folders/guards.rs covers it through SystemFreeDisk.
 
 use std::ffi::{c_char, c_void, CStr};
 use std::os::unix::ffi::OsStrExt;
