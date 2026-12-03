@@ -13,6 +13,9 @@ mod raw_git_output;
 mod real_git;
 #[cfg(unix)]
 mod run_with_kill_gate;
+mod strip_verbatim_prefix;
+#[cfg(test)]
+mod strip_verbatim_prefix_tests;
 mod test_child;
 #[cfg(unix)]
 mod write_git_path_first_call_kill_shim;
@@ -37,6 +40,7 @@ pub use raw_git_output::raw_git_output;
 pub use real_git::real_git;
 #[cfg(unix)]
 pub use run_with_kill_gate::run_with_kill_gate;
+pub use strip_verbatim_prefix::strip_verbatim_prefix;
 pub use test_child::test_child;
 #[cfg(unix)]
 pub use write_git_path_first_call_kill_shim::write_git_path_first_call_kill_shim;

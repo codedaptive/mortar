@@ -5,7 +5,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 #[cfg(unix)]
 use std::process::Command;
-use testkit::{raw_git, test_child, RawGitOpts, TestRepo};
+use testkit::{raw_git, strip_verbatim_prefix, test_child, RawGitOpts, TestRepo};
 #[cfg(unix)]
 use testkit::write_git_shim;
 
@@ -20,11 +20,10 @@ fn repositories_are_initialized_independently_and_removed_on_drop_or_close() {
         env: vec![("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()), ("GIT_CONFIG_NOSYSTEM".into(), "1".into())],
         ..Default::default()
     };
+    // The path is already canonical, and git's top-level answer, read as a Path and not canonicalized, equals it.
+    assert_eq!(strip_verbatim_prefix(&first.path.canonicalize().unwrap()), first.path);
     let output = raw_git(&first.path, &["rev-parse", "--show-toplevel"], &isolated);
-    assert_eq!(
-        std::path::Path::new(String::from_utf8(output.stdout).unwrap().trim_end()).canonicalize().unwrap(),
-        first.path.canonicalize().unwrap()
-    );
+    assert_eq!(std::path::Path::new(String::from_utf8(output.stdout).unwrap().trim_end()), first.path);
     for (key, value) in [("user.name", "Wuji Test\n"), ("user.email", "test@example.invalid\n")] {
         let config = raw_git(&first.path, &["config", "--get", key], &isolated);
         assert_eq!(String::from_utf8(config.stdout).unwrap(), value, "{key}");
