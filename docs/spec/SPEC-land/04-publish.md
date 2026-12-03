@@ -6,9 +6,13 @@
   member squash missing a `land` name, is answered `EvidenceMissing {commit, names}`: nothing pushed, nothing
   moved. Step 1's push carries the evidence refs of `new` and of each member squash with the branch, in one atomic
   push. A repeat that finds the push landed finishes step 2 without checking again.
-- Step 1, the remote: gitio push(remote, new -> `refs/heads/<origin_branch>`, lease = expected). Refused because
-  the remote is not at expected: OriginMoved. Then fetch the remote branch, one apply_protected op fast-forwards
-  the local origin branch to it, back_out, and the answer says to land again (v5.5 §8 step 4).
+- Step 1, the remote: one atomic gitio push_labelled to remote: first new -> `refs/heads/<origin_branch>`, lease =
+  expected; then each evidence ref of `new` and of each member squash, at its record, lease = absent. The push
+  intent's op lists each evidence ref as a creation (old null), so the guard's pre-push allows it (06).
+  Refused because the remote is not at expected: OriginMoved. Then fetch the remote branch, one apply_protected op
+  fast-forwards the local origin branch to it, back_out, and the answer says to land again (v5.5 §8 step 4). A
+  fetched commit lacking a `publish` name of the rule is not taken in: `OriginUnevidenced {found, names}`, with no
+  fast-forward and no back_out (10-evidence.md "Where it is checked", ADR 0038).
 - Step 2, the local origin branch: one apply_protected op, expected -> new (a fast-forward by construction; S-29
   refuses anything else). Then the clean-up (finish_publish). For each member of the batch in landing order (M9 G9,
   S-241), when `refs/wuji/squash/<zone>` still holds that member's squash, one `publish-squash` op with its

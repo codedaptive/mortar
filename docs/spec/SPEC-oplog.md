@@ -46,6 +46,10 @@ Depends on gitio only. Settled calls: S-1, S-2, S-3 in team/settled.md.
   when a ref moved since, naming the op and actor that moved it.
 - `restore(op_id, refs)`: every named ref to its value as of that op, as one new op.
 - Protected refs (caller supplies the list: origin's branch, proven commits) are never moved backward; refused.
+- Evidence records (`refs/wuji/evidence/...`, SPEC-land 10) are written once and never moved, so undo and restore
+  never move one (ADR 0038). An op whose undo, or a restore whose refs, would move or delete such a ref is refused
+  before anything moves, naming the ref: `<ref> is an evidence record, which is never moved` (cli exit 3). This
+  holds whatever the op's kind, so an `evidence-record` or `evidence-fetched` op is never undone.
 
 ## WO-oplog-3: locks
 - `<git-common-dir>/wuji/locks/<name>.lock`, holding pid, host, op key, time (S-3). Exclusive create: the record
@@ -142,3 +146,5 @@ names in three steps, so it works under `ccwuji` with no step by hand.
   lock-file contents and the staleness decision.
 - RIT (Nagatha; S-135): kill between intent and transaction and after it, then recover; repeat with the same key
   moves once; undo refused after a foreign move.
+- ZIT (oplog): undo of an op that created a ref under `refs/wuji/evidence/`, and a restore naming such a ref, are
+  each refused with the ref named and nothing moved.
