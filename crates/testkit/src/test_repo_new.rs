@@ -1,15 +1,18 @@
 //! TestRepo::new performs real setup I/O; tests/support.rs covers init, the config identity and drop.
 
-use crate::{raw_git_output, RawGitOpts, TestRepo};
+use crate::{raw_git_output, strip_verbatim_prefix, RawGitOpts, TestRepo};
 use std::io;
 use std::path::Path;
 
 impl TestRepo {
     /// Makes a SHA-1 repository on branch main, independent of a caller's git-hook environment, whose own config
     /// holds the identity `Wuji Test <test@example.invalid>` so commits in it need no user or global config.
+    /// `path` is the folder's canonical path: symlinks (macOS `/var` to `/private/var`) and Windows 8.3 short names
+    /// resolved, and no `\\?\` verbatim prefix, so it compares equal as a Path (by component) to git's
+    /// `--show-toplevel` answer, which Git for Windows prints with forward slashes.
     pub fn new() -> io::Result<Self> {
         let directory = tempfile::Builder::new().prefix("wuji-test-").tempdir()?;
-        let path = directory.path().to_path_buf();
+        let path = strip_verbatim_prefix(&directory.path().canonicalize()?);
         setup_git(&path, &["init", "-b", "main", "--object-format=sha1"])?;
         setup_git(&path, &["config", "--local", "user.name", "Wuji Test"])?;
         setup_git(&path, &["config", "--local", "user.email", "test@example.invalid"])?;
