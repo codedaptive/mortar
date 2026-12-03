@@ -1,5 +1,5 @@
 use crate::support::{run, setup, Fixture};
-use folders::{make_request_folder, make_zone_folder, DfFreeDisk, FolderError, FreeDisk};
+use folders::{make_request_folder, make_zone_folder, FolderError, FreeDisk, SystemFreeDisk};
 use gitio::Git;
 use oplog::{acquire_lock, host_name, oplog_path, release_lock, KillPidProbe, LockError, LockName, LockRecord};
 use std::fs;
@@ -8,7 +8,7 @@ use std::fs;
 fn free_bytes_on_a_throwaway_folder_answers_a_positive_figure() {
     // The system's own answer on a volume that holds a repository.
     let repo = testkit::TestRepo::new().unwrap();
-    let free = DfFreeDisk.free_bytes(&repo.path).unwrap();
+    let free = SystemFreeDisk.free_bytes(&repo.path).unwrap();
     assert!(free > 0, "{free}");
 }
 
@@ -17,13 +17,13 @@ fn free_bytes_on_a_missing_path_refuses_naming_the_path() {
     // The system cannot answer for this path, so the probe refuses rather than guess.
     let repo = testkit::TestRepo::new().unwrap();
     let path = repo.path.join("never-made/deeper");
-    let error = DfFreeDisk.free_bytes(&path).unwrap_err();
+    let error = SystemFreeDisk.free_bytes(&path).unwrap_err();
     assert!(error.contains(&path.display().to_string()), "{error}");
 }
 
 #[test]
 fn caller_floor_above_real_free_disk_refuses_before_branch_or_worktree_creation() {
-    // Joins make -> actual DfFreeDisk OS probe -> floor refusal/sweep diagnostic -> no git/oplog writes.
+    // Joins make -> actual SystemFreeDisk OS probe -> floor refusal/sweep diagnostic -> no git/oplog writes.
     for request in [false, true] {
         let f = Fixture::new();
         if request { run(&f.git, &["update-ref", "refs/heads/zone/red", f.head.as_str()]); }

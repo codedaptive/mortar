@@ -12,7 +12,6 @@ mod branch_op;
 mod check_name;
 mod cone_folders;
 mod default_floor_bytes;
-mod df_free_disk;
 mod floor_check;
 mod free_disk;
 // Free disk on Windows: GetDiskFreeSpaceExW.
@@ -28,6 +27,7 @@ mod sparse_paths;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod statvfs_free_bytes;
 mod sweep_estimate;
+mod system_free_disk;
 mod trysnap_ref_prefix;
 // Free disk on macOS: the volume's available capacity for important usage.
 #[cfg(target_os = "macos")]
@@ -74,7 +74,6 @@ pub(crate) use branch_op::branch_op;
 pub(crate) use check_name::check_name;
 pub(crate) use cone_folders::cone_folders;
 pub use default_floor_bytes::DEFAULT_FLOOR_BYTES;
-pub use df_free_disk::DfFreeDisk;
 pub(crate) use floor_check::floor_check;
 pub use free_disk::FreeDisk;
 // Free disk on Windows: GetDiskFreeSpaceExW.
@@ -89,6 +88,7 @@ pub use sparse_paths::sparse_paths;
 #[cfg(all(unix, not(target_os = "macos")))]
 pub(crate) use statvfs_free_bytes::statvfs_free_bytes;
 pub use sweep_estimate::SweepEstimate;
+pub use system_free_disk::SystemFreeDisk;
 pub use trysnap_ref_prefix::TRYSNAP_REF_PREFIX;
 // Free disk on macOS: the volume's available capacity for important usage.
 #[cfg(target_os = "macos")]

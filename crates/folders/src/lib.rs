@@ -23,7 +23,7 @@ pub use make::{
 };
 pub use moves::move_folder;
 pub use need::{gaps, need, need_records, requests_made, NeedLog, NeedRecord};
-pub use plan::{DfFreeDisk, FreeDisk, SweepEstimate, DEFAULT_FLOOR_BYTES};
+pub use plan::{FreeDisk, SweepEstimate, SystemFreeDisk, DEFAULT_FLOOR_BYTES};
 pub use record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};
 pub use remove::remove;
 pub use sweep::{sweep_build, sweep_refs, SweepBuildOutcome, DEFAULT_BUILD_DIR};
