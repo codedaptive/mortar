@@ -1,8 +1,8 @@
-//! Wuji's trailers. All four, Wuji-Change-Id, Wuji-Request, Wuji-Zone and Wuji-Squash-Of, are read and
-//! written through gitio here. A commit from before the rename carries their old Mortar- spelling: it is
-//! read here as the old spelling of its Wuji- trailer, a Wuji- one winning when both are there, and never
-//! written. Change-Id, Request and Zone are fields of WujiTrailers; Squash-Of is not: squash_of_value reads it
-//! from the pairs gitio's trailers gives, and squash_of_pair makes its pair for gitio's with_trailers.
+//! Wuji's trailers. Wuji-Change-Id, Wuji-Request and Wuji-Zone are fields of WujiTrailers, read and written
+//! through gitio here. Wuji-Squash-Of is read here by squash_of_value, from the pairs gitio's trailers gives;
+//! squash_of_pair makes its pair, which the caller writes through gitio's with_trailers. A commit from before
+//! the rename carries the old Mortar- spelling: it is read here as the old spelling of its Wuji- trailer, a
+//! Wuji- one winning when both are there, and never written.
 
 mod old_change_id_key;
 mod old_request_key;
