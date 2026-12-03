@@ -5,9 +5,9 @@
   #7704 asks: the designer settles spec details rather than holding them for Bob. Bob was away. Written for his
   review on his return.
 - Spec changed: SPEC-cli 01, Config, the `save_refuse` bullet. Each pattern is matched against the whole path from
-  the folder's top. A pattern reaches into folders only through `**/`, so `*.pem` refuses a top-level `k.pem` but
-  not `src/k.pem`. The phrase "read as `.gitignore` reads its lines" is gone, and the bullet says that this is not
-  `.gitignore`'s reading.
+  the folder's top. A pattern reaches into folders only through `**` (a leading `**/`, a `/**/` or a trailing
+  `/**`), so `*.pem` refuses a top-level `k.pem` but not `src/k.pem`. The phrase "read as `.gitignore` reads its
+  lines" is gone, and the bullet says that this is not `.gitignore`'s reading.
 
 ## Why
 - **The spec said two things.** It said patterns are read as `.gitignore` reads its lines, where a pattern with no
