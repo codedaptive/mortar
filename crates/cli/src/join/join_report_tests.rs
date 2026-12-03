@@ -26,7 +26,14 @@ fn outcome(answer: JoinAnswer) -> JoinOutcome {
         request_ref: REQUEST.to_string(),
         snapshot_written: false,
         finished_move: None,
-        save: SaveOutcome { commit: oid(HEAD), tree: oid(TREE), written: false, change_id: None, refused: Vec::new() },
+        save: SaveOutcome {
+            commit: oid(HEAD),
+            tree: oid(TREE),
+            written: false,
+            change_id: None,
+            refused: Vec::new(),
+            saved: vec![],
+        },
         answer: BaseJoinAnswer::Plain(answer),
     }
 }
@@ -45,6 +52,7 @@ fn fields(answer: Vec<(String, OutValue)>) -> Vec<(String, OutValue)> {
         ("saved_written".to_string(), OutValue::Bool(false)),
         ("change_id".to_string(), OutValue::Null),
         ("refused".to_string(), OutValue::Texts(Vec::new())),
+        ("saved".to_string(), OutValue::Raw(Vec::new())),
     ];
     all.extend(answer);
     all
@@ -176,6 +184,7 @@ fn conflicted_names_both_refs_moved_by_save_first() {
             ("saved_commit".to_string(), OutValue::Text("4444444444444444444444444444444444444444".to_string())),
             ("saved_written".to_string(), OutValue::Bool(true)), ("change_id".to_string(), OutValue::Null),
             ("refused".to_string(), OutValue::Texts(vec![])),
+            ("saved".to_string(), OutValue::Raw(vec![])),
             ("commit".to_string(), OutValue::Text("1111111111111111111111111111111111111111".to_string())),
             ("files".to_string(), OutValue::Texts(vec!["src/a.rs".to_string()])),
             ("state".to_string(), OutValue::Text("/r/.git/worktrees/fix-1/wuji-join.json".to_string())),
@@ -201,6 +210,7 @@ fn joined_names_a_snapshot_only_move() {
             ("saved_commit".to_string(), OutValue::Text("4444444444444444444444444444444444444444".to_string())),
             ("saved_written".to_string(), OutValue::Bool(false)), ("change_id".to_string(), OutValue::Null),
             ("refused".to_string(), OutValue::Texts(vec![])),
+            ("saved".to_string(), OutValue::Raw(vec![])),
             ("zone_ref".to_string(), OutValue::Text("refs/heads/zone/core".to_string())),
             ("request_tip".to_string(), OutValue::Text("2222222222222222222222222222222222222222".to_string())),
         ],

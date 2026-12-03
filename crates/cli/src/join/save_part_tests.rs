@@ -1,14 +1,16 @@
-//! save_part: the finished move, the save and the refused files, as lines and as --json fields in their order.
+//! save_part: the finished move, the save, the saved paths and the refused files, as lines and as --json fields in
+//! their order.
 //! Unit tests: join/finished_move_part is pure and used directly.
 
 use std::path::PathBuf;
 
 use gitio::Oid;
 use oplog::ChangeId;
-use snapshot::{RefusedFile, SaveOutcome};
+use snapshot::{RefusedFile, SaveOutcome, SavedChange, SavedPath};
 
 use super::{save_part, MoveCause, PendingMove};
 use crate::report::OutValue;
+use crate::save::saved_part;
 
 const COMMIT: &str = "4444444444444444444444444444444444444444";
 const TREE: &str = "5555555555555555555555555555555555555555";
@@ -27,11 +29,19 @@ fn written(refused: Vec<RefusedFile>) -> SaveOutcome {
         written: true,
         change_id: Some(ChangeId::parse(CHANGE).unwrap()),
         refused,
+        saved: vec![],
     }
 }
 
 fn unwritten() -> SaveOutcome {
-    SaveOutcome { commit: oid(COMMIT), tree: oid(TREE), written: false, change_id: None, refused: Vec::new() }
+    SaveOutcome {
+        commit: oid(COMMIT),
+        tree: oid(TREE),
+        written: false,
+        change_id: None,
+        refused: Vec::new(),
+        saved: vec![],
+    }
 }
 
 fn field(name: &str, value: OutValue) -> (String, OutValue) {
@@ -57,6 +67,7 @@ fn a_written_save_names_its_commit_and_change() {
             field("saved_written", OutValue::Bool(true)),
             field("change_id", OutValue::Text(CHANGE.to_string())),
             field("refused", OutValue::Texts(Vec::new())),
+            field("saved", OutValue::Raw(Vec::new())),
         ]
     );
 }
@@ -108,4 +119,25 @@ fn a_finished_move_comes_first() {
     );
     assert_eq!(fields[0], field("finished_move_from", OutValue::Text(OLD.to_string())));
     assert_eq!(fields[1], field("finished_move_to", OutValue::Text(NEW.to_string())));
+}
+
+#[test]
+fn each_saved_path_follows_the_saved_line_and_is_the_last_field() {
+    let refused = vec![RefusedFile { path: PathBuf::from("out.tar"), size: 9_000_000, cap: 5_242_880 }];
+    let mut save = written(refused);
+    save.saved = vec![
+        SavedPath { path: PathBuf::from("src/a-new"), change: SavedChange::Added },
+        SavedPath { path: PathBuf::from("sub/keep"), change: SavedChange::Deleted },
+    ];
+    // saved_part_tests proves each path's line and object; this test proves where save_part puts them.
+    let (saved_lines, saved_items) = saved_part(&save.saved);
+    let (lines, fields) = save_part(&save, None);
+    let mut expected = vec![
+        "work saved at join as 4444444444444444444444444444444444444444 (change kkkkllllmmmmnnnnooooppppqqqqrrrr)"
+            .to_string(),
+    ];
+    expected.extend(saved_lines);
+    expected.push("not saved, over the size cap: out.tar (9000000 bytes, cap 5242880)".to_string());
+    assert_eq!(lines, expected);
+    assert_eq!(fields.last(), Some(&field("saved", saved_items)));
 }

@@ -10,6 +10,10 @@ fn need_expands_real_cone_records_gap_and_repeats_once_with_status_next() {
     let first = n.report(&["--json", "need", "sub/"], 0, "needed");
     assert_eq!(first.text("path"), "sub"); assert!(first.flag("gap"));
     assert_eq!(n.paths(), vec!["sub"]); assert_eq!(fs::read(n.folder.join("sub/keep")).unwrap(), b"keep\n");
+    let records = folders::need_records(&n.f.git).unwrap().records;
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].actor, "core/need");
+    assert_eq!(records[0].path, "sub");
     assert_eq!(n.f.git.sparse_list(&n.folder).unwrap(), vec![PathBuf::from("src"), PathBuf::from("sub")]);
     // A fresh folder: its branch at its base and its tree the tip's, so it reads saved with no work yet.
     let current = status_at(&n.f, &n.folder, "saved");

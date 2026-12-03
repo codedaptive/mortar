@@ -46,7 +46,7 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
         names,
         vec![
             vec!["status", "save", "join", "resolve", "need", "undo"],
-            vec!["init", "folder", "snapshot", "overlap", "disk", "sweep", "log", "restore"],
+            vec!["init", "folder", "snapshot", "overlap", "disk", "sweep", "log", "restore", "stats"],
             vec![
                 "squash",
                 "withdraw",

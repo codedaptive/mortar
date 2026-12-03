@@ -34,6 +34,7 @@ use crate::resolve::run_resolve;
 use crate::restore::run_restore;
 use crate::save::{run_save, run_snapshot};
 use crate::squash::run_squash;
+use crate::stats::run_stats;
 use crate::status::run_status;
 use crate::sweep::run_sweep;
 use crate::undo::run_undo;
@@ -128,6 +129,7 @@ fn dispatch(context: &ShellContext, cwd: &Path) -> Report {
         "save" => run_save(context),
         "snapshot" => run_snapshot(context, cwd),
         "squash" => run_squash(context, cwd),
+        "stats" => run_stats(context, cwd),
         "status" => run_status(context),
         "sweep" => run_sweep(context, cwd),
         "undo" => run_undo(context),

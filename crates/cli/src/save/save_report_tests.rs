@@ -1,15 +1,16 @@
 //! save_report: a written save names its commit and change ID, an unchanged one HEAD; refused files are listed
 //! with the cap; a formatter that did not end Formatted adds how it ended; every report is exit 0, next join. A
-//! pending move the save finished first leads with its line and its two tips; none gives no line and Nulls.
+//! pending move the save finished first leads with its line and its two tips; none gives no line and Nulls. The
+//! saved paths' lines sit right after the commit line, before the size cap's, and their objects are the last field.
 
 use std::path::PathBuf;
 use std::time::Duration;
 
 use gitio::Oid;
 use oplog::ChangeId;
-use snapshot::{FormatterResult, FormatterRun, RefusedFile, SaveOutcome};
+use snapshot::{FormatterResult, FormatterRun, RefusedFile, SaveOutcome, SavedChange, SavedPath};
 
-use super::save_report;
+use super::{save_report, saved_part};
 use crate::join::{MoveCause, PendingMove};
 use crate::report::{ExitCode, OutValue, Report};
 
@@ -24,6 +25,7 @@ fn outcome(written: bool, refused: Vec<RefusedFile>) -> SaveOutcome {
         written,
         change_id: written.then(|| ChangeId::parse(CHANGE).unwrap()),
         refused,
+        saved: vec![],
     }
 }
 
@@ -63,6 +65,7 @@ fn a_written_save_names_commit_and_change_id() {
                 ("change_id".to_string(), OutValue::Text(CHANGE.to_string())),
                 ("refused".to_string(), OutValue::Texts(Vec::new())),
                 ("cap".to_string(), OutValue::Null),
+                ("saved".to_string(), OutValue::Raw(Vec::new())),
             ],
         }
     );
@@ -130,6 +133,7 @@ fn an_unchanged_save_names_head() {
                 ("change_id".to_string(), OutValue::Null),
                 ("refused".to_string(), OutValue::Texts(Vec::new())),
                 ("cap".to_string(), OutValue::Null),
+                ("saved".to_string(), OutValue::Raw(Vec::new())),
             ],
         }
     );
@@ -151,7 +155,7 @@ fn refused_files_are_listed_with_the_cap() {
         ]
     );
     assert_eq!(
-        report.fields[5..].to_vec(),
+        report.fields[5..7].to_vec(),
         vec![
             (
                 "refused".to_string(),
@@ -273,4 +277,26 @@ fn no_finished_move_adds_no_line_and_null_tips() {
         report.fields[..2].to_vec(),
         vec![("finished_move_from".to_string(), OutValue::Null), ("finished_move_to".to_string(), OutValue::Null)]
     );
+}
+
+#[test]
+fn each_saved_path_follows_the_commit_line_and_is_the_last_field() {
+    let refused = vec![RefusedFile { path: PathBuf::from("data/big.bin"), size: 2_000_000, cap: 1_048_576 }];
+    let mut saved = outcome(true, refused);
+    saved.saved = vec![
+        SavedPath { path: PathBuf::from("src/a-new"), change: SavedChange::Added },
+        SavedPath { path: PathBuf::from("sub/keep"), change: SavedChange::Deleted },
+    ];
+    // saved_part_tests proves each path's line and object; this test proves where save_report puts them.
+    let (saved_lines, saved_items) = saved_part(&saved.saved);
+    let report = save_report(&saved, None, None, None);
+    let mut expected = vec![
+        "saved commit 0123456789abcdef0123456789abcdef01234567 on the request's branch, change ID \
+         kkkkllllmmmmnnnnoooopppprrrrssss"
+            .to_string(),
+    ];
+    expected.extend(saved_lines);
+    expected.push("not saved: data/big.bin is 2000000 bytes, over the size cap of 1048576 bytes".to_string());
+    assert_eq!(report.lines, expected);
+    assert_eq!(report.fields.last(), Some(&("saved".to_string(), saved_items)));
 }

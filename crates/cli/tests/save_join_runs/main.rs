@@ -7,6 +7,7 @@ mod json;
 #[path = "../common/support/mod.rs"]
 mod support;
 mod saves;
+mod save_rule_tests;
 mod joins;
 mod exit_codes_tests;
 mod partner_join_tests;

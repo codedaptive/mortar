@@ -111,7 +111,7 @@ pub const VERBS: &[VerbSpec] = &[
         kind: VerbKind::Agent,
         lock: LockNeed::Join,
         needs_config: true,
-        usage: "ccwuji save \"<sentence>\" [--key <key>] [--json]",
+        usage: "ccwuji save \"<sentence>\" [--path <path>]... [--key <key>] [--json]",
     },
     SNAPSHOT_SPEC,
     VerbSpec {
@@ -120,6 +120,13 @@ pub const VERBS: &[VerbSpec] = &[
         lock: LockNeed::Land,
         needs_config: true,
         usage: "ccwuji squash <zone> [--message <text>] --actor <name> [--key <operation key>] [--json]",
+    },
+    VerbSpec {
+        name: "stats",
+        kind: VerbKind::ReadOnly,
+        lock: LockNeed::NoLock,
+        needs_config: true,
+        usage: "ccwuji stats [--zone <zone>] [--json]",
     },
     VerbSpec {
         name: "status",

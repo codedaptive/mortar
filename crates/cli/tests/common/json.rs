@@ -12,6 +12,7 @@ impl Report {
     pub fn is_null(&self, key: &str) -> bool { self.0[key] == Value::Null }
     pub fn strings(&self, key: &str) -> &[String] { match &self.0[key] { Value::Texts(v) => v, other => panic!("{key}: {other:?}") } }
     pub fn object(&self, key: &str) -> &[(String, Value)] { match &self.0[key] { Value::Object(v) => v, other => panic!("{key}: {other:?}") } }
+    pub fn items(&self, key: &str) -> &[Value] { match &self.0[key] { Value::Items(v) => v, other => panic!("{key}: {other:?}") } }
     pub fn lines(&self) -> String { self.strings("lines").join("\n") }
 }
 pub fn check(output: Output, verb: &str, exit: i32, outcome: &str) -> Report {
