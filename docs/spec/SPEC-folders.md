@@ -9,6 +9,13 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   apply (old = absent), never by `worktree add -b`, so it is logged and undoable (S-27). Worktree on that branch
   (S-17), `--no-checkout`, then sparse_set
   (cone) to the zone's paths, its in-repo dependencies and the root build files, given by the caller; then checkout.
+- **What goes to git's cone** (ADR 0033, Kong krkvqwtt#2): cone mode takes folders only. Each time a cone is set
+  or added to (make and its refill, a zone folder's paths set again, need, remake_orphans), each path is handed to
+  git this way. A top-level file is left out, since cone mode always checks those out. A nested file is replaced by
+  its parent folder. Any other path (a folder, a gitlink, a path absent from the tree) goes as it is. The list keeps
+  each folder once, in the order first met. Only what git is given changes: the record's work-order and needed
+  paths, and needs.jsonl, keep each path as it was asked. So a needed file's siblings are checked out with it, yet
+  save still counts them outside the request's paths (SPEC-cli 02).
 - `make_request_folder(zone, request, paths)`: branch `req/<zone>/<request>` at the zone's newest commit, created
   through oplog apply (old = absent); sparse to `paths`. One folder at a time per store (lock `folders`).
 - Every folder gets its record (S-18): kind, zone, request, base commit, work-order paths, needed paths, parent, and
@@ -24,7 +31,8 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   says why, as dir_fd.rs's calls do (SPEC-platforms, ADR 0025).
 
 ## WO-folders-2: need and the gap
-- `need(git, folder, path, actor, pids)`: sparse_add, and the path added to the record's `needed` list; `actor` is
+- `need(git, folder, path, actor, pids)`: sparse_add of the path as WO-folders-1's cone rule gives it (a nested
+  file adds its parent folder), and the path itself added to the record's `needed` list; `actor` is
   who asked, written to the line below, and `pids` is the lock's process probe. `gaps()` = needed minus work-order
   paths. Repeat-safe.
 - **Every widening is recorded** (ADR 0031; Bob, creator #7777: "record every 'need' widening and report the

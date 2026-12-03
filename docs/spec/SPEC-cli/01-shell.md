@@ -33,10 +33,12 @@
   writes it from repeatable `--require-land <name>` and `--require-publish <name>`, or both lists empty from
   `--require-none` (refused with either of the others, exit 2). A config written before ADR 0031 has no rule;
   `ccwuji init ... --require-... --replace` adds one.
-- `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns matched against the path from the folder's
-  top, read as `.gitignore` reads its lines (Coord-snapshot #7843). Each is git's wildmatch with WM_PATHNAME: `*`
-  and `?` never cross `/`; a leading `**/` matches zero or more folders, so `**/.env` matches a root `.env`; a
-  trailing `/**` matches everything inside; `/**/` matches zero or more folders. A leading `!` negates. The list is
+- `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns, each matched against the whole path from the
+  folder's top (Coord-snapshot #7843, #8385; ADR 0034). Each is git's wildmatch with WM_PATHNAME: `*` and `?` never
+  cross `/`; a leading `**/` matches zero or more folders, so `**/.env` matches a root `.env`; a trailing `/**`
+  matches everything inside; `/**/` matches zero or more folders. So a pattern takes a path at any depth only through
+  `**/`: `*.pem` refuses a top-level `k.pem` but not `src/k.pem`, which `**/*.pem` refuses. This is not `.gitignore`'s
+  reading, where a pattern with no `/` matches at any depth. A leading `!` negates. The list is
   read in order and the last pattern that matches decides: a path is refused when that pattern is not negated.
   Unset, it is the default list in 02; `--save-refuse <pattern>` (repeatable, in order) replaces that list, and
   `--save-refuse-none` empties it (refused with `--save-refuse`, exit 2, naming both, as `--require-none` is).
@@ -71,8 +73,9 @@
 - Actor: for agent verbs, `<zone>/<request>` from the record; for other verbs `--actor`, required, except
   `ccwuji guard-hook`: git runs it with git's own arguments, it moves nothing and records no op, so it takes no
   `--actor` (WO-cli-6). `--actor` on an agent verb is exit 2. An agent verb run in a zone folder is refused (exit 3), naming the folder's kind (S-81).
-  The rename's refs op, run before every verb that reads the store, records the actor `ccwuji` whatever the verb
-  (SPEC-oplog, "The rename's move", step 3).
+  `ccwuji log` and `ccwuji stats` are also excepted: they only read and record no op, so they take no actor of their
+  own (log takes `--actor` as a filter; WO-cli-5). The rename's refs op, run before every verb that reads the
+  store, records the actor `ccwuji` whatever the verb (SPEC-oplog, "The rename's move", step 3).
 - Every verb that moves a ref: take the lock it needs (`join-<zone>`, `land` or `folders`) through oplog with_lock,
   run recover, then act (S-16). A held lock: exit 4, naming the holder and since when.
 

@@ -42,6 +42,8 @@
         "--manifest-path",
         "crates/cli/Cargo.toml",
         "--test",
+        "accept",
+        "--test",
         "folder_runs",
         "--test",
         "guard_runs",
@@ -49,6 +51,8 @@
         "land_runs",
         "--test",
         "log_restore_runs",
+        "--test",
+        "rename_runs",
         "--test",
         "resolve_runs",
         "--test",
@@ -62,7 +66,7 @@
         "git"
       ]
     },
-    "definition_hash": "f132f5b772f9aa3a14511583174d4c021a34e322fa3db32777411cafaf43865d",
+    "definition_hash": "f5b3ddff11f563fae49f4b97a8cc01105dd50cf703ad411e7fc30677255fd26e",
     "id": "cli-zone",
     "kind": "test",
     "level": "zone"
@@ -70,8 +74,8 @@
   "code": {
     "after": "038f645c3f0c28064747d23a6166a4af1bcd79af15adfd5409bc2e949fdce1d0",
     "before": "038f645c3f0c28064747d23a6166a4af1bcd79af15adfd5409bc2e949fdce1d0",
-    "clean": false,
-    "commit": "c4eed6d3d52d92db900ef29df058c1e553477a2e",
+    "clean": true,
+    "commit": "5109d756d22093ec37db0679801b415204f949a2",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
@@ -3259,10 +3263,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "22f34334d80ed195",
+  "id": "4027e7833881180a",
   "log": {
-    "chars": 34525,
-    "hash": "5f8e8239bca6e0e0a65fb07d425d3047db78e6ee003897f82cac95ada900b65b"
+    "chars": 61680,
+    "hash": "6b73b5006921de385b5038f18115fd04290a7185a840ffdaae49c3c0cc39438a"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -3272,26 +3276,30 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "b41515690bb629aed3f584f16bb047ca0ddb0ab24c511fbb08bae27c51d426ff",
+  "signature": "9bc0df070b91bf77f8a100dcd516f3dccb0231cb97648a8334d3dca201329da2",
   "tests": {
-    "earlier_list": "4f819348134b26bd",
+    "earlier_list": null,
     "failed": 0,
     "failures": [],
-    "list": "4f819348134b26bd",
+    "list": "2e3981dbb9c19428",
     "missing": [],
-    "passed": 339,
-    "skipped": 2,
+    "passed": 574,
+    "skipped": 6,
     "skipped_names": [
+      "done_list",
+      "steps::run_step_tests::a_body_that_checks_nothing_fails_even_when_the_removal_succeeds",
+      "steps::run_step_tests::a_body_with_one_check_that_held_passes",
+      "steps::run_step_tests::a_body_with_one_failed_check_fails",
       "run_folder_keep_tests::keep_worker",
       "run_restore_repeat_tests::restore_worker"
     ]
   },
   "time": {
-    "build_seconds": 34.98,
-    "cpu_seconds": 108.86,
+    "build_seconds": 127.0,
+    "cpu_seconds": 120.37,
     "load": null,
-    "started_ms": 1796283347166,
-    "wall_seconds": 481.10285475
+    "started_ms": 1796288083766,
+    "wall_seconds": 1132.84635625
   },
   "tools": {
     "git": "2.56.0",
