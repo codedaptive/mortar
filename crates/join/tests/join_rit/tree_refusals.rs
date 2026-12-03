@@ -46,9 +46,10 @@ fn rit_a_an_empty_unusable_path_is_refused_naming_it_through_resolve() {
 
 #[test]
 fn rit_b_an_overlap_names_the_first_of_its_paths_in_files_order_with_its_reason() {
-    // resolve -> continue_replay -> gitio typed Overlap -> tree_refusal/Display (before any tree work: the trace).
+    // resolve's marker read (read_marked_files) -> continue_replay -> gitio typed Overlap -> tree_refusal/Display
+    // (before any tree work: the trace). Every path is a name each platform can hold, so the read gets past them.
     refused_before_tree_work(
-        r#"["src/a.rs","my \"odd\" file.txt","lib","lib/x"]"#, "lib",
+        r#"["src/a.rs","my 'odd' file.txt","lib","lib/x"]"#, "lib",
         "not usable paths (one is a folder holding the other): \"lib\" and \"lib/x\"",
     );
 }
