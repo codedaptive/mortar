@@ -15,7 +15,8 @@ impl std::error::Error for OplogError {
             | OplogError::MovedSince { .. }
             | OplogError::UnknownOp { .. }
             | OplogError::ValueUnknown { .. }
-            | OplogError::NotOpen { .. } => None,
+            | OplogError::NotOpen { .. }
+            | OplogError::EvidenceRecord { .. } => None,
         }
     }
 }

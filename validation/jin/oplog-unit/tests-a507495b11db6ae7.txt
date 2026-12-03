@@ -297,6 +297,7 @@ store::oid_is_zero_tests::one_non_zero_character_is_not_zero
 store::oid_is_zero_tests::sixty_four_zeros_is_zero
 store::oplog_error_display_tests::bad_move_names_the_quoted_ref_and_the_reason
 store::oplog_error_display_tests::bad_move_shows_an_empty_ref_name_as_empty_quotes
+store::oplog_error_display_tests::evidence_record_names_the_ref
 store::oplog_error_display_tests::git_shows_git_error_and_says_fix
 store::oplog_error_display_tests::io_names_the_path_and_the_cause
 store::oplog_error_display_tests::malformed_line_names_the_line_and_says_repair
@@ -424,6 +425,7 @@ undo::plan_undo_tests::moved_since_by_a_logged_op_names_the_latest_mover
 undo::plan_undo_tests::moved_with_no_logged_op_names_no_mover
 undo::plan_undo_tests::the_first_moved_ref_in_order_is_refused
 undo::plan_undo_tests::update_is_reversed
+undo::refuse_evidence_moves_tests::refuses_the_first_evidence_move
 undo::value_after_move_tests::other_new_is_the_value
 undo::value_after_move_tests::zero_new_is_absent
 undo::value_as_of_op_tests::a_delete_at_or_before_gives_absent

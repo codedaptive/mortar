@@ -1,5 +1,5 @@
-//! Refusal texts: each variant says what to do (a Protected delete does not) and names its line,
-//! path, op or refs where it has one.
+//! Refusal texts: each variant says what to do (a Protected delete and an EvidenceRecord refusal do not) and
+//! names its line, path, op or refs where it has one.
 
 use std::path::PathBuf;
 
@@ -232,5 +232,16 @@ fn not_open_names_the_op_and_says_find_it_in_the_log_file() {
         "cannot close op op-9: it has no open intent in the op log (never written, or already closed); nothing \
          was written; in wuji/oplog.jsonl, find the intent line that no later done or failed line closes and \
          use its op_id"
+    );
+}
+
+#[test]
+fn evidence_record_names_the_ref() {
+    let err = OplogError::EvidenceRecord {
+        refname: "refs/wuji/evidence/c1/approval".to_string(),
+    };
+    assert_eq!(
+        err.to_string(),
+        "refs/wuji/evidence/c1/approval is an evidence record, which is never moved"
     );
 }

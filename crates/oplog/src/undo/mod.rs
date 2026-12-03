@@ -8,6 +8,7 @@ mod name_moves;
 mod op_caller;
 mod plan_restore;
 mod plan_undo;
+mod refuse_evidence_moves;
 mod restore;
 mod undo;
 mod value_after_move;
@@ -28,6 +29,8 @@ mod plan_restore_tests;
 #[cfg(test)]
 mod plan_undo_tests;
 #[cfg(test)]
+mod refuse_evidence_moves_tests;
+#[cfg(test)]
 mod value_after_move_tests;
 #[cfg(test)]
 mod value_as_of_op_tests;
@@ -43,5 +46,6 @@ pub(crate) use caller_op::caller_op;
 pub(crate) use last_mover::last_mover;
 pub(crate) use name_moves::name_moves;
 pub(crate) use plan_undo::plan_undo;
+pub(crate) use refuse_evidence_moves::refuse_evidence_moves;
 pub(crate) use value_after_move::value_after_move;
 pub(crate) use value_as_of_op::value_as_of_op;

@@ -1,5 +1,5 @@
-//! How an op log refusal reads: each says what to do (a Protected delete does not) and names its
-//! line, path, op or refs where it has one. A Protected refusal of a delete is told by an
+//! How an op log refusal reads: each says what to do (a Protected delete and an EvidenceRecord refusal do
+//! not) and names its line, path, op or refs where it has one. A Protected refusal of a delete is told by an
 //! all-zero new value (oid_is_zero).
 
 use std::fmt;
@@ -9,7 +9,8 @@ use gitio::Oid;
 use super::{oid_is_zero, OplogError};
 
 /// A Protected refusal of a delete gives no next step on purpose: this text reaches a person only inside the
-/// caller's report, which gives the next step (cli's join_refusal_report does).
+/// caller's report, which gives the next step (cli's join_refusal_report does). An EvidenceRecord refusal
+/// gives none because the spec fixes its text.
 impl fmt::Display for OplogError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -124,6 +125,9 @@ impl fmt::Display for OplogError {
                  closed); nothing was written; in wuji/oplog.jsonl, find the intent line that no later \
                  done or failed line closes and use its op_id"
             ),
+            OplogError::EvidenceRecord { refname } => {
+                write!(f, "{refname} is an evidence record, which is never moved")
+            }
         }
     }
 }

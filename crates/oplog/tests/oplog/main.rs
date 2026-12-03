@@ -7,6 +7,7 @@ mod apply;
 mod attribution;
 #[cfg(unix)] // SIGKILL: every crash test kills a worker with a signal
 mod crash;
+mod evidence_refs;
 mod json;
 mod locks;
 mod marked_lines;

@@ -90,6 +90,9 @@ fn protect_undo_and_restore_refusals_have_no_source() {
             op_id: "o".to_string(),
             refname: "refs/heads/a".to_string(),
         },
+        OplogError::EvidenceRecord {
+            refname: "refs/wuji/evidence/c1/approval".to_string(),
+        },
     ];
     for err in &errs {
         assert!(err.source().is_none(), "{err:?}");

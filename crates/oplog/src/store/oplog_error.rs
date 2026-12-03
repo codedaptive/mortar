@@ -56,4 +56,7 @@ pub enum OplogError {
     /// close_intent named an op_id with no open intent in the log (never written, or already closed);
     /// nothing was appended.
     NotOpen { op_id: String },
+    /// undo or restore planned a move or delete of `refname`, an evidence record under refs/wuji/evidence/,
+    /// which is never moved; refused before anything was written.
+    EvidenceRecord { refname: String },
 }
