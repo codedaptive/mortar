@@ -1,7 +1,7 @@
 use crate::json::{check, Report};
 mod hook_script;
 // Only the hook tests' targets call it (across_kits, folder_runs, land_runs, save_join_runs); the other targets that
-// share this module (guard_runs, log_restore_runs, resolve_runs, status_need_runs) do not.
+// share this module (guard_runs, log_restore_runs, rename_runs, resolve_runs, status_need_runs) do not.
 #[allow(unused_imports)]
 pub use hook_script::write_hook;
 mod fixture_config;
@@ -13,7 +13,7 @@ mod child_env;
 pub use child_env::CHILD_ENV;
 mod pass_testkit_real_git;
 // The kill-shim tests' targets call it (folder_runs, log_restore_runs, status_need_runs, across_kits); the other
-// targets that share this module (guard_runs, land_runs, resolve_runs, save_join_runs) do not.
+// targets that share this module (guard_runs, land_runs, rename_runs, resolve_runs, save_join_runs) do not.
 #[allow(unused_imports)]
 pub use pass_testkit_real_git::pass_testkit_real_git;
 mod set_identity;
@@ -38,7 +38,7 @@ pub const SNAP: &str = "refs/wuji/snap/core/task";
 pub struct Fixture {
     pub root: PathBuf, pub git: Git, pub common: PathBuf, pub request: PathBuf, pub zone: PathBuf,
     pub base: Oid, pub init_args: Config, _owned: OwnDir,
-    /// The children's TMPDIR, outside the repository so ccvcslib's git-slots folder never lands in it.
+    /// The children's TMPDIR, TMP and TEMP, outside the repository so ccvcslib's git-slots folder never lands in it.
     pub tmp: OwnDir,
 }
 impl Fixture {
@@ -56,6 +56,7 @@ impl Fixture {
         let mut c = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
         c.current_dir(cwd).env_clear().envs(CHILD_ENV)
             .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.root).env("USERPROFILE", &self.root).env("TMPDIR", &self.tmp.0)
+            .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0)
             .env("CODETEAM_SESSION", "harness").args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         c
     }

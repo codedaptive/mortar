@@ -9,7 +9,7 @@ use testkit::{path_with_first, write_git_path_shim};
 fn ccwuji_with_git_version(version: &str, words: &[&str]) -> Output {
     let temp = OwnDir::new();
     let root = &temp.0;
-    // The child's TMPDIR, outside `root` so ccvcslib's git-slots folder never lands in it.
+    // The child's TMPDIR, TMP and TEMP, outside `root` so ccvcslib's git-slots folder never lands in it.
     let tmp = OwnDir::new();
     let bin = root.join("bin");
     let work = root.join("work");
@@ -45,26 +45,10 @@ exec "$real_git" "$@"
         .env("PATH", path_with_first(&bin))
         .env("HOME", root).env("USERPROFILE", root)
         .env("TMPDIR", &tmp.0)
+        .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("GIT_CEILING_DIRECTORIES", root)
         .output()
         .expect("could not run the built ccwuji binary")
-}
-
-#[test]
-fn ccwuji_log_floor_refusal_precedes_the_rename_move() {
-    let f = crate::rename_runs::old_layout::OldLayout::new();
-    let bin = f.root.0.join("floor-bin");
-    fs::create_dir(&bin).unwrap();
-    write_git_path_shim(&bin, b"case \"$*\" in *version*) printf 'git version 2.45.2\\n'; exit 0;; esac\nexec \"$real_git\" \"$@\"\n").unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_ccwuji"))
-        .args(["--json", "log"]).current_dir(&f.repo).env_clear()
-        .envs(crate::support::CHILD_ENV).env("PATH", path_with_first(&bin))
-        .env("HOME", &f.root.0).env("USERPROFILE", &f.root.0).env("TMPDIR", &f.tmp.0)
-        .env("GIT_CEILING_DIRECTORIES", &f.root.0).output().unwrap();
-    assert_eq!(out.status.code(), Some(3), "{out:?}");
-    assert!(String::from_utf8_lossy(&out.stdout).contains("git 2.45.2 found"));
-    assert!(f.common.join("mortar").is_dir());
-    assert!(!f.common.join("wuji").exists());
 }
 
 #[test]

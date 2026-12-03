@@ -9,7 +9,8 @@ pub struct Partners {
     pub base: Oid,
     pub web: Oid,
     pub request: std::path::PathBuf,
-    /// The children's TMPDIR: a throwaway folder outside `repo`, so what they leave there never shows in its status.
+    /// The children's TMPDIR, TMP and TEMP: a throwaway folder outside `repo`, so what they leave there never shows
+    /// in its status.
     pub tmp: OwnDir,
 }
 
@@ -40,6 +41,7 @@ impl Partners {
     pub fn command(&self, cwd: &Path, args: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(cwd).env_clear().envs(CHILD_ENV)
             .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &self.repo.path).env("USERPROFILE", &self.repo.path).env("TMPDIR", &self.tmp.0)
+            .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0)
             .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(args).output().unwrap()
     }
     pub fn cut(&self, extra: &[&str]) -> Output {

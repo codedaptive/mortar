@@ -15,6 +15,7 @@ fn output(root: &Path, args: &[&str]) -> Output {
     // Clear WUJI_OP and all inherited Git overrides on every command, including commands made after install.
     Command::new("git").arg("-C").arg(root).args(args).env_clear().envs(CHILD_ENV).env("LC_ALL", "C")
         .env("PATH", path_with_first(&bin)).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
+        .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .stdin(Stdio::null()).output().unwrap()
 }
 

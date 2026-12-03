@@ -1,5 +1,7 @@
 use super::old_layout::OldLayout;
 use std::fs;
+use std::process::Command;
+use testkit::{path_with_first, write_git_path_shim};
 
 fn hooks(f: &OldLayout) -> Vec<Vec<u8>> {
     OldLayout::HOOKS.iter().map(|name| fs::read(f.common.join("hooks").join(name)).unwrap()).collect()
@@ -87,4 +89,22 @@ fn log_reports_an_old_file_left_beside_a_new_file() {
     assert!(text.contains(&line), "old file not reported: {text}");
     assert_eq!(fs::read(old).unwrap(), b"old mortar-join.json\n");
     assert_eq!(fs::read(f.common.join("wuji-join.json")).unwrap(), b"new join\n");
+}
+
+#[test]
+fn ccwuji_log_floor_refusal_precedes_the_rename_move() {
+    let f = OldLayout::new();
+    let bin = f.root.0.join("floor-bin");
+    fs::create_dir(&bin).unwrap();
+    write_git_path_shim(&bin, b"case \"$*\" in *version*) printf 'git version 2.45.2\\n'; exit 0;; esac\nexec \"$real_git\" \"$@\"\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_ccwuji"))
+        .args(["--json", "log"]).current_dir(&f.repo).env_clear()
+        .envs(crate::support::CHILD_ENV).env("PATH", path_with_first(&bin))
+        .env("HOME", &f.root.0).env("USERPROFILE", &f.root.0).env("TMPDIR", &f.tmp.0)
+        .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
+        .env("GIT_CEILING_DIRECTORIES", &f.root.0).output().unwrap();
+    assert_eq!(out.status.code(), Some(3), "{out:?}");
+    assert!(String::from_utf8_lossy(&out.stdout).contains("git 2.45.2 found"));
+    assert!(f.common.join("mortar").is_dir());
+    assert!(!f.common.join("wuji").exists());
 }

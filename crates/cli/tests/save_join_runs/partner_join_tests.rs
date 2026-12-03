@@ -40,6 +40,7 @@ fn partner_join_killed_before_folder_move_finishes_on_repeat() {
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     ccwuji.current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path).env("TMPDIR", &f.tmp.0)
+        .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
     let out = testkit::run_with_kill_gate(&mut ccwuji, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
@@ -77,6 +78,7 @@ fn partner_join_killed_before_record_rewrite_finishes_on_repeat() {
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     ccwuji.current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path).env("TMPDIR", &f.tmp.0)
+        .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
     let out = testkit::run_with_kill_gate(&mut ccwuji, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");
@@ -106,6 +108,7 @@ fn partner_base_recovers_killed_rebase() {
     let mut ccwuji = Command::new(env!("CARGO_BIN_EXE_ccwuji"));
     ccwuji.current_dir(&f.request).env_clear().envs(CHILD_ENV)
         .env("PATH", testkit::path_with_first(&dir)).env("HOME", &f.repo.path).env("USERPROFILE", &f.repo.path).env("TMPDIR", &f.tmp.0)
+        .env("TMP", &f.tmp.0).env("TEMP", &f.tmp.0)
         .env("CODETEAM_SESSION", "harness").stdin(Stdio::null()).args(["--json", "join"]);
     let out = testkit::run_with_kill_gate(&mut ccwuji, &common).unwrap();
     assert_eq!(out.status.signal(), Some(9), "{out:?}");

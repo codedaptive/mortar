@@ -47,6 +47,7 @@ fn guard(root: &Path, sub: &str) -> Output {
     let tmp = crate::support::OwnDir::new();
     Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
+        .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "guard-status-test").stdin(Stdio::null())
         .args(["--actor", "harness", "--json", "guard", sub]).output().unwrap()
 }
@@ -98,7 +99,7 @@ fn guard_status_after_install_is_installed_naming_the_three_branches() {
 #[test]
 fn guard_status_of_a_foreign_reference_transaction_is_refused_naming_its_path() {
     let (_repo, root) = repo();
-    let foreign = root.join(".git/hooks/reference-transaction");
+    let foreign = root.join(".git").join("hooks").join("reference-transaction");
     fs::write(&foreign, FOREIGN).unwrap();
     // An exec bit: git for Windows runs a hook through its own sh and neither sets nor reads one (SPEC-platforms, On Windows 4).
     #[cfg(unix)]
@@ -128,6 +129,7 @@ fn guard_status_of_a_bad_guard_config_is_usage_naming_the_file() {
     let tmp = crate::support::OwnDir::new();
     let plain = Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(&root).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &root).env("USERPROFILE", &root).env("TMPDIR", &tmp.0)
+        .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "guard-status-test").stdin(Stdio::null())
         .args(["--actor", "harness", "guard", "status"]).output().unwrap();
     assert_eq!(plain.status.code(), Some(2), "{plain:?}");

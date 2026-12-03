@@ -11,6 +11,8 @@ mod decode_record;
 mod dir_position;
 mod encode_record;
 mod exports;
+mod file_in_the_way;
+mod file_in_the_way_refusal;
 mod find_harness;
 mod fresh_temp;
 mod harness_spec;
@@ -77,6 +79,10 @@ mod decode_record_tests;
 mod dir_position_tests;
 #[cfg(test)]
 mod encode_record_tests;
+#[cfg(test)]
+mod file_in_the_way_refusal_tests;
+#[cfg(test)]
+mod file_in_the_way_tests;
 #[cfg(test)]
 mod find_harness_tests;
 #[cfg(test)]

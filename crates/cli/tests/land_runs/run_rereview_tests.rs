@@ -93,6 +93,7 @@ pub(super) fn ccwuji(root: &Path, args: &[&str]) -> Output {
     let home = crate::support::OwnDir::new();
     Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(root).env_clear().envs(CHILD_ENV)
         .env("PATH", std::env::var_os("PATH").unwrap()).env("HOME", &home.0).env("USERPROFILE", &home.0).env("TMPDIR", &home.0)
+        .env("TMP", &home.0).env("TEMP", &home.0)
         .env("CODETEAM_SESSION", "rereview-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
 

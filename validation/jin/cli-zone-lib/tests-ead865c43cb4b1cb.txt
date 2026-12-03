@@ -15,6 +15,8 @@ install::integration::placement::prefix_binary_on_path_is_not_placed_and_needs_n
 install::integration::placement::repeat_install_is_unchanged
 install::integration::placement::skipped_placement_without_ccwuji_on_path_says_how
 install::integration::pre_rename::install_and_uninstall_leave_pre_rename_install_untouched
+install::integration::refusal::a_file_where_a_skill_folder_goes_is_refused_before_any_write
+install::integration::refusal::a_file_where_the_binary_folder_goes_is_refused_before_any_write
 install::integration::refusal::a_file_where_the_state_folder_goes_is_refused_before_any_write
 install::integration::refusal::a_state_folder_that_cannot_be_made_places_nothing
 install::integration::refusal::failed_placement_leaves_no_record_or_state_folders

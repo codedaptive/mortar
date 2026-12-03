@@ -19,6 +19,7 @@ fn git(fixture: &Fixture, cwd: &Path, args: &[&str]) -> Output {
         .env_clear().envs(CHILD_ENV)
         .env("LC_ALL", "C").env("PATH", path_with_first(&bin))
         .env("HOME", &fixture.root).env("USERPROFILE", &fixture.root).env("TMPDIR", &fixture.tmp.0)
+        .env("TMP", &fixture.tmp.0).env("TEMP", &fixture.tmp.0)
         .stdin(Stdio::null()).output().unwrap()
 }
 
@@ -55,8 +56,9 @@ fn absolute_hooks_installed_from_one_linked_worktree_guard_a_second_linked_workt
     assert!(fixture.zone.join(".git").is_file());
     assert!(second.join(".git").is_file());
     assert_ne!(fixture.zone, second);
-    assert_eq!(git_ok(&fixture, &second, &["rev-parse", "--path-format=absolute", "--git-common-dir"]),
-        fixture.common.to_str().unwrap());
+    // Compared as paths: git on Windows prints C:/ where the fixture's path has C:\.
+    assert_eq!(Path::new(&git_ok(&fixture, &second, &["rev-parse", "--path-format=absolute", "--git-common-dir"])),
+        fixture.common);
     assert_eq!(git_ok(&fixture, &second, &["config", "--type=path", "--get", "core.hooksPath"]),
         hooks.to_str().unwrap());
     assert_eq!(git_ok(&fixture, &second, &["rev-parse", "refs/heads/integration"]), old);
@@ -66,12 +68,13 @@ fn absolute_hooks_installed_from_one_linked_worktree_guard_a_second_linked_workt
     assert_eq!(git_ok(&fixture, &second, &["rev-parse", "refs/heads/probe"]), new.as_str());
     let refused = git(&fixture, &second, &["update-ref", "refs/heads/integration", new.as_str(), old]);
     assert!(!refused.status.success(), "unguarded second-worktree move: {refused:?}");
-    assert_eq!(String::from_utf8(refused.stderr).unwrap(), concat!(
+    // The guard's three lines; git's own line after them differs between git versions, so it is not pinned.
+    let stderr = String::from_utf8(refused.stderr).unwrap();
+    assert!(stderr.starts_with(concat!(
         "only Wuji moves refs/heads/integration\n",
         "owner: the landing surface: ccwuji land and ccwuji publish\n",
         "next: bring your work in with `ccwuji join`, or ask for a landing\n",
-        "fatal: in 'prepared' phase, update aborted by the reference-transaction hook\n",
-    ));
+    )), "{stderr}");
     assert_eq!(git_ok(&fixture, &second, &["rev-parse", "refs/heads/integration"]), old);
     assert_eq!(git_ok(&fixture, &fixture.zone, &["rev-parse", "refs/heads/integration"]), old);
 }

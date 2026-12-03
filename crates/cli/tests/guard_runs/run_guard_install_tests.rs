@@ -51,6 +51,7 @@ fn ccwuji(root: &Path, cwd: &Path, args: &[&str]) -> Output {
     let path = std::env::join_paths(entries.chain(std::env::split_paths(&std::env::var_os("PATH").unwrap()))).unwrap();
     Command::new(env!("CARGO_BIN_EXE_ccwuji")).current_dir(cwd).env_clear().envs(CHILD_ENV)
         .env("PATH", path).env("HOME", root).env("USERPROFILE", root).env("TMPDIR", &tmp.0)
+        .env("TMP", &tmp.0).env("TEMP", &tmp.0)
         .env("CODETEAM_SESSION", "guard-install-test").stdin(Stdio::null()).args(args).output().unwrap()
 }
 
@@ -136,7 +137,7 @@ fn guard_install_repeat_is_already_installed_and_changes_no_byte() {
 #[test]
 fn guard_install_refuses_a_foreign_pre_push_and_writes_nothing() {
     let (_repo, root) = repo();
-    let foreign = root.join(".git/hooks/pre-push");
+    let foreign = root.join(".git").join("hooks").join("pre-push");
     fs::write(&foreign, FOREIGN).unwrap();
     // An exec bit: git for Windows runs a hook through its own sh and neither sets nor reads one (SPEC-platforms, On Windows 4).
     #[cfg(unix)]

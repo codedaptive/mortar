@@ -14,13 +14,18 @@ fn dir(path: &str) -> RecordItem {
     RecordItem::Dir { path: PathBuf::from(path) }
 }
 
+/// The placed binary: `ccwuji`, `ccwuji.exe` on Windows (SPEC-cli 07). plan_uninstall_tests uses it too.
+pub(super) fn bin() -> String {
+    format!("/h/.local/bin/ccwuji{}", std::env::consts::EXE_SUFFIX)
+}
+
 fn on(item: &RecordItem) -> bool {
     on_install_map(item, Path::new("/h"))
 }
 
 #[test]
 fn the_placed_binary_is_on_the_map() {
-    assert!(on(&file("/h/.local/bin/ccwuji")));
+    assert!(on(&file(&bin())));
 }
 
 #[test]
@@ -63,7 +68,7 @@ fn each_folder_install_may_create_is_on_the_map() {
 
 #[test]
 fn a_kind_that_does_not_match_its_path_is_off_the_map() {
-    assert!(!on(&dir("/h/.local/bin/ccwuji")));
+    assert!(!on(&dir(&bin())));
     assert!(!on(&dir("/h/.claude/skills/ccwuji/SKILL.md")));
 }
 

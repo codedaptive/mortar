@@ -63,7 +63,8 @@ impl OldLayout {
     fn command(&self, program: &str, args: &[&str]) -> Output {
         Command::new(program).args(args).current_dir(&self.repo).env_clear().envs(CHILD_ENV)
             .env("PATH", &self.path).env("HOME", &self.root.0).env("USERPROFILE", &self.root.0)
-            .env("TMPDIR", &self.tmp.0).env("GIT_CEILING_DIRECTORIES", &self.root.0)
+            .env("TMPDIR", &self.tmp.0)
+            .env("TMP", &self.tmp.0).env("TEMP", &self.tmp.0).env("GIT_CEILING_DIRECTORIES", &self.root.0)
             .stdin(Stdio::null()).output().unwrap()
     }
     pub fn git(&self, args: &[&str]) -> Output {

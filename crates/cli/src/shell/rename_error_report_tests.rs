@@ -1,10 +1,11 @@
-//! rename_error_report: both folders is refused (exit 3) naming both, with the spec's next; a held lock is busy
-//! (exit 4); the other refusals are failures (exit 5) naming what failed. The errors are built as data.
+//! rename_error_report: both folders and mixed refs are refused (exit 3); a held lock is busy (exit 4); the other
+//! refusals are failures (exit 5) naming what failed. The errors are built as data.
 
 use std::io;
 use std::path::PathBuf;
 
-use oplog::{LockError, LockRecord, OplogError, RenameError};
+use gitio::Oid;
+use oplog::{LockError, LockRecord, OplogError, RefMove, RenameError};
 
 use super::rename_error_report;
 use crate::report::{ExitCode, OutValue, Report};
@@ -81,13 +82,41 @@ fn each_rename_error_reads_as_the_exit_table_says() {
         ),
         (
             RenameError::Oplog(OplogError::UnknownOp { op_id: "op-1".to_string() }),
-            failed(
-                "moving the refs under refs/mortar and refs/mortar-backup to refs/wuji and refs/wuji-backup failed in \
-                 git or the op log",
-            ),
+            failed("moving the old refs: cannot restore: op op-1 is not in the op log; find the op id with ccwuji log"),
+        ),
+        (
+            RenameError::Oplog(OplogError::Mixed {
+                op_id: "op-7".to_string(),
+                key: "rename-refs".to_string(),
+                refs: ["refs/wuji/snap/core/a", "refs/wuji/snap/core/b"]
+                    .into_iter()
+                    .map(|refname| (RefMove {
+                        refname: refname.to_string(),
+                        old: None,
+                        new: Oid::parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unwrap(),
+                    }, None))
+                    .collect(),
+            }),
+            Report {
+                verb: "log".to_string(),
+                exit: ExitCode::Refused,
+                outcome: "refused".to_string(),
+                lines: vec!["op op-7 is open with its refs neither all moved nor all unmoved".to_string()],
+                owner: None,
+                next: "ask the operator to settle op op-7 on refs/wuji/snap/core/a (ccwuji log --ref refs/wuji/snap/core/a shows who moved it)".to_string(),
+                fields: Vec::new(),
+            },
         ),
     ];
+    let mut failures = 0;
     for (error, expected) in rows {
-        assert_eq!(rename_error_report("log", &error), expected, "{error:?}");
+        let actual = rename_error_report("log", &error);
+        let label = format!("{error:?}");
+        if std::panic::catch_unwind(|| {
+            assert_eq!(actual, expected, "{label}");
+        }).is_err() {
+            failures += 1;
+        }
     }
+    assert_eq!(failures, 0, "rename error rows failed");
 }
