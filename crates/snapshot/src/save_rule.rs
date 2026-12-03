@@ -1,6 +1,7 @@
 //! SaveRule: the paths and patterns a save checks the snapshot's changes against (SPEC-snapshot WO-snapshot-3, "The
-//! save check"; SPEC-cli 02). A declaration only; refused_paths_tests builds it, and the integration tests in
-//! tests/snapshot/save_rule_cases.rs pass it to save and save_from_snapshot.
+//! save check"; SPEC-cli 02). A declaration only; save_rule_tests.rs proves its default and equality,
+//! refused_paths_tests builds it, and the integration tests in tests/snapshot/save_rule_cases.rs pass it to save and
+//! save_from_snapshot.
 
 use std::path::PathBuf;
 
@@ -12,7 +13,10 @@ pub struct SaveRule {
     pub allowed: Vec<PathBuf>,
     /// Paths named for this save: a changed path at or under one of them passes both checks.
     pub named: Vec<PathBuf>,
-    /// The refuse patterns in order, read as .gitignore reads its lines (refusing_pattern): an added or modified path
-    /// the last matching pattern refuses is refused; a deletion is never checked against them.
+    /// The refuse patterns in order; the last matching pattern decides (refusing_pattern; SPEC-cli 01, `save_refuse`).
+    /// Each pattern is matched against the whole path from the folder's top and reaches into folders only through
+    /// `**/`, so `*.pem` refuses `k.pem` at the top but not `src/k.pem`, while `**/*.pem` refuses both. This is not
+    /// how .gitignore reads its lines. A `!` pattern that matches last lets the path through. Only added or modified
+    /// paths are checked; a deletion is never checked against them.
     pub refuse: Vec<String>,
 }
