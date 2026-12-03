@@ -25,10 +25,19 @@ attempt folders, no state to get stuck in) and §3, SPEC-branch-flow-v5.5 lines 
   One exception: a same-record folder whose index has unmerged entries (seen through gitio status_paths) was
   already filled, so the repeat skips the refill and returns the record, touching nothing (S-36).
 - Refuses when free disk is under the floor (default 10 GB, caller may set), naming what a sweep would free.
-  Free disk is the space on the folder's volume that the caller may use. On Unix it is what `df -P -k` reports as
-  available. On Windows it is GetDiskFreeSpaceExW's bytes free to the caller, asked through the `windows-sys` crate
-  (Windows only), with no program run and no output to read. That call is `unsafe`; it sits in one file whose header
-  says why, as dir_fd.rs's calls do (SPEC-platforms, ADR 0025).
+  Free disk is the space on the folder's volume that the caller may use, space the system frees on demand
+  included. It is always asked of the system itself: no program is run (never `df` or `du`) and no output is read
+  (ADR 0035).
+  - On macOS it is the volume's available capacity for important usage (Foundation's
+    `volumeAvailableCapacityForImportantUsage`, the resource key `NSURLVolumeAvailableCapacityForImportantUsageKey`
+    asked of the folder's URL). It counts what macOS frees when asked (purgeable files, local snapshots), which the
+    free blocks alone leave out.
+  - On Linux it is `statvfs`'s blocks available to the caller times its fragment size (`f_bavail * f_frsize`).
+  - On Windows it is GetDiskFreeSpaceExW's bytes free to the caller, asked through the `windows-sys` crate (Windows
+    only) (SPEC-platforms, ADR 0025).
+  - A call that is `unsafe` sits in one file per platform whose header says why, as dir_fd.rs's calls do. A new
+    crate for it is a root dependency (the orchestrator's), used by folders only. A volume the system cannot answer
+    for is DiskProbe, naming the path asked and the system's error, as today; never a guess.
 
 ## WO-folders-2: need and the gap
 - `need(git, folder, path, actor, pids)`: sparse_add of the path as WO-folders-1's cone rule gives it (a nested

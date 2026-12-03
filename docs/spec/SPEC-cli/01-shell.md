@@ -36,10 +36,11 @@
 - `save_refuse` is the save rule of 02 (`ccwuji save`): path patterns, each matched against the whole path from the
   folder's top (Coord-snapshot #7843, #8385; ADR 0034). Each is git's wildmatch with WM_PATHNAME: `*` and `?` never
   cross `/`; a leading `**/` matches zero or more folders, so `**/.env` matches a root `.env`; a trailing `/**`
-  matches everything inside; `/**/` matches zero or more folders. So a pattern takes a path at any depth only through
-  `**/`: `*.pem` refuses a top-level `k.pem` but not `src/k.pem`, which `**/*.pem` refuses. This is not `.gitignore`'s
-  reading, where a pattern with no `/` matches at any depth. A leading `!` negates. The list is
-  read in order and the last pattern that matches decides: a path is refused when that pattern is not negated.
+  matches everything inside; `/**/` matches zero or more folders. So only `**` crosses `/` (a leading `**/`, a
+  `/**/` or a trailing `/**`): `*.pem` refuses a top-level `k.pem` but not `src/k.pem`, which `**/*.pem` refuses.
+  This is not `.gitignore`'s reading, where a pattern with no `/` matches at any depth. A leading `!` negates. The
+  list is read in order and the last pattern that matches decides: a path is refused when that pattern is not
+  negated.
   Unset, it is the default list in 02; `--save-refuse <pattern>` (repeatable, in order) replaces that list, and
   `--save-refuse-none` empties it (refused with `--save-refuse`, exit 2, naming both, as `--require-none` is).
 - `ccwuji init --origin <branch> --integration <branch> --remote <name> ...`: writes it; repeat with the same

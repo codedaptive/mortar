@@ -83,9 +83,10 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
   branches, never HEAD.
 - **An atomic push** (ADR 0031; Coord-gitio's form, #7820). `push_labelled`'s request takes `atomic`: true pushes
-  every ref in `refs` or none, as `git push --atomic` does, through ccvcslib's push question with its atomic option
-  (ccvcslib v0.5.0 carries it; gitio's atomic-push order pins that tag, and until it lands the pin stays at
-  v0.4.1 and nothing pushes atomically). One ref refused is every ref refused, and each
+  every ref in `refs` or none, as `git push --atomic` does, through ccvcslib's atomic push (q69a) carrying the q72
+  label as q69 does. v0.5.0's q69a takes no label, so the label comes with the tag after it (asked of ccvcslib for
+  v0.5.1, gitio #8438); gitio's atomic-push order pins that tag, and until it lands nothing pushes atomically and
+  land WO-land-10's publish waits. One ref refused is every ref refused, and each
   ref's outcome says so. A remote that does not take atomic pushes is a Git failure naming that, never a push of
   the refs one by one. publish uses it for the branch and its evidence refs (SPEC-land 04, 10); every other push
   is as before, `atomic` false. The guard hook reads the label as before. The guard hook's own git calls take no slot,

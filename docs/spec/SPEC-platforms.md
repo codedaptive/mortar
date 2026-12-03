@@ -108,7 +108,7 @@ Where Wuji does something different on Windows, the spec of each verb says so to
 7. **The op log's folder** (SPEC-oplog WO-oplog-1): each append syncs the log file only. std's open of a folder is
    refused on Windows (Access denied), and NTFS journals a folder's entries itself.
 8. **Free disk** (SPEC-folders WO-folders-1): asked of the system with GetDiskFreeSpaceExW, the bytes free to the
-   caller, through `windows-sys`. There is no `df`.
+   caller, through `windows-sys`. No platform runs `df` (SPEC-folders WO-folders-1, ADR 0035).
 9. **Where a repository sits** (SPEC-gitio, Step 3): a repository and its folders sit on a drive letter or a UNC
    share. A canonical path is handed to git without its verbatim prefix (`\\?\C:\x` is given as `C:\x`, and
    `\\?\UNC\server\share\x` as `\\server\share\x`). A volume with no drive letter, which canonicalizes to
