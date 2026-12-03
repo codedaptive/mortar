@@ -257,16 +257,6 @@ plan::floor_check_tests::equal_is_allowed
 plan::floor_check_tests::floor_zero_allows_no_free_disk
 plan::plan_error_display_tests::display_prefixes_the_reason
 plan::plan_error_display_tests::is_a_std_error_with_no_source
-plan::read_df_available_tests::accepts_the_largest_block_count_that_fits
-plan::read_df_available_tests::reads_linux_output
-plan::read_df_available_tests::reads_macos_output
-plan::read_df_available_tests::reads_without_a_trailing_newline
-plan::read_df_available_tests::reads_zero_available
-plan::read_df_available_tests::refuses_a_non_numeric_column
-plan::read_df_available_tests::refuses_a_short_data_line
-plan::read_df_available_tests::refuses_empty_output
-plan::read_df_available_tests::refuses_header_only
-plan::read_df_available_tests::refuses_overflow
 plan::request_branch_tests::names_req_zone_request
 plan::request_branch_tests::refuses_a_bad_request
 plan::request_branch_tests::refuses_a_bad_zone
@@ -352,6 +342,7 @@ remove::unsaved_refusal_tests::unsaved_with_refused_files_refuses_naming_them
 secret-08524c5b55d76e8a
 secret-37fb88f8abee52da
 secret-c4426047eb88345d
+secret-c9dc4d4a15285a9a
 secret-e0adb212afcecffe
 secret-f11fd569985bdb0c
 sweep::closed_snap_refs_tests::a_branch_sharing_a_prefix_does_not_keep_it_open

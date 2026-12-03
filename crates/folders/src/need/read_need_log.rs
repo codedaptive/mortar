@@ -8,7 +8,8 @@ use super::{needs_path, parse_need_log, NeedLog};
 use crate::make::FolderError;
 
 /// parse_need_log of the file at needs_path(`common`); an empty log when there is no file. The bytes are read
-/// lossily, so a byte that is not UTF-8 spoils only its own line, which then counts as unreadable.
+/// lossily: a byte that is not UTF-8 becomes U+FFFD and touches only its own line, which stays readable when the
+/// byte sat inside a JSON string and counts as unreadable when U+FFFD breaks the JSON.
 pub(crate) fn read_need_log(common: &Path) -> Result<NeedLog, FolderError> {
     let path = needs_path(common);
     match std::fs::read(&path) {
