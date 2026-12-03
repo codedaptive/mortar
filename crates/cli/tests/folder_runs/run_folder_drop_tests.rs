@@ -15,7 +15,7 @@ use std::process::{Command, Output, Stdio};
 
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::plan::TRYSNAP_REF_PREFIX;
-use folders::{DfFreeDisk, FolderSetup, SweepEstimate};
+use folders::{FolderSetup, SweepEstimate, SystemFreeDisk};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
@@ -113,7 +113,7 @@ fn save(root: &Path, tmp: &Path, folder: &Path, sentence: &str) {
 fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     FolderSetup {
         git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None },
-        disk: &DfFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
+        disk: &SystemFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
     }
 }
 

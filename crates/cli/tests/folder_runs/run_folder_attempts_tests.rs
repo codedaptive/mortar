@@ -15,7 +15,7 @@ use std::process::{Command, Output, Stdio};
 
 use crate::support::{Config, OwnDir, ZoneConfig, write_fixture_config, CHILD_ENV};
 use folders::make::read_folder_record;
-use folders::{DfFreeDisk, FolderKind, FolderSetup, SweepEstimate};
+use folders::{FolderKind, FolderSetup, SweepEstimate, SystemFreeDisk};
 use gitio::{Git, Oid};
 use oplog::{KillPidProbe, OpPhase, OpRecord};
 use testkit::{raw_git, RawGitOpts, TestRepo};
@@ -89,7 +89,7 @@ impl Fixture {
 fn setup<'a>(git: &'a Git, path: &Path) -> FolderSetup<'a> {
     FolderSetup {
         git, path: path.into(), floor_bytes: 0, sweep: SweepEstimate { bytes: 0, reason: None },
-        disk: &DfFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
+        disk: &SystemFreeDisk, pids: &KillPidProbe, actor: "fixture".into(),
     }
 }
 
