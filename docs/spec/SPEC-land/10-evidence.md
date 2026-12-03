@@ -17,7 +17,8 @@ reviews, then records that it did, and Wuji refuses to move the protected branch
   and the same attachment bytes is already done (exit 0); anything else is refused (exit 3), naming the record
   that stands. There is no replace and no delete verb; sweep leaves these refs alone.
 - `record_evidence(git, name, commit, actor, detail, file) -> Recorded | AlreadyRecorded | Differs`: writes the
-  objects, then creates the ref through one oplog apply with expected old value "absent", so two writers racing
+  objects (gitio `write_blob` for `evidence.json` and the attachment, `tree_of_files`, then `commit_tree` with no
+  parent), then creates the ref through one oplog apply with expected old value "absent", so two writers racing
   for one name and commit cannot both win.
 - `evidence_for(git, commit) -> Vec<Record>`: reads every record under `refs/wuji/evidence/<commit>/`. A record
   whose `commit` or `tree` does not match its ref's commit and that commit's tree is not evidence: it is listed as
