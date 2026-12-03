@@ -11,3 +11,5 @@ mod worktree_remove;
 mod replay_available;
 mod op_label;
 mod object_bytes;
+mod write_blob;
+mod tree_of_files;

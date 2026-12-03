@@ -1,4 +1,5 @@
-//! push_outcome_from_vcs: one of ccvcslib's question 69 (`push_refs`) outcomes as gitio's PushOutcome.
+//! push_outcome_from_vcs: one of ccvcslib's question 69 (`push_refs`) or 69a (`push_refs_atomic`) outcomes as gitio's
+//! PushOutcome.
 
 use crate::{PushOutcome, PushRefusal};
 use ccvcslib::{PushOutcome as VcsPushOutcome, PushRefusal as VcsPushRefusal};
