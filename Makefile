@@ -46,8 +46,8 @@ test:
 # ACCEPT_TEAMS unset the disk step fails. Then scripts/accept_run.sh runs the Windows run and then the Linux run at
 # HEAD and adds the report's last two lines, `windows: Windows run green at the commit <commit>: PASS` and
 # `linux: Linux run green at the commit <commit>: PASS`, each PASS, FAIL or NOT RUN (SPEC-platforms, "make accept").
-# Exits with cargo test's status when the drive failed; else 1 when either line is FAIL; else 3 when either is
-# NOT RUN; else 0.
+# Exits with cargo test's status when the drive failed; else 1 when either line is FAIL; else 0: a NOT RUN changes
+# no exit code, since the two runs are gammaAI's extra check (SPEC-platforms, "make accept").
 ACCEPT_REPORT ?= $(CURDIR)/target/accept/report.txt
 accept:
 	$(CARGO) build -p cli --bins
@@ -57,8 +57,7 @@ accept:
 	  wrc=0; sh "$(CURDIR)/scripts/accept_run.sh" "$(ACCEPT_REPORT)" windows || wrc=$$?; \
 	  lrc=0; sh "$(CURDIR)/scripts/accept_run.sh" "$(ACCEPT_REPORT)" linux || lrc=$$?; \
 	  if [ "$$rc" -ne 0 ]; then exit $$rc; fi; \
-	  if [ "$$wrc" -eq 1 ] || [ "$$lrc" -eq 1 ]; then exit 1; fi; \
-	  if [ "$$wrc" -ne 0 ] || [ "$$lrc" -ne 0 ]; then exit 3; fi; exit 0
+	  if [ "$$wrc" -eq 1 ] || [ "$$lrc" -eq 1 ]; then exit 1; fi; exit 0
 
 # The unit and integration groups on the Windows machine (WINDOWS_HOST, default gammaAI), at COMMIT (default
 # develop): scripts/windows_run.sh says how. Output in target/windows-run/<short>/out/.

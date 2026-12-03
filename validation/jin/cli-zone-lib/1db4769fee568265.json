@@ -57,10 +57,10 @@
     "level": "zone"
   },
   "code": {
-    "after": "3622d69ce0ada70842df8420d0909c08ae8e23216741f62402a0e2f55fc8249e",
-    "before": "3622d69ce0ada70842df8420d0909c08ae8e23216741f62402a0e2f55fc8249e",
+    "after": "3419b9fdcc165bf2ff5ce06a5e834ee4bc11c9c53fba9676ddf396674a0f32c2",
+    "before": "3419b9fdcc165bf2ff5ce06a5e834ee4bc11c9c53fba9676ddf396674a0f32c2",
     "clean": true,
-    "commit": "b0573f54799f8a51ce75254fb10650de417697b5",
+    "commit": "285193d003f3688d46609599912d67be078b3e81",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
@@ -68,7 +68,7 @@
       "Cargo.lock": "46dc5a4e304dde45abf7d2902438fc048ba84abcac748930e4589fcc5ba191c2",
       "Cargo.toml": "4bda60f1a0e0673e9ff836ddffbb44fa8589c5702798626b0b331ee7063dc1e7",
       "LICENSE": "b38b13f415a39208e8a0f5b30cbf4549ee575c2900d33379c474c4487dbedb68",
-      "Makefile": "1f61a839c2c9a4c65f1f895680789b1ca66aeb6df2d1090d7e172ef8ec8adf3b",
+      "Makefile": "4eb2a857cf30f9595164c6a44d218fe100584376f139ccfb85b11943e9be0e8e",
       "crates/cli/Cargo.toml": "cfaa9f9ccbe336594aff3cdceb9b09fc7597c573dba1577deccb29fc35e65234",
       "crates/cli/build.rs": "dfb5e1fc9f8a6790f58d1461b1472d11996ef7a43de65d06ebb007cd2b8a0c03",
       "crates/cli/src/after_publish/after_publish_args.rs": "7c3323f0f1985aabcaf61c41f52ce4694d6c306563a28bb10e6dddd4b2250f57",
@@ -3329,10 +3329,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "46ad6d46d5d04f36",
+  "id": "1db4769fee568265",
   "log": {
     "chars": 4000,
-    "hash": "e285237a5e871848133ab6137e10dd487f7cfcbfd67da1718635e919af5f81ed"
+    "hash": "716ec6d9c3ff2e4688c8d60c0e6c1150a3d84f14311733252b61b53de4bf0f45"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -3342,7 +3342,7 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "d351a8666cf2bbe798025c5ec8a7f33b0af2bf1ff4951f8b0c7bdb4cb1c2eb1a",
+  "signature": "ea0230423519852f78ebeba77739bb46322768f4cb1a33d47aedb3a6ffcc37a6",
   "tests": {
     "earlier_list": "ead865c43cb4b1cb",
     "failed": 0,
@@ -3353,11 +3353,11 @@
     "skipped": 0
   },
   "time": {
-    "build_seconds": 167.0,
-    "cpu_seconds": 13.93,
+    "build_seconds": 75.0,
+    "cpu_seconds": 12.74,
     "load": null,
-    "started_ms": 1796330024925,
-    "wall_seconds": 179.003036125
+    "started_ms": 1796337270237,
+    "wall_seconds": 81.387190375
   },
   "tools": {
     "git": "2.56.0",

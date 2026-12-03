@@ -28,7 +28,7 @@ worktree, every save is a git commit, and every git tool, forge and CI system ke
 program and keeps no store of its own: a person can read everything it writes with plain git.
 
 [![release](https://img.shields.io/github/v/tag/codedaptive/wuji?label=release&color=success)](https://github.com/codedaptive/wuji/tags)
-![platforms](https://img.shields.io/badge/platforms-macOS%20·%20Linux-blue)
+![platforms](https://img.shields.io/badge/platforms-macOS%20·%20Linux%20·%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
 ## Where the ideas come from
@@ -97,8 +97,8 @@ ccwuji --version      # one line: the version and the commit it was built from
 ccwuji uninstall      # removes exactly what install placed, and nothing else
 ```
 
-**Platforms.** Wuji is built for macOS, Linux and Windows. Today's release runs on macOS and Linux; Windows
-support is in progress.
+**Platforms.** Wuji runs on macOS, Linux and Windows. Every push is tested on all three
+(`.github/workflows/ci.yml`).
 
 ### Quick start
 
@@ -196,7 +196,9 @@ The terminal output below is from a scratch repository like the one in the quick
 
 A request folder is a git worktree with sparse paths: it holds the request's own paths and the files at the top of
 the repository, and nothing else. `ccwuji folder request` cuts it from the zone's branch and shares the zone
-folder's build output into it as copy-on-write clones, so a new folder does not start with a cold build. When the
+folder's build output into it as copy-on-write clones, so a new folder does not start with a cold build. That is
+on macOS (APFS), and never a byte copy there. Windows has no copy-on-write clone, so the build output is copied
+and takes its full size on disk; on Linux nothing is shared, and the command says so. When the
 work turns out to need a file from elsewhere, `ccwuji need <path>` adds it and records that the request reached
 outside its own paths.
 
