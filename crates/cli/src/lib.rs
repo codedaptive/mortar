@@ -12,6 +12,7 @@ mod config;
 mod context;
 mod disk;
 mod entry;
+mod evidence;
 mod folder;
 mod guard;
 mod guard_hook;

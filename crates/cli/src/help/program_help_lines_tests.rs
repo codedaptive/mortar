@@ -60,20 +60,20 @@ fn backup_and_restore_backup_share_one_row() {
 }
 
 #[test]
-fn there_are_thirty_eight_rows_and_no_trailing_spaces() {
-    // 6 agent rows, 9 folder, 13 landing (backup shares one), 4 setup (install shares one): 32. With the usage line
-    // and an empty line and a heading per group, 41 lines; then the 14 lines about exit codes, 6 of them rows: 55;
-    // then the 8 lines about tokens saved: 63.
+fn there_are_thirty_nine_rows_and_no_trailing_spaces() {
+    // 6 agent rows, 9 folder, 14 landing (backup shares one), 4 setup (install shares one): 33. With the usage line
+    // and an empty line and a heading per group, 42 lines; then the 14 lines about exit codes, 6 of them rows: 56;
+    // then the 8 lines about tokens saved: 64.
     let lines = program_help_lines();
-    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 38);
-    assert_eq!(lines.len(), 63);
+    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 39);
+    assert_eq!(lines.len(), 64);
     assert!(lines.iter().all(|line| !line.ends_with(' ')), "{lines:#?}");
 }
 
 #[test]
 fn the_tokens_saved_lines_follow_the_exit_codes() {
     assert_eq!(
-        program_help_lines()[55..],
+        program_help_lines()[56..],
         [
             "",
             "Tokens saved: an answer that replaces reading git output opens with a \"[ccwuji] tokens saved\" line,",

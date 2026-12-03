@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use super::{EvidenceRule, FormatterConfig, ZoneConfig};
+use land::EvidenceRule;
+
+use super::{FormatterConfig, ZoneConfig};
 
 /// The three branch and remote names are non-empty; Wuji holds no default names. `zones` is keyed
 /// by zone name. `cap_bytes` is the snapshot size cap, `floor_bytes` the free-disk floor; `formatter` None

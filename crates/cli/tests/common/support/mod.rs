@@ -21,10 +21,14 @@ pub use set_identity::set_identity;
 mod stdin;
 pub use stdin::stdin;
 mod write_fixture_config;
+mod write_fixture_rule;
 pub use fixture_config::FixtureConfig as Config;
 pub use fixture_formatter::FixtureFormatter as FormatterConfig;
 pub use fixture_zone::FixtureZone as ZoneConfig;
 pub use write_fixture_config::write_fixture_config;
+// Only the evidence tests' targets call it (guard_runs, land_runs); the other targets that share this module do not.
+#[allow(unused_imports)]
+pub use write_fixture_rule::write_fixture_rule;
 use folders::{FolderSetup, SweepEstimate, SystemFreeDisk};
 use gitio::{Git, Oid};
 use oplog::{with_lock, HeldLockError, KillPidProbe, LockName};

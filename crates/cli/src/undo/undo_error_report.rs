@@ -11,8 +11,9 @@ const KEPT: &str = "nothing was undone; the snapshot taken first is kept";
 
 /// Refused (exit 3): MovedSince, naming the op, the ref and the op and actor that moved it (or that it moved outside
 /// Wuji), to the zone's coordinator; Protected, to its protector; Mixed, an open op with its refs half moved,
-/// whose next asks the zone's coordinator in words to settle the op (a repeat meets the same refs). Every
-/// other arm is failure_report, naming what failed.
+/// whose next asks the zone's coordinator in words to settle the op (a repeat meets the same refs); EvidenceRecord,
+/// a ref under refs/wuji/evidence/, which is never moved, its next to the zone's coordinator in words. Every other
+/// arm is failure_report, naming what failed.
 pub fn undo_error_report(error: &OplogError) -> Report {
     match error {
         OplogError::MovedSince { op_id, refname, moved_by, .. } => {
@@ -40,6 +41,11 @@ pub fn undo_error_report(error: &OplogError) -> Report {
                 format!("ask the zone's coordinator to settle op {op_id}{on}"),
             )
         }
+        OplogError::EvidenceRecord { refname } => refused(
+            format!("{refname} is an evidence record, which is never moved"),
+            None,
+            format!("leave {refname} as it is; ask the zone's coordinator if the op must still be undone"),
+        ),
         OplogError::Malformed { line: Some(line), .. } => {
             failure_report(VERB, &format!("line {line} of the op log is not a record Wuji wrote"))
         }

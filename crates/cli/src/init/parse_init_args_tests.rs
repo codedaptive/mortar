@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use super::{parse_init_args, InitOptions};
-use crate::config::{Config, EvidenceRule, FormatterConfig, ZoneConfig};
+use land::EvidenceRule;
+
+use crate::config::{Config, FormatterConfig, ZoneConfig};
 
 const REQUIRED: [&str; 6] = ["--origin", "main", "--integration", "integration", "--remote", "origin"];
 

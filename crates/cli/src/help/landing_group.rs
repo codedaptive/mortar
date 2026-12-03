@@ -36,6 +36,12 @@ pub const LANDING_GROUP: HelpGroup = HelpGroup {
             line: "push integration to origin; with --no-push, move the local origin only",
         },
         HelpEntry {
+            name: "evidence",
+            term: "evidence add|list",
+            line: "record that a piece of evidence holds for a commit; list a commit's evidence and what the rule \
+                   still needs",
+        },
+        HelpEntry {
             name: "after-publish",
             term: "after-publish <zone> [--move <zone>]...",
             line: "bring zones onto the new origin",

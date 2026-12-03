@@ -9,16 +9,17 @@ use crate::world::World;
 
 const INIT: &[&str] = &[
     "init", "--origin", "main", "--integration", "integration", "--remote", "origin", "--zone", "a=src/a", "--zone",
-    "b=src/b", "--root-file", "Cargo.toml",
+    "b=src/b", "--root-file", "Cargo.toml", "--require-none",
 ];
 
-/// In the working repository: `ccwuji init`, `ccwuji guard install`, then the folders of zones a and b at
+/// In the working repository: `ccwuji init` with the rule that requires no evidence (steps 1-4 land and publish
+/// without recording any), `ccwuji guard install`, then the folders of zones a and b at
 /// `<root>/zone-a` and `<root>/zone-b`, one check line each. None when init or a zone folder failed; a guard that did
 /// not install fails its line and the set-up goes on, since the flow does not rely on it (step 2 tests it).
 pub fn stage_new(world: &World, checks: &mut Checks) -> Option<Stage> {
     let init = harness_ccwuji(world, INIT);
     let did = "set-up: ccwuji init --actor accept --origin main --integration integration --remote origin --zone a=src/a \
-               --zone b=src/b --root-file Cargo.toml";
+               --zone b=src/b --root-file Cargo.toml --require-none";
     let initialised = checks.check(did, init.is(0, "written"), &init.saw);
     let guard = harness_ccwuji(world, &["guard", "install"]);
     checks.check("set-up: ccwuji guard install --actor accept", guard.is(0, "installed"), &guard.saw);

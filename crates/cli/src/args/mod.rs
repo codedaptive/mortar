@@ -1,10 +1,14 @@
 //! The command line: the verb table, the global flags, and the usage report for a line that cannot be read.
 
 mod after_publish_spec;
+mod back_out_spec;
 mod backup_spec;
 mod bisect_spec;
 mod commit_files_spec;
 mod disk_spec;
+mod evidence_spec;
+mod evidence_sub;
+mod evidence_sub_verb;
 mod find_verb;
 mod folder_spec;
 mod folder_sub;
@@ -32,6 +36,8 @@ mod verbs;
 mod withdraw_spec;
 
 #[cfg(test)]
+mod evidence_sub_verb_tests;
+#[cfg(test)]
 mod find_verb_tests;
 #[cfg(test)]
 mod folder_sub_verb_tests;
@@ -51,10 +57,14 @@ mod verbs_setup_tests;
 mod verbs_tests;
 
 pub(crate) use after_publish_spec::AFTER_PUBLISH_SPEC;
+pub(crate) use back_out_spec::BACK_OUT_SPEC;
 pub(crate) use backup_spec::BACKUP_SPEC;
 pub(crate) use bisect_spec::BISECT_SPEC;
 pub(crate) use commit_files_spec::COMMIT_FILES_SPEC;
 pub(crate) use disk_spec::DISK_SPEC;
+pub(crate) use evidence_spec::EVIDENCE_SPEC;
+pub(crate) use evidence_sub::EvidenceSub;
+pub(crate) use evidence_sub_verb::evidence_sub_verb;
 pub(crate) use find_verb::find_verb;
 pub(crate) use folder_spec::FOLDER_SPEC;
 pub(crate) use folder_sub::FolderSub;

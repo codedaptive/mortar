@@ -1,5 +1,5 @@
 //! Batch landing verbs through the CLI in isolated repositories.
-use super::fixture::Landing;
+use super::fixture::{Landing, NO_EVIDENCE};
 
 #[test]
 fn batch_two_zones_land_in_order() {
@@ -50,6 +50,7 @@ fn batch_one_repeat_keeps_folder_line_without_another_op() {
     assert_eq!(r.strings("lines"), &[
         format!("landed change {id} (commit {commit}): integration is at {commit}"),
         format!("moved the integration folder {} to {commit}", s.folder.display()),
+        NO_EVIDENCE.to_string(),
     ]);
     assert_eq!(r.text("folder"), s.folder.to_str().unwrap());
     assert_eq!(s.f.records(), records);
@@ -72,6 +73,7 @@ fn batch_refuses_a_second_squash_of_the_same_zone_without_moving_state() {
     assert_eq!(r.strings("lines"), &[
         format!("zone core is already in the batch as change {member}; change {id} (commit {commit}) was not landed"),
         "integration and the batch were not moved".to_string(),
+        NO_EVIDENCE.to_string(),
     ]);
     assert_eq!(r.text("owner"), format!("change {member}'s landing"));
     assert_eq!(r.text("next"), format!("publish or back out the batch first (ccwuji publish --actor <name>, or ccwuji back-out --actor <name>), then ccwuji land {commit} --actor <name>"));
@@ -110,13 +112,13 @@ fn batch_one_keeps_text_and_adds_single_member_fields() {
     let commit = s.squash.commit.as_str();
     let out = s.output("land", Some(commit));
     let r = crate::json::check(out, "land", 0, "landed");
-    assert_eq!(r.strings("lines"), &[format!("landed change {id} (commit {commit}): integration is at {commit}"), "no integration folder to move".to_string()]);
+    assert_eq!(r.strings("lines"), &[format!("landed change {id} (commit {commit}): integration is at {commit}"), "no integration folder to move".to_string(), NO_EVIDENCE.to_string()]);
     assert_eq!(r.strings("batch"), &[id]);
     let r = s.run("back-out", None, 0, "backed-out");
     assert_eq!(r.strings("lines"), &[format!("backed out change {id}: integration is back at {}", s.f.base), "the squash and its ref are kept, with the same change ID".to_string(), "no integration folder to move".to_string()]);
     assert_eq!(r.strings("backed_out"), &[id]);
     s.land();
     let r = s.run("publish", None, 0, "published");
-    assert_eq!(r.strings("lines"), &[format!("published {commit}: origin's main and the local main are at it"), "the landing state and the zone's squash ref are removed".to_string()]);
+    assert_eq!(r.strings("lines"), &[format!("published {commit}: origin's main and the local main are at it"), "the landing state and the zone's squash ref are removed".to_string(), NO_EVIDENCE.to_string()]);
     assert_eq!(r.text("next"), "ccwuji after-publish core --actor <name>");
 }

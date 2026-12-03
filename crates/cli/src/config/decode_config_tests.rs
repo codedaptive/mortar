@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use super::{decode_config, encode_config, Config, ConfigError, EvidenceRule, FormatterConfig, ZoneConfig};
+use land::EvidenceRule;
+
+use super::{decode_config, encode_config, Config, ConfigError, FormatterConfig, ZoneConfig};
 
 fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| s.to_string()).collect()

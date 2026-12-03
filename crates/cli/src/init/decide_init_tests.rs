@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use super::{decide_init, InitDecision};
-use crate::config::{Config, EvidenceRule, FormatterConfig, ZoneConfig};
+use land::EvidenceRule;
+
+use crate::config::{Config, FormatterConfig, ZoneConfig};
 
 fn config() -> Config {
     Config {

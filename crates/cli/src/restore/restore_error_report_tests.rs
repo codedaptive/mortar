@@ -64,6 +64,17 @@ fn a_protected_ref_is_owned_by_its_protector() {
 }
 
 #[test]
+fn an_evidence_record_is_refused_naming_it() {
+    let refname = format!("refs/wuji/evidence/{}/approval", "a".repeat(40));
+    let error = OplogError::EvidenceRecord { refname: refname.clone() };
+    let text = format!("{refname} is an evidence record, which is never moved");
+    assert_eq!(
+        restore_error_report(&error, &text),
+        refused(&text, None, &format!("restore without {refname}: an evidence record is never moved"))
+    );
+}
+
+#[test]
 fn any_other_error_is_a_failure() {
     let error =
         OplogError::Io { path: PathBuf::from("/r/.git/wuji/oplog.jsonl"), source: std::io::Error::other("x") };

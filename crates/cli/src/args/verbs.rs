@@ -1,25 +1,20 @@
 //! The verbs the binary knows: only those that are built.
 
 use super::{
-    LockNeed, VerbKind, VerbSpec, AFTER_PUBLISH_SPEC, BACKUP_SPEC, BISECT_SPEC, COMMIT_FILES_SPEC, DISK_SPEC,
-    FOLDER_SPEC, HELP_SPEC, INSTALL_SPEC, OVERLAP_SPEC, RESTORE_BACKUP_SPEC, SNAPSHOT_SPEC, SWEEP_SPEC, UNDO_SPEC,
-    UNINSTALL_SPEC, WITHDRAW_SPEC,
+    LockNeed, VerbKind, VerbSpec, AFTER_PUBLISH_SPEC, BACKUP_SPEC, BACK_OUT_SPEC, BISECT_SPEC, COMMIT_FILES_SPEC,
+    DISK_SPEC, EVIDENCE_SPEC, FOLDER_SPEC, HELP_SPEC, INSTALL_SPEC, OVERLAP_SPEC, RESTORE_BACKUP_SPEC, SNAPSHOT_SPEC,
+    SWEEP_SPEC, UNDO_SPEC, UNINSTALL_SPEC, WITHDRAW_SPEC,
 };
 
 /// In the order the usage error lists them.
 pub const VERBS: &[VerbSpec] = &[
     AFTER_PUBLISH_SPEC,
-    VerbSpec {
-        name: "back-out",
-        kind: VerbKind::Harness,
-        lock: LockNeed::Land,
-        needs_config: true,
-        usage: "ccwuji back-out --actor <name> [--key <operation key>] [--json]",
-    },
+    BACK_OUT_SPEC,
     BACKUP_SPEC,
     BISECT_SPEC,
     COMMIT_FILES_SPEC,
     DISK_SPEC,
+    EVIDENCE_SPEC,
     FOLDER_SPEC,
     VerbSpec {
         name: "guard",

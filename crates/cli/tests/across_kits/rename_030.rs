@@ -77,6 +77,9 @@ fn mr_030_repository_joins_lands_and_publishes_with_ccwuji_and_keeps_its_guard()
     assert_eq!(raw(&w.git, &["for-each-ref", "--format=%(refname) %(objectname)"]), before);
     assert_eq!(w.git.read_ref(INTEGRATION).unwrap(), Some(w.base.clone()));
 
+    // A 0.3.0 config carries no evidence rule, and land and publish refuse a config without one: the operator's
+    // explicit "require nothing" rule is written in, by hand as the layout was, before the landing verbs.
+    fs::write(w.common.join("wuji/config.json"), CONFIG.replace("\"formatter\":null}", "\"formatter\":null,\"evidence\":{\"land\":[],\"publish\":[]}}")).unwrap();
     // Neither the transaction hook nor pre-push is disabled/reinstalled for the authorised verbs.
     w.run(&w.git.repo, &["land", commit], "landed");
     assert_eq!(w.git.read_ref(INTEGRATION).unwrap(), Some(Oid::parse(commit).unwrap()));

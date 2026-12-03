@@ -1,8 +1,9 @@
 //! The config's `evidence` member.
 
+use land::EvidenceRule;
 use oplog::JsonValue;
 
-use super::{take_members, take_strings, EvidenceRule};
+use super::{take_members, take_strings};
 
 /// Absent is None: no rule is set. Otherwise exactly `{"land": [strings], "publish": [strings]}`, both keys
 /// required; anything else is refused naming evidence.

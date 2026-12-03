@@ -1,8 +1,9 @@
 //! decode_evidence: absent is no rule, else exactly land and publish lists; every refusal names evidence.
 
+use land::EvidenceRule;
 use oplog::JsonValue as V;
 
-use super::{decode_evidence, EvidenceRule};
+use super::decode_evidence;
 
 fn list(items: &[&str]) -> V {
     V::Array(items.iter().map(|s| V::String(s.to_string())).collect())

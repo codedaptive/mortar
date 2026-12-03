@@ -18,6 +18,7 @@ fn built_verbs_are_listed_alphabetically() {
             "bisect",
             "commit-files",
             "disk",
+            "evidence",
             "folder",
             "guard",
             "guard-hook",
@@ -167,6 +168,19 @@ fn withdraw_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
     assert_eq!(withdraw.lock, LockNeed::Land);
     assert!(withdraw.needs_config);
     assert_eq!(withdraw.usage, "ccwuji withdraw <zone> --actor <name> [--key <operation key>] [--json]");
+}
+
+#[test]
+fn evidence_is_a_harness_verb_under_the_land_lock_that_needs_the_config() {
+    let evidence = verb("evidence");
+    assert_eq!(evidence.kind, VerbKind::Harness);
+    assert_eq!(evidence.lock, LockNeed::Land);
+    assert!(evidence.needs_config);
+    assert_eq!(
+        evidence.usage,
+        "ccwuji evidence (add <name> <commit or change ID> [--detail <text>] [--file <path>] | list <commit or change \
+         ID>) --actor <name> [--key <operation key>] [--json]"
+    );
 }
 
 #[test]

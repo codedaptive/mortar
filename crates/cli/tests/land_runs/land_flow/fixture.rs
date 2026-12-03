@@ -1,9 +1,12 @@
 //! Real-object setup shared by the land_flow tests; never used against an existing repository.
-use crate::{json::{check, Report}, support::{raw, write, Fixture, ZONE}};
+use crate::{json::{check, Report}, support::{raw, write, write_fixture_rule, Fixture, ZONE}};
 use gitio::{Git, Oid};
 use land::{BatchLandAnswer, LandRefs, Squash, SquashAnswer};
 use oplog::{KillPidProbe, LockName};
 use std::{fs, path::PathBuf, process::{Command, Output}};
+
+/// The last line of every land and publish answer under the fixtures' rule with both lists empty (SPEC-land 10).
+pub const NO_EVIDENCE: &str = "no evidence required by this repository's rule";
 
 pub struct Landing {
     pub f: Fixture,
@@ -48,6 +51,12 @@ impl Landing {
         check(self.output(verb, word), verb, exit, outcome)
     }
     pub fn land(&self) -> Report { self.run("land", Some(self.squash.commit.as_str()), 0, "landed") }
+    /// `ccwuji evidence <words>` as `run` runs a verb.
+    pub fn evidence(&self, words: &[&str], exit: i32, outcome: &str) -> Report {
+        check(self.command("evidence", None).args(words).output().unwrap(), "evidence", exit, outcome)
+    }
+    /// The fixture's config written again with `rule`, init's evidence rule flags; none at all leaves no rule.
+    pub fn rule(&self, rule: &[&str]) { write_fixture_rule(&self.f.git.repo, &self.f.init_args, rule).unwrap(); }
     pub fn tip(&self) -> Oid { self.f.git.read_ref("refs/heads/integration").unwrap().unwrap() }
     pub fn folder_git(&self) -> Git { Git::new(self.folder.clone()) }
     pub fn index(&self) -> Vec<u8> { raw(&self.folder_git(), &["ls-files", "--stage", "-z"]) }

@@ -33,6 +33,18 @@ fn guard_has_two_forms() {
 }
 
 #[test]
+fn evidence_has_two_forms_with_add_keeping_its_brackets() {
+    assert_eq!(
+        usage_forms("evidence"),
+        vec![
+            "ccwuji evidence add <name> <commit or change ID> [--detail <text>] [--file <path>] --actor <name> [--key \
+             <operation key>] [--json]",
+            "ccwuji evidence list <commit or change ID> --actor <name> [--key <operation key>] [--json]",
+        ]
+    );
+}
+
+#[test]
 fn guard_hook_has_two_forms_with_nothing_after() {
     assert_eq!(
         usage_forms("guard-hook"),

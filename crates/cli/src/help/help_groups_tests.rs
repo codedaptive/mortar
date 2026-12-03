@@ -56,6 +56,7 @@ fn each_group_lists_its_verbs_in_the_spec_order() {
                 "commit-files",
                 "back-out",
                 "publish",
+                "evidence",
                 "after-publish",
                 "guard",
                 "guard-hook",

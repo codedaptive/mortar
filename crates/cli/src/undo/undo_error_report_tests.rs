@@ -1,7 +1,7 @@
 //! undo_error_report: every OplogError arm in the cli's own words, never oplog's or git's Display. A ref
 //! moved since is refused naming the op, the ref and the op and actor that moved it, or that it moved outside
 //! Wuji; a protected ref is refused; an open op with its refs half moved is refused, its next in words naming the
-//! op; every other arm is a failure. The snapshot is taken before oplog's undo, so a refusal says it is kept.
+//! op; an evidence record, which is never moved, is refused naming it; every other arm is a failure. The snapshot is taken before oplog's undo, so a refusal says it is kept.
 
 use std::io;
 use std::path::PathBuf;
@@ -106,6 +106,10 @@ fn not_open() -> OplogError {
     OplogError::NotOpen { op_id: "op-3".to_string() }
 }
 
+fn evidence_record() -> OplogError {
+    OplogError::EvidenceRecord { refname: format!("refs/wuji/evidence/{}/approval", "a".repeat(40)) }
+}
+
 /// One error per arm. The match has no wildcard, so a new OplogError arm fails to compile here until it is added.
 fn every_arm() -> Vec<OplogError> {
     let errors = vec![
@@ -120,6 +124,7 @@ fn every_arm() -> Vec<OplogError> {
         unknown_op(),
         value_unknown(),
         not_open(),
+        evidence_record(),
     ];
     for error in &errors {
         match error {
@@ -133,7 +138,8 @@ fn every_arm() -> Vec<OplogError> {
             | OplogError::MovedSince { .. }
             | OplogError::UnknownOp { .. }
             | OplogError::ValueUnknown { .. }
-            | OplogError::NotOpen { .. } => {}
+            | OplogError::NotOpen { .. }
+            | OplogError::EvidenceRecord { .. } => {}
         }
     }
     errors
@@ -241,6 +247,19 @@ fn an_unknown_value_is_a_failure_naming_the_op_and_ref() {
     assert_eq!(
         undo_error_report(&value_unknown()),
         failed("the value of refs/heads/req/a/r1 as of op op-3 is unknown")
+    );
+}
+
+#[test]
+fn an_evidence_record_is_refused_since_it_is_never_moved() {
+    let refname = "refs/wuji/evidence/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/approval";
+    assert_eq!(
+        undo_error_report(&evidence_record()),
+        refused(
+            &[&format!("{refname} is an evidence record, which is never moved"), KEPT],
+            None,
+            &format!("leave {refname} as it is; ask the zone's coordinator if the op must still be undone"),
+        )
     );
 }
 

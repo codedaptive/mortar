@@ -6,7 +6,9 @@ use folders::{DEFAULT_BUILD_DIR, DEFAULT_FLOOR_BYTES};
 use snapshot::DEFAULT_SIZE_CAP;
 
 use super::{read_list_flag, read_once_flag, read_rule_flag, InitOptions, InitRead};
-use crate::config::{Config, EvidenceRule, FormatterConfig};
+use land::EvidenceRule;
+
+use crate::config::{Config, FormatterConfig};
 
 /// Reads `rest` word by word; each word is offered to read_rule_flag, then read_once_flag, then read_list_flag, and
 /// one that none of them reads is refused with "unknown init argument <word>". read_rule_flag reads the five rule
