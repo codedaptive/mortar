@@ -112,10 +112,12 @@ mod snapshot_parents;
 mod snapshot_ref_name;
 mod snapshot_target;
 mod snapshot_trailers;
+mod star_arm;
 mod symlinked_ancestor;
 mod take_snapshot;
 #[cfg(unix)]
 mod waitid_args;
+mod wild;
 mod wildmatch;
 
 pub use commit_paths::commit_paths;
@@ -221,6 +223,8 @@ mod save_message_tests;
 #[cfg(test)]
 mod save_op_tests;
 #[cfg(test)]
+mod save_rule_tests;
+#[cfg(test)]
 mod save_trailers_tests;
 #[cfg(test)]
 mod save_unchanged_tests;
@@ -244,5 +248,7 @@ mod snapshot_parents_tests;
 mod snapshot_ref_name_tests;
 #[cfg(test)]
 mod snapshot_trailers_tests;
+#[cfg(test)]
+mod star_arm_tests;
 #[cfg(test)]
 mod wildmatch_tests;

@@ -1,14 +1,9 @@
 //! wildmatch: git's wildmatch.c with WM_PATHNAME and no case folding, over bytes, for the save rule's patterns
-//! (SPEC-cli 01, `save_refuse`). Its tests are in wildmatch_tests.rs.
+//! (SPEC-cli 01, `save_refuse`); star's decision at each text position lives in star_arm.rs. Its tests are in
+//! wildmatch_tests.rs.
 
-/// One step's answer, as wildmatch.c gives it: the two aborts stop the `*` loops above from trying further.
-#[derive(Clone, Copy, PartialEq)]
-enum Wild {
-    Match,
-    NoMatch,
-    AbortAll,
-    AbortToStarStar,
-}
+use crate::star_arm::star_arm;
+use crate::wild::Wild;
 
 /// The POSIX classes git knows inside a bracket expression, each with its byte test (`space` is git's own: space,
 /// tab, newline and carriage return).
@@ -35,7 +30,8 @@ pub(crate) fn wildmatch(pattern: &[u8], text: &[u8]) -> bool {
     dowild(pattern, text) == Wild::Match
 }
 
-/// wildmatch.c's dowild: walks `p` against `t` byte by byte, handing a `*` run to `star`.
+/// wildmatch.c's dowild: walks `p` against `t` one text byte at a time, `step` matching each pattern item and a `*`
+/// run handed to `star`. Text running out before the pattern is AbortAll.
 fn dowild(p: &[u8], t: &[u8]) -> Wild {
     let (mut pi, mut ti) = (0, 0);
     while let Some(&p_ch) = p.get(pi) {
@@ -43,23 +39,32 @@ fn dowild(p: &[u8], t: &[u8]) -> Wild {
             return star(p, pi, &t[ti..]);
         }
         let Some(&t_ch) = t.get(ti) else { return Wild::AbortAll };
-        pi += match p_ch {
-            b'\\' if p.get(pi + 1) == Some(&t_ch) => 2,
-            b'?' if t_ch != b'/' => 1,
-            b'[' => match bracket(&p[pi + 1..], t_ch) {
-                Ok(close) => close + 2,
-                Err(wild) => return wild,
-            },
-            b'\\' | b'?' => return Wild::NoMatch,
-            _ if p_ch == t_ch => 1,
-            _ => return Wild::NoMatch,
-        };
+        match step(p, pi, t_ch) {
+            Ok(n) => pi += n,
+            Err(w) => return w,
+        }
         ti += 1;
     }
-    if ti == t.len() { Wild::Match } else { Wild::NoMatch }
+    answer(ti == t.len())
 }
 
-/// The `*` run starting at `p[pi]`, against the rest of the text `t`.
+/// The one pattern item at `p[pi]` (not a `*`) against the text byte `t_ch`: Ok(the item's length in `p`) when it
+/// matches, else the answer to return (NoMatch, or AbortAll for a malformed bracket).
+fn step(p: &[u8], pi: usize, t_ch: u8) -> Result<usize, Wild> {
+    match p[pi] {
+        b'\\' => (p.get(pi + 1) == Some(&t_ch)).then_some(2).ok_or(Wild::NoMatch),
+        b'?' => (t_ch != b'/').then_some(1).ok_or(Wild::NoMatch),
+        b'[' => bracket(&p[pi + 1..], t_ch).map(|close| close + 2),
+        p_ch => (p_ch == t_ch).then_some(1).ok_or(Wild::NoMatch),
+    }
+}
+
+/// Match when `matched`, else NoMatch.
+fn answer(matched: bool) -> Wild {
+    if matched { Wild::Match } else { Wild::NoMatch }
+}
+
+/// The `*` run starting at `p[pi]`, against the rest of the text `t`; star_arm decides each text position's try.
 fn star(p: &[u8], pi: usize, t: &[u8]) -> Wild {
     let end = pi + p[pi..].iter().take_while(|&&c| c == b'*').count();
     let rest = &p[end..];
@@ -67,24 +72,11 @@ fn star(p: &[u8], pi: usize, t: &[u8]) -> Wild {
     if match_slash && rest.first() == Some(&b'/') && dowild(&rest[1..], t) == Wild::Match {
         return Wild::Match;
     }
-    if rest.is_empty() {
-        return if match_slash || !t.contains(&b'/') { Wild::Match } else { Wild::NoMatch };
+    let Some(&next) = rest.first() else { return answer(match_slash || !t.contains(&b'/')) };
+    if !match_slash && next == b'/' {
+        return t.iter().position(|&c| c == b'/').map_or(Wild::NoMatch, |slash| dowild(rest, &t[slash..]));
     }
-    if !match_slash && rest[0] == b'/' {
-        return match t.iter().position(|&c| c == b'/') {
-            Some(slash) => dowild(rest, &t[slash..]),
-            None => Wild::NoMatch,
-        };
-    }
-    for ti in 0..t.len() {
-        match dowild(rest, &t[ti..]) {
-            Wild::NoMatch if !match_slash && t[ti] == b'/' => return Wild::AbortToStarStar,
-            Wild::NoMatch => {}
-            Wild::AbortToStarStar if match_slash => {}
-            other => return other,
-        }
-    }
-    Wild::AbortAll
+    (0..t.len()).find_map(|ti| star_arm(dowild(rest, &t[ti..]), match_slash, t[ti] == b'/')).unwrap_or(Wild::AbortAll)
 }
 
 /// True when the `*` run `p[pi..end]` is two or more stars standing alone: after the start or a `/`, and before the
