@@ -1,4 +1,5 @@
-use ccvcslib::{VcsError, VcsFailure};
+use ccvcslib::{Stop, VcsError, VcsFailure};
+use std::path::PathBuf;
 
 use crate::GitError;
 
@@ -25,6 +26,21 @@ fn converts_vcs_errors() {
         ),
         ("not a working copy", VcsError::NotAWorkingCopy, Some(128), "fatal: not a git repository"),
         ("unavailable", VcsError::Unavailable, None, "git could not be run"),
+        (
+            "stopped",
+            VcsError::Stopped { stop: Stop::Cancelled, locks_left: Vec::new() },
+            None,
+            "git could not be run",
+        ),
+        (
+            "stopped with locks left",
+            VcsError::Stopped {
+                stop: Stop::DeadlinePassed,
+                locks_left: vec![PathBuf::from("/repo/.git/index.lock")],
+            },
+            None,
+            "git could not be run",
+        ),
     ];
     for (name, input, code, stderr) in cases {
         let actual = GitError::from(input);
