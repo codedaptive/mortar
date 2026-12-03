@@ -29,6 +29,7 @@
 //! - a refusing commit-msg stops it with no commit and the index as it was:
 //!   commit_paths_refusing_commit_msg_writes_no_commit.
 
+use crate::git_path_text::git_path_text;
 use crate::outside_path::outside_path;
 use crate::set_index_paths::set_index_paths;
 use crate::symlinked_ancestor::symlinked_ancestor;
@@ -44,7 +45,9 @@ use std::path::{Path, PathBuf};
 ///
 /// Every path is checked before git runs, and refused with nothing written when it is absolute (Absolute), has a
 /// `..` part (ParentPart), or has a symlinked folder on the way to it (ThroughSymlink, or Ancestor when that folder
-/// cannot be looked at); the path's own last part may be a symlink. The folder is then hashed by gitio's
+/// cannot be looked at); the path's own last part may be a symlink. Each UTF-8 path then goes to git with '/'
+/// separators (git_path_text), on every platform; a path that is not UTF-8 goes as it is, and gitio refuses it as Git.
+/// The folder is then hashed by gitio's
 /// snapshot_tree_excluding, starting from `parent`, with no excludes: it hashes every non-ignored file of the folder
 /// and writes a blob for each the object store does not yet hold, even when the answer is Same, since gitio has no
 /// step that hashes only the named paths. A path list tree_with_paths_answered refuses is Paths; a path that is not
@@ -69,18 +72,21 @@ pub fn commit_paths(
 ) -> Result<CommitPathsOutcome, CommitPathsFailure> {
     let git = Git::new(folder);
     check_paths(folder, paths)?;
+    // A path that is not UTF-8 is passed on as it is, so gitio refuses it as Git before the commit.
+    let git_paths: Vec<PathBuf> =
+        paths.iter().map(|path| git_path_text(path).map_or_else(|| path.clone(), PathBuf::from)).collect();
     let parent_tree = git.commit_info(parent).map_err(CommitPathsError::Git)?.tree;
     let from = git.snapshot_tree_excluding(parent, &[]).map_err(CommitPathsError::Git)?;
     // Runs before refuse_not_added, so a path it refuses (empty, '/'-ended, a '.' part) is Paths, not NotAdded.
-    let tree = git.tree_with_paths_answered(&parent_tree, &from, paths).map_err(tree_answer_error)?;
-    for path in paths {
-        refuse_not_added(&git, folder, &from, path)?;
+    let tree = git.tree_with_paths_answered(&parent_tree, &from, &git_paths).map_err(tree_answer_error)?;
+    for (path, git_path) in paths.iter().zip(&git_paths) {
+        refuse_not_added(&git, folder, &from, path, git_path)?;
     }
     if tree == parent_tree {
         return Ok(CommitPathsOutcome::Same);
     }
     let commit = commit_hooked(&git, &tree, parent, message)?;
-    set_index_paths(&git, folder, &tree, paths)
+    set_index_paths(&git, folder, &tree, &git_paths)
         .map_err(|error| CommitPathsError::IndexNotSet { commit: commit.clone(), error })?;
     Ok(CommitPathsOutcome::Committed { commit, tree })
 }
@@ -120,14 +126,20 @@ fn check_paths(folder: &Path, paths: &[PathBuf]) -> Result<(), CommitPathsFailur
     Ok(())
 }
 
-/// NotAdded when `path` is on disk (lstat: a symlink counts whatever it points at) and `from` has no entry for it.
-/// A folder or gitlink entry in `from` counts as present, so tree_with_paths_answered refuses a folder typed
-/// (FolderInFrom) and takes a gitlink.
-fn refuse_not_added(git: &Git, folder: &Path, from: &Oid, path: &Path) -> Result<(), CommitPathsError> {
+/// NotAdded when `path` is on disk (lstat: a symlink counts whatever it points at) and `from` has no entry for it,
+/// looked up in `from` as `git_path` (the same path with '/' separators). A folder or gitlink entry in `from` counts
+/// as present, so tree_with_paths_answered refuses a folder typed (FolderInFrom) and takes a gitlink.
+fn refuse_not_added(
+    git: &Git,
+    folder: &Path,
+    from: &Oid,
+    path: &Path,
+    git_path: &Path,
+) -> Result<(), CommitPathsError> {
     if std::fs::symlink_metadata(folder.join(path)).is_err() {
         return Ok(());
     }
-    match git.tree_entry_typed(from, path) {
+    match git.tree_entry_typed(from, git_path) {
         Ok(Some(_)) | Err(TreeEntryError::NotABlob { .. }) => Ok(()),
         Ok(None) => Err(CommitPathsError::NotAdded { path: path.to_path_buf() }),
         Err(TreeEntryError::Git(error)) => Err(CommitPathsError::Git(error)),

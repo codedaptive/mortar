@@ -1,5 +1,6 @@
 //! folder_excludes: the excludes a folder form's snapshot passes to gitio's snapshot_tree_excluding.
 
+use crate::git_path_text::git_path_text;
 use crate::refused_file::RefusedFile;
 use crate::snapshot_error::SnapshotError;
 use gitio::Exclude;
@@ -8,8 +9,8 @@ use gitio::Exclude;
 const BUILT_IN: [&str; 3] = ["target", "node_modules", ".build"];
 
 /// The built-in folders in order, then each of `folders` in order as a folder, skipping a name already listed,
-/// then each refused path as one exact path, in order. A refused path that is not UTF-8 cannot be passed to git,
-/// so it fails with PathNotUtf8 naming it.
+/// then each refused path as one exact path with '/' separators (git_path_text), in order. A refused path that is
+/// not UTF-8 cannot be passed to git, so it fails with PathNotUtf8 naming it.
 pub(crate) fn folder_excludes(folders: &[String], refused: &[RefusedFile]) -> Result<Vec<Exclude>, SnapshotError> {
     let mut excludes: Vec<Exclude> = BUILT_IN.iter().map(|name| Exclude::Folder(name.to_string())).collect();
     for name in folders {
@@ -19,8 +20,8 @@ pub(crate) fn folder_excludes(folders: &[String], refused: &[RefusedFile]) -> Re
         }
     }
     for file in refused {
-        let path = file.path.to_str().ok_or_else(|| SnapshotError::PathNotUtf8 { path: file.path.clone() })?;
-        excludes.push(Exclude::Path(path.to_string()));
+        let path = git_path_text(&file.path).ok_or_else(|| SnapshotError::PathNotUtf8 { path: file.path.clone() })?;
+        excludes.push(Exclude::Path(path));
     }
     Ok(excludes)
 }
