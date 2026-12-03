@@ -6,10 +6,19 @@ use std::fs;
 
 #[test]
 fn free_bytes_on_a_throwaway_folder_answers_a_positive_figure() {
-    // The real OS probe (df on Unix, GetDiskFreeSpaceExW on Windows) on a volume that holds a repository.
+    // The system's own answer on a volume that holds a repository.
     let repo = testkit::TestRepo::new().unwrap();
     let free = DfFreeDisk.free_bytes(&repo.path).unwrap();
     assert!(free > 0, "{free}");
+}
+
+#[test]
+fn free_bytes_on_a_missing_path_refuses_naming_the_path() {
+    // The system cannot answer for this path, so the probe refuses rather than guess.
+    let repo = testkit::TestRepo::new().unwrap();
+    let path = repo.path.join("never-made/deeper");
+    let error = DfFreeDisk.free_bytes(&path).unwrap_err();
+    assert!(error.contains(&path.display().to_string()), "{error}");
 }
 
 #[test]

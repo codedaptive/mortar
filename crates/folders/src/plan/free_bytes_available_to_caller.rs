@@ -1,4 +1,4 @@
-//! Free disk on Windows, which has no `df`: GetDiskFreeSpaceExW's figure for the bytes free to the caller.
+//! Free disk on Windows: GetDiskFreeSpaceExW's figure for the bytes free to the caller.
 //! `unsafe` because it is an FFI call into the Windows API; the SAFETY note at the call says what holds.
 //! No unit test: it asks a real volume. Covered by the integration group: free_bytes on the test's temp folder
 //! answers a positive figure.
