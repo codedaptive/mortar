@@ -71,6 +71,30 @@ fn commit_paths_added_changed_deleted_and_explicit_excluded_files() {
 }
 
 #[test]
+fn commit_paths_named_new_file_outside_cone_is_committed_and_kept() {
+    let f = Fixture::new(&[("keep/base", b"in cone\n"), ("outside/hidden", b"hidden original\n")]);
+    let folder = f.repo.path.join("sparse-folder");
+    f.git.worktree_add(&folder, &f.head, Some("request-branch")).unwrap();
+    f.git.sparse_set(&folder, &["keep".into()]).unwrap();
+    let git = gitio::Git::new(&folder);
+    assert!(!folder.join("outside").exists());
+    write(&folder, "outside/new", b"outside work\n");
+
+    let commit = match commit_paths(&folder, &f.head, &["outside/new".into()], "Commit named outside the cone").unwrap() {
+        CommitPathsOutcome::Committed { commit, .. } => commit,
+        CommitPathsOutcome::Same => panic!("named change must produce a commit"),
+    };
+    let tree = git.commit_info(&commit).unwrap().tree;
+    assert_eq!(blob(&git, &tree, "outside/new"), b"outside work\n");
+    assert_eq!(blob(&git, &tree, "outside/hidden"), b"hidden original\n");
+    assert_eq!(run(&git, &["ls-files", "-t", "--", "outside/new"]), b"H outside/new\n");
+    assert_eq!(run(&git, &["show", ":outside/new"]), b"outside work\n");
+    assert_eq!(fs::read(folder.join("outside/new")).unwrap(), b"outside work\n");
+    assert!(!folder.join("outside/hidden").exists());
+    assert_eq!(fs::read(folder.join("keep/base")).unwrap(), b"in cone\n");
+}
+
+#[test]
 fn commit_paths_preserves_unnamed_worktree_and_index_edits() {
     let f = Fixture::new(&[("named.txt", b"old named\n"), ("unstaged.txt", b"parent unstaged\n"), ("staged.txt", b"parent staged\n")]);
     write(&f.repo.path, "unstaged.txt", b"worktree only\n");

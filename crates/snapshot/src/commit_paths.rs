@@ -27,7 +27,9 @@
 //!   commit_paths_committed_moves_no_refs_and_writes_no_oplog_entry;
 //! - an ignored named file is NotAdded with no commit: commit_paths_refuses_ignored_named_file_without_a_commit;
 //! - a refusing commit-msg stops it with no commit and the index as it was:
-//!   commit_paths_refusing_commit_msg_writes_no_commit.
+//!   commit_paths_refusing_commit_msg_writes_no_commit;
+//! - in a sparse folder, a named new file outside the cone committed, its index entry set and not skip-worktree,
+//!   and the file left on disk as it was: commit_paths_named_new_file_outside_cone_is_committed_and_kept.
 
 use crate::git_path_text::git_path_text;
 use crate::outside_path::outside_path;

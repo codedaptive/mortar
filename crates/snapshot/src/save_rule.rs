@@ -14,8 +14,9 @@ pub struct SaveRule {
     /// Paths named for this save: a changed path at or under one of them passes both checks.
     pub named: Vec<PathBuf>,
     /// The refuse patterns in order; the last matching pattern decides (refusing_pattern; SPEC-cli 01, `save_refuse`).
-    /// Each pattern is matched against the whole path from the folder's top and reaches into folders only through
-    /// `**/`, so `*.pem` refuses `k.pem` at the top but not `src/k.pem`, while `**/*.pem` refuses both. This is not
+    /// Each pattern is matched against the whole path from the folder's top, and only a `**` standing alone between
+    /// `/`s or the ends crosses folders (`**/x`, `dir/**`), so `*.pem` refuses `k.pem` at the top but not `src/k.pem`,
+    /// while `**/*.pem` refuses both and `dir/**` refuses every path inside `dir`. This is not
     /// how .gitignore reads its lines. A `!` pattern that matches last lets the path through. Only added or modified
     /// paths are checked; a deletion is never checked against them.
     pub refuse: Vec<String>,
