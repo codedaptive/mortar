@@ -37,6 +37,7 @@ fn built_verbs_are_listed_alphabetically() {
             "save",
             "snapshot",
             "squash",
+            "stats",
             "status",
             "sweep",
             "undo",
@@ -234,7 +235,7 @@ fn save_is_an_agent_verb_under_the_join_lock_that_needs_the_config() {
     assert_eq!(save.kind, VerbKind::Agent);
     assert_eq!(save.lock, LockNeed::Join);
     assert!(save.needs_config);
-    assert!(save.usage.starts_with("ccwuji save \"<sentence>\""));
+    assert_eq!(save.usage, "ccwuji save \"<sentence>\" [--path <path>]... [--key <key>] [--json]");
 }
 
 #[test]
@@ -262,6 +263,15 @@ fn status_is_an_agent_verb_without_lock_that_needs_the_config() {
     assert_eq!(status.lock, LockNeed::NoLock);
     assert!(status.needs_config);
     assert_eq!(status.usage, "ccwuji status [--json]");
+}
+
+#[test]
+fn stats_is_a_read_only_verb_without_lock_that_needs_the_config() {
+    let stats = verb("stats");
+    assert_eq!(stats.kind, VerbKind::ReadOnly);
+    assert_eq!(stats.lock, LockNeed::NoLock);
+    assert!(stats.needs_config);
+    assert_eq!(stats.usage, "ccwuji stats [--zone <zone>] [--json]");
 }
 
 #[test]

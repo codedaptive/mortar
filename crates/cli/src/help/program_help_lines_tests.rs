@@ -20,7 +20,7 @@ fn the_first_line_is_the_usage() {
 #[test]
 fn the_headings_follow_an_empty_line_in_order() {
     let lines = program_help_lines();
-    let headings = lines[..40]
+    let headings = lines[..41]
         .windows(2)
         .filter(|pair| pair[0].is_empty())
         .map(|pair| pair[1].as_str())
@@ -60,20 +60,20 @@ fn backup_and_restore_backup_share_one_row() {
 }
 
 #[test]
-fn there_are_thirty_seven_rows_and_no_trailing_spaces() {
-    // 6 agent rows, 8 folder, 13 landing (backup shares one), 4 setup (install shares one): 31. With the usage line
-    // and an empty line and a heading per group, 40 lines; then the 14 lines about exit codes, 6 of them rows: 54;
-    // then the 8 lines about tokens saved: 62.
+fn there_are_thirty_eight_rows_and_no_trailing_spaces() {
+    // 6 agent rows, 9 folder, 13 landing (backup shares one), 4 setup (install shares one): 32. With the usage line
+    // and an empty line and a heading per group, 41 lines; then the 14 lines about exit codes, 6 of them rows: 55;
+    // then the 8 lines about tokens saved: 63.
     let lines = program_help_lines();
-    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 37);
-    assert_eq!(lines.len(), 62);
+    assert_eq!(lines.iter().filter(|line| line.starts_with("  ")).count(), 38);
+    assert_eq!(lines.len(), 63);
     assert!(lines.iter().all(|line| !line.ends_with(' ')), "{lines:#?}");
 }
 
 #[test]
 fn the_tokens_saved_lines_follow_the_exit_codes() {
     assert_eq!(
-        program_help_lines()[54..],
+        program_help_lines()[55..],
         [
             "",
             "Tokens saved: an answer that replaces reading git output opens with a \"[ccwuji] tokens saved\" line,",

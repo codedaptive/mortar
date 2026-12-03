@@ -20,7 +20,7 @@ fn guard_has_its_two_forms() {
 fn a_quote_in_the_usage_is_escaped() {
     assert_eq!(
         json_of("save"),
-        r#"{"name":"save","group":"agent","line":"keep your work as a commit","usage":["ccwuji save \"<sentence>\" [--key <key>] [--json]"]}"#
+        r#"{"name":"save","group":"agent","line":"keep your work as a commit","usage":["ccwuji save \"<sentence>\" [--path <path>]... [--key <key>] [--json]"]}"#
     );
 }
 

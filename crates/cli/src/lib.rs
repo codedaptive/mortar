@@ -41,6 +41,7 @@ mod savings;
 mod savings_record;
 mod shell;
 mod squash;
+mod stats;
 mod status;
 mod sweep;
 mod undo;

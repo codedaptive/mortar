@@ -8,7 +8,7 @@
 //! crates/cli/tests/status_need_runs/need.rs cover, with the ccwuji binary as a child process in a request folder
 //! made by the landing verbs in a throwaway repository (tests running real git set GIT_CONFIG_GLOBAL=/dev/null and
 //! GIT_CONFIG_NOSYSTEM=1):
-//! - need adds a path to the folder's cone and its record, exit 0;
+//! - need adds a path to the folder's cone and its record, exit 0, the record naming the folder's actor;
 //! - a repeat answers already-done;
 //! - a path outside the work order says it is recorded as a gap;
 //! - a held join lock is exit 4;
@@ -73,7 +73,10 @@ fn act(context: &ShellContext) -> Result<Report, Report> {
         &op_key(args.key.as_deref(), "need", &folder.toplevel, &[]),
         &KillPidProbe,
         "need",
-        || need(&git, &folder.toplevel, &clean, &KillPidProbe).map_err(|error| need_error_report(&error)),
+        || {
+            need(&git, &folder.toplevel, &clean, &context.actor, &KillPidProbe)
+                .map_err(|error| need_error_report(&error))
+        },
     )?;
     let gap = gaps(&record).contains(&clean);
     let progress = read_progress(
