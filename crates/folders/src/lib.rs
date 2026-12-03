@@ -22,7 +22,7 @@ pub use make::{
     set_zone_paths, FolderError, FolderSetup,
 };
 pub use moves::move_folder;
-pub use need::{gaps, need};
+pub use need::{gaps, need, need_records, NeedLog, NeedRecord};
 pub use plan::{DfFreeDisk, FreeDisk, SweepEstimate, DEFAULT_FLOOR_BYTES};
 pub use record::{FolderKind, FolderRecord, RecordedBase, RequestPartner};
 pub use remove::remove;

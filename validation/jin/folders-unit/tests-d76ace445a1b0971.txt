@@ -209,6 +209,7 @@ need::add_needed_tests::a_path_already_needed_answers_none
 need::add_needed_tests::a_work_order_path_not_yet_needed_is_still_added
 need::add_needed_tests::every_other_field_is_unchanged
 need::add_needed_tests::the_first_needed_path_is_added_to_an_empty_list
+need::encode_need_line_tests::encode_need_line_cases
 need::gaps_tests::gaps_keep_needed_paths_order
 need::gaps_tests::needed_paths_the_work_order_covers_are_no_gaps
 need::gaps_tests::nothing_needed_has_no_gaps
@@ -217,6 +218,8 @@ need::need_path_tests::a_clean_path_comes_back_as_is
 need::need_path_tests::a_line_break_is_refused
 need::need_path_tests::a_sparse_paths_refusal_passes_through
 need::need_path_tests::a_trailing_slash_is_removed
+need::need_record_for_tests::need_record_for_cases
+need::parse_need_log_tests::parse_need_log_cases
 plan::attempt_branch_tests::names_the_largest_attempt_number
 plan::attempt_branch_tests::names_try_zone_request_k
 plan::attempt_branch_tests::refuses_a_bad_request

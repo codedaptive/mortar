@@ -85,10 +85,10 @@ fn need_of_a_top_level_file_is_recorded_but_leaves_the_cone_and_a_later_need_and
     let s = setup(&f.git, &path);
     let given = paths(&["Cargo.toml", "kit/zone"]);
     make_request_folder(&s, "red", "one", &given).unwrap();
-    let root = need(&f.git, &path, "Cargo.toml", &KillPidProbe).unwrap();
+    let root = need(&f.git, &path, "Cargo.toml", "test-actor", &KillPidProbe).unwrap();
     assert_eq!(root.needed_paths, ["Cargo.toml"]);
     assert_cone(&path, b"kit/zone\n");
-    let record = need(&f.git, &path, "needed", &KillPidProbe).unwrap();
+    let record = need(&f.git, &path, "needed", "test-actor", &KillPidProbe).unwrap();
     assert_eq!(record.needed_paths, ["Cargo.toml", "needed"]);
     assert_cone(&path, b"kit/zone\nneeded\n");
     assert!(path.join("needed/file").is_file());
