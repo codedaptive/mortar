@@ -7,9 +7,10 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
 
 ## Step 2: gitio asks ccvcslib (ADR 0003)
 - **The pin.** The workspace depends on `ccvcslib = { git = "https://github.com/codedaptive/ccvcslib", tag =
-  "v0.4.1" }` (ADR 0009). Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the
-  contract for each question below; this spec does not repeat it. gitio's atomic-push order moves the pin to
-  ccvcslib v0.5.0, the first tag whose push question takes the atomic option (ADR 0031; "An atomic push" below).
+  "v0.6.0" }` (ADR 0036). Only gitio uses it. ccvcslib's `docs/spec/SPEC-wuji-questions.md` at that tag is the
+  contract for each question below; this spec does not repeat it. v0.6.0 is the first tag whose atomic push (q69a)
+  carries the operation label and whose `files_as_tree` (q57) takes a partial copy's files ("An atomic push" and
+  "`snapshot_tree_excluding`" below). Set ccv050's v0.5.0 is a step on the way to it.
 - **What gitio is now.** gitio keeps Wuji's types (`Oid`, `GitError`, the typed answers) and the operations below,
   with their names and with the Returns of the tables further down. Each operation asks the ccvcslib question
   named in the table and converts the answer. gitio builds no git argument list. The one text from git it reads
@@ -83,10 +84,10 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   with no label). A folder's branch attach (q53) carries no label: the guard checks only the origin and integration
   branches, never HEAD.
 - **An atomic push** (ADR 0031; Coord-gitio's form, #7820). `push_labelled`'s request takes `atomic`: true pushes
-  every ref in `refs` or none, as `git push --atomic` does, through ccvcslib's atomic push (q69a) carrying the q72
-  label as q69 does. v0.5.0's q69a takes no label, so the label comes with the tag after it (asked of ccvcslib for
-  v0.5.1, gitio #8438); gitio's atomic-push order pins that tag, and until it lands nothing pushes atomically and
-  land WO-land-10's publish waits. One ref refused is every ref refused, and each
+  every ref in `refs` or none, as `git push --atomic` does, through ccvcslib's atomic push (q69a, which takes
+  `label: Option<&OperationLabel>` from v0.6.0) carrying the q72 label as q69 does (ADR 0036). Until gitio's
+  atomic-push order is built on v0.6.0, nothing pushes atomically and land WO-land-10's publish waits.
+  One ref refused is every ref refused, and each
   ref's outcome says so. A remote that does not take atomic pushes is a Git failure naming that, never a push of
   the refs one by one. publish uses it for the branch and its evidence refs (SPEC-land 04, 10); every other push
   is as before, `atomic` false. The guard hook reads the label as before. The guard hook's own git calls take no slot,
@@ -118,6 +119,10 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   excludes out while adding, so nothing under an excluded path is read or hashed, and every entry the base holds
   under one stays as the base has it. gitio's `snapshot_tree_excluding(base, excludes: &[Exclude])`, run with the
   `Git` of the folder's top, answers the tree's id with the folder's own index untouched. It replaced `snapshot_tree`.
+  In a partial (cone) folder (v0.6.0, ADR 0036): an entry of the base outside the cone that is absent from disk keeps
+  the base's value, never taken as deleted; a file on disk outside the cone is taken as any other file is; and the
+  answer is never a failure for a path outside the cone. So a new file outside a request folder's cone reaches save's
+  check, which refuses it as outside the request's paths (SPEC-cli 02, exit 3).
   It takes gitio's own `Exclude`, converted to q57's:
   - `Folder(name)`: a folder of that name (one or more path parts, such as `build/out`), at the top and at any
     depth, with everything under it;

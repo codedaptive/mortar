@@ -11,6 +11,9 @@ Windows), and Bob's word of 2026-12-01 that the suite passes on gammaAI's Window
 | Windows | the unit and integration groups pass at the commit: the Windows run, below | gammaAI (`ssh gammaAI`: PowerShell, the MSVC toolchain, git, `gh` logged in) |
 | Linux | the unit and integration groups pass at the commit: the Linux run, below | gammaAI's WSL (`wsl -d Ubuntu-24.04` from the ssh login: git, the Rust toolchain) |
 
+Wuji runs on macOS 10.13 or later: free disk asks the volume's available capacity for important usage, which macOS
+has from 10.13 (SPEC-folders WO-folders-1, ADR 0035). Nothing older is built for or tested.
+
 The validation group and the acceptance drive run on the Mac only, as Jin's and Tao's do: the Windows run and the
 Linux run are the suite. `make check-cross` type-checks both on the Mac first, in seconds.
 

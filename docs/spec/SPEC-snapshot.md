@@ -115,7 +115,7 @@ gitio, oplog. Ref form: S-19.
 
 ## Reading the folder is git's (S-245, Orc #5155; decided, not a gap)
 Every save, snapshot and commit_paths reads file contents through gitio snapshot_tree_excluding (ccvcslib q57), which
-runs `git add -A`, and
+runs `git add --sparse -A`, and
 git reads the worktree as it does for every git user. git lstats a file, then opens it by path. A process of the
 same user writing inside the folder can swap an ancestor folder for a symlink between those two calls. git then hashes
 a file from outside the folder under the inside path.
