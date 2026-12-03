@@ -13,10 +13,10 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "cli-integration",
+      "id": "cli-accept",
       "ignore": [],
       "kind": "test",
-      "level": "integration",
+      "level": "validation",
       "limit_secs": null,
       "numbers": [],
       "outside": [],
@@ -37,12 +37,9 @@
         "GIT_COMMITTER_EMAIL",
         "-u",
         "GIT_COMMITTER_DATE",
-        "cargo",
-        "test",
-        "--manifest-path",
-        "crates/cli/Cargo.toml",
-        "--test",
-        "across_kits"
+        "sh",
+        "-c",
+        "cargo build -p cli --bins && cargo test -p cli --test accept -- --ignored --test-threads=1"
       ],
       "runner": "cargo",
       "starts": null,
@@ -50,16 +47,16 @@
         "git"
       ]
     },
-    "definition_hash": "8002818d48bce181efba8c78c29b1161d28a553e7f6247ca8e1a2d171bc5d041",
-    "id": "cli-integration",
+    "definition_hash": "4f79e3d3f0dcd05b10b4114aed1f1b5f23717e56215bc08d19bb298e0af53d03",
+    "id": "cli-accept",
     "kind": "test",
-    "level": "integration"
+    "level": "validation"
   },
   "code": {
-    "after": "b8dba730a20c6490fdb15f34198029eed8619a0679f4b29fc22377a9d8332bde",
-    "before": "b8dba730a20c6490fdb15f34198029eed8619a0679f4b29fc22377a9d8332bde",
+    "after": "0850bda4f9e381274cac43b97897943c9a99c4628ac527b03208bd16c8cca947",
+    "before": "0850bda4f9e381274cac43b97897943c9a99c4628ac527b03208bd16c8cca947",
     "clean": true,
-    "commit": "582175fd378fea53f857d46385f5dd2d84566580",
+    "commit": "b5f952d7fce90508e670b72b2d1bfb9bc4f80b93",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
@@ -281,7 +278,7 @@
       "crates/cli/src/folder/folder_refusal_tests.rs": "ecf648cf644b3f870f5486230419c0d713bce47afde5d14d21790260cf239d6c",
       "crates/cli/src/folder/folder_removed_report.rs": "d7e59e5f1239cc0dbe5a87ca19f216d617ba2469d5a628cfde9aea278357dd92",
       "crates/cli/src/folder/folder_removed_report_tests.rs": "5cc404afe3be8e599a7ef3c77c1ea23e60918514c9c1a1b7d2b3b6c3a2c85680",
-      "crates/cli/src/folder/folder_setup_for.rs": "0255c2eda871c0885a8d1fa491ded161200f1a5d23dcb10ac7b33559a44f5a52",
+      "crates/cli/src/folder/folder_setup_for.rs": "57ebc4706e936dcc9a1456435dfca559fabd554c80a46e6e730e1cf538c190a3",
       "crates/cli/src/folder/folder_setup_for_tests.rs": "db2d3a2b8c92007617cd48bca6e3bee8255ef93b73b840bd072229d91edd895f",
       "crates/cli/src/folder/kept_report.rs": "88a04e72a0fa277e3848dde208ef56d2ba51346f271f6e857faa1ebdfcb409d6",
       "crates/cli/src/folder/kept_report_tests.rs": "f9c5ec423bcef7bf38d9e1da7c897f57ff3e54f2d2ee07f4c2f74c2ee3f13f3e",
@@ -780,7 +777,7 @@
       "crates/cli/src/restore/run_restore_tests.rs": "c99a8f04398f279ee7a31832c3d7b574708977ac319f22f492b19ad1cc871198",
       "crates/cli/src/restore/snapshot_value_to_check.rs": "3844bbb55b6cc24fac0316212fb89ba6e74ac0a7d6c56421027f48a27194aab5",
       "crates/cli/src/restore/snapshot_value_to_check_tests.rs": "e11f1b7d272c8352a6daacd4b84417a30c8326a6af99b6a137678be6291b9ee1",
-      "crates/cli/src/save/default_save_refuse.rs": "1319b984cef14ff5b1d254c1da5725981e2a611981f2ee24d5bf783c1f3c7459",
+      "crates/cli/src/save/default_save_refuse.rs": "4bcc90e722db9f8f811beac05771cbf47466285d22760c0c422721dbc7c1f5d5",
       "crates/cli/src/save/default_save_refuse_tests.rs": "b966e300386ad281d098b2b8a0126d1a7ee6fb00f5d65db503ff9647bf51dc76",
       "crates/cli/src/save/mod.rs": "a1067e80953cdc9d408c9829f7c7f60922e5e0bda6698b904c276d5c8ca4ef8f",
       "crates/cli/src/save/paths_refused_report.rs": "6cf4d2d7f4da691ba0009abee6f1f8f699866addb1b4b37a448bd04d749d62d8",
@@ -792,7 +789,7 @@
       "crates/cli/src/save/save_report.rs": "956b97de02b2622ae6ccd86294ed119cbe938e97d9ce1698ccca396bfaf5e06e",
       "crates/cli/src/save/save_report_tests.rs": "470a1ff3916e02e9f42e07a7b6460be437d996708982d7cb9f234a6c28536bb9",
       "crates/cli/src/save/save_rule_for.rs": "52dc4fe84a81aba37ecc67ff810b9f36c46254a2289af208be27d1f968da6d01",
-      "crates/cli/src/save/save_rule_for_tests.rs": "1e3c3bd71735421bb05f3abd2f7ac489d5509fb3a9710926592efdb2d72a089d",
+      "crates/cli/src/save/save_rule_for_tests.rs": "5d6e6fa367b0f65a485e904c86a12ebc67264e4a0f14892cb92468be17dceffb",
       "crates/cli/src/save/save_run_for.rs": "a5c017023b35710837179395f6c13f956a57cb469916a3177224bc84edfa3165",
       "crates/cli/src/save/save_run_for_tests.rs": "1f74dc51b26927d404d1b0478905a277f3cf639ccb5c6a5e567468e96c0b12d8",
       "crates/cli/src/save/save_sentence.rs": "ffeae9d371a68f5b6cac777d4737a8602a33567136aa049fc17239686702e630",
@@ -3261,10 +3258,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "a3639e000c9abfab",
+  "id": "096bcdde11e769a6",
   "log": {
-    "chars": 11006,
-    "hash": "ae3df0d5382c7a46ae202422565ae8bba9c2a3cf87b2b47dc94c5e93c1223868"
+    "chars": 773,
+    "hash": "108370ca135260ded8abb0bbc061281b09b2bc641a85a0634934371aee8a4aa0"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -3274,22 +3271,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "85a028c0a2aee98daf5f1168489af0a72eed992b265da4421cfc5b57ee1701bc",
+  "signature": "b1aee06b18809a30411dea32a3207b464660932386a28872c5465df8affc0c53",
   "tests": {
-    "earlier_list": "2e9ee87e029dbd14",
+    "earlier_list": "7a68f2b5d74380ee",
     "failed": 0,
     "failures": [],
-    "list": "2e9ee87e029dbd14",
+    "list": "7a68f2b5d74380ee",
     "missing": [],
-    "passed": 79,
+    "passed": 4,
     "skipped": 0
   },
   "time": {
-    "build_seconds": 464.0,
-    "cpu_seconds": 50.63,
+    "build_seconds": 33.73,
+    "cpu_seconds": 4.51,
     "load": null,
-    "started_ms": 1796311753191,
-    "wall_seconds": 646.312053583
+    "started_ms": 1796313722032,
+    "wall_seconds": 118.062210291
   },
   "tools": {
     "git": "2.56.0",
