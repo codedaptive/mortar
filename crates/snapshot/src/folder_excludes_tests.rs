@@ -58,6 +58,17 @@ fn folder_excludes_lists_built_ins_then_folders_then_refused_paths() {
             ]),
         ),
         (
+            "a nested refused path has '/' separators",
+            vec![],
+            vec![PathBuf::from("sub").join("big.bin")],
+            Ok(vec![
+                folder("target"),
+                folder("node_modules"),
+                folder(".build"),
+                Exclude::Path("sub/big.bin".to_string()),
+            ]),
+        ),
+        (
             "a refused path not UTF-8 is named",
             vec![],
             vec![PathBuf::from("ok.bin"), not_unicode_name()],

@@ -41,6 +41,7 @@ mod formatter_result;
 mod formatter_run;
 mod formatter_stderr_cap;
 mod formatter_wait;
+mod git_path_text;
 #[cfg(unix)]
 mod group_kill_target;
 mod group_run_end;
@@ -190,6 +191,8 @@ mod folder_excludes_tests;
 mod formatter_argv_tests;
 #[cfg(test)]
 mod formatter_paths_tests;
+#[cfg(test)]
+mod git_path_text_tests;
 #[cfg(all(test, unix))]
 mod group_kill_target_tests;
 #[cfg(test)]

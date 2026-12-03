@@ -2,7 +2,7 @@ use crate::support::{blob, run, tree_names, write, Fixture};
 use oplog::oplog_path;
 use snapshot::{commit_paths, CommitPathsError, CommitPathsFailure, CommitPathsOutcome};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 // Unix only: this serves the hook test below; hook_script writes the hook with testkit's write_git_shim,
 // which is cfg(unix) (it sets an exec bit).
 #[cfg(unix)]
@@ -42,8 +42,16 @@ fn commit_paths_added_changed_deleted_and_explicit_excluded_files() {
     write(&f.repo.path, "target/named.txt", b"included build output\n");
     let large = vec![b'x'; 5 * 1024 * 1024 + 1];
     write(&f.repo.path, "large.bin", &large);
-    let paths: Vec<PathBuf> = ["added.txt", "changed.txt", "deleted.txt", "target/named.txt", "large.bin"]
-        .into_iter().map(PathBuf::from).collect();
+    let paths: Vec<PathBuf> = vec![
+        "added.txt".into(),
+        "changed.txt".into(),
+        "deleted.txt".into(),
+        // On Windows join gives a backslash, so this entry checks that commit_paths hands git '/' text (tree and
+        // index both). On macOS and Linux join already gives '/', so it can fail only on Windows: Orc's
+        // windows-latest CI is what proves it.
+        Path::new("target").join("named.txt"),
+        "large.bin".into(),
+    ];
     let (commit, tree) = match commit_paths(&f.repo.path, &f.head, &paths, "Named paths\n").unwrap() {
         CommitPathsOutcome::Committed { commit, tree } => (commit, tree),
         CommitPathsOutcome::Same => panic!("changed paths must produce a commit"),
