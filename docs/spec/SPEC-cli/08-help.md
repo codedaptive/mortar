@@ -92,8 +92,9 @@ order, each step one command and one line on what it does:
    work, `ccwuji backup` and `ccwuji restore-backup <host>`.
 The last line is `next: ccwuji init`. The program help's last group lists `help operator` with the line "the
 operator's flow, from init to publish and recovery"; in `--json` its entry's `usage` is empty (`[]`), since it is a
-topic of `help`, whose own usage line covers it. The tables above gain `evidence add`, `evidence list` (landing
-group: "record that a piece of evidence holds for a commit; list a commit's evidence and what the rule still needs")
+topic of `help`, whose own usage line covers it. The tables above gain one row `evidence add|list` (landing
+group, after `publish`: "record that a piece of evidence holds for a commit; list a commit's evidence and what the
+rule still needs")
 and `stats` (upkeep group, last in it: "how often requests needed paths outside their own").
 
 ## A verb's help

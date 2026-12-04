@@ -1,91 +1,37 @@
 # SPEC platforms: macOS, Windows, Linux (Designer-Mortar, 2026-12-01)
 
-Governed by: PLAN-finish-wuji step 3 ("a real Windows run"), CHARTER-wuji "What it needs" (git, on macOS, Linux or
-Windows), and Bob's word of 2026-12-01 that the suite passes on gammaAI's Windows and under its WSL Linux (ADR
-0029). Wuji is built and tested on macOS. Step 3 runs it for real on Windows and on Linux (ADR 0024, ADR 0029).
-Bob, 2026-12-02 (creator #8177): gammaAI is down until Monday and nothing waits for it; the Windows and Linux proofs
-come from GitHub Actions and the Linux VM on omega, and gammaAI's runs are an extra check (ADR 0042).
+Governed by: PLAN-finish-wuji step 3, CHARTER-wuji "What it needs" (git, on macOS, Linux or Windows), and Bob's word
+of 2026-12-03 (creator #8901, standing): Wuji is portable by design and nothing blocks on proving it on Windows or
+Linux. "It is possible to write code that works on Windows without a Windows box ... design good code, design good
+tests, be smart and the code will work." Wuji is built and tested on macOS (ADR 0024, ADR 0029, ADR 0045).
 
 ## What runs where
 | Platform | Proof | Where |
 |---|---|---|
 | macOS | every test group, and `make accept` | this Mac, as before |
-| Windows | the unit and integration groups pass at the commit: CI's windows-latest job, below | GitHub Actions (`.github/workflows/ci.yml`) |
-| Linux | the unit and integration groups pass at the commit: CI's ubuntu-latest job, and the whole suite on omega's Linux VM, below | GitHub Actions; omega (`limactl shell linux`) |
-| Windows, Linux (extra) | the Windows run and the Linux run, below, when gammaAI answers | gammaAI (`ssh gammaAI`: PowerShell, the MSVC toolchain, git, `gh` logged in); its WSL (`wsl -d Ubuntu-24.04`) |
+| Windows | portable by design (below, "Portable by design"), and `make check-cross` | this Mac |
+| Linux | portable by design, and `make check-cross` | this Mac |
 
-## The proofs: CI and omega
-- CI (`.github/workflows/ci.yml`, orc's) runs the unit and integration groups on ubuntu-latest, macos-latest and
-  windows-latest on every push to develop and main: the same cargo command as the Windows run, below, with the
-  same git isolation. A commit's proof is one CI run at that commit with all three jobs green (`gh run list`,
-  `gh run view`).
-- omega's Linux VM runs the whole suite (`cargo test`) at the commit on real hardware, beside CI's Linux job.
-- The README's platforms line rests on CI.
+No test run is made on Windows or Linux, and none is waited for: no GitHub Actions run, no run on gammaAI or in its
+WSL, and no run on omega's Linux VM (ADR 0045). A defect found on either platform is a finding, fixed forward in the
+owning zone.
 
 Wuji runs on macOS 10.13 or later: free disk asks the volume's available capacity for important usage, which macOS
 has from 10.13 (SPEC-folders WO-folders-1, ADR 0035). Nothing older is built for or tested.
 
-The validation group and the acceptance drive run on the Mac only, as Jin's and Tao's do: the Windows run and the
-Linux run are the suite. `make check-cross` type-checks both on the Mac first, in seconds.
-
-## The Windows run: `scripts/windows_run.sh`, `make windows-run`
-Copied from Jin's `scripts/windows_run.sh` and Tao's `make windows-run`. Both files are orc's, as the Makefile and
-`scripts/` are (product.md, the orchestrator's walls).
-- `make windows-run [COMMIT=<rev>]` runs `sh scripts/windows_run.sh <rev>` (default `develop`). Settings:
-  `WINDOWS_HOST` (default `gammaAI`) and `WUJI_REPO` (default this checkout). Below, `<short>` is the commit's first
-  12 hex digits.
-- It pushes the commit to origin as a throwaway branch `ci/<short>`, from a throwaway bare repository that borrows
-  this one's objects, so nothing is written in the shared repository. The branch is deleted after the run, also
-  when the run fails.
-- On the machine it clones that commit into `<home>\wuji-ci\<short>\`, under the home of the user ssh logs in as.
-  cargo's home is inside that folder, and `CARGO_NET_GIT_FETCH_WITH_CLI=true`, so cargo fetches ccvcslib at its
-  pinned tag through the git CLI, which has the machine's GitHub login.
-- It runs `cargo test --workspace --locked --lib --bins --test <t>... --no-fail-fast`, naming every test target except
-  `validation`. That is the unit and integration groups, as `scripts/test_one.sh` draws them.
-- It runs them with the git isolation that `make` gives every test (Makefile:4-10): `GIT_CONFIG_GLOBAL` names an
-  empty config, `GIT_CONFIG_NOSYSTEM=1`, and no `GIT_AUTHOR_*` or `GIT_COMMITTER_*` variable is set. Without it, git
-  for Windows' system config (the installer's `core.autocrlf`, among others) would reach the throwaway repositories.
-- It brings the output and the exit code back into `target/windows-run/<short>/out/`, prints the names of the failing
-  tests, and deletes the folder on the machine. Nothing else there is touched.
-- Exit 0 when the tests pass; 1 when a test fails there; 2 when the run could not be made: no machine, no push, a
-  setup step on the machine that failed (`git init`, `git fetch`, `git checkout` or `cargo fetch`; the line names the
-  step and its output file), or no result back.
-
-## The Linux run: `make linux-run`
-The same run as the Windows run, made inside gammaAI's WSL. Its files are orc's, as the Windows run's are; whether
-it shares `scripts/windows_run.sh` or has its own script is orc's choice. It differs only in these points:
-- `make linux-run [COMMIT=<rev>]` (default `develop`). Settings: `WINDOWS_HOST` and `WUJI_REPO` as for the Windows
-  run, and `WSL_DISTRO` (default `Ubuntu-24.04`).
-- From the ssh login, every step on the machine runs in Linux through `wsl -d <distro> --`, with the POSIX shell.
-- It clones the commit into `~/wuji-ci/<short>/` in the distro's own Linux file system, never under `/mnt/c`: a
-  Windows drive seen from WSL keeps Windows' file semantics (no exec bit, names that differ only in case are one),
-  so a run there would not prove Linux. cargo's home is inside that folder.
-- git and cargo inside the distro must reach GitHub to fetch ccvcslib at its pinned tag. That login, git at or above
-  the 2.46.0 floor, and the Rust toolchain in the distro are the machine's setup. A gap there is kind (c), below.
-- The same tests, the same git isolation and the same exit codes as the Windows run. Output comes back into
-  `target/linux-run/<short>/out/`, and the folder in the distro is deleted after the run.
-
-## `make accept`: "Windows run green" and "Linux run green at the commit"
-- These two lines are gammaAI's extra check (ADR 0042). A FAIL there is a finding, fixed forward in the owning
-  zone; it reopens no step.
-- After the drive, `make accept` makes the Windows run and then the Linux run at HEAD of the checkout it runs in.
-  It adds two last lines to the report, one per run, `windows:` first:
-  - `windows: Windows run green at the commit <commit>: PASS`;
-  - `linux: Linux run green at the commit <commit>: PASS`;
-  - in place of PASS, `FAIL (tests failed there: target/<run>/<short>/out/cargo-test.txt)`, where `<run>` is
-    `windows-run` or `linux-run`;
-  - in place of PASS, `NOT RUN (<why>)`: the run could not be made, or the checkout holds changes that HEAD does not
-    (the machine clones the commit, not the folder).
-- Exit: the drive's code when the drive failed; else 1 when either line is FAIL; else 0. Both lines are always
-  asked for and a run not made has not passed, but a NOT RUN changes no exit code, as in the drive's own steps 4
-  and 5 (ACCEPT 00-index): gammaAI is an extra check, and its absence holds nothing (ADR 0042).
+## Portable by design
+- Every call that exists only on Unix has its Windows form, chosen in the spec ("On Windows", below) and built with
+  it. Code that leans on a Unix-only behaviour without one is a finding in review, as any spec gap is.
+- Tests are written to hold on every platform: paths built with `Path`, never by joining strings with `/`; no exec
+  bit, symlink, signal or process group assumed without the gate and reason of "Platform gates", below; line endings
+  as committed; git isolated as `make` isolates it (an empty global config, no system config, no author or committer
+  variables).
 
 ## The type-check: `make check-cross`
 - `make check-cross` runs `cargo check --workspace --all-targets --target <t>` for `x86_64-unknown-linux-gnu` and
   `x86_64-pc-windows-msvc`, as Tao's target does. Each target's standard library must be installed (`rustup target
-  add <t>`); both are on this Mac. It is orc's, as `make windows-run` is.
-- It finds a compile error on the Mac in seconds, before a push. CI and omega are the proof.
-- Orc runs it before each run and at the step's Done commit. It is not a landing check.
+  add <t>`); both are on this Mac. It is orc's.
+- It finds a compile error for either platform on the Mac in seconds. It is not a landing check.
 
 ## Platform gates
 - When a crate's step 3 work is squashed, every platform gate still in that crate is listed in the squash message,
@@ -184,23 +130,10 @@ The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, 
     `ccwuji uninstall` from a copy of `ccwuji.exe` outside `<home>\.local\bin`.
 - This is Tao's form for `cctao.exe` (Tao's SPEC-platforms and ADR 0010), so the tools install alike.
 
-## Orders
-- Orc runs `make check-cross`, then the first Windows run and the first Linux run at develop. He cuts one order per
-  crate from what fails, sorted into three kinds, as Tao's step 3 did:
-  - (a) a test that assumes macOS or Unix: made portable, or gated with its reason;
-  - (b) product behaviour wrong on Windows or Linux: fixed to this spec, with a test that shows it there;
-  - (c) something missing on gammaAI or in its WSL distro (a tool, a login, or a git under the 2.46.0 floor): listed
-    in the step report and sent to creator as the machine's setup, not gated.
-- The orders land as one batch (global rule 13). Both runs are then made again at the batch's commit.
-
-## Done
-- At one develop commit: one CI run with its windows-latest, ubuntu-latest and macos-latest jobs green, omega's
-  whole suite passing, and `make check-cross` clean (ADR 0042). Every step 3 squash
-  message carries its gate list, and Kong has cleared each squash. Install's and uninstall's tests run in both runs.
+## Step 3
+- Step 3 is done: at develop 67859c1b (2026-12-03) the unit and integration groups were green on Windows, Linux and
+  macOS, `make check-cross` was clean, every step 3 squash carried its gate list and Kong cleared each (ADR 0042).
   The only cases kept off Windows are those that force a failure with a read-only folder (Windows does not enforce
   it on folders) or plant a symlink (Developer Mode or admin only), each gated with that reason (cli #7774).
-- Met at develop 67859c1b (2026-12-03): CI run 47202123600 green on all three, omega's suite exit 0, check-cross
-  clean (Orc-Mortar #8840, #8847). When gammaAI answers, `make accept`'s two lines run once there.
-- Until then the README says Windows support is in progress (Bob, 2026-12-01). After it, the README lists macOS,
-  Linux and Windows, and its "never a byte copy" for `ccwuji folder request` says what Windows does (orc's docs on
-  develop; the Backporter's on the public repository).
+- The README lists macOS, Linux and Windows, and its "never a byte copy" for `ccwuji folder request` says what
+  Windows does (orc's docs on develop; the Backporter's on the public repository).

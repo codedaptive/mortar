@@ -97,8 +97,7 @@ ccwuji --version      # one line: the version and the commit it was built from
 ccwuji uninstall      # removes exactly what install placed, and nothing else
 ```
 
-**Platforms.** Wuji runs on macOS, Linux and Windows. Every push is tested on all three
-(`.github/workflows/ci.yml`).
+**Platforms.** Wuji runs on macOS, Linux and Windows.
 
 ### Quick start
 

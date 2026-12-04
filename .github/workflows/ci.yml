@@ -1,11 +1,10 @@
-# The unit and integration groups on Linux, macOS and Windows, on every push to develop and main: the same cargo
-# command the Windows run uses (scripts/windows_suite.sh prints it from the commit's tree; validation is not in it),
-# with the git isolation the Makefile gives every test (an empty global config, no system config).
+# The unit and integration groups on Linux, macOS and Windows, run by hand only (Bob, 2026-12-03: no GitHub Actions
+# runs on push): the same cargo command the Windows run uses (scripts/windows_suite.sh prints it from the commit's
+# tree; validation is not in it), with the git isolation the Makefile gives every test (an empty global config, no
+# system config).
 name: ci
 
 on:
-  push:
-    branches: [develop, main]
   workflow_dispatch:
 
 permissions:

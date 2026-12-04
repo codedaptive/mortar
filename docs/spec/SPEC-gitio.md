@@ -214,7 +214,8 @@ crate through which Wuji reaches git, and it reaches git only through ccvcslib (
   - A path that is not valid UTF-8 is answered unchanged: no slash in it is converted.
   - A `worktree_list` entry's `prunable` (its folder gone from disk) is judged on the path as git printed it,
     before the conversion, not on the converted one.
-- **Tests.** ZUTs of `git_path` and of the slash conversion; the Windows run proves the rest.
+- **Tests.** ZUTs of `git_path` and of the slash conversion, written to hold on every platform (SPEC-platforms
+  "Portable by design").
 
 The sections below describe each operation as built before step 2. Their Returns still govern gitio's answers.
 Their git commands and runner rules now say how ccvcslib answers, and gitio no longer carries them.

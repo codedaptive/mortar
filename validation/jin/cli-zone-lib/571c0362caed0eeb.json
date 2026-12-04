@@ -1,5 +1,5 @@
 {
-  "build": "src+e7049aef4a59",
+  "build": "src+86fb64797700",
   "check": {
     "definition": {
       "also": [],
@@ -13,7 +13,7 @@
       },
       "file": "jin.toml",
       "fresh": null,
-      "id": "cli-zone",
+      "id": "cli-zone-lib",
       "ignore": [],
       "kind": "test",
       "level": "zone",
@@ -41,24 +41,9 @@
         "test",
         "--manifest-path",
         "crates/cli/Cargo.toml",
-        "--test",
-        "accept",
-        "--test",
-        "folder_runs",
-        "--test",
-        "guard_runs",
-        "--test",
-        "land_runs",
-        "--test",
-        "log_restore_runs",
-        "--test",
-        "rename_runs",
-        "--test",
-        "resolve_runs",
-        "--test",
-        "save_join_runs",
-        "--test",
-        "status_need_runs"
+        "--lib",
+        "--",
+        "integration::"
       ],
       "runner": "cargo",
       "starts": null,
@@ -66,16 +51,16 @@
         "git"
       ]
     },
-    "definition_hash": "f5b3ddff11f563fae49f4b97a8cc01105dd50cf703ad411e7fc30677255fd26e",
-    "id": "cli-zone",
+    "definition_hash": "ece85427158c309405b43ae89bfe657dafc4c1286c875c122ab705998132a65b",
+    "id": "cli-zone-lib",
     "kind": "test",
     "level": "zone"
   },
   "code": {
     "after": "3419b9fdcc165bf2ff5ce06a5e834ee4bc11c9c53fba9676ddf396674a0f32c2",
     "before": "3419b9fdcc165bf2ff5ce06a5e834ee4bc11c9c53fba9676ddf396674a0f32c2",
-    "clean": false,
-    "commit": "285193d003f3688d46609599912d67be078b3e81",
+    "clean": true,
+    "commit": "3d69a0c1b25e0c48b8c291dcced25e0116ec134b",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
@@ -3344,10 +3329,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "1b8c6ca39d44a9a4",
+  "id": "571c0362caed0eeb",
   "log": {
-    "chars": 52921,
-    "hash": "1f54cd9e7e1a31638746a28c53aca7142b601b88765aa585d6fd56314c145547"
+    "chars": 4052,
+    "hash": "fd288760331fa68f48c02b66001eb4eaa6ba6913dff0d23ea103fe7e19d1c94d"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -3357,30 +3342,22 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "8c63b64fef2c75e1f969e149f4be0998f391a087ab25d02c4050efea2e1a896a",
+  "signature": "6e48de90f7e52f839e30f6d076fb1c6f0974519a1f1837d451b575fb826c19d4",
   "tests": {
-    "earlier_list": "2e3981dbb9c19428",
+    "earlier_list": "ead865c43cb4b1cb",
     "failed": 0,
     "failures": [],
-    "list": "2e3981dbb9c19428",
+    "list": "ead865c43cb4b1cb",
     "missing": [],
-    "passed": 574,
-    "skipped": 6,
-    "skipped_names": [
-      "done_list",
-      "steps::run_step_tests::a_body_that_checks_nothing_fails_even_when_the_removal_succeeds",
-      "steps::run_step_tests::a_body_with_one_check_that_held_passes",
-      "steps::run_step_tests::a_body_with_one_failed_check_fails",
-      "run_folder_keep_tests::keep_worker",
-      "run_restore_repeat_tests::restore_worker"
-    ]
+    "passed": 39,
+    "skipped": 0
   },
   "time": {
-    "build_seconds": 48.32,
-    "cpu_seconds": 96.46,
+    "build_seconds": 308.0,
+    "cpu_seconds": 17.69,
     "load": null,
-    "started_ms": 1796337367159,
-    "wall_seconds": 425.165373542
+    "started_ms": 1796341441568,
+    "wall_seconds": 372.005176167
   },
   "tools": {
     "git": "2.56.0",

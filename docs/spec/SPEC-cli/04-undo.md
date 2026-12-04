@@ -23,6 +23,9 @@
     `<path> is not a paused-join file Wuji wrote: <why>`, `the file is kept`, next `mend or remove that file by
     hand, then ccwuji undo`; the file is never overwritten or removed.
 - A ref moved since by someone else: exit 3, naming the op and actor (SPEC-oplog WO-oplog-2).
+- An evidence record in the way (SPEC-oplog WO-oplog-2, ADR 0043): exit 3, `<ref> is an evidence record, which is
+  never moved`; undo's next `leave <ref> as it is; ask the zone's coordinator if the op must still be undone`;
+  restore's next `restore without <ref>: an evidence record is never moved`.
 - Nothing to undo: exit 0, says so. `next:` as status would give.
 
 ## Tests

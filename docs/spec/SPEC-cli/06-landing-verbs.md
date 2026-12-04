@@ -13,14 +13,45 @@
 | `ccwuji back-out` | land back_out_batch (M9 G9; land back_out before the G9 cli order), integration folder moved back. Names every member backed out, in landing order (JSON `backed_out` [change IDs]; `change_id`, the newest member's, kept); next: land again the squashes that stand, in the same order | 0 |
 | `ccwuji publish` | land publish_with_push_checked with the config's rule (SPEC-land 10), once for the whole batch: one push, each member's squash ref deleted (M9 G9, SPEC-land 04); next names `ccwuji after-publish` once for each published zone (read with land read_landing_batch before the land call, since publish removes the state; S-243); on OriginMoved the integration folder moves with integration onto the fetched origin, as back-out moves it (S-137) | 0 published; 3 refused, origin moved, nothing published (says: land again); 3 NoRule or EvidenceMissing, with SPEC-land 10's text and next, nothing pushed; 3 OriginUnevidenced: the remote's commit `<found>` was published without the `publish` names listed, the local origin branch kept and nothing backed out, next `ccwuji evidence add <name> <found>` for each name, then `ccwuji publish` again |
 | `ccwuji evidence add <name> <commit or change ID> [--detail <text>] [--file <path>]` (ADR 0031) | land record_evidence (SPEC-land 10), under lock `land`. `--file`: the record's file is named by the path's last component and holds its bytes | 0 recorded, or already recorded the same; 3 a different record stands for that name and commit (named), a bad name (BadName), or a detail with a line break (BadDetail); 2 a `--file` that cannot be read, naming the path; 5 git or the op log failed (Git, Oplog); the plain answer names the ref; JSON `ref`, `record` |
-| `ccwuji evidence list <commit or change ID>` (ADR 0031) | land evidence_for, and the rule from the config (land missing_evidence) | read only: no lock, no op; 0 on every answer. One line per record (name, actor, time, detail), then each rule name still missing for that commit, as land or publish would check it. With no `evidence` key the records are followed by NoRule's line, "no evidence rule is set", and its next (SPEC-land 10); with both lists empty, by "no evidence required by this repository's rule"; JSON `records`, `missing` |
+| `ccwuji evidence list <commit or change ID>` (ADR 0031) | land evidence_for, and the rule from the config (land missing_evidence) | read only: no lock, no op; 0 on every listing; 3 refused, the word names no commit; 5 git could not read the evidence. One line per record (name, actor, time, detail), then each rule name still missing for that commit, as land or publish would check it. With no `evidence` key the records are followed by NoRule's line, "no evidence rule is set", and its next (SPEC-land 10); with both lists empty, by "no evidence required by this repository's rule"; JSON `records`, `missing` |
 | `ccwuji publish --no-push` (M9 G4, S-217; JSON `pushed`, false here, true on a plain publish) | land publish_with_push_checked with push off: the local origin branch only (SPEC-land 04); on OriginMoved the integration folder moves back as on a plain publish | 0 published; 3 refused, local origin moved, nothing published (says: land again); 3 NoRule or EvidenceMissing, as a plain publish |
 | `ccwuji after-publish <zone> [--move <zone>]...` | land after_publish, then each named zone's folder brought to its branch tip (S-139) | 0; zones left in place are listed; 3 when a zone folder's move is refused |
 | `ccwuji guard install` / `status` | land guard_install / guard_status | 0 (status with no guard.json: not-installed; install over a bad guard.json rewrites it: installed); 3 on a foreign hook, or a relative core.hooksPath (S-176); status: 2 bad-config when guard.json is not a Wuji guard config; status with both evidence lists empty also says "no evidence required by this repository's rule" (SPEC-land 10) |
-| `ccwuji guard-hook <name>` | land read_guard_evidence, then guard_decide_with_evidence with the config's rule (SPEC-land 06), input on stdin | 0 allow, silent: nothing on stdout or stderr, also with `--json` (S-111); 3 refuse, printing why, owner and next (git aborts); 2 no-guard-config or bad-config when guard.json is missing or bad (owner: the harness that installs the guard; next `ccwuji guard install`); 5 failure with its report |
+| `ccwuji guard-hook <name>` | land read_guard_evidence, then guard_decide_with_evidence with the config's rule (SPEC-land 06), input on stdin | 0 allow, silent: nothing on stdout or stderr, also with `--json` (S-111); 3 refuse, printing why, owner and next (git aborts); 2 no-guard-config or bad-config when guard.json is missing or bad (owner: the harness that installs the guard; next `ccwuji guard install`); 2 bad-config when config.json cannot be read, and only for a transaction with a line on the origin branch, since the rule and the evidence are read for those lines alone (SPEC-land 06 allows every other ref); 5 failure with its report |
 | `ccwuji bisect <last pass> <failed> --timeout <s> -- <command>...` | land bisect | 0 with the culprit; 3 not found |
 | `ccwuji backup` / `restore-backup <host>` | land backup / restore_backup | 0 |
 
+- **Evidence answers** (ADR 0044). Outcome words: `evidence add` recorded, already-recorded, differs, refused;
+  `evidence list` listed, refused; land and publish no-evidence-rule, evidence-missing, origin-unevidenced.
+  - NoRule: lines `no evidence rule is set`, then `nothing was landed` (or published); owner `whoever sets up Wuji
+    in this repository`; next `set one with ccwuji init --require-land <name> --require-publish <name> --replace, or
+    --require-none`.
+  - EvidenceMissing: line `<commit> lacks the evidence <names>, so nothing was landed and integration was not moved`
+    (publish: `nothing was pushed or moved`); owner `whoever proves and reviews <commit>`; next `record each with
+    ccwuji evidence add <name> <commit> --actor <name> once it is proven, then <the same verb>` (publish keeps
+    `--no-push`); JSON `commit`, `missing` (the names).
+  - OriginUnevidenced: lines `<remote>'s <branch> was moved to <found>, published without the evidence <names>` and
+    `the local <branch> stays where it was and nothing was backed out, so the landing is still in flight`; owner
+    `whoever pushed <found> to <remote>`; next records the names for `<found>` or asks that pusher, then
+    `ccwuji publish` again; JSON `found`, `missing`. A publish refusal's JSON ends with `pushed` false.
+  - `evidence add`: `recorded <ref>`; `already recorded: <ref> holds the same detail and file; nothing was
+    written`; differs: `a different record stands at <ref>; nothing was written`, then the standing record (actor,
+    time, detail, file) or why it cannot be read, owner its actor, next `a record is written once and never
+    replaced: record under another name, or ask <actor>, who recorded the one that stands`. BadName and BadDetail:
+    land's text, next naming the form (lowercase letters, digits and -, 1 to 40; a detail of one line). JSON `ref`,
+    and `record` read back after the write (Differs: the standing record; null when none can be shown).
+  - `evidence list`: `evidence for <commit>`, one line per record (`<name>: recorded by <actor> at <time>`, then
+    `; <detail>` when it has one), one per unreadable record (`<name>: unreadable, so counted as missing: <why>`),
+    or `no evidence is recorded for this commit`; then the rule's lines: `missing <name>, which <stage> checks`, each
+    `land` name first, then each `publish` name not already listed (a name in both lists once, under land), next
+    `record each missing name once it holds: ccwuji evidence add <name> <commit> --actor <name>`; or `nothing
+    missing: every name the rule asks for is recorded`. JSON `records`: each readable record (an unreadable one is
+    in `missing`, not here); `missing`: `[{name, stage}]`, `[]` with both lists empty, null with no rule.
+  - A word that names no commit (`evidence add` or `list`): exit 3, `"<word>" names no commit in this repository;
+    nothing was read or recorded`. Usage (exit 2): a missing name or commit, an unknown option, a word after the
+    commit, a flag with no value or given twice, an empty `--file`, `--file <path>` naming no file or one that
+    cannot be read.
+  - help: one landing row, `evidence add|list` (08).
 - A change ID is resolved to a commit through `refs/wuji/squash/*` (S-57); `ccwuji land` takes a commit id only,
   so an approval that names a commit lands that commit (S-58). Each `--with` value is resolved as would-merge's own
   squash is; the first refusal is the answer.
