@@ -31,7 +31,7 @@ line 64 (throwaway repositories only; moot-sized runs only when Bob says). Featu
   --test-threads=1`, and writes the report. Then it makes the Windows run and the Linux run at the checkout's HEAD
   and adds the lines `windows: Windows run green at the commit <commit>: PASS` and `linux: Linux run green at the
   commit <commit>: PASS`, each FAIL or NOT RUN in place of PASS, with their exit rule (SPEC-platforms, "make
-  accept").
+  accept"). Those two runs are on gammaAI, an extra check: a NOT RUN there changes no exit code (ADR 0042).
 - The report: plain text, one block per Done step: PASS / FAIL / NOT RUN, then per check one line (what was done,
   what was seen), and for step 3 the op log lines of the killed op and its repeat. Written to
   `$ACCEPT_REPORT` (`make accept` always sets it; unset, the drive falls back to

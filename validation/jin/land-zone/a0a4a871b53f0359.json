@@ -76,10 +76,10 @@
     "level": "zone"
   },
   "code": {
-    "after": "56265e49e78700db603cf4b12820c0cabbe61768e0638ab514baa2a3f9dc3263",
-    "before": "56265e49e78700db603cf4b12820c0cabbe61768e0638ab514baa2a3f9dc3263",
+    "after": "df973aceef91d6636b5c92f4e069e9399d3a7ad8979e41e369eb287d7921b063",
+    "before": "df973aceef91d6636b5c92f4e069e9399d3a7ad8979e41e369eb287d7921b063",
     "clean": false,
-    "commit": "30b6ad173ce3385058efe8acd5355c0caba46dd1",
+    "commit": "285193d003f3688d46609599912d67be078b3e81",
     "cover": "package",
     "files": {
       ".gitattributes": "c3cb1ed4eb581437f01e2fee5e040112d91c2f31e595a3608652183598fe8858",
@@ -87,7 +87,7 @@
       "Cargo.lock": "46dc5a4e304dde45abf7d2902438fc048ba84abcac748930e4589fcc5ba191c2",
       "Cargo.toml": "4bda60f1a0e0673e9ff836ddffbb44fa8589c5702798626b0b331ee7063dc1e7",
       "LICENSE": "b38b13f415a39208e8a0f5b30cbf4549ee575c2900d33379c474c4487dbedb68",
-      "Makefile": "1f61a839c2c9a4c65f1f895680789b1ca66aeb6df2d1090d7e172ef8ec8adf3b",
+      "Makefile": "4eb2a857cf30f9595164c6a44d218fe100584376f139ccfb85b11943e9be0e8e",
       "crates/gitio/Cargo.toml": "6aaf20964173f29995b826bbe9cde92fef054430c4e61683659718d278cdf291",
       "crates/gitio/src/baseline_query.rs": "52bf419542b3df610efdb76bda8006448303358dbf9f144cf95b3cba9b26a70b",
       "crates/gitio/src/commit_info.rs": "75ddbfc7854ca1e71af190634085b03e0d587454df5e74907b5ab2fafb7db938",
@@ -1636,10 +1636,10 @@
     "cpu": "measured",
     "wall": "measured"
   },
-  "id": "3179d4645f1ade67",
+  "id": "a0a4a871b53f0359",
   "log": {
-    "chars": 14742,
-    "hash": "d85f827b2f13f70e06c9c38a54eef2e207c5894e2653995020912d6c59082779"
+    "chars": 14818,
+    "hash": "d3431d520820493f5e2d023d45816a813301918cb35e458e42b2aca259dd57e9"
   },
   "machine": "33874ca7ef37",
   "outcome": {
@@ -1649,9 +1649,9 @@
   },
   "platform": "macos-arm64",
   "selection": "all",
-  "signature": "1a722692b78c996c5c0d94a63c83539235dab4070c81201436ceb701334858e4",
+  "signature": "861d50892d9d717f3640991c34d52c638eb6618507851dd0407446220860a01c",
   "tests": {
-    "earlier_list": null,
+    "earlier_list": "55a3dd3e682b4d60",
     "failed": 0,
     "failures": [],
     "list": "55a3dd3e682b4d60",
@@ -1669,11 +1669,11 @@
     ]
   },
   "time": {
-    "build_seconds": 20.85,
-    "cpu_seconds": 26.2,
+    "build_seconds": 1.43,
+    "cpu_seconds": 21.11,
     "load": null,
-    "started_ms": 1796329619923,
-    "wall_seconds": 143.696037333
+    "started_ms": 1796337994965,
+    "wall_seconds": 133.991068166
   },
   "tools": {
     "git": "2.56.0",

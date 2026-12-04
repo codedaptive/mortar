@@ -3,13 +3,24 @@
 Governed by: PLAN-finish-wuji step 3 ("a real Windows run"), CHARTER-wuji "What it needs" (git, on macOS, Linux or
 Windows), and Bob's word of 2026-12-01 that the suite passes on gammaAI's Windows and under its WSL Linux (ADR
 0029). Wuji is built and tested on macOS. Step 3 runs it for real on Windows and on Linux (ADR 0024, ADR 0029).
+Bob, 2026-12-02 (creator #8177): gammaAI is down until Monday and nothing waits for it; the Windows and Linux proofs
+come from GitHub Actions and the Linux VM on omega, and gammaAI's runs are an extra check (ADR 0042).
 
 ## What runs where
 | Platform | Proof | Where |
 |---|---|---|
 | macOS | every test group, and `make accept` | this Mac, as before |
-| Windows | the unit and integration groups pass at the commit: the Windows run, below | gammaAI (`ssh gammaAI`: PowerShell, the MSVC toolchain, git, `gh` logged in) |
-| Linux | the unit and integration groups pass at the commit: the Linux run, below | gammaAI's WSL (`wsl -d Ubuntu-24.04` from the ssh login: git, the Rust toolchain) |
+| Windows | the unit and integration groups pass at the commit: CI's windows-latest job, below | GitHub Actions (`.github/workflows/ci.yml`) |
+| Linux | the unit and integration groups pass at the commit: CI's ubuntu-latest job, and the whole suite on omega's Linux VM, below | GitHub Actions; omega (`limactl shell linux`) |
+| Windows, Linux (extra) | the Windows run and the Linux run, below, when gammaAI answers | gammaAI (`ssh gammaAI`: PowerShell, the MSVC toolchain, git, `gh` logged in); its WSL (`wsl -d Ubuntu-24.04`) |
+
+## The proofs: CI and omega
+- CI (`.github/workflows/ci.yml`, orc's) runs the unit and integration groups on ubuntu-latest, macos-latest and
+  windows-latest on every push to develop and main: the same cargo command as the Windows run, below, with the
+  same git isolation. A commit's proof is one CI run at that commit with all three jobs green (`gh run list`,
+  `gh run view`).
+- omega's Linux VM runs the whole suite (`cargo test`) at the commit on real hardware, beside CI's Linux job.
+- The README's platforms line rests on CI.
 
 Wuji runs on macOS 10.13 or later: free disk asks the volume's available capacity for important usage, which macOS
 has from 10.13 (SPEC-folders WO-folders-1, ADR 0035). Nothing older is built for or tested.
@@ -55,6 +66,8 @@ it shares `scripts/windows_run.sh` or has its own script is orc's choice. It dif
   `target/linux-run/<short>/out/`, and the folder in the distro is deleted after the run.
 
 ## `make accept`: "Windows run green" and "Linux run green at the commit"
+- These two lines are gammaAI's extra check (ADR 0042). A FAIL there is a finding, fixed forward in the owning
+  zone; it reopens no step.
 - After the drive, `make accept` makes the Windows run and then the Linux run at HEAD of the checkout it runs in.
   It adds two last lines to the report, one per run, `windows:` first:
   - `windows: Windows run green at the commit <commit>: PASS`;
@@ -63,15 +76,15 @@ it shares `scripts/windows_run.sh` or has its own script is orc's choice. It dif
     `windows-run` or `linux-run`;
   - in place of PASS, `NOT RUN (<why>)`: the run could not be made, or the checkout holds changes that HEAD does not
     (the machine clones the commit, not the folder).
-- Exit: the drive's code when the drive failed; else 1 when either line is FAIL; else 3 when either is NOT RUN; else
-  0. Both lines are always asked for, so a run not made has not passed. The drive's own steps 4 and 5 keep their
-  rule (ACCEPT 00-index): run on request, and a NOT RUN there changes no exit code.
+- Exit: the drive's code when the drive failed; else 1 when either line is FAIL; else 0. Both lines are always
+  asked for and a run not made has not passed, but a NOT RUN changes no exit code, as in the drive's own steps 4
+  and 5 (ACCEPT 00-index): gammaAI is an extra check, and its absence holds nothing (ADR 0042).
 
 ## The type-check: `make check-cross`
 - `make check-cross` runs `cargo check --workspace --all-targets --target <t>` for `x86_64-unknown-linux-gnu` and
   `x86_64-pc-windows-msvc`, as Tao's target does. Each target's standard library must be installed (`rustup target
   add <t>`); both are on this Mac. It is orc's, as `make windows-run` is.
-- It finds a compile error on the Mac in seconds, before a run on gammaAI. The runs are the proof.
+- It finds a compile error on the Mac in seconds, before a push. CI and omega are the proof.
 - Orc runs it before each run and at the step's Done commit. It is not a landing check.
 
 ## Platform gates
@@ -181,11 +194,13 @@ The program is `ccwuji` on every platform; on Windows its file is `ccwuji.exe`, 
 - The orders land as one batch (global rule 13). Both runs are then made again at the batch's commit.
 
 ## Done
-- At one develop commit: `make accept`'s report reads `windows: Windows run green at the commit <commit>: PASS` and
-  `linux: Linux run green at the commit <commit>: PASS`, and `make check-cross` is clean. Every step 3 squash
+- At one develop commit: one CI run with its windows-latest, ubuntu-latest and macos-latest jobs green, omega's
+  whole suite passing, and `make check-cross` clean (ADR 0042). Every step 3 squash
   message carries its gate list, and Kong has cleared each squash. Install's and uninstall's tests run in both runs.
   The only cases kept off Windows are those that force a failure with a read-only folder (Windows does not enforce
   it on folders) or plant a symlink (Developer Mode or admin only), each gated with that reason (cli #7774).
+- Met at develop 67859c1b (2026-12-03): CI run 47202123600 green on all three, omega's suite exit 0, check-cross
+  clean (Orc-Mortar #8840, #8847). When gammaAI answers, `make accept`'s two lines run once there.
 - Until then the README says Windows support is in progress (Bob, 2026-12-01). After it, the README lists macOS,
   Linux and Windows, and its "never a byte copy" for `ccwuji folder request` says what Windows does (orc's docs on
   develop; the Backporter's on the public repository).
